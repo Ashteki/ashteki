@@ -13,6 +13,7 @@ class SummonCinderSpirit extends Card {
         this.action({
             inexhaustible: true,
             title: 'Summon Cinder Spirit',
+            condition: (context) => context.source.status > 0,
             cost: [
                 ability.costs.sideAction(),
                 ability.costs.dice([
