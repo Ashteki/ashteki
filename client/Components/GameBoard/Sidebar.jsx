@@ -82,11 +82,7 @@ const Sidebar = ({
     return (
         <div className={panelClass}>
             {leftMode && (
-                <GameMenu
-                    onSettingsClick={onSettingsClick}
-                    onManualModeClick={onManualModeClick}
-                    onManualCommandsClick={onManualCommandsClick}
-                />
+                <GameMenu onSettingsClick={onSettingsClick} onManualModeClick={onManualModeClick} />
             )}
             {logArea}
             <div className='inset-pane'>
