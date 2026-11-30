@@ -5,7 +5,7 @@ const CardFrame = ({ cardSize }) => {
     const sizeClass = {
         [cardSize]: cardSize !== 'normal'
     };
-    let cardClass = classNames('game-card', 'vertical', sizeClass);
+    let cardClass = classNames('game-card', sizeClass);
 
     return (
         <div className={'card-wrapper'}>

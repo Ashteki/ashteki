@@ -28,7 +28,6 @@ const CardPile = ({
     onMouseOver,
     onPileClick,
     onTouchMove,
-    orientation = 'vertical',
     player,
     popupLocation = 'bottom',
     popupMenu,
@@ -70,17 +69,13 @@ const CardPile = ({
     }, [cards, manualPopup, updatePopupVisibility]);
 
     let classNameStr = classNames('panel', 'card-pile', className, {
-        [size]: size !== 'normal',
-        horizontal: orientation === 'horizontal' || orientation === 'exhausted',
-        vertical: orientation === 'vertical'
+        [size]: size !== 'normal'
     });
 
     let count = cardCount || (cards ? cards.length : 0);
     let cardCountStr = cardCount || (cards ? cards.length : '0');
     let headerText = title ? `${title} (${cardCountStr})` : '';
     let topCard = cards ? cards[0] : null;
-    let cardOrientation =
-        orientation === 'horizontal' && topCard && topCard.facedown ? 'exhausted' : orientation;
 
     if (hiddenTopCard && count > 0) {
         topCard = { facedown: true, isConjuration: topCard && topCard.isConjuration };
@@ -110,7 +105,6 @@ const CardPile = ({
                         }
                     }}
                     onMenuItemClick={onMenuItemClick}
-                    orientation={cardOrientation}
                     size={size}
                 />
             ) : (
@@ -158,8 +152,7 @@ const CardPile = ({
 
 CardPile.displayName = 'CardPile';
 CardPile.defaultProps = {
-    popupLocation: 'bottom',
-    orientation: 'vertical'
+    popupLocation: 'bottom'
 };
 
 export default CardPile;

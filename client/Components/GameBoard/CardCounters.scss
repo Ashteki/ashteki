@@ -17,10 +17,11 @@
     width: 100%;
     flex-wrap: wrap;
     z-index: $layer-cards + 1;
+    flex-direction: row;
 }
 
 
-.game-card:not(.x-large, .large).vertical .counters {
+.game-card:not(.x-large, .large) .counters {
     // flex-direction: column;
 
     &.many-counters {
@@ -33,7 +34,7 @@
     }
 }
 
-.game-card.large.vertical .counters {
+.game-card.large .counters {
     // flex-direction: column;
 
     &.many-counters {
@@ -43,14 +44,6 @@
         .counter:not(:first-child) {
             margin-left: -10%;
         }
-    }
-}
-
-.game-card.horizontal .counters {
-    flex-direction: row;
-
-    &.many-counters {
-        flex-direction: column;
     }
 }
 

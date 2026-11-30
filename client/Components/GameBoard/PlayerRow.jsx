@@ -37,9 +37,13 @@ const PlayerRow = ({
 
     let opponentSrText = side === 'top' ? <span className='sr-only'>Opponent&apos;s</span> : null;
 
+    let classNameStr = classNames('panel', 'resources', 'card-pile', {
+        [cardSize]: cardSize !== 'normal'
+    });
+
     const renderResources = (dice) => {
         return (
-            <div className='panel resources card-pile'>
+            <div className={classNameStr}>
                 <h3 className='panel-header'>
                     {opponentSrText}
                     Dice

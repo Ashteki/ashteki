@@ -16,9 +16,9 @@ function CardSizeOption(props) {
 
     return (
         <div key={name} className='card-settings' onClick={handleClick}>
-            <div className={classNames('game-card', 'vertical', name, { selected: selected })}>
+            <div className={classNames('game-card', name, { selected: selected })}>
                 <img
-                    className={classNames('game-card', 'vertical', name)}
+                    className={classNames('game-card', name)}
                     src={imageUrl('back')}
                 />
             </div>

@@ -17,7 +17,7 @@ const DiceHistory = ({ firstFive, diceHistory, onCloseClick, side }) => {
                                 firstFive.map((c, i) => (
                                     <div
                                         key={'first-five' & i}
-                                        className='target-card vertical mb-2'
+                                        className='target-card mb-2'
                                     >
                                         <CardImage card={c} />
                                     </div>

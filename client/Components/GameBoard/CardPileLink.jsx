@@ -20,7 +20,6 @@ const CardPileLink = ({
     onMouseOut,
     onMouseOver,
     onTouchMove,
-    orientation,
     popupLocation,
     popupMenu,
     size,
@@ -48,10 +47,7 @@ const CardPileLink = ({
         }
     }, [cards, manualPopup, updatePopupVisibility]);
 
-    let classNameStr = classNames('card-pile-link', className, {
-        horizontal: orientation === 'horizontal' || orientation === 'exhausted',
-        vertical: orientation === 'vertical'
-    });
+    let classNameStr = classNames('card-pile-link', className);
 
     const topCard = () => {
         return { facedown: true, isConjuration: topCard && topCard.isConjuration };
@@ -71,7 +67,7 @@ const CardPileLink = ({
         >
             {card && (
                 <div className='icon'>
-                    <CardImage card={card} orientation='vertical' size='icon' />
+                    <CardImage card={card} size='icon' />
                 </div>
             )}
             <div className={'text ' + title.toLowerCase()}>{title}:</div>
@@ -114,8 +110,7 @@ const CardPileLink = ({
 
 CardPileLink.displayName = 'CardPileLink';
 CardPileLink.defaultProps = {
-    popupLocation: 'bottom',
-    orientation: 'vertical'
+    popupLocation: 'bottom'
 };
 
 export default CardPileLink;

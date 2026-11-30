@@ -73,7 +73,7 @@ const CardLog = ({ items, onMouseOut, onMouseOver }) => {
         // now it's a card
         if (!item.obj.id) return '';
         const itemClass = classNames(
-            'vertical mb-2',
+            'mb-2',
             last ? 'last-card' : 'target-card'
         );
 

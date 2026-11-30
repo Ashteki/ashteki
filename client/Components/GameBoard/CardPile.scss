@@ -77,49 +77,40 @@
     margin: 0px 5px;
 
     &.small {
-        &.vertical {
-            height: $keyteki-card-sm-height;
-            min-width: $keyteki-card-sm-width;
+        height: $keyteki-card-sm-height;
+        min-width: $keyteki-card-sm-width;
+
+        &.resources {
+            min-width: 100px;
         }
 
-        &.horizontal {
-            height: $keyteki-card-sm-width;
-            width: $keyteki-card-sm-height;
-        }
     }
 
     &.large {
-        &.vertical {
-            height: $keyteki-card-lg-height;
-            min-width: $keyteki-card-lg-width;
+        height: $keyteki-card-lg-height;
+        min-width: $keyteki-card-lg-width;
+
+        &.resources {
+            min-width: 220px;
         }
 
-        &.horizontal {
-            height: $keyteki-card-lg-width;
-            width: $keyteki-card-lg-height;
-        }
     }
 
     &.x-large {
-        &.vertical {
-            height: $keyteki-card-xl-height;
-            min-width: $keyteki-card-xl-width;
+        height: $keyteki-card-xl-height;
+        min-width: $keyteki-card-xl-width;
+
+        &.resources {
+            min-width: 310px;
         }
 
-        &.horizontal {
-            height: $keyteki-card-xl-width;
-            width: $keyteki-card-xl-height;
-        }
     }
 
-    &.vertical {
-        height: $keyteki-card-height;
-        min-width: $keyteki-card-width;
-    }
+    height: $keyteki-card-height;
+    min-width: $keyteki-card-width;
 
-    &.horizontal {
-        height: $keyteki-card-width;
-        width: $keyteki-card-height;
+    &.resources {
+        min-width: 160px;
     }
 
     .card-placeholder {
@@ -163,24 +154,6 @@
     }
 }
 
-.draw {
-    .panel {
-        .inner {
-            // @include calculate-tiled-card-prop(min-height, 1, height);
-            // @include calculate-tiled-card-prop(width, 8, width, $scrollbar-width);
-        }
-    }
-}
-
-.additional-cards {
-    .panel {
-        // .inner {
-        //     @include calculate-tiled-card-prop(min-height, 2, width);
-        //     @include calculate-tiled-card-prop(min-width, 2, height, $scrollbar-width);
-        // }
-    }
-}
-
 .discard {
     .panel {
         min-height: 146px;
@@ -192,47 +165,3 @@
         // }
     }
 }
-
-.archives {
-    .panel {
-        // .inner {
-        //     @include calculate-tiled-card-prop(min-height, 1, height);
-        //     @include calculate-tiled-card-prop(width, 4, width, $scrollbar-width);
-        //     padding: 4px;
-        // }
-    }
-}
-
-
-.purged {
-    .panel {
-        // .inner {
-        //     @include calculate-tiled-card-prop(min-height, 1, height);
-        //     @include calculate-tiled-card-prop(width, 5, width, $scrollbar-width);
-        // }
-    }
-}
-
-// .small {
-//     .inner {
-//         height: $keyteki-card-height * 3;
-//     }
-// }
-
-// .normal {
-//     .inner {
-//         height: $keyteki-card-height * 4;
-//     }
-// }
-
-// .large {
-//     .inner {
-//         height: $keyteki-card-height * 5;
-//     }
-// }
-
-// .x-large {
-//     .inner {
-//         height: $keyteki-card-height * 6;
-//     }
-// }

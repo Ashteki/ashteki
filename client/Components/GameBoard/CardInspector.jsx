@@ -45,7 +45,7 @@ const CardInspector = ({ card }) => {
     const showDamage = card.type !== 'Ready Spell';
     return (
         <Panel title='Card Inspector' cardClass='card-inspector'>
-            <div className='simple-card vertical mb-2'>
+            <div className='simple-card mb-2'>
                 <CardImage card={card} />
             </div>
             {showDamage && getInspectorControl('damage')}

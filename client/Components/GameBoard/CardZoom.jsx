@@ -21,7 +21,7 @@ const CardZoom = ({ card, cardName, cardSize }) => {
 
     const size = cardSize;
     return (
-        <div className={classNames(`card-zoom`, size, `vertical`, { left: false })} onClick={onZoomClick}>
+        <div className={classNames(`card-zoom`, size, { left: false })} onClick={onZoomClick}>
             {card.imageUrl ? (
                 <div className='card-zoomed shadow'>
                     <img className={`image-zoom ${size} img-fluid`} src={card.imageUrl} />

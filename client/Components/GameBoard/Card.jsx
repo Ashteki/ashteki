@@ -29,7 +29,6 @@ const Card = ({
     onMenuItemClick,
     onMouseOut,
     onMouseOver,
-    orientation = 'vertical',
     side,
     size,
     source,
@@ -363,8 +362,6 @@ const Card = ({
             combatClass,
             {
                 'custom-card': card.code && card.code.startsWith('custom'),
-                horizontal: orientation !== 'vertical',
-                vertical: orientation === 'vertical',
                 'can-play':
                     statusClass !== 'selected' &&
                     statusClass !== 'selectable' &&
@@ -379,18 +376,17 @@ const Card = ({
                 defender: card.isDefender
             }
         );
-        let imageClass = classNames('card-image vertical', sizeClass, {
-            exhausted: orientation === 'exhausted' || orientation === 'horizontal'
-        });
-        const image = <div className={imageClass}>
-            <CardImage card={card} />
-            {getChainIcon(card)}
-            {getBoostedFlags(card)}
-        </div>
-            ;
+        let imageClass = classNames('card-image', sizeClass);
+        const image = (
+            <div className={imageClass}>
+                <CardImage card={card} />
+                {getChainIcon(card)}
+                {getBoostedFlags(card)}
+            </div>
+        );
 
-        const mouseOverAllowed = !disableMouseOver
-            && (!isFacedown() || !card.parent) && onMouseOver;
+        const mouseOverAllowed =
+            !disableMouseOver && (!isFacedown() || !card.parent) && onMouseOver;
 
         return (
             <div className='card-frame' ref={drag}>
@@ -402,8 +398,6 @@ const Card = ({
                     className={cardClass}
                     onMouseOver={mouseOverAllowed ? () => onMouseOver(card) : undefined}
                     onMouseOut={!disableMouseOver && !isFacedown() ? onMouseOut : undefined}
-                // onClick={(event) => onCardClicked(event, card)}
-
                 >
                     {getMenuBox(card)}
 
@@ -411,14 +405,18 @@ const Card = ({
                         {card.name ? (
                             <>
                                 <span className='card-name'>{card.name}&nbsp;</span>
-                                {card.target && <span className='sr-only'>{card.target} attack</span>}
+                                {card.target && (
+                                    <span className='sr-only'>{card.target} attack</span>
+                                )}
                             </>
                         ) : (
                             <span className='sr-only'>{card.blood} blood</span>
                         )}
                         {image}
                     </div>
-                    {showCounters() && <CardCounters counters={getCountersForCard(card)} size={size} />}
+                    {showCounters() && (
+                        <CardCounters counters={getCountersForCard(card)} size={size} />
+                    )}
                     <DieUpgrades card={card} onDieClick={onDieClick} />
                 </div>
                 {shouldShowMenu() && (

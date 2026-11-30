@@ -35,7 +35,7 @@ function AbilityTargeting({ trigger, source, targets, onMouseOver, onMouseOut, f
         let checkCard = !forceReveal && card.location === 'deck' ? { facedown: true } : card;
         return (
             <div
-                className='target-card vertical mb-2'
+                className='target-card mb-2'
                 onMouseOut={(event) => handleMouseOut(event, checkCard)}
                 onMouseOver={(event) => handleMouseOver(event, checkCard)}
             >

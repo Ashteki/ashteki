@@ -36,50 +36,22 @@
     pointer-events: none;
 
     &.small {
-        &.vertical {
-            height: $keyteki-card-sm-height;
-            width: $keyteki-card-sm-width;
-        }
-
-        &.horizontal {
-            height: $keyteki-card-sm-width;
-            width: $keyteki-card-sm-height;
-        }
+        height: $keyteki-card-sm-height;
+        width: $keyteki-card-sm-width;
     }
 
     &.large {
-        &.vertical {
-            height: $keyteki-card-lg-height;
-            width: $keyteki-card-lg-width;
-        }
-
-        &.horizontal {
-            height: $keyteki-card-lg-width;
-            width: $keyteki-card-lg-height;
-        }
+        height: $keyteki-card-lg-height;
+        width: $keyteki-card-lg-width;
     }
 
     &.x-large {
-        &.vertical {
-            height: $keyteki-card-xl-height;
-            width: $keyteki-card-xl-width;
-        }
-
-        &.horizontal {
-            height: $keyteki-card-xl-width;
-            width: $keyteki-card-xl-height;
-        }
+        height: $keyteki-card-xl-height;
+        width: $keyteki-card-xl-width;
     }
 
-    &.vertical {
-        height: $keyteki-card-height;
-        width: $keyteki-card-width;
-    }
-
-    &.horizontal {
-        height: $keyteki-card-width;
-        width: $keyteki-card-height;
-    }
+    height: $keyteki-card-height;
+    width: $keyteki-card-width;
 }
 
 .card-name {
@@ -137,50 +109,22 @@
     }
 
     &.small {
-        &.vertical {
-            height: $keyteki-card-sm-height;
-            width: $keyteki-card-sm-width;
-        }
-
-        &.horizontal {
-            height: $keyteki-card-sm-width;
-            width: $keyteki-card-sm-height;
-        }
+        height: $keyteki-card-sm-height;
+        width: $keyteki-card-sm-width;
     }
 
     &.large {
-        &.vertical {
-            height: $keyteki-card-lg-height;
-            width: $keyteki-card-lg-width;
-        }
-
-        &.horizontal {
-            height: $keyteki-card-lg-width;
-            width: $keyteki-card-lg-height;
-        }
+        height: $keyteki-card-lg-height;
+        width: $keyteki-card-lg-width;
     }
 
     &.x-large {
-        &.vertical {
-            height: $keyteki-card-xl-height;
-            width: $keyteki-card-xl-width;
-        }
-
-        &.horizontal {
-            height: $keyteki-card-xl-width;
-            width: $keyteki-card-xl-height;
-        }
+        height: $keyteki-card-xl-height;
+        width: $keyteki-card-xl-width;
     }
 
-    &.vertical {
-        height: $keyteki-card-height;
-        width: $keyteki-card-width;
-    }
-
-    &.horizontal {
-        height: $keyteki-card-width;
-        width: $keyteki-card-height;
-    }
+    height: $keyteki-card-height;
+    width: $keyteki-card-width;
 
     &.selectable {
         box-shadow: 0 0 10px 1px fade-out(lighten($primary, 60%), 0.1);
