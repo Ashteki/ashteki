@@ -67,7 +67,7 @@ module.exports.init = function (server) {
             let ranked = req.query.ranked === 'true';
 
             let findSpec = {
-                winner: { $exists: true },
+                winner: { $ne: null },
                 winReason: { $ne: 'Agreement' },
                 'players.name': { $exists: true },
                 chat: { $exists: true, $ne: '' }
@@ -135,7 +135,7 @@ module.exports.init = function (server) {
             }
 
             let findSpec = {
-                winner: { $exists: true },
+                winner: { $ne: null },
                 winReason: { $ne: 'Agreement' },
                 'players.name': { $exists: true },
                 chat: { $exists: true, $ne: '' }
