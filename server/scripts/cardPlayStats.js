@@ -2,6 +2,7 @@ const fs = require('fs');
 const _ = require('underscore');
 const GameService = require('../services/AshesGameService.js');
 const ConfigService = require('../services/ConfigService.js');
+const extractCardName = require('../services/CardNameExtractor.js');
 
 let gameService = new GameService(new ConfigService());
 
@@ -95,8 +96,7 @@ gameService.games
             let match;
             while ((match = playRegex.exec(chat)) !== null) {
                 let playerName = match[1];
-                let cardName = match[2].trim();
-                cardName = cardName.replace(/\s+(?:attaching it to|to|and)[\s\S]*$/i, '').trim();
+                let cardName = extractCardName(match[2]);
 
                 if (!cardsSeen[cardName]) {
                     cardsSeen[cardName] = {

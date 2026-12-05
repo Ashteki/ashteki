@@ -4,6 +4,7 @@ const { wrapAsync } = require('../util.js');
 const ConfigService = require('../services/ConfigService.js');
 const GameService = require('../services/AshesGameService.js');
 const UserService = require('../services/AshesUserService');
+const extractCardName = require('../services/CardNameExtractor.js');
 
 const configService = new ConfigService();
 const gameService = new GameService(configService);
@@ -178,8 +179,7 @@ module.exports.init = function (server) {
                 let match;
                 while ((match = playRegex.exec(chat)) !== null) {
                     let playerName = match[1];
-                    let cardName = match[2].trim();
-                    cardName = cardName.replace(/\s+(?:attaching it to|to|and)[\s\S]*$/i, '').trim();
+                    let cardName = extractCardName(match[2]);
 
                     if (!cardsSeen[cardName]) {
                         cardsSeen[cardName] = {
