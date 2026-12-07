@@ -1,47 +1,59 @@
-<!-- Copied/created by assistant: concise repo-specific instructions for AI coding agents -->
 # Copilot instructions for the Ashteki repo
 
-Summary
-- Ashteki is a web app split into two main runtime pieces: the lobby server (Express + REST/API + UI) and one or more game nodes (game engine processes). The frontend is a React + Redux app built with Webpack. Persistent data is stored in MongoDB (monk). Redis is used for realtime/session needs and socket.io is used for all real-time communication.
+Ashteki is a browser-based implementation of the Ashes Reborn / Ashes Ascendancy card game (ashteki.com). It is a fork of Keyteki, with some code brought in from Ringteki. Node.js server (Express, socket.io, MongoDB via monk, Redis), React 19 + Redux client built with Vite.
 
-Quick start (dev)
-- Install: npm install
-- Import data (one-time): node server/scripts/importdata && node server/scripts/importprecons
-- Run lobby (dev with HMR): npm start (runs node . -> server/index.js uses webpack dev middleware when NODE_ENV != production)
-- Run a game node: npm run game (runs node server/gamenode)
-- Alternative: docker-compose up then run the import scripts inside the container (see README).
+See also `CLAUDE.md` at the repo root, which covers the same ground.
 
-Important scripts (package.json)
-- start: node . (lobby)
-- game: node server/gamenode (game engine/process)
-- build: npm install && webpack --config webpack.production.js
-- test: cross-env JASMINE_CONFIG_PATH=./jasmine.json jasmine
-- lint / lint:js:fix: ESLint rules are enforced — follow .eslintrc
+## Quick start (dev)
 
-Project layout and where to look
-- client/ — React app and Redux store. Key files: `client/index.jsx`, `client/index.dev.jsx`, `client/configureStore.dev.js`, `client/Components/` and `client/pages/`.
-- server/ — Express server, APIs, game node code, and scripts. Key files: `server/index.js` (launcher), `server/server.js` (Express wiring, passport JWT, webpack dev middleware), `server/gamenode` (game node process), `server/api/` (REST endpoints), `server/scripts/` (importdata, user tooling).
-- data/ — card data, sets and decks used by the engine (imported by scripts).
-- public/ and dist/ — static assets and the built frontend.
-- webpack.*.js — webpack configs (dev/prod/common). Use webpack.dev.js to understand HMR setup (webpackHotMiddleware + dev middleware).
+- Install: `npm install`
+- Needs MongoDB and Redis (`docker-compose up` provides both). Put config overrides in `config/local.json5`; defaults are in `config/default.json5`.
+- Import data (one-time, or to refresh): `node server/scripts/importdata && node server/scripts/importprecons`
+- Run the lobby: `npm start` (runs `node .`, port 4000; serves the client through Vite middleware unless `NODE_ENV=production`)
+- Run a game node: `npm run game` (`node server/gamenode`). Both processes are needed to play games locally.
 
-Runtime and integration notes (examples to reference in code)
-- Two distinct processes must run: the lobby (Express + static UI) and at least one game node. Lobby spawns/coordinates nodes via `server/gamenode` and `lobby.js`.
-- Auth: passport-jwt (see `server/server.js` JWT strategy); tokens are expected as Bearer tokens.
-- Realtime: socket.io/socket.io-client are used for game messages. Search for `socket.io` and `gamenode` to find communication flows.
-- DB: monk (MongoDB) — config via `config/default.json5` or `config/local.json5`. Do not hardcode connection strings; prefer config service (`server/services/ConfigService`).
+## Scripts (package.json)
 
-Conventions and patterns
-- Game engine changes require unit tests before merging. See README and jasmine.json. Tests run with `npm test`.
-- Frontend uses SCSS and imports via Webpack. Keep style files under `client/styles/` and component styles near pages when present (e.g., `pages/*.scss`).
-- Linting: ESLint (AirBnB config) is enforced. Run `npm run lint` and `npm run lint:js:fix`.
+- `start`: lobby server
+- `game`: game node
+- `build`: `npm install && vite build` → `dist/`
+- `test`: Jasmine (`jasmine.json`, specs in `test/**/*spec.js`)
+  - One file: `npx cross-env JASMINE_CONFIG_PATH=./jasmine.json jasmine test/server/cards/Absorption.spec.js`
+  - By name: add `--filter="Absorption"`
+- `lint` / `lint:js:fix`: ESLint with Prettier
 
-What to do when editing the engine or network code
-- If changing game logic, update/add jasmine tests under `test/` covering new behavior. Engine logic often references files in `server/script/` and `server/gamenode`.
-- When touching authentication or APIs, update `server/api/` endpoints and check usages in `client/util.js` or `client/Components/*`.
+CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`, `npm test`.
 
-:notes:
-- When you need to find the lobby startup flow, open `server/index.js` and `server/server.js` (they show initialization order and middleware). For hot-reload front-end behaviour inspect `webpack.dev.js` and `client/index.dev.jsx`.
-- If you need card/game data, check `data/` and the import scripts in `server/scripts/`.
+## Architecture
 
-If anything here is unclear or you want deeper examples (e.g., step-by-step to run a local hot-reload dev session on Windows), tell me which area and I will expand with concrete commands and file references.
+- **Lobby** (`index.js` → `server/index.js`): the Express app is in `server/lobbyserver.js` (passport JWT auth with Bearer tokens, REST API in `server/api/`, static files, Vite dev middleware via `server/vite-dev.mjs`). `server/lobby.js` handles lobby sockets, pending games and chat. `server/gamerouter.js` sends games to game nodes over **Redis pub/sub**.
+- **Game node** (`server/gamenode/`): `gameserver.js` receives games from Redis, runs the engine and talks to players directly over socket.io. `*StateWriter.js` serialize state for clients.
+- **Services** (`server/services/`): MongoDB access (`Ashes*Service.js`) and `ConfigService`. Read config through `ConfigService`; never hardcode connection strings.
+- **Client** (`client/`): Redux store in `client/redux/`, routes in `AppRoutes.jsx`, pages in `client/pages/`, components in `client/Components/` (game UI in `GameBoard/`), SCSS, i18next (`client/locales/`). Entry point: `index.html` → `client/index.jsx`.
+
+## Game engine (`server/game/`)
+
+- `game.js` runs a step pipeline (`gamepipeline.js`, `gamesteps/`): setup, then the phases in `gamesteps/main/` (Prepare, PlayerTurns, Recovery, plus Dragon for Dragonborn). Attacks are in `gamesteps/AttackFlow.js` and `BattleStep.js`.
+- The ability DSL (`abilitydsl.js`) gives cards `ability.actions` (`GameActions/`), `ability.costs` (`costs.js`), `ability.effects` (`effects.js`, `Effects/`) and `ability.limit`.
+- `docs/damage-events.md` describes the nested event order of damage resolution.
+- Solo/PvE opponents (Chimera, Dragonborn, bots) are in `game/solo/`.
+- Shared enums (`CardType`, `Location`, `BattlefieldTypes`, `Level`, `Magic`, ...) are in `server/constants.js`. Use these instead of string literals.
+
+## Implementing cards
+
+- Card data is in `data/cards/*.json`, keyed by `stub`. Precon decks are in `data/decks/`.
+- Implementations go in `server/game/cards/<Set>/<PascalName>.js`. Each one extends `Card` (`../../Card.js`) and overrides `setupCardAbilities(ability)`, calling `this.play`, `this.action`, `this.reaction`, `this.persistentEffect` and so on. Set `X.id = '<stub>'`. `cards/index.js` loads every subfolder automatically.
+- Copy patterns from existing cards with similar abilities. `docs/implementing-cards.md` and `docs/card_tutorial.md` are left over from Ringteki/Keyteki, so use them only for general concepts.
+
+## Tests
+
+- Card tests are in `test/server/cards/<Name>.spec.js`. Engine and rules tests are in `test/server/`.
+- `this.setupTest({ player1: { phoenixborn, inPlay, hand, deck, spellboard, dicepool }, player2: {...} })` builds a game. Cards become camelCase properties (`this.moltenGold`). `this.player1` / `this.player2` are interaction wrappers (`test/helpers/playerinteractionwrapper.js`) with `clickPrompt`, `clickCard`, `clickDie`, `clickDone`, `play`, `endTurn` and others. Custom matchers are in `test/helpers/integrationhelper.js`.
+- Game engine changes are not accepted without tests that cover them.
+
+## Conventions
+
+- CommonJS on the server and in tests. ESM/JSX in the client.
+- Prettier: 4-space indent, 100-column lines, single quotes (JSX too), no trailing commas. Code must pass `npm run lint` with no errors.
+- One card per file, with the file named after the card in PascalCase.
+- When changing APIs, update `server/api/` and check the callers in `client/redux/` and the components.

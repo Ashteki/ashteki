@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+Ashteki: a browser-based implementation of the Ashes Reborn / Ashes Ascendancy card game (ashteki.com). It is a fork of Keyteki, with some code brought in from Ringteki. Node.js server, React client.
+
+## Commands
+
+```bash
+npm install
+npm test                      # Jasmine: all test/**/*spec.js (helpers in test/helpers load automatically)
+npx cross-env JASMINE_CONFIG_PATH=./jasmine.json jasmine test/server/cards/MoltenGold.spec.js   # one spec file
+npx cross-env JASMINE_CONFIG_PATH=./jasmine.json jasmine --filter="Absorption"                   # filter by describe/it text
+npm run lint                  # ESLint over client/ server/ test/
+npm run lint:js:fix           # autofix (Prettier runs through ESLint)
+npm start                     # lobby server (node .), port 4000; serves the client through Vite middleware unless NODE_ENV=production
+npm run game                  # a game node (node server/gamenode); needed to actually play games locally
+npm run build                 # vite build -> dist/
+node server/scripts/importdata      # load data/cards/*.json into MongoDB
+node server/scripts/importprecons   # load data/decks precons into MongoDB
+node server/scripts/user/makeSuperuser <username>
+```
+
+Running locally needs MongoDB and Redis (docker-compose.yml provides both). Put config overrides in `config/local.json5`; `config/default.json5` holds the defaults and `config/custom-environment-variables.json5` maps environment variables. CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`, `npm test`.
+
+## Architecture
+
+The app runs as two processes:
+
+- **Lobby** (`index.js` → `server/index.js`): Express app in `server/lobbyserver.js` (passport JWT auth, REST API in `server/api/`, static files and Vite dev middleware via `server/vite-dev.mjs`). `server/lobby.js` handles the lobby socket.io connections, pending games (`server/pendinggame.js`) and chat. `server/gamerouter.js` sends games to game nodes over **Redis pub/sub**.
+- **Game node** (`server/gamenode/`): `gameserver.js` receives games from Redis, runs the engine, and talks to players directly over socket.io. `*StateWriter.js` serialize the game state for clients.
+- **Services** (`server/services/`): MongoDB access through `monk` (`Ashes*Service.js`), `ConfigService` (wraps the `config` package; read config through it), `AzureStorageService` (images), `CardNameExtractor` (pulls card names out of chat logs for stats).
+- **Client** (`client/`): React 19, Redux (`client/redux/`: actions, reducers, middleware), react-router (`AppRoutes.jsx`), react-bootstrap, SCSS, i18next (`client/locales/`). The game UI is in `client/Components/GameBoard/`. Entry point: `index.html` → `client/index.jsx`.
+
+### Game engine (`server/game/`)
+
+- `game.js` is the core object. It uses a step pipeline (`gamepipeline.js`, `gamesteps/`): setup (`gamesteps/setup/`), then phases in `gamesteps/main/` (Prepare → PlayerTurns → Recovery, plus DragonPhase for Dragonborn). Attacks are in `gamesteps/AttackFlow.js` and `BattleStep.js`. Prompts are `*prompt.js` classes.
+- Abilities use a DSL (`abilitydsl.js`) that gives cards `ability.actions` (`GameActions/`, about 97 actions), `ability.costs` (`costs.js`, `Costs/`), `ability.effects` (`effects.js`, `Effects/`) and `ability.limit`.
+- Events and windows: `Events/`, `eventregistrar.js`, `triggeredability.js`. `docs/damage-events.md` describes the nested event order of damage resolution.
+- Solo/PvE opponents (Chimera, Dragonborn, bots) are in `game/solo/` and their turns in `gamesteps/ChimeraTurn.js`, `DragonbornTurn.js`, `BotTurn.js`.
+- Shared enums are in `server/constants.js`: `CardType`, `Location`, `BattlefieldTypes`, `Level`, `Magic`, and others. Use these instead of string literals.
+
+### Cards
+
+- Card data (JSON, keyed by `stub`) is in `data/cards/`. Precon decks are in `data/decks/`.
+- Card implementations are in `server/game/cards/<Set>/<PascalName>.js`. `cards/index.js` loads every subfolder recursively and keys each card by its static `id`, which must equal the data `stub` (kebab-case).
+- Pattern: `class X extends Card` (`../../Card.js`). Override `setupCardAbilities(ability)` and call `this.play(...)`, `this.action(...)`, `this.reaction(...)`, `this.persistentEffect(...)` and so on. Then set `X.id = 'x-stub'; module.exports = X;`. Find an existing card with a similar ability and copy its pattern.
+- `docs/implementing-cards.md` and `docs/card_tutorial.md` are left over from Ringteki/Keyteki (DrawCard, provinces, keys). Use them only for general concepts. Real cards in `server/game/cards/` are the reference.
+
+### Tests
+
+- Integration-style card tests are in `test/server/cards/<Name>.spec.js`. Engine and rules tests are in `test/server/*.spec.js` and subfolders (`chimera/`, `dragonborn/`, `dice/`, `bot/`).
+- `this.setupTest({ player1: { phoenixborn, inPlay, hand, deck, spellboard, dicepool, ... }, player2: {...} })` builds a game from card stubs. Each named card becomes a camelCase property (`this.moltenGold`), and `this.player1` / `this.player2` are interaction wrappers (`test/helpers/playerinteractionwrapper.js`): `clickPrompt`, `clickCard`, `clickDie`, `clickDone`, `play`, `endTurn`, and others. Custom matchers (`toHavePrompt`, `toHaveDefaultPrompt`, `toBeAbleToSelectDie`, ...) are defined in `test/helpers/integrationhelper.js`.
+- Game engine and card changes must include tests (a project rule).
+
+## Conventions
+
+- CommonJS (`require`/`module.exports`) on the server and in tests. ESM/JSX in the client.
+- Prettier: 4-space indent, 100-column lines, single quotes (JSX too), no trailing commas. ESLint extends eslint:recommended, react, react-hooks, prettier and jasmine, with `react/prop-types` turned off.
+- One card per file, with the file named after the card in PascalCase.
+- `.github/copilot-instructions.md` is out of date: it mentions Webpack and `server/server.js`, but the build is now Vite and the Express setup is in `lobbyserver.js`.
