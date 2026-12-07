@@ -30,6 +30,10 @@ class Ethersight extends Card {
                 optional: true,
                 targetsPlayer: true,
                 toSelect: 'die',
+                // opponent's dice only, unless the player allows their own in settings
+                dieCondition: (die, context) =>
+                    die.owner === context.player.opponent ||
+                    !!context.player.optionSettings?.allowEthersightOwnDice,
                 mode: 'upTo',
                 numDice: 1,
                 gameAction: ability.actions.lowerDie()

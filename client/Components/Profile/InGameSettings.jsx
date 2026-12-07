@@ -53,6 +53,15 @@ const InGameSettings = ({ formProps }) => {
                 onBlur={formProps.handleBlur}
             />
             <Form.Check
+                id='allowEthersightOwnDice'
+                name='gameOptions.allowEthersightOwnDice'
+                label='Allow Ethersight to target my dice'
+                type='switch'
+                checked={formProps.values.gameOptions.allowEthersightOwnDice}
+                onChange={formProps.handleChange}
+                onBlur={formProps.handleBlur}
+            />
+            <Form.Check
                 id='orderForcedAbilities'
                 name='gameOptions.orderForcedAbilities'
                 label='Prompt to order simultaneous abilities'

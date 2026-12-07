@@ -76,6 +76,7 @@ const initialValues = {
         alertTimer: 5,
         alwaysGroupTactics: false,
         dontIceTrapOwnUnits: true,
+        allowEthersightOwnDice: false,
         noAttackAlerts: false,
         noCardZoom: false,
         leftMode: true,

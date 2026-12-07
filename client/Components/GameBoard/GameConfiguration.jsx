@@ -88,6 +88,21 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
                     </Form.Group>
                     <Form.Group>
                         <Form.Check
+                            id='allowEthersightOwnDice'
+                            name='gameOptions.allowEthersightOwnDice'
+                            label='Allow Ethersight to target my dice'
+                            type='switch'
+                            checked={optionSettings.allowEthersightOwnDice}
+                            onChange={(event) =>
+                                onOptionSettingToggle(
+                                    'allowEthersightOwnDice',
+                                    event.target.checked
+                                )
+                            }
+                        />
+                    </Form.Group>
+                    <Form.Group>
+                        <Form.Check
                             id='orderForcedAbilities'
                             name='optionSettings.orderForcedAbilities'
                             label='Prompt to order simultaneous abilities'
