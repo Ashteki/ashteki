@@ -1,0 +1,87 @@
+# Dependency upgrade plan
+
+Outdated and deprecated dependencies still in `package.json`, with what replaces each one. Written December 2026, after unused packages and the SendGrid code were removed (commit `8300be818`).
+
+Each phase is a separate piece of work. After each one, run `npm test`, `npm run lint` and `npm run build`.
+
+## Phase 1: quick swaps (low risk)
+
+### `request` → built-in `fetch`
+- `request` has been deprecated since 2020.
+- Used in `server/util.js`, `server/services/PatreonService.js` and `server/scripts/getAvatars.js`.
+- Node 22 has `fetch` built in, so no new package is needed.
+- Test it by doing the Patreon link/unlink flow by hand, because there are no automated tests for it.
+
+### `pmx` → remove (or `@pm2/io`)
+- Abandoned. It was the old PM2 add-on.
+- Only used for one debug action in `server/gamenode/index.js`.
+- Remove it, unless that PM2 debug action is still used in production. In that case, switch to `@pm2/io`.
+
+### `uuid` → `crypto.randomUUID()`
+- Used in `server/game/GameObject.js`, `server/game/gamesteps/uiprompt.js`, `server/pendinggame.js` and `server/services/AshesUserService.js`.
+- Replace `uuid.v1()`/`v4()` with `crypto.randomUUID()`, which is built into Node.
+
+### `body-parser` → `express.json()` / `express.urlencoded()`
+- Imported at runtime by `server/lobbyserver.js`, but listed under `devDependencies`. A production install without dev dependencies would break.
+- Express 4.16+ has both parsers built in. Keep the `limit: '5mb'` on the JSON parser.
+
+### `core-js` + `regenerator-runtime` → remove
+- Browser polyfills imported in `client/index.jsx`. Vite already outputs modern JS.
+- **Fix this first:** `client/redux/reducers/cards.js:250` calls `decks.groupBy(...)`. That method only exists because of the polyfill (`core-js/features/array/group-by`). Change it to `Object.groupBy(decks, (d) => d.groupName)` before removing `core-js`, or the decks page will break.
+
+## Phase 2: client libraries (medium effort)
+
+### jQuery and its add-ons → `fetch` and formik/yup
+Packages: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-validation-unobtrusive`.
+
+Where it's used:
+- `client/redux/middleware/api-middleware.js`: `$.ajax` for every API call, including token refresh. **This is the main job.** Rewrite it with `fetch`, keeping the 401 → refresh token → retry behaviour.
+- `client/Components/Form/Form.jsx`: `$.validator.unobtrusive.parse`. Used by Register, ResetPassword and BanlistAdmin. Move those pages to formik + yup, as other forms already are.
+- `client/Components/Decks/DeckEditor.jsx`: `$.isNumeric`. Replace with `!isNaN(parseInt(x))`.
+- `client/Components/GameBoard/Card.jsx`: `import 'jquery-migrate'`, with no obvious reason. Remove it.
+- Also imported in `Application.jsx`, `GameChat.jsx`, `MovablePanel.jsx`, `PendingGame.jsx` and `index.jsx`. Check what each one uses.
+
+Removing all four packages makes the client bundle noticeably smaller.
+
+### `moment` → `dayjs`
+- `moment` is in maintenance mode and large.
+- Used in about 26 files across the client and server, including game timing (`TimeLimit.js`, `game.js`, `player.js`).
+- `dayjs` has almost the same API. Duration and UTC need the plugins (`dayjs/plugin/duration`, `dayjs/plugin/utc`).
+- This can be done file by file. Do the server game code last and run the tests after it.
+
+### `@fortawesome/fontawesome-svg-core` 1.x → 6.x
+- The icon packs are 6.x, so the core package doesn't match them.
+- Bump it to match. Usually no code changes are needed.
+
+## Phase 3: infrastructure (higher risk, do one at a time)
+
+### `@sentry/node` 6 → 8+
+- Very old, and doesn't match `@sentry/browser` 8 on the client.
+- v8 removed `Sentry.Handlers`, which `server/lobbyserver.js:36-37` uses. Replace it with `Sentry.setupExpressErrorHandler(app)`.
+- Also used in `server/gamenode/gameserver.js` and `server/socket.js`.
+- In v8, `Sentry.init` must run before other imports for auto-instrumentation to work.
+
+### `redis` 3 → 4+
+- v4+ is promise-based and needs an explicit `connect()`. Pub/sub needs a dedicated subscriber connection (`client.duplicate()`).
+- Used in `server/gamerouter.js` (lobby side) and `server/gamenode/gamesocket.js` (game node side). **This is the link between the lobby and the game nodes**, so test it by starting both and playing a full game locally.
+
+### `eslint` 8 → 9
+- ESLint 8 is no longer maintained.
+- v9 requires the flat config (`eslint.config.js`) in place of `.eslintrc.js` and `test/.eslintrc.js`.
+- Plugins to check for flat-config support: `react`, `react-hooks`, `prettier`, `jasmine`, and `@babel/eslint-parser`.
+- There are already about 420 lint errors, mostly Prettier formatting. It may be easier to run `npm run lint:js:fix` before switching, so the switch itself doesn't hide real problems.
+
+## Optional
+
+- **`i18next` 20 / `react-i18next` 11:** several major versions behind. Upgrade when convenient.
+- **`fabric` + `canvas`:** only used to resize avatars in `server/api/account.js`. `canvas` is a heavy native module. `sharp` would be simpler if installing `canvas` ever causes trouble.
+- **`convert-images.js`:** needs `jimp`, which isn't installed, so the script doesn't work. Delete it or add `jimp`.
+- **`ts-node`:** nothing uses it. `typescript` and `@types/*` can stay for editor type hints.
+- **`emailKey` / `SENDGRID_API_KEY`:** now unused, but still mentioned in comments in `config/default.json5` and `config/production.json5`. Remove them once no deployment sets them.
+
+## Progress
+
+- [x] Remove unused packages and the SendGrid code (`8300be818`)
+- [ ] Phase 1: `request`, `pmx`, `uuid`, `body-parser`, `core-js`/`regenerator-runtime`
+- [ ] Phase 2: jQuery, `moment`, Font Awesome core
+- [ ] Phase 3: Sentry, Redis, ESLint 9
