@@ -14,6 +14,7 @@ npm run lint:js:fix           # autofix (Prettier runs through ESLint)
 npm start                     # lobby server (node .), port 4000; serves the client through Vite middleware unless NODE_ENV=production
 npm run game                  # a game node (node server/gamenode); needed to actually play games locally
 npm run build                 # vite build -> dist/
+npm run release               # deploy: push master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing)
 node server/scripts/importdata      # load data/cards/*.json into MongoDB
 node server/scripts/importprecons   # load data/decks precons into MongoDB
 node server/scripts/user/makeSuperuser <username>
