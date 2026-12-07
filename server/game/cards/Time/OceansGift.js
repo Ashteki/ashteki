@@ -1,4 +1,4 @@
-const { Level, BattlefieldTypes } = require('../../../constants.js');
+const { BattlefieldTypes } = require('../../../constants.js');
 const Card = require('../../Card.js');
 
 class OceansGift extends Card {
@@ -35,8 +35,8 @@ class OceansGift extends Card {
                         activePromptTitle: 'Choose a unit to add 1 status token to',
                         effect: 'add 1 status token',
                         cardType: BattlefieldTypes,
-                        gameAction: ability.actions.addStatusToken(() => ({
-                            amount: this.getAbilityNumeric(1)
+                        gameAction: ability.actions.addStatusToken((context) => ({
+                            amount: context.source.getAbilityNumeric(1)
                         }))
                     }
                 })

@@ -70,3 +70,39 @@ describe('Oceans Gift', function () {
         expect(this.player1).toHaveDefaultPrompt();
     });
 });
+
+describe('Oceans Gift with magnify', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                phoenixborn: 'tristan-darkwater',
+                inPlay: ['mist-spirit', 'anchornaut'],
+                dicepool: ['time', 'natural', 'natural', 'time'],
+                hand: ['oceans-gift']
+            },
+            player2: {
+                phoenixborn: 'coal-roarkwin',
+                inPlay: ['iron-worker']
+            }
+        });
+    });
+
+    it('bestow places 2 status tokens when magnified', function () {
+        this.player1.attachUpgrade(this.oceansGift, this.mistSpirit);
+
+        this.player1.useAbility(this.tristanDarkwater);
+        this.player1.clickDie(0);
+        this.player1.clickCard(this.mistSpirit);
+        this.player1.clickDone();
+
+        expect(this.anchornaut.status).toBe(0);
+        this.player1.clickAttack(this.ironWorker);
+        this.player1.clickCard(this.mistSpirit);
+        this.player1.clickCard(this.anchornaut); // Bestow
+        this.player2.clickDone();
+        this.player2.clickNo();
+
+        expect(this.anchornaut.status).toBe(2);
+        expect(this.player1).toHaveDefaultPrompt();
+    });
+});
