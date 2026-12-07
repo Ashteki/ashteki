@@ -17,6 +17,8 @@ class Ethersight extends Card {
         });
 
         this.forcedReaction({
+            // multiple copies resolve one after another, without an order prompt
+            autoResolve: true,
             when: {
                 // it's my turn
                 onBeginTurn: (event, context) => event.player === context.player
