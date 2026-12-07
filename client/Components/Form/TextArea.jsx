@@ -1,7 +1,7 @@
 import React from 'react';
 import { Form, Col, Row } from 'react-bootstrap';
 
-function TextArea({ name, label, fieldClass, rows, placeholder, value, onChange, onBlur, validationMessage, children }) {
+function TextArea({ name, label, fieldClass, rows, placeholder, value, onChange, onBlur, disabled, validationMessage, children }) {
     return (
         <Form.Group as={Row}>
             <Form.Label column sm='3' htmlFor={name}>
@@ -9,7 +9,6 @@ function TextArea({ name, label, fieldClass, rows, placeholder, value, onChange,
             </Form.Label>
             <Col className={fieldClass}>
                 <textarea
-                    ref={name}
                     rows={rows}
                     className='form-control'
                     id={name}
@@ -17,6 +16,7 @@ function TextArea({ name, label, fieldClass, rows, placeholder, value, onChange,
                     value={value}
                     onChange={onChange}
                     onBlur={onBlur}
+                    disabled={disabled}
                 />
                 {validationMessage ? (
                     <span className='help-block'>{validationMessage} </span>
