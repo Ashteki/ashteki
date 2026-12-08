@@ -14,6 +14,7 @@ const JwtStrategy = passportJwt.Strategy;
 const ExtractJwt = passportJwt.ExtractJwt;
 
 const UserService = require('./services/AshesUserService.js');
+const { version } = require('./version');
 
 class LobbyServer {
     constructor(isDeveloping, expressApp) {
@@ -31,7 +32,7 @@ class LobbyServer {
         if (!this.isDeveloping) {
             Sentry.init({
                 dsn: process.env.SENTRY_DSN || this.configService.getValue('sentryDsn'),
-                release: process.env.VERSION || 'Local build'
+                release: version || 'Local build'
             });
             app.use(Sentry.Handlers.requestHandler());
             app.use(Sentry.Handlers.errorHandler());

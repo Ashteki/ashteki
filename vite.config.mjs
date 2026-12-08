@@ -1,6 +1,11 @@
 import path from 'path';
+import { createRequire } from 'module';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+
+// The git commit hash (or VERSION env var). The client sends it to the lobby, which shows an
+// "out of date" banner when it differs from the lobby's own version.
+const VERSION = createRequire(import.meta.url)('./server/version.js').version;
 
 export default defineConfig(({ mode }) => ({
     plugins: [react()],
@@ -17,12 +22,12 @@ export default defineConfig(({ mode }) => ({
         process: {
             env: {
                 NODE_ENV: mode,
-                VERSION: process.env.VERSION || 'development'
+                VERSION: VERSION
             }
         },
         'process.env.NODE_ENV': JSON.stringify(mode),
-        'process.env.VERSION': JSON.stringify(process.env.VERSION || 'development'),
-        'import.meta.env.VERSION': JSON.stringify(process.env.VERSION || 'development')
+        'process.env.VERSION': JSON.stringify(VERSION),
+        'import.meta.env.VERSION': JSON.stringify(VERSION)
     },
     build: {
         outDir: 'dist',

@@ -11,7 +11,7 @@ const GameSocket = require('./gamesocket');
 const Game = require('../game/game');
 const Socket = require('../socket');
 const ConfigService = require('../services/ConfigService');
-const version = require('../../version');
+const version = require('../version').version || 'Local build';
 const DummyUser = require('../models/DummyUser');
 const GameStateWriter = require('./GameStateWriter');
 const PlayerStateWriter = require('./PlayerStateWriter');
@@ -23,7 +23,7 @@ class GameServer {
         const sentryDsn = process.env.SENTRY_DSN || this.configService.getValue('sentryDsn');
 
         if (sentryDsn) {
-            Sentry.init({ dsn: sentryDsn, release: version.build });
+            Sentry.init({ dsn: sentryDsn, release: version });
         }
 
         this.games = {};
@@ -44,12 +44,7 @@ class GameServer {
         this.host =
             process.env.GAMENODE_HOST || this.configService.getValueForSection('gameNode', 'host');
 
-        this.gameSocket = new GameSocket(
-            this.configService,
-            this.host,
-            this.protocol,
-            version.build
-        );
+        this.gameSocket = new GameSocket(this.configService, this.host, this.protocol, version);
         this.gameSocket.on('onStartGame', this.onStartGame.bind(this));
         this.gameSocket.on('onSpectator', this.onSpectator.bind(this));
         this.gameSocket.on('onGameSync', this.onGameSync.bind(this));
