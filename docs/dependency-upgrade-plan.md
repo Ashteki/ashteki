@@ -65,6 +65,17 @@ Removing all four packages makes the client bundle noticeably smaller.
 - v4+ is promise-based and needs an explicit `connect()`. Pub/sub needs a dedicated subscriber connection (`client.duplicate()`).
 - Used in `server/gamerouter.js` (lobby side) and `server/gamenode/gamesocket.js` (game node side). **This is the link between the lobby and the game nodes**, so test it by starting both and playing a full game locally.
 
+### `monk` → official `mongodb` driver (v6+)
+- `monk` 7.3.4 is the last release, from about 2020, and the project is abandoned. It pins `mongodb` 3.7, which MongoDB doesn't list as compatible with the 7.0/8.0 servers that Atlas runs. It usually works anyway, but it's unsupported.
+- No newer monk exists, so this means removing monk and calling the driver directly. Used in every `server/services/Ashes*Service.js`, in `LeagueService.js`, and in about 27 scripts under `server/scripts/`.
+- Things monk did for you that have to be done by hand:
+  - Turn string ids into ObjectIds (`new ObjectId(id)`).
+  - Get arrays from `find`: call `.toArray()`.
+  - Rename `update`/`remove` to `updateOne`/`updateMany`/`deleteOne`/`deleteMany`.
+  - Rename `findOneAndUpdate` options: `returnOriginal` → `returnDocument`.
+- Each service currently calls `monk(mongoUrl)` separately, which gives about 7 connection pools. Replace them with one shared `MongoClient`, for example a small `server/services/db.js`. This matters on Atlas, where each tier caps the number of connections.
+- Test it by running the lobby against a copy of the production data. Check login, deck save/load, game history, replays, leagues and the admin pages. Only `test/server` covers the engine, so these paths have no automated tests.
+
 ### `eslint` 8 → 9
 - ESLint 8 is no longer maintained.
 - v9 requires the flat config (`eslint.config.js`) in place of `.eslintrc.js` and `test/.eslintrc.js`.
@@ -84,4 +95,4 @@ Removing all four packages makes the client bundle noticeably smaller.
 - [x] Remove unused packages and the SendGrid code (`8300be818`)
 - [ ] Phase 1: `request`, `pmx`, `uuid`, `body-parser`, `core-js`/`regenerator-runtime`
 - [ ] Phase 2: jQuery, `moment`, Font Awesome core
-- [ ] Phase 3: Sentry, Redis, ESLint 9
+- [ ] Phase 3: Sentry, Redis, monk → `mongodb`, ESLint 9
