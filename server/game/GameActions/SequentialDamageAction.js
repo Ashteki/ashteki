@@ -6,6 +6,7 @@ class SequentialDamageAction extends PlayerAction {
         this.damageStep = 1;
         this.numSteps = 0;
         this.controller = 'any';
+        this.wounds = false;
     }
 
     getEvent(target, context) {
@@ -17,7 +18,8 @@ class SequentialDamageAction extends PlayerAction {
                     numSteps: this.numSteps,
                     context: context,
                     cardType: this.cardType,
-                    allowRepeats: this.allowRepeats
+                    allowRepeats: this.allowRepeats,
+                    wounds: this.wounds
                 })
             );
         });

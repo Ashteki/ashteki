@@ -14,7 +14,8 @@ class Riptide extends AspectCard {
                     cardType: [...BattlefieldTypes, CardType.Phoenixborn],
                     numSteps: 2,
                     choosingPlayer: context.target,
-                    allowRepeats: true
+                    allowRepeats: true,
+                    wounds: true
                 }))
             }
         });

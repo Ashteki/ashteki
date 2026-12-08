@@ -52,7 +52,9 @@ class SequentialDamagePrompt extends UiPrompt {
         return {
             selectCard: true,
             menuTitle: {
-                text: 'Choose a card to deal {{damageStep}} damage to ({{thisStep}}/{{numSteps}})',
+                text: this.properties.wounds
+                    ? 'Choose a card to place {{damageStep}} wound on ({{thisStep}}/{{numSteps}})'
+                    : 'Choose a card to deal {{damageStep}} damage to ({{thisStep}}/{{numSteps}})',
                 values: {
                     damageStep: this.properties.damageStep.toString(),
                     thisStep: this.chosenTargets.length + 1,
@@ -89,7 +91,10 @@ class SequentialDamagePrompt extends UiPrompt {
         }
 
         // resolve damage / action
-        this.game.actions.dealDamage().resolve(card, this.game.getFrameworkContext(player));
+        const action = this.properties.wounds
+            ? this.game.actions.addDamageToken({ amount: this.damageStep })
+            : this.game.actions.dealDamage({ amount: this.damageStep });
+        action.resolve(card, this.game.getFrameworkContext(player));
 
         if (this.chosenTargets.length >= this.properties.numSteps) {
             this.complete();

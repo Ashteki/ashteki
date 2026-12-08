@@ -9,7 +9,7 @@ describe('Riptide Aspect', function () {
                     phoenixborn: 'coal-roarkwin',
                     inPlay: ['false-demon', 'anchornaut', 'flute-mage'],
                     spellboard: [],
-                    dicepool: ['natural', 'natural', 'charm', 'charm', 'sympathy', 'sympathy'],
+                    dicepool: ['astral', 'natural', 'charm', 'charm', 'sympathy', 'sympathy'],
                     hand: ['summon-iron-rhino']
                 },
                 player2: {
@@ -31,7 +31,7 @@ describe('Riptide Aspect', function () {
             spyOn(Dice, 'd12Roll').and.returnValue(1);
         });
 
-        it("allocate 2 damage to player's cards", function () {
+        it("place 2 wounds on player's cards", function () {
             spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic
             expect(this.riptide.facedown).toBe(true);
             this.player1.endTurn();
@@ -41,6 +41,7 @@ describe('Riptide Aspect', function () {
 
             expect(this.riptide.facedown).toBe(false);
             expect(this.player1).not.toBeAbleToSelect(this.riptide);
+            expect(this.player1).toHavePrompt('Choose a card to place 1 wound on (1/2)');
             this.player1.clickCard(this.falseDemon);
             this.player1.clickCard(this.coalRoarkwin);
 
@@ -50,7 +51,7 @@ describe('Riptide Aspect', function () {
             expect(this.player1).toHaveDefaultPrompt();
         });
 
-        it('allocate 2 damage to a single units', function () {
+        it('place 2 wounds on a single unit', function () {
             spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic
             expect(this.riptide.facedown).toBe(true);
             this.player1.endTurn();
@@ -61,6 +62,21 @@ describe('Riptide Aspect', function () {
 
             expect(this.falseDemon.location).toBe('archives');
 
+            expect(this.player1).toHaveDefaultPrompt();
+        });
+
+        it('places wounds without removing an astral die from the phoenixborn', function () {
+            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic
+            this.player1.attachDie(0, this.coalRoarkwin);
+            expect(this.coalRoarkwin.dieUpgrades.length).toBe(1);
+            this.player1.endTurn();
+            this.player1.clickPrompt('Ok');
+
+            this.player1.clickCard(this.coalRoarkwin);
+            this.player1.clickCard(this.coalRoarkwin);
+
+            expect(this.coalRoarkwin.damage).toBe(2);
+            expect(this.coalRoarkwin.dieUpgrades.length).toBe(1);
             expect(this.player1).toHaveDefaultPrompt();
         });
     });
