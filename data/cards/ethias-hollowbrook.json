@@ -221,10 +221,9 @@
             "restricted": true,
             "name": "Nullify",
             "stub": "nullify",
-            "type": "Action Spell",
+            "type": "Reaction Spell",
             "placement": "Discard",
             "cost": [
-                "[[main]]",
                 "1 [[illusion:power]]"
             ],
             "dice": [

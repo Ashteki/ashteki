@@ -1,4 +1,4 @@
-const { BattlefieldTypes, Magic } = require('../../../constants.js');
+const { BattlefieldTypes } = require('../../../constants.js');
 const Card = require('../../Card.js');
 
 class Nullify extends Card {
@@ -6,8 +6,8 @@ class Nullify extends Card {
         this.reaction({
             title: 'Nullify',
             when: {
-                // opponent declares attackers
-                onAttackersDeclared: () => true
+                onAttackersDeclared: (event, context) =>
+                    event.attackingPlayer === context.player.opponent
             },
             target: {
                 cardType: BattlefieldTypes,
