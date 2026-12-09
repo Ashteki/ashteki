@@ -5,7 +5,7 @@ const crypto = require('crypto');
 const moment = require('moment');
 const _ = require('underscore');
 const fs = require('fs');
-const { fabric } = require('fabric');
+const { resizeImage } = require('../imageResize.js');
 
 const logger = require('../log.js');
 const { wrapAsync } = require('../util.js');
@@ -122,37 +122,6 @@ async function getRandomAvatar(user) {
     }
 }
 
-function processImage(image, width, height) {
-    return new Promise((resolve, reject) => {
-        const canvas = new fabric.StaticCanvas();
-        canvas.setDimensions({ width: width, height: height });
-        fabric.Image.fromURL(
-            'data:image/png;base64,' + image,
-            (img) => {
-                if (img.getElement() == null) {
-                    reject('Error occured in fabric');
-                } else {
-                    img.scaleToWidth(width)
-                        .scaleToHeight(height)
-                        .set({
-                            originX: 'center',
-                            originY: 'center',
-                            left: width / 2,
-                            top: height / 2
-                        });
-                    canvas.add(img);
-                    canvas.renderAll();
-                    let dataUrl = canvas.toDataURL();
-                    let base64Data = dataUrl.replace(/^data:image\/png;base64,/, '');
-
-                    resolve(base64Data);
-                }
-            },
-            { crossOrigin: 'anonymous' }
-        );
-    });
-}
-
 async function processAvatar(newUser, user) {
     let hash = crypto.randomBytes(16).toString('hex');
     const AzureStorageService = require('../services/AzureStorageService');
@@ -164,7 +133,7 @@ async function processAvatar(newUser, user) {
 
     let fileData;
     try {
-        fileData = await processImage(newUser.avatar, 24, 24);
+        fileData = await resizeImage(newUser.avatar, 24, 24);
     } catch (err) {
         logger.error(err);
         return null;
@@ -192,7 +161,7 @@ async function processCustomBackground(newUser, user) {
 
     let fileData;
     try {
-        fileData = await processImage(newUser.customBackground, 2100, 1230);
+        fileData = await resizeImage(newUser.customBackground, 2100, 1230);
     } catch (err) {
         logger.error(err);
         return null;
