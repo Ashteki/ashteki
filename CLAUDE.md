@@ -20,7 +20,7 @@ node server/scripts/importprecons   # load data/decks precons into MongoDB
 node server/scripts/user/makeSuperuser <username>
 ```
 
-Running locally needs MongoDB and Redis (docker-compose.yml provides both). Put config overrides in `config/local.json5`; `config/default.json5` holds the defaults and `config/custom-environment-variables.json5` maps environment variables. CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`, `npm test`.
+Running locally needs MongoDB and Redis (docker-compose.yml provides both). Put config overrides in `config/local.json5`; `config/default.json5` holds the defaults and `config/custom-environment-variables.json5` maps environment variables. CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`, `npm test`. `.node-version` pins Node 22 for the Render-hosted services (the server needs 22.12+ to `require()` the ESM-only `jsondiffpatch`).
 
 ## Architecture
 
