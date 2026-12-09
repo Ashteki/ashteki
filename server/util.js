@@ -1,29 +1,24 @@
-const request = require('request');
-
 function escapeRegex(regex) {
     return regex.replace(/[-[\]/{}()*+?.\\^$|]/g, '\\$&');
 }
-function httpRequest(url, options = {}) {
-    return new Promise((resolve, reject) => {
-        request(url, options, (err, res, body) => {
-            if (err) {
-                if (res) {
-                    err.statusCode = res.statusCode;
-                }
 
-                return reject(err);
-            }
+// GETs url and resolves with the body as a string, or as a Buffer when
+// options.encoding is null. Rejects with err.statusCode set on a non-200 response.
+async function httpRequest(url, options = {}) {
+    const res = await fetch(url);
 
-            if (res.statusCode !== 200) {
-                let err = new Error('Request failed');
-                err.statusCode = res.statusCode;
+    if (res.status !== 200) {
+        let err = new Error('Request failed');
+        err.statusCode = res.status;
 
-                return reject(err);
-            }
+        throw err;
+    }
 
-            resolve(body);
-        });
-    });
+    if (options.encoding === null) {
+        return Buffer.from(await res.arrayBuffer());
+    }
+
+    return res.text();
 }
 
 function wrapAsync(fn) {

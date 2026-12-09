@@ -1,5 +1,3 @@
-const request = require('request');
-
 const logger = require('../log.js');
 
 class PatreonService {
@@ -16,47 +14,46 @@ class PatreonService {
             return Promise.reject(new Error('Patreon OAuth client credentials are not configured'));
         }
 
-        return new Promise((resolve, reject) => {
-            request.post(
-                {
-                    url: this.patreonTokenUrl,
-                    form: payload,
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    }
-                },
-                (err, response, body) => {
-                    if (err) {
-                        reject(err);
-                        return;
-                    }
+        return this.postTokenRequest(payload);
+    }
 
-                    if (response && response.statusCode >= 400) {
-                        const responseBody = typeof body === 'string' ? body : JSON.stringify(body || {});
-                        logger.error(
-                            'Patreon OAuth token exchange failed: status=%s body=%s',
-                            response.statusCode,
-                            responseBody
-                        );
-                        reject(
-                            new Error(
-                                (body && (body.error_description || body.error)) ||
-                                `Patreon OAuth request failed: ${response.statusCode}`
-                            )
-                        );
-                        return;
-                    }
-
-                    const parsed = typeof body === 'string' ? JSON.parse(body) : body;
-                    if (!parsed || !parsed.access_token) {
-                        reject(new Error('Patreon OAuth response was missing an access token'));
-                        return;
-                    }
-
-                    resolve(parsed);
-                }
-            );
+    async postTokenRequest(payload) {
+        const response = await fetch(this.patreonTokenUrl, {
+            method: 'POST',
+            body: new URLSearchParams(payload),
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            }
         });
+        const body = await response.text();
+
+        if (response.status >= 400) {
+            logger.error(
+                'Patreon OAuth token exchange failed: status=%s body=%s',
+                response.status,
+                body
+            );
+            const parsedError = this.tryParseJson(body);
+            throw new Error(
+                (parsedError && (parsedError.error_description || parsedError.error)) ||
+                    `Patreon OAuth request failed: ${response.status}`
+            );
+        }
+
+        const parsed = JSON.parse(body);
+        if (!parsed || !parsed.access_token) {
+            throw new Error('Patreon OAuth response was missing an access token');
+        }
+
+        return parsed;
+    }
+
+    tryParseJson(text) {
+        try {
+            return JSON.parse(text);
+        } catch {
+            return undefined;
+        }
     }
 
     getPatreonStatusFromMemberships(payload) {
@@ -94,41 +91,31 @@ class PatreonService {
         return 'none';
     }
 
-    requestPatreonJson(url, accessToken) {
-        return new Promise((resolve, reject) => {
-            request.get(
-                {
-                    url,
-                    headers: {
-                        Authorization: `Bearer ${accessToken}`,
-                        Accept: 'application/json'
-                    },
-                    json: true
-                },
-                (err, response, body) => {
-                    if (err) {
-                        reject(err);
-                        return;
-                    }
-
-                    if (response && response.statusCode >= 400) {
-                        const responseBody = typeof body === 'string' ? body : JSON.stringify(body || {});
-                        logger.error(
-                            'Patreon status request failed: status=%s url=%s body=%s',
-                            response.statusCode,
-                            url,
-                            responseBody
-                        );
-                        const err = new Error(body && body.error ? body.error : `Patreon API request failed: ${response.statusCode}`);
-                        err.statusCode = response.statusCode;
-                        reject(err);
-                        return;
-                    }
-
-                    resolve(body || {});
-                }
-            );
+    async requestPatreonJson(url, accessToken) {
+        const response = await fetch(url, {
+            headers: {
+                Authorization: `Bearer ${accessToken}`,
+                Accept: 'application/json'
+            }
         });
+        const text = await response.text();
+        const body = this.tryParseJson(text);
+
+        if (response.status >= 400) {
+            logger.error(
+                'Patreon status request failed: status=%s url=%s body=%s',
+                response.status,
+                url,
+                text
+            );
+            const err = new Error(
+                body && body.error ? body.error : `Patreon API request failed: ${response.status}`
+            );
+            err.statusCode = response.status;
+            throw err;
+        }
+
+        return body || {};
     }
 
     async getPatreonStatusForUser(user) {
