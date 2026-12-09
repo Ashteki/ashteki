@@ -1,4 +1,5 @@
 import io from 'socket.io-client';
+import { patch } from 'jsondiffpatch';
 
 export function receiveGames(games) {
     return {
@@ -198,15 +199,51 @@ export function connectGameSocket(url, name) {
             dispatch(gameSocketConnectFailed());
         });
 
-        gameSocket.on('gamestate', (game) => {
+        // The server sends the full state first, then only what changed (gamestatepatch). These
+        // hold the last state the server sent, apart from what the reducers do to the copy in redux.
+        let serverState;
+        let serverSeq;
+        let awaitingFullState = false;
+
+        const dispatchGameState = () => {
             state = getState();
 
             dispatch(
-                receiveGameState(game, state.auth.user ? state.auth.user.username : undefined)
+                receiveGameState(
+                    structuredClone(serverState),
+                    state.auth.user ? state.auth.user.username : undefined
+                )
             );
+        };
+
+        gameSocket.on('gamestate', (game, seq) => {
+            serverState = game;
+            serverSeq = seq;
+            awaitingFullState = false;
+            dispatchGameState();
+        });
+
+        gameSocket.on('gamestatepatch', (delta, seq) => {
+            if (serverState === undefined || serverSeq === undefined || seq !== serverSeq + 1) {
+                // missed an update: ask for the full state again, once
+                serverState = undefined;
+                serverSeq = undefined;
+                if (!awaitingFullState) {
+                    awaitingFullState = true;
+                    gameSocket.emit('requestgamestate');
+                }
+
+                return;
+            }
+
+            serverState = patch(serverState, delta);
+            serverSeq = seq;
+            dispatchGameState();
         });
 
         gameSocket.on('cleargamestate', () => {
+            serverState = undefined;
+            serverSeq = undefined;
             dispatch(clearGameState());
         });
 

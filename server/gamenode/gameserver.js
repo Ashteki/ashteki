@@ -15,6 +15,7 @@ const version = require('../version').version || 'Local build';
 const DummyUser = require('../models/DummyUser');
 const GameStateWriter = require('./GameStateWriter');
 const PlayerStateWriter = require('./PlayerStateWriter');
+const StateDiffer = require('./StateDiffer');
 
 class GameServer {
     constructor() {
@@ -27,6 +28,8 @@ class GameServer {
         }
 
         this.games = {};
+        // Set LOG_STATE_SIZE to log how big each game state update is
+        this.logStateSize = !!process.env.LOG_STATE_SIZE;
 
         this.protocol = 'https';
 
@@ -66,7 +69,8 @@ class GameServer {
         server.listen(process.env.PORT || socketioPort, '0.0.0.0');
 
         let options = {
-            perMessageDeflate: false,
+            // compress game states; small messages aren't worth the CPU
+            perMessageDeflate: { threshold: 1024 },
             pingTimeout: 15000
         };
 
@@ -235,9 +239,87 @@ class GameServer {
                 continue;
             }
 
-            const gameState = new GameStateWriter(game).getStateForPlayer(player);
-            player.socket.send('gamestate', gameState);
+            this.sendGameStateToPlayer(game, player);
         }
+    }
+
+    /**
+     * Sends the full state the first time, then only what changed since the last state this
+     * socket received.
+     * @param {import("../game/game")} game
+     * @param {import("../game/player")} player
+     */
+    sendGameStateToPlayer(game, player) {
+        const socket = player.socket;
+        socket.stateDiffer ??= new StateDiffer();
+
+        const gameState = new GameStateWriter(game).getStateForPlayer(player);
+        const update = socket.stateDiffer.next(game.id, gameState);
+        if (!update) {
+            return;
+        }
+
+        if (update.full) {
+            socket.send('gamestate', update.full, update.seq);
+        } else {
+            socket.send('gamestatepatch', update.delta, update.seq);
+        }
+
+        if (this.logStateSize) {
+            const sent = update.full ? update.size : JSON.stringify(update.delta).length;
+            logger.info(
+                `game ${game.id} state for ${player.name}: ${update.full ? 'full' : 'patch'} ` +
+                    `${sent} bytes (full state ${update.size} bytes)`
+            );
+            if (update.full) {
+                logger.info(`  by key: ${JSON.stringify(this.sizeByKey(update.full))}`);
+            }
+        }
+    }
+
+    /**
+     * Sizes in bytes of the parts of a game state, to see what makes it big.
+     */
+    sizeByKey(state) {
+        const sizes = {};
+        for (const [key, value] of Object.entries(state)) {
+            if (key === 'players') {
+                for (const [name, player] of Object.entries(value || {})) {
+                    for (const [playerKey, playerValue] of Object.entries(player)) {
+                        if (playerKey === 'cardPiles') {
+                            for (const [pile, cards] of Object.entries(playerValue)) {
+                                sizes[`${name}.${pile}`] = JSON.stringify(cards).length;
+                            }
+                        } else {
+                            sizes[`${name}.${playerKey}`] = JSON.stringify(playerValue).length;
+                        }
+                    }
+                }
+            } else {
+                sizes[key] = JSON.stringify(value)?.length || 0;
+            }
+        }
+
+        return Object.fromEntries(Object.entries(sizes).sort((a, b) => b[1] - a[1]));
+    }
+
+    /**
+     * The client asks for this when it misses a delta.
+     */
+    onRequestGameState(socket) {
+        const game = this.findGameForUser(socket.user.username);
+        const player = game && game.playersAndSpectators[socket.user.username];
+        if (!player || player.socket !== socket) {
+            return;
+        }
+
+        socket.stateDiffer?.reset();
+        this.sendGameStateToPlayer(game, player);
+    }
+
+    clearGameState(socket) {
+        socket.stateDiffer?.reset();
+        socket.send('cleargamestate');
     }
 
     sendPlayerTyped(game, username, isTyping) {
@@ -310,7 +392,7 @@ class GameServer {
                 continue;
             }
 
-            player.socket.send('cleargamestate');
+            this.clearGameState(player.socket);
             player.socket.leaveChannel(game.id);
             player.left = true; // So they don't get game state sent after the /rematch command is issued
         }
@@ -418,7 +500,7 @@ class GameServer {
 
         for (let player of Object.values(game.getPlayersAndSpectators())) {
             if (player.socket) {
-                player.socket.send('cleargamestate');
+                this.clearGameState(player.socket);
                 player.socket.leaveChannel(game.id);
             }
         }
@@ -474,6 +556,7 @@ class GameServer {
 
         socket.registerEvent('game', this.onGameMessage.bind(this));
         socket.registerEvent('playerTyping', this.onPlayerTyping.bind(this));
+        socket.registerEvent('requestgamestate', this.onRequestGameState.bind(this));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
     }
 
@@ -535,7 +618,7 @@ class GameServer {
             spectator: isSpectator
         });
 
-        socket.send('cleargamestate');
+        this.clearGameState(socket);
         socket.leaveChannel(game.id);
 
         // Auto-leave dummy opponent
