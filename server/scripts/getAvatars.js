@@ -2,8 +2,8 @@
 const monk = require('monk');
 const _ = require('underscore');
 const fs = require('fs');
-const request = require('request');
 const crypto = require('crypto');
+const { httpRequest } = require('../util.js');
 
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 console.log('attached to: ' + mongoUrl);
@@ -17,18 +17,6 @@ function writeFile(path, data, opts = 'utf8') {
             }
 
             resolve();
-        });
-    });
-}
-
-function httpRequest(url, options = {}) {
-    return new Promise((resolve, reject) => {
-        request(url, options, (err, res, body) => {
-            if (err) {
-                return reject(err);
-            }
-
-            resolve(body);
         });
     });
 }
