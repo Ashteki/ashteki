@@ -135,6 +135,7 @@ const CardPile = ({
                     onMenuItemClick={onMenuItemClick}
                     onMouseOut={onMouseOut}
                     onMouseOver={onMouseOver}
+                    placeOverBoard={!manualPopup}
                     onTouchMove={onTouchMove}
                     onPlusClick={onPlusClick}
                     onMinusClick={onMinusClick}

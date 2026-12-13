@@ -20,6 +20,7 @@ const CardPilePopup = ({
     onMouseOut,
     onMouseOver,
     onTouchMove,
+    placeOverBoard,
     popupLocation,
     popupMenu,
     showChains,
@@ -103,6 +104,7 @@ const CardPilePopup = ({
             onCloseClick={onCloseClick}
             onPlusClick={onPlusClick}
             onMinusClick={onMinusClick}
+            placeOverBoard={placeOverBoard}
             side={popupLocation}>
             <Droppable onDragDrop={onDragDrop} source={source} manualMode={manualMode}>
                 <div className={popupClass} onClick={(event) => event.stopPropagation()}>

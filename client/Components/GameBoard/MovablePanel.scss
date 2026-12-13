@@ -5,6 +5,11 @@
 
 .movable-panel {
     z-index: $layer-card-menu;
+
+    // Set by MovablePanel.jsx from the space left on screen.
+    .panel-body {
+        max-height: var(--panel-body-max-height, none);
+    }
 }
 
 .panel-heading {

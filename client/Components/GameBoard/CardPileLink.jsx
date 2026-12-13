@@ -96,6 +96,7 @@ const CardPileLink = ({
                     onDragDrop={onDragDrop}
                     onMouseOut={onMouseOut}
                     onMouseOver={onMouseOver}
+                    placeOverBoard={!manualPopup}
                     onTouchMove={onTouchMove}
                     popupLocation={popupLocation}
                     popupMenu={popupMenu}
