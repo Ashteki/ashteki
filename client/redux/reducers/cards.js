@@ -247,7 +247,11 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
                 processDecks(action.response.decks, state);
                 console.log('precon decks processed');
             }
-            var groupedDecks = action.response.decks.groupBy(d => d.groupName);
+            // Object.groupBy would need Safari 17.4, newer than the browsers Vite builds for
+            var groupedDecks = (action.response.decks || []).reduce((groups, deck) => {
+                (groups[deck.groupName] ||= []).push(deck);
+                return groups;
+            }, {});
 
             newState = Object.assign({}, state, {
                 standaloneDecks: groupedDecks.reborn || [],

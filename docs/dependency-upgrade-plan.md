@@ -24,9 +24,9 @@ Each phase is a separate piece of work. After each one, run `npm test`, `npm run
 - Was imported at runtime by `server/lobbyserver.js`, but listed under `devDependencies`, so a production install without dev dependencies would have broken.
 - Replaced with Express's built-in parsers, keeping the `limit: '5mb'` on the JSON parser.
 
-### `core-js` + `regenerator-runtime` → remove
-- Browser polyfills imported in `client/index.jsx`. Vite already outputs modern JS.
-- **Fix this first:** `client/redux/reducers/cards.js:250` calls `decks.groupBy(...)`. That method only exists because of the polyfill (`core-js/features/array/group-by`). Change it to `Object.groupBy(decks, (d) => d.groupName)` before removing `core-js`, or the decks page will break.
+### `core-js` + `regenerator-runtime` → removed
+- Were browser polyfills imported in `client/index.jsx`. Vite already outputs modern JS.
+- `client/redux/reducers/cards.js` called `decks.groupBy(...)`, which only existed because of the `core-js/features/array/group-by` polyfill. It now groups with `reduce`. `Object.groupBy` was not used because it needs Safari 17.4, which is newer than Vite 8's default browser target.
 
 ## Phase 2: client libraries (medium effort)
 
