@@ -70,7 +70,13 @@ const CardPileLink = ({
                     <CardImage card={card} size='icon' />
                 </div>
             )}
-            <div className={'text ' + title.toLowerCase()}>{title}:</div>
+            <div className={'text ' + title.toLowerCase()}>
+                <span className='full-title'>{title}</span>
+                <span className='short-title' title={title}>
+                    {title.slice(0, 4)}
+                </span>
+                :
+            </div>
             <div className={'count ' + title.toLowerCase()}>
                 {source === 'deck' ? numDeckCards : cards.length}
             </div>

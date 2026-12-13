@@ -183,6 +183,29 @@
     margin-left: 3px;
 }
 
+// Small screens: less space around each item, and pile links show the first four letters of
+// their names ("Conj" for Conjurations). Same width as the game chat's (GameBoard.jsx).
+.short-title {
+    display: none;
+}
+
+@media (max-width: 1199.98px) {
+    .player-stats {
+        .state {
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+
+        .full-title {
+            display: none;
+        }
+
+        .short-title {
+            display: inline;
+        }
+    }
+}
+
 // The group at the right-hand end of the bar (server status, settings, chat).
 .chat-status {
     margin-left: auto;

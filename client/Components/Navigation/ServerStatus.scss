@@ -6,6 +6,20 @@
         padding-left: 5px !important;
         padding-right: 5px !important;
     }
+
+    // Wraps the text before the tick. No padding of its own, so it measures the same width
+    // whether it's collapsed or not.
+    .ping-text {
+        padding: 0 !important;
+
+        // Hidden, but its scrollWidth still gives the width it needs.
+        &.collapsed {
+            display: inline-block;
+            max-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+    }
 }
 
 .disconnect-splash {

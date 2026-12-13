@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -25,6 +25,62 @@ import Droppable from './Droppable';
 import ConcedeLeave from './ConcedeLeave';
 import GameCountMenu from '../Navigation/GameCountMenu';
 import ServerStatus from '../Navigation/ServerStatus';
+
+// Once crowded, the bar needs this much room to spare before it isn't. The width measured with
+// the text shown and with it hidden can differ by a pixel or so, which at the boundary would
+// otherwise flip it back and forth on every render.
+const UNCROWDED_MARGIN = 16;
+
+/**
+ * Whether the bar's items, with any collapsed server status text shown in full, are too wide for
+ * one line. It measures (near enough) the same width whether that text is shown or not, so hiding
+ * the text doesn't make it show again.
+ * @param {React.RefObject<HTMLElement>} barRef
+ * @returns {boolean}
+ */
+const useCrowded = (barRef) => {
+    const [crowded, setCrowded] = useState(false);
+    // Kept alongside the state so measure only sets it when it changes: setting the same value
+    // from a layout effect that runs after every render can still re-render, and loop.
+    const crowdedRef = useRef(false);
+
+    const measure = useCallback(() => {
+        const bar = barRef.current;
+        if (!bar) {
+            return;
+        }
+
+        const style = getComputedStyle(bar);
+        const available =
+            bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        let needed = 0;
+        for (const item of bar.children) {
+            needed += item.getBoundingClientRect().width;
+        }
+
+        for (const text of bar.querySelectorAll('.ping-text.collapsed')) {
+            needed += text.scrollWidth;
+        }
+
+        const nowCrowded = crowdedRef.current
+            ? needed > available - UNCROWDED_MARGIN
+            : needed > available;
+        if (nowCrowded !== crowdedRef.current) {
+            crowdedRef.current = nowCrowded;
+            setCrowded(nowCrowded);
+        }
+    }, [barRef]);
+
+    // Items change width with the game state, and the bar with the window.
+    useLayoutEffect(measure);
+    useEffect(() => {
+        const observer = new ResizeObserver(measure);
+        observer.observe(barRef.current);
+        return () => observer.disconnect();
+    }, [measure, barRef]);
+
+    return crowded;
+};
 
 const PlayerStats = ({
     activePlayer,
@@ -72,6 +128,8 @@ const PlayerStats = ({
     }));
 
     const showServerStatus = leftMode && side === 'top' && !isReplay;
+    const barRef = useRef(null);
+    const crowded = useCrowded(barRef);
 
     const cardPiles = player.cardPiles;
 
@@ -283,7 +341,7 @@ const PlayerStats = ({
     );
 
     return (
-        <div className={statsClass}>
+        <div className={statsClass} ref={barRef}>
             {playerAvatar}
             {solo && !isMe && renderChimeraPhase()}
             <LifeRemaining phoenixborn={phoenixborn} />
@@ -364,6 +422,7 @@ const PlayerStats = ({
                         <GameCountMenu />
                         &nbsp;|&nbsp;
                         <ServerStatus
+                            compact={crowded}
                             connected={gameConnected}
                             connecting={gameConnecting}
                             serverType='Game server'
@@ -375,6 +434,7 @@ const PlayerStats = ({
             {showServerStatus && (
                 <div className='state chat-status'>
                     <ServerStatus
+                        compact={crowded}
                         connected={gameConnected}
                         connecting={gameConnecting}
                         serverType='Game server'

@@ -1,13 +1,19 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import classNames from 'classnames';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheckCircle, faTimesCircle, faBan } from '@fortawesome/free-solid-svg-icons';
 
 import './ServerStatus.scss';
 import { useSelector } from 'react-redux';
 
+/**
+ * The connection to a server: a tick coloured by the ping time, after "<serverType>: <ping>".
+ * With compact, that text is hidden (but still measurable, see PlayerStats) and the tick's
+ * tooltip gives the ping instead.
+ */
 const ServerStatus = (props) => {
-    const { connecting, connected, responseTime, serverType } = props;
+    const { compact, connecting, connected, responseTime, serverType } = props;
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const isReplay = currentGame?.isReplay;
 
@@ -33,6 +39,9 @@ const ServerStatus = (props) => {
             } else {
                 pingClass = 'text-danger';
             }
+
+            className = pingClass;
+            toolTip += ` (${responseTime}ms)`;
 
             pingText = (
                 <React.Fragment>
@@ -70,7 +79,7 @@ const ServerStatus = (props) => {
 
     return (
         <li className='server-status'>
-            {pingText}
+            <span className={classNames('ping-text', { collapsed: compact })}>{pingText}</span>
             <span className={className}>
                 <FontAwesomeIcon icon={icon} title={toolTip} />
             </span>
@@ -81,6 +90,7 @@ const ServerStatus = (props) => {
 
 ServerStatus.displayName = 'ServerStatus';
 ServerStatus.propTypes = {
+    compact: PropTypes.bool,
     connected: PropTypes.bool,
     connecting: PropTypes.bool,
     responseTime: PropTypes.number,
