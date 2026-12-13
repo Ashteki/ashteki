@@ -31,16 +31,14 @@ class Card extends PlayableObject {
         this.cardData = cardData;
         this.isChained = cardData.isChained;
         this.imageStub = cardData.imageStub || cardData.stub;
-        if (owner.user.altArts) {
-            if (
-                owner.user.altArts[this.cardData.stub] &&
-                owner.user.altArts[this.cardData.stub].length
-            ) {
-                this.altArts = [cardData.stub, ...owner.user.altArts[this.cardData.stub]];
-                if (!owner.user.settings.optionSettings?.manualAlts) {
-                    // default to first alt
-                    this.imageStub = this.altArts[1];
-                }
+        const userAlts = owner.user.altArts?.[cardData.stub];
+        if (userAlts?.length) {
+            // a themed deck (e.g. Kevin) sets its own art: keep it as the default and in the cycle
+            const deckArt = cardData.imageStub !== cardData.stub ? cardData.imageStub : undefined;
+            this.altArts = [...new Set([cardData.stub, deckArt, ...userAlts].filter(Boolean))];
+            if (!deckArt && !owner.user.settings?.optionSettings?.manualAlts) {
+                // default to first alt
+                this.imageStub = this.altArts[1];
             }
         }
 
