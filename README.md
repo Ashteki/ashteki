@@ -41,10 +41,9 @@ docker-compose up
 In another terminal, navigate to the repository and run the following commands:
 
 ```
-docker-compose exec lobby node server/scripts/importdata
 docker-compose exec lobby node server/scripts/importprecons
 ```
-These commands import card data, and precons respectively. They can be run from the command line at any time to delete and recreate the data.
+This command imports the precon decks. It can be run from the command line at any time to delete and recreate them. Card data needs no import: the lobby reads it from `data/cards/` when it starts.
 
 ### Non Docker
 
@@ -81,7 +80,6 @@ Create config/local.json5 and put something like the following in it:
 Run the following commands:
 
 ```
-node server/scripts/importdata
 node server/scripts/importprecons
 node .
 node server/gamenode

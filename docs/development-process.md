@@ -27,10 +27,9 @@ docker-compose build
 ```
 After rebuilding, you will need to open separate terminals, navigate to the repository and run the following commands:
 ```
-docker-compose exec lobby node server/scripts/ashes/importdata
-docker-compose exec lobby node server/scripts/ashes/importprecons
+docker-compose exec lobby node server/scripts/importprecons
 ```
-These commands import card data, and precons respectively. They can be run from the command line at any time to delete and recreate the data.
+This command imports the precon decks. It can be run from the command line at any time to delete and recreate them. Card data needs no import: the lobby reads it from `data/cards/` when it starts.
 
 ### Committing Changes and Pull Requests
 

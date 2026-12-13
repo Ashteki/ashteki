@@ -1,7 +1,7 @@
 {
+    "releaseDate": "2026-12-14",
     "results": [
         {
-            "restricted": true,
             "name": "Tash Cantasita",
             "stub": "tash-cantasita",
             "type": "Phoenixborn",
@@ -11,7 +11,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/tash-cantasita.jpg"
         },
         {
-            "restricted": true,
             "name": "Lethal Blade",
             "stub": "lethal-blade",
             "type": "Alteration Spell",
@@ -23,7 +22,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/lethal-blade.jpg"
         },
         {
-            "restricted": true,
             "name": "Hostage",
             "stub": "hostage",
             "type": "Alteration Spell",
@@ -41,7 +39,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/hostage.jpg"
         },
         {
-            "restricted": true,
             "name": "Summon Shadow Dart",
             "stub": "summon-shadow-dart",
             "type": "Ready Spell",
@@ -64,7 +61,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/summon-shadow-dart.jpg"
         },
         {
-            "restricted": true,
             "name": "Shadow Dart",
             "stub": "shadow-dart",
             "type": "Conjuration",
@@ -76,7 +72,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/shadow-dart.jpg"
         },
         {
-            "restricted": true,
             "name": "Hideout Watch",
             "stub": "hideout-watch",
             "type": "Ally",
@@ -98,7 +93,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/hideout-watch.jpg"
         },
         {
-            "restricted": true,
             "name": "Precise Shot",
             "stub": "precise-shot",
             "type": "Ready Spell",
@@ -113,7 +107,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/precise-shot.jpg"
         },
         {
-            "restricted": true,
             "name": "Summon Scrap Hound",
             "stub": "summon-scrap-hound",
             "type": "Ready Spell",
@@ -138,7 +131,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/summon-scrap-hound.jpg"
         },
         {
-            "restricted": true,
             "name": "Scrap Hound",
             "stub": "scrap-hound",
             "type": "Conjuration",
@@ -150,7 +142,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/scrap-hound.jpg"
         },
         {
-            "restricted": true,
             "name": "Tripwire",
             "stub": "tripwire",
             "type": "Reaction Spell",
@@ -167,7 +158,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/tripwire.jpg"
         },
         {
-            "restricted": true,
             "name": "Smoke Bomb",
             "stub": "smoke-bomb",
             "type": "Action Spell",
@@ -188,7 +178,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/smoke-bomb.jpg"
         },
         {
-            "restricted": true,
             "name": "Blacksand Mechanic",
             "stub": "blacksand-mechanic",
             "type": "Ally",
@@ -212,7 +201,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/tash/blacksand-mechanic.jpg"
         },
         {
-            "restricted": true,
             "name": "Mach Bike",
             "stub": "mach-bike",
             "type": "Alteration Spell",

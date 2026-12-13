@@ -1,20 +1,30 @@
 const monk = require('monk');
 
 const logger = require('../log.js');
+const { loadCards, isRestricted } = require('./CardDataLoader');
 
 class AshesCardService {
-    constructor(configService, db) {
+    /**
+     * Card data comes from data/cards/*.json, read once and kept in memory. Alt arts are in MongoDB.
+     * options.cardDirectory and options.now (a function returning a Date) are for tests.
+     */
+    constructor(configService, db, options = {}) {
         if (!db) {
             const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
             db = monk(mongoUrl);
         }
 
-        this.cards = db.get('cards');
         this.alts = db.get('altarts');
+        this.cardDirectory = options.cardDirectory;
+        this.now = options.now || (() => new Date());
     }
 
-    replaceCards(cards) {
-        return this.cards.remove({}).then(() => this.cards.insert(cards));
+    loadCardData() {
+        if (!this.cardData) {
+            this.cardData = loadCards(this.cardDirectory);
+        }
+
+        return this.cardData;
     }
 
     replaceAlts(alts) {
@@ -40,15 +50,16 @@ class AshesCardService {
     }
 
     getAllCards(options) {
-        return this.cards
-            .find({})
-            .then((result) => {
+        return Promise.resolve()
+            .then(() => {
+                const now = this.now();
                 let cards = {};
 
-                result.forEach((card) => {
+                this.loadCardData().forEach((card) => {
+                    // restricted depends on the date, so work it out on every call
+                    const restricted = isRestricted(card, now);
                     if (options && options.shortForm) {
                         cards[card.stub] = {
-                            _id: card._id,
                             name: card.name,
                             type: card.type,
                             stub: card.stub,
@@ -63,15 +74,17 @@ class AshesCardService {
                             behaviourCard: card.behaviorCard,
                             ultimateCard: card.ultimateCard,
                             blood: card.blood,
-                            restricted: card.restricted
+                            restricted: restricted
                         };
                     } else {
-                        cards[card.stub] = card;
+                        cards[card.stub] = { ...card, restricted: restricted };
                     }
                 });
                 const chains = this.getChainedList();
                 chains.forEach((c) => {
-                    cards[c].isChained = true;
+                    if (cards[c]) {
+                        cards[c].isChained = true;
+                    }
                 });
 
                 return cards;

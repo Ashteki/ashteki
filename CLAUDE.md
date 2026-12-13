@@ -15,7 +15,6 @@ npm start                     # lobby server (node .), port 4000; serves the cli
 npm run game                  # a game node (node server/gamenode); needed to actually play games locally
 npm run build                 # vite build -> dist/
 npm run release               # deploy: push master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing)
-node server/scripts/importdata      # load data/cards/*.json into MongoDB
 node server/scripts/importprecons   # load data/decks precons into MongoDB
 node server/scripts/user/makeSuperuser <username>
 ```
@@ -28,7 +27,7 @@ The app runs as two processes:
 
 - **Lobby** (`index.js` → `server/index.js`): Express app in `server/lobbyserver.js` (passport JWT auth, REST API in `server/api/`, static files and Vite dev middleware via `server/vite-dev.mjs`). `server/lobby.js` handles the lobby socket.io connections, pending games (`server/pendinggame.js`) and chat. `server/gamerouter.js` sends games to game nodes over **Redis pub/sub**.
 - **Game node** (`server/gamenode/`): `gameserver.js` receives games from Redis, runs the engine, and talks to players directly over socket.io (with permessage-deflate compression). `*StateWriter.js` serialize the game state for clients. Each socket gets the full state once (`gamestate`, with a sequence number), then only deltas (`gamestatepatch`, jsondiffpatch, made by `StateDiffer.js`). The client (`client/redux/actions/game.js`) applies them to its own copy and emits `requestgamestate` if it misses one. Set `LOG_STATE_SIZE` to log update sizes.
-- **Services** (`server/services/`): MongoDB access through `monk` (`Ashes*Service.js`), `ConfigService` (wraps the `config` package; read config through it), `AzureStorageService` (images), `CardNameExtractor` (pulls card names out of chat logs for stats).
+- **Services** (`server/services/`): MongoDB access through `monk` (`Ashes*Service.js`; card data is the exception, see Cards), `ConfigService` (wraps the `config` package; read config through it), `AzureStorageService` (images), `CardNameExtractor` (pulls card names out of chat logs for stats).
 - **Version** (`server/version.js`): the `VERSION` env var or else the short git commit hash, worked out at startup. `vite.config.mjs` embeds the same value in the client. The lobby shows an "out of date" banner when a client's version differs from its own, and the game nodes use it as their Sentry release and the version they report to the lobby. Without `.git` the version is empty and the check is skipped.
 - **Client** (`client/`): React 19, Redux (`client/redux/`: actions, reducers, middleware), react-router (`AppRoutes.jsx`), react-bootstrap, SCSS, i18next (`client/locales/`). The game UI is in `client/Components/GameBoard/`. Entry point: `index.html` → `client/index.jsx`.
 
@@ -42,7 +41,8 @@ The app runs as two processes:
 
 ### Cards
 
-- Card data (JSON, keyed by `stub`) is in `data/cards/`. Precon decks are in `data/decks/`.
+- Card data (JSON, keyed by `stub`) is in `data/cards/`. Precon decks are in `data/decks/`. The lobby reads the card files at startup (`server/services/CardDataLoader.js`, through `AshesCardService`); they are not stored in MongoDB, so a deploy is all it takes to change them.
+- Unreleased cards: give the pack file a top-level `"releaseDate": "YYYY-MM-DD"` (midnight UTC; `null` means no date yet). Its cards are `restricted` until that date, worked out on each `/api/cards` request, so a pack goes live on the day without a deploy. `restricted` only hides cards in the client (deck editor, card list); a `"restricted": true` on a single card still works too.
 - Card implementations are in `server/game/cards/<Set>/<PascalName>.js`. `cards/index.js` loads every subfolder recursively and keys each card by its static `id`, which must equal the data `stub` (kebab-case).
 - Pattern: `class X extends Card` (`../../Card.js`). Override `setupCardAbilities(ability)` and call `this.play(...)`, `this.action(...)`, `this.reaction(...)`, `this.persistentEffect(...)` and so on. Then set `X.id = 'x-stub'; module.exports = X;`. Find an existing card with a similar ability and copy its pattern.
 - `docs/implementing-cards.md` and `docs/card_tutorial.md` are left over from Ringteki/Keyteki (DrawCard, provinces, keys). Use them only for general concepts. Real cards in `server/game/cards/` are the reference.

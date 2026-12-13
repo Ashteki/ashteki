@@ -1,7 +1,7 @@
 {
+    "releaseDate": "2026-12-14",
     "results": [
         {
-            "restricted": true,
             "name": "Ethias Hollowbrook",
             "stub": "ethias-hollowbrook",
             "type": "Phoenixborn",
@@ -11,7 +11,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/ethias-hollowbrook.jpg"
         },
         {
-            "restricted": true,
             "name": "Silence",
             "stub": "silence",
             "type": "Action Spell",
@@ -30,7 +29,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/silence.jpg"
         },
         {
-            "restricted": true,
             "name": "Summon Black Coil",
             "stub": "summon-black-coil",
             "type": "Ready Spell",
@@ -53,7 +51,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/summon-black-coil.jpg"
         },
         {
-            "restricted": true,
             "name": "Black Coil",
             "stub": "black-coil",
             "type": "Conjuration",
@@ -65,7 +62,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/black-coil.jpg"
         },
         {
-            "restricted": true,
             "name": "Ethersight",
             "stub": "ethersight",
             "type": "Ready Spell",
@@ -80,7 +76,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/ethersight.jpg"
         },
         {
-            "restricted": true,
             "name": "Star Prison",
             "stub": "star-prison",
             "type": "Alteration Spell",
@@ -98,7 +93,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/star-prison.jpg"
         },
         {
-            "restricted": true,
             "name": "Summon Void Phantom",
             "stub": "summon-void-phantom",
             "type": "Ready Spell",
@@ -122,7 +116,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/summon-void-phantom.jpg"
         },
         {
-            "restricted": true,
             "name": "Void Phantom",
             "stub": "void-phantom",
             "type": "Conjuration",
@@ -134,7 +127,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/void-phantom.jpg"
         },
         {
-            "restricted": true,
             "name": "Empty Vessel",
             "stub": "empty-vessel",
             "type": "Ally",
@@ -158,7 +150,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/empty-vessel.jpg"
         },
         {
-            "restricted": true,
             "name": "Align",
             "stub": "align",
             "type": "Ready Spell",
@@ -173,7 +164,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/align.jpg"
         },
         {
-            "restricted": true,
             "name": "Futility",
             "stub": "futility",
             "type": "Alteration Spell",
@@ -191,7 +181,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/futility.jpg"
         },
         {
-            "restricted": true,
             "name": "Shattered Sentinel",
             "stub": "shattered-sentinel",
             "type": "Ally",
@@ -218,7 +207,6 @@
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/shattered-sentinel.jpg"
         },
         {
-            "restricted": true,
             "name": "Nullify",
             "stub": "nullify",
             "type": "Reaction Spell",
