@@ -20,6 +20,8 @@ node server/scripts/user/makeSuperuser <username>
 
 Running locally needs MongoDB and Redis (docker-compose.yml provides both). Put config overrides in `config/local.json5`; `config/default.json5` holds the defaults and `config/custom-environment-variables.json5` maps environment variables. CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`, `npm test`. `.node-version` pins Node 22 for the Render-hosted services (the server needs 22.12+ to `require()` the ESM-only `jsondiffpatch`).
 
+`docs/mobile-testing.md` explains how to try a local server on a phone (USB port forwarding, or `GAMENODE_HOST` set to the computer's network address). The site is installable as a web app (`public/site.webmanifest`, linked from `index.html`). During a game the client keeps the screen on (`client/wakeLock.mjs`) and, when the page is visible again, checks the game socket is still alive (`client/socketResume.mjs`); the game socket retries forever and only reports `connectfailed` to the lobby if it never connected.
+
 ## Architecture
 
 The app runs as two processes:
