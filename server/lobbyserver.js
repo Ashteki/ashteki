@@ -1,4 +1,3 @@
-const bodyParser = require('body-parser');
 const ConfigService = require('./services/ConfigService');
 const passport = require('passport');
 const logger = require('./log.js');
@@ -60,8 +59,8 @@ class LobbyServer {
         );
         app.use(passport.initialize());
 
-        app.use(bodyParser.json({ limit: '5mb' }));
-        app.use(bodyParser.urlencoded({ extended: false }));
+        app.use(express.json({ limit: '5mb' }));
+        app.use(express.urlencoded({ extended: false }));
 
         api.init(app, options);
 

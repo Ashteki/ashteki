@@ -20,9 +20,9 @@ Each phase is a separate piece of work. After each one, run `npm test`, `npm run
 - Used in `server/game/GameObject.js`, `server/game/gamesteps/uiprompt.js`, `server/pendinggame.js` and `server/services/AshesUserService.js`.
 - Replace `uuid.v1()`/`v4()` with `crypto.randomUUID()`, which is built into Node.
 
-### `body-parser` → `express.json()` / `express.urlencoded()`
-- Imported at runtime by `server/lobbyserver.js`, but listed under `devDependencies`. A production install without dev dependencies would break.
-- Express 4.16+ has both parsers built in. Keep the `limit: '5mb'` on the JSON parser.
+### `body-parser` → `express.json()` / `express.urlencoded()` (done)
+- Was imported at runtime by `server/lobbyserver.js`, but listed under `devDependencies`, so a production install without dev dependencies would have broken.
+- Replaced with Express's built-in parsers, keeping the `limit: '5mb'` on the JSON parser.
 
 ### `core-js` + `regenerator-runtime` → remove
 - Browser polyfills imported in `client/index.jsx`. Vite already outputs modern JS.
