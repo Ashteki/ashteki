@@ -79,9 +79,6 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 
 ## Optional
 
-- **`fabric` + `canvas`:** only used to resize avatars in `server/api/account.js`. `canvas` is a heavy native module. `sharp` would be simpler if installing `canvas` ever causes trouble.
-- **`convert-images.js`:** needs `jimp`, which isn't installed, so the script doesn't work. Delete it or add `jimp`.
-- **`emailKey` / `SENDGRID_API_KEY`:** now unused, but still mentioned in comments in `config/default.json5` and `config/production.json5`. Remove them once no deployment sets them.
 
 ## Progress
 

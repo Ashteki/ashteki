@@ -15,7 +15,6 @@
         /*
          * Other server configurations used, but not specified, include:
          *  - cookieLifetime
-         *  - emailKey
          *  - hmacSecret
          *  - captchaKey
          */
