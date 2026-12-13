@@ -6,11 +6,9 @@ Each phase is a separate piece of work. After each one, run `npm test`, `npm run
 
 ## Phase 1: quick swaps (low risk)
 
-### `request` → built-in `fetch`
-- `request` has been deprecated since 2020.
-- Used in `server/util.js`, `server/services/PatreonService.js` and `server/scripts/getAvatars.js`.
-- Node 22 has `fetch` built in, so no new package is needed.
-- Test it by doing the Patreon link/unlink flow by hand, because there are no automated tests for it.
+### `request` → built-in `fetch` (done)
+- `request` has been deprecated since 2020. `server/util.js`, `server/services/PatreonService.js` and `server/scripts/getAvatars.js` now use Node's built-in `fetch` (`6ca449698`).
+- `test/server/httpRequest.spec.js` covers `httpRequest`. The Patreon link/unlink flow still has no automated tests, so check it by hand.
 
 ### `pmx` → removed
 - Abandoned. It was the old PM2 add-on, used for one debug action in `server/gamenode/index.js`.
@@ -92,6 +90,6 @@ Removing all four packages makes the client bundle noticeably smaller.
 ## Progress
 
 - [x] Remove unused packages and the SendGrid code (`8300be818`)
-- [ ] Phase 1: `request`, `pmx`, `uuid`, `body-parser`, `core-js`/`regenerator-runtime`
+- [x] Phase 1: `request`, `pmx`, `uuid`, `body-parser`, `core-js`/`regenerator-runtime`
 - [ ] Phase 2: jQuery, `moment`, Font Awesome core
 - [ ] Phase 3: Sentry, Redis, monk → `mongodb`, ESLint 9
