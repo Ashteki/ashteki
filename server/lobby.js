@@ -58,6 +58,13 @@ class Lobby {
         return this.router.getNodeStatus();
     }
 
+    // Public: the lobby already sends its game list to every visitor, so the counts reveal nothing
+    getGameCounts() {
+        const games = Object.values(this.games);
+        const running = games.filter((game) => game.started).length;
+        return { running: running, pending: games.length - running };
+    }
+
     disableNode(nodeName) {
         return this.router.disableNode(nodeName);
     }

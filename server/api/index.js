@@ -6,6 +6,7 @@ const cards = require('./cards');
 const user = require('./user');
 const league = require('./league');
 const banlist = require('./banlist');
+const status = require('./status');
 
 module.exports.init = function (server, options) {
     account.init(server, options);
@@ -16,4 +17,5 @@ module.exports.init = function (server, options) {
     user.init(server);
     banlist.init(server);
     league.init(server);
+    status.init(server, options);
 };

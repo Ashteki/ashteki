@@ -4,7 +4,7 @@ const UserService = require('./services/AshesUserService');
 const ConfigService = require('./services/ConfigService');
 const configService = new ConfigService();
 const express = require('express');
-const http = require("http");
+const http = require('http');
 const logger = require('./log.js');
 
 async function runServer() {
@@ -14,9 +14,11 @@ async function runServer() {
     let options = { configService: configService };
     options.userService = new UserService(options.configService);
 
+    // the lobby comes first so that the API (/api/status) can use it
+    let lobby = new Lobby(httpServer, options);
+    options.lobby = lobby;
     let lobbyServer = new LobbyServer(process.env.NODE_ENV !== 'production', app);
     lobbyServer.init(options);
-    let lobby = new Lobby(httpServer, options);
 
     // pre-load card/deck data
     await lobby.init();

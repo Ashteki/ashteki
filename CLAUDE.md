@@ -14,7 +14,7 @@ npm run lint:js:fix           # autofix (Prettier runs through ESLint)
 npm start                     # lobby server (node .), port 4000; serves the client through Vite middleware unless NODE_ENV=production
 npm run game                  # a game node (node server/gamenode); needed to actually play games locally
 npm run build                 # vite build -> dist/
-npm run release               # deploy: push master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing)
+npm run release               # deploy: server/scripts/release.js checks https://ashteki.com/api/status and asks first if games are running or waiting (or the check fails), then pushes master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing). Deploying ends games in progress. `npm run release -- --yes` skips the question
 node server/scripts/user/makeSuperuser <username>
 ```
 
@@ -24,7 +24,7 @@ Running locally needs MongoDB and Redis (docker-compose.yml provides both). Put 
 
 The app runs as two processes:
 
-- **Lobby** (`index.js` → `server/index.js`): Express app in `server/lobbyserver.js` (passport JWT auth, REST API in `server/api/`, static files and Vite dev middleware via `server/vite-dev.mjs`). `server/lobby.js` handles the lobby socket.io connections, pending games (`server/pendinggame.js`) and chat. `server/gamerouter.js` sends games to game nodes over **Redis pub/sub**.
+- **Lobby** (`index.js` → `server/index.js`): Express app in `server/lobbyserver.js` (passport JWT auth, REST API in `server/api/`, static files and Vite dev middleware via `server/vite-dev.mjs`). `server/index.js` creates the `Lobby` first and passes it to the API as `options.lobby`; the public `GET /api/status` (`server/api/status.js`) returns `{ runningGames, pendingGames }` from it. `server/lobby.js` handles the lobby socket.io connections, pending games (`server/pendinggame.js`) and chat. `server/gamerouter.js` sends games to game nodes over **Redis pub/sub**.
 - **Game node** (`server/gamenode/`): `gameserver.js` receives games from Redis, runs the engine, and talks to players directly over socket.io (with permessage-deflate compression). `*StateWriter.js` serialize the game state for clients. Each socket gets the full state once (`gamestate`, with a sequence number), then only deltas (`gamestatepatch`, jsondiffpatch, made by `StateDiffer.js`). The client (`client/redux/actions/game.js`) applies them to its own copy and emits `requestgamestate` if it misses one. Set `LOG_STATE_SIZE` to log update sizes.
 - **Services** (`server/services/`): MongoDB access through `monk` (`Ashes*Service.js`; card data is the exception, see Cards), `ConfigService` (wraps the `config` package; read config through it), `AzureStorageService` (images), `CardNameExtractor` (pulls card names out of chat logs for stats).
 - **Version** (`server/version.js`): the `VERSION` env var or else the short git commit hash, worked out at startup. `vite.config.mjs` embeds the same value in the client. The lobby shows an "out of date" banner when a client's version differs from its own, and the game nodes use it as their Sentry release and the version they report to the lobby. Without `.git` the version is empty and the check is skipped.
