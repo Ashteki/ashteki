@@ -140,12 +140,11 @@ const Navigation = (props) => {
     };
 
     return (
-        <Navbar variant='dark' className='navbar-sm' fixed='top'>
-            <Nav>
-                <NavbarBrand href='/'>Ashteki</NavbarBrand>
-                {renderMenuItems(LeftMenu)}
-            </Nav>
-            <Navbar.Collapse id='navbar' className='justify-content-end'>
+        <Navbar variant='dark' className='navbar-sm' fixed='top' expand='lg' collapseOnSelect>
+            <NavbarBrand href='/'>Ashteki</NavbarBrand>
+            <Navbar.Toggle aria-controls='navbar' />
+            <Navbar.Collapse id='navbar'>
+                <Nav>{renderMenuItems(LeftMenu)}</Nav>
                 <Nav className='ms-auto'>
                     <GameCountMenu />
                     <LobbyUserCount />

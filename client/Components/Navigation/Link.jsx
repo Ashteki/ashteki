@@ -9,17 +9,19 @@ const isExternalLink = (href) =>
     href.startsWith('tel:') ||
     /^https?:\/\//i.test(href);
 
-const Link = React.forwardRef(({ children, className, href }, ref) => {
+// Other props (onClick and the like from react-bootstrap's Nav.Link and NavDropdown.Item) are
+// passed on, so picking an item closes its dropdown and the collapsed navbar menu.
+const Link = React.forwardRef(({ children, href, ...props }, ref) => {
     if (isExternalLink(href)) {
         return (
-            <a ref={ref} href={href} className={className}>
+            <a ref={ref} href={href} {...props}>
                 {children}
             </a>
         );
     }
 
     return (
-        <RouterLink ref={ref} to={href} className={className}>
+        <RouterLink ref={ref} to={href} {...props}>
             {children}
         </RouterLink>
     );
