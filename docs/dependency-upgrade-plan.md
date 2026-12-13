@@ -16,9 +16,9 @@ Each phase is a separate piece of work. After each one, run `npm test`, `npm run
 - Abandoned. It was the old PM2 add-on, used for one debug action in `server/gamenode/index.js`.
 - The game nodes on Render don't run under PM2, so the action could never be triggered. Removed, and the admin "restart node" command (which ran `pm2 restart`) now exits the process so Render restarts it.
 
-### `uuid` → `crypto.randomUUID()`
-- Used in `server/game/GameObject.js`, `server/game/gamesteps/uiprompt.js`, `server/pendinggame.js` and `server/services/AshesUserService.js`.
-- Replace `uuid.v1()`/`v4()` with `crypto.randomUUID()`, which is built into Node.
+### `uuid` → `crypto.randomUUID()` (done)
+- Was used in `server/game/GameObject.js`, `server/game/gamesteps/uiprompt.js`, `server/pendinggame.js` and `server/services/AshesUserService.js`. `uuid.v1()` is now `crypto.randomUUID()`, which is built into Node.
+- The dice history (`Player.rerollAllDice`) sorted dice by uuid. That only worked because v1 uuids are time-based, so it put the dice in the order they were made. Dice now carry an `order` number set when they are made, and the history sorts by that.
 
 ### `body-parser` → `express.json()` / `express.urlencoded()` (done)
 - Was imported at runtime by `server/lobbyserver.js`, but listed under `devDependencies`, so a production install without dev dependencies would have broken.

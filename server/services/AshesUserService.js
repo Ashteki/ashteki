@@ -3,7 +3,6 @@ const logger = require('../log.js');
 const monk = require('monk');
 const crypto = require('crypto');
 const EventEmitter = require('events');
-const uuid = require('uuid');
 const User = require('../models/User.js');
 const { EloCalculator } = require('../EloCalculator.js');
 const { GameType } = require('../constants.js');
@@ -304,7 +303,7 @@ class UserService extends EventEmitter {
             this.configService.getValueForSection('lobby', 'hmacSecret')
         );
 
-        let tokenId = uuid.v1();
+        let tokenId = crypto.randomUUID();
 
         let encodedToken = hmac.update(`REFRESH ${user.username} ${tokenId}`).digest('hex');
 

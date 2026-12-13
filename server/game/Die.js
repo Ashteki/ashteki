@@ -5,11 +5,15 @@ const { Costs } = require('./costs');
 const Dice = require('./dice');
 const PlayableObject = require('./PlayableObject');
 
+// Counts dice as they are made, so each player's dice history can list them in a fixed order
+let created = 0;
+
 class Die extends PlayableObject {
     constructor(owner, magic, level) {
         super(owner.game);
         this.copyEffect = 'copyDie';
         this.attachable = false;
+        this.order = created++;
 
         this.owner = owner;
         this.controller = owner;

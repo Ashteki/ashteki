@@ -1,4 +1,4 @@
-const uuid = require('uuid');
+const { randomUUID } = require('crypto');
 const _ = require('underscore');
 const GameActions = require('./GameActions');
 
@@ -7,7 +7,7 @@ class GameObject {
         this.game = game;
         this.imageStub = '';
         this.id = '';
-        this.uuid = uuid.v1();
+        this.uuid = randomUUID();
         this.effects = [];
         this.controller = null;
         this.isAttacker = false;

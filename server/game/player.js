@@ -501,7 +501,7 @@ class Player extends GameObject {
         });
 
         this.diceHistory[round] = this.dice
-            .sort((a, b) => (a.uuid > b.uuid ? 1 : -1))
+            .sort((a, b) => a.order - b.order)
             .map((d) => ({ uuid: d.uuid, magic: d.magic, level: d.level }));
 
         this.sortDice();

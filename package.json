@@ -98,7 +98,6 @@
         "socket.io": "^4.6.1",
         "socket.io-client": "^4.6.1",
         "underscore": "^1.13.0",
-        "uuid": "^9.0.0",
         "vite": "^8.0.0",
         "winston": "^3.3.3",
         "winston-daily-rotate-file": "^4.5.2",

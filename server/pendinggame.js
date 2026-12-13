@@ -1,4 +1,3 @@
-const uuid = require('uuid');
 const crypto = require('crypto');
 
 const GameChat = require('./game/gamechat.js');
@@ -28,7 +27,7 @@ class PendingGame {
         this.finishedAt = null;
         this.gamePrivate = !!details.gamePrivate; // hides from game list
         this.gameType = details.ranked ? 'competitive' : 'casual';
-        this.id = uuid.v1();
+        this.id = crypto.randomUUID();
         this.label = details.label;
         this.muteSpectators = details.muteSpectators;
         this.name = details.name;
