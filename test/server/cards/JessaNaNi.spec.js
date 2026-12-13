@@ -31,6 +31,11 @@ describe('Jessa Na Ni', function () {
             this.player1.clickCard(this.jessaNaNi);
             this.player1.clickDie(1);
             expect(this.coalRoarkwin.damage).toBe(1);
+
+            const lastLog = this.game.gameLog[this.game.gameLog.length - 1];
+            expect(lastLog.act).toBe('use');
+            expect(lastLog.obj).toBe(this.jessaNaNi);
+            expect(lastLog.player).toBe(this.player1.player);
         });
 
         it('pass ability', function () {
@@ -123,6 +128,12 @@ describe('Jessa Na Ni', function () {
             expect(this.ironWorker.exhausted).toBe(true);
 
             expect(this.coalRoarkwin.damage).toBe(3);
+
+            const log = this.game.gameLog.map((l) => [l.act, l.obj]);
+            expect(log.slice(-2)).toEqual([
+                ['play', this.finalCry],
+                ['use', this.jessaNaNi]
+            ]);
         });
 
         it('ability triggers then offers final cry', function () {

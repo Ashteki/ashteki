@@ -212,6 +212,12 @@ class AbilityResolver extends BaseStepWithPipeline {
             if (this.context.source.type === CardType.ReactionSpell) {
                 this.context.game.cardPlayed(this.context.source, this.context.player);
             }
+        } else if (
+            this.context.costs.actions?.reaction &&
+            this.context.source.type !== CardType.ReactionSpell
+        ) {
+            // optional reactions to a trigger (e.g. Jessa Na Ni's Screams of the Departed)
+            this.context.game.cardUsed(this.context.source, this.context.player);
         }
 
         if (this.context.source.type === 'die' && !this.context.preThenEvent) {
