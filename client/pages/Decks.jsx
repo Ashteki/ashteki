@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 import { Col, Form, Row } from 'react-bootstrap';
 import DeckList from '../Components/Decks/DeckList';
 import ViewDeck from '../Components/Decks/ViewDeck';
@@ -16,13 +15,12 @@ import { PaginationControl } from 'react-bootstrap-pagination-control';
 import DeckListEx from '../Components/Decks/DeckListEx';
 
 const DecksComponent = () => {
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const apiState = useSelector((state) => {
         const retState = state.api[Decks.DeleteDeck];
 
         if (retState && retState.success) {
-            retState.message = t('Deck deleted successfully');
+            retState.message = 'Deck deleted successfully';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(Decks.DeleteDeck));

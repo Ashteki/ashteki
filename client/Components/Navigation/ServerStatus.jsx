@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import PropTypes from 'prop-types';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheckCircle, faTimesCircle, faBan } from '@fortawesome/free-solid-svg-icons';
@@ -9,7 +8,6 @@ import { useSelector } from 'react-redux';
 
 const ServerStatus = (props) => {
     const { connecting, connected, responseTime, serverType } = props;
-    const { t } = useTranslation();
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const isReplay = currentGame?.isReplay;
 
@@ -26,7 +24,7 @@ const ServerStatus = (props) => {
         let pingClass;
 
         if (responseTime === undefined) {
-            pingText = <span>{t('Waiting for ping')}</span>;
+            pingText = <span>Waiting for ping</span>;
         } else {
             if (responseTime < 150) {
                 pingClass = 'text-success';
@@ -50,7 +48,7 @@ const ServerStatus = (props) => {
         pingText = (
             <React.Fragment>
                 <span>{serverType}: </span>
-                <span className='text-warning'>{t('Connecting')}</span>
+                <span className='text-warning'>Connecting</span>
             </React.Fragment>
         );
     } else {
@@ -60,7 +58,7 @@ const ServerStatus = (props) => {
         pingText = (
             <React.Fragment>
                 <span>{serverType}: </span>
-                <span className='text-danger'>{t('Disconnected')}</span>
+                <span className='text-danger'>Disconnected</span>
             </React.Fragment>
         );
         splash = !isReplay && (
@@ -74,7 +72,7 @@ const ServerStatus = (props) => {
         <li className='server-status'>
             {pingText}
             <span className={className}>
-                <FontAwesomeIcon icon={icon} title={t(toolTip)} />
+                <FontAwesomeIcon icon={icon} title={toolTip} />
             </span>
             {splash}
         </li>

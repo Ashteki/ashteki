@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Form, Button, Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { Formik } from 'formik';
-import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 import * as yup from 'yup';
 import Panel from '../Site/Panel';
@@ -89,7 +88,6 @@ const initialValues = {
  * @param {ProfileProps} props
  */
 const Profile = ({ onSubmit, isLoading }) => {
-    const { t } = useTranslation();
     // USE AUTH for PROFILE and SAVED user state, use ACCOUNT for temporary changes
     const user = useSelector((state) => state.auth.user);
     const [localBackground, setBackground] = useState(user?.settings.background);
@@ -131,33 +129,33 @@ const Profile = ({ onSubmit, isLoading }) => {
             .mixed()
             .test(
                 'fileSize',
-                t('Image must be less than 100KB in size'),
+                'Image must be less than 100KB in size',
                 (value) => !value || value.size <= 100 * 1024
             )
             .test(
                 'fileType',
-                t('Unsupported image format'),
+                'Unsupported image format',
                 (value) =>
                     !value ||
                     ['image/jpg', 'image/jpeg', 'image/gif', 'image/png'].includes(value.type)
             ),
         username: yup
             .string()
-            .required(t('You must specify a username'))
-            .min(3, t('Your username must be at least 3 characters long'))
-            .max(15, t('Your username cannot be more than 15 charcters'))
+            .required('You must specify a username')
+            .min(3, 'Your username must be at least 3 characters long')
+            .max(15, 'Your username cannot be more than 15 charcters')
             .matches(
                 /^[A-Za-z0-9_-]+$/,
-                t('Usernames must only use the characters a-z, 0-9, _ and -')
+                'Usernames must only use the characters a-z, 0-9, _ and -'
             ),
         email: yup
             .string()
-            .email(t('Please enter a valid email address'))
-            .required(t('You must specify an email address')),
-        password: yup.string().min(6, t('Password must be at least 6 characters')),
+            .email('Please enter a valid email address')
+            .required('You must specify an email address'),
+        password: yup.string().min(6, 'Password must be at least 6 characters'),
         passwordAgain: yup
             .string()
-            .oneOf([yup.ref('password'), null], t('The passwords you have entered do not match'))
+            .oneOf([yup.ref('password'), null], 'The passwords you have entered do not match')
     });
 
     return (
@@ -284,7 +282,7 @@ const Profile = ({ onSubmit, isLoading }) => {
                                     aria-hidden='true'
                                 />
                             ) : null}
-                            {t('Save')}
+                            Save
                         </Button>
                     </div>
                 </Form>

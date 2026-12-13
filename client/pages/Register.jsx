@@ -8,10 +8,7 @@ import Form from '../Components/Form/Form.jsx';
 
 import * as actions from '../redux/actions';
 
-import { useTranslation } from 'react-i18next';
-
 function Register() {
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
@@ -32,13 +29,13 @@ function Register() {
         let tId;
         if (accountRegistered) {
             setSuccessMessage(
-                t('Your account was successfully registered.  You can now proceed to login.')
+                'Your account was successfully registered.  You can now proceed to login.'
             );
             tId = setTimeout(() => navigate('/login'), 2000);
         }
 
         return () => clearTimeout(tId);
-    }, [accountRegistered, navigate, t]);
+    }, [accountRegistered, navigate]);
 
     const onRegister = useCallback(
         (state) => {
@@ -53,17 +50,16 @@ function Register() {
         [dispatch]
     );
 
-    const errorBar =
-        apiSuccess === false ? <AlertPanel type='error' message={t(apiMessage)} /> : null;
+    const errorBar = apiSuccess === false ? <AlertPanel type='error' message={apiMessage} /> : null;
     const successBar = successMessage ? (
-        <AlertPanel type='success' message={t(successMessage)} />
+        <AlertPanel type='success' message={successMessage} />
     ) : null;
 
     return (
         <div className='col-md-8 col-md-offset-2'>
             {errorBar}
             {successBar}
-            <Panel title={t('Register an account')}>
+            <Panel title='Register an account'>
                 <Form
                     name='register'
                     apiLoading={apiLoading}

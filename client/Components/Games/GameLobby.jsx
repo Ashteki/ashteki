@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 import { Col, Row } from 'react-bootstrap';
 
 import NewGame from './NewGame';
@@ -22,12 +21,11 @@ import { gameTypes } from '../../util';
 import { toast } from 'react-toastify';
 
 const GameLobby = ({ gameId }) => {
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const filters = [
-        { name: 'casual', label: t('Casual') },
-        { name: 'competitive', label: t('Ranked') }
+        { name: 'casual', label: 'Casual' },
+        { name: 'competitive', label: 'Ranked' }
     ];
     const filterDefaults = {};
 
@@ -121,7 +119,7 @@ const GameLobby = ({ gameId }) => {
                         {!user && (
                             <div className='text-center'>
                                 <AlertPanel type='warning'>
-                                    {t('Please log in to be able to start a new game')}
+                                    Please log in to be able to start a new game
                                 </AlertPanel>
                             </div>
                         )}

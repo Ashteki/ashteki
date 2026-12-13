@@ -29,7 +29,7 @@ CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`,
 - **Lobby** (`index.js` → `server/index.js`): the Express app is in `server/lobbyserver.js` (passport JWT auth with Bearer tokens, REST API in `server/api/`, static files, Vite dev middleware via `server/vite-dev.mjs`). `server/lobby.js` handles lobby sockets, pending games and chat. `server/gamerouter.js` sends games to game nodes over **Redis pub/sub**.
 - **Game node** (`server/gamenode/`): `gameserver.js` receives games from Redis, runs the engine and talks to players directly over socket.io. `*StateWriter.js` serialize state for clients.
 - **Services** (`server/services/`): MongoDB access (`Ashes*Service.js`) and `ConfigService`. Read config through `ConfigService`; never hardcode connection strings.
-- **Client** (`client/`): Redux store in `client/redux/`, routes in `AppRoutes.jsx`, pages in `client/pages/`, components in `client/Components/` (game UI in `GameBoard/`), SCSS, i18next (`client/locales/`). Entry point: `index.html` → `client/index.jsx`.
+- **Client** (`client/`): Redux store in `client/redux/`, routes in `AppRoutes.jsx`, pages in `client/pages/`, components in `client/Components/` (game UI in `GameBoard/`), SCSS. Entry point: `index.html` → `client/index.jsx`.
 
 ## Game engine (`server/game/`)
 

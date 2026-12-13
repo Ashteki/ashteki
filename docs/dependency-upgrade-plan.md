@@ -79,10 +79,8 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 
 ## Optional
 
-- **`i18next` 20 / `react-i18next` 11:** several major versions behind. Upgrade when convenient.
 - **`fabric` + `canvas`:** only used to resize avatars in `server/api/account.js`. `canvas` is a heavy native module. `sharp` would be simpler if installing `canvas` ever causes trouble.
 - **`convert-images.js`:** needs `jimp`, which isn't installed, so the script doesn't work. Delete it or add `jimp`.
-- **`ts-node`:** nothing uses it. `typescript` and `@types/*` can stay for editor type hints.
 - **`emailKey` / `SENDGRID_API_KEY`:** now unused, but still mentioned in comments in `config/default.json5` and `config/production.json5`. Remove them once no deployment sets them.
 
 ## Progress
@@ -90,4 +88,5 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 - [x] Remove unused packages and the SendGrid code (`8300be818`)
 - [x] Phase 1: `request`, `pmx`, `uuid`, `body-parser`, `core-js`/`regenerator-runtime`
 - [x] Phase 2: jQuery, `moment`, Font Awesome core
+- [x] Remove `i18next` (the site is English only) and `ts-node`
 - [ ] Phase 3: Sentry, Redis, monk → `mongodb`, ESLint 9

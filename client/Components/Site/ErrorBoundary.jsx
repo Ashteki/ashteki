@@ -2,8 +2,6 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import * as Sentry from '@sentry/browser';
 
-import { withTranslation, Trans } from 'react-i18next';
-
 class ErrorBoundary extends React.Component {
     constructor(props) {
         super(props);
@@ -48,7 +46,7 @@ class ErrorBoundary extends React.Component {
                     className='alert alert-danger'
                     onClick={() => Sentry.showReportDialog({ eventId: this.state.eventId })}
                 >
-                    <p>{this.props.t(this.props.message)}</p>
+                    <p>{this.props.message}</p>
                     <p>
                         The error has been logged. Please report persistent bugs in the discord
                         #software-dev channel.
@@ -65,10 +63,8 @@ ErrorBoundary.displayName = 'ErrorBoundary';
 ErrorBoundary.propTypes = {
     children: PropTypes.node,
     errorPath: PropTypes.string,
-    i18n: PropTypes.object,
     message: PropTypes.string,
-    navigate: PropTypes.func,
-    t: PropTypes.func
+    navigate: PropTypes.func
 };
 
-export default withTranslation()(ErrorBoundary);
+export default ErrorBoundary;

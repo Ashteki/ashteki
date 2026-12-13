@@ -1,6 +1,5 @@
 import React, { useMemo, useCallback } from 'react';
 import classNames from 'classnames';
-import { withTranslation } from 'react-i18next';
 
 import Card from './Card';
 
@@ -24,9 +23,7 @@ function SquishableCardPanel({
     focusDupes,
     groupVisibleCards,
     reverse,
-    source,
-    i18n,
-    t
+    source
 }) {
     const getCardDimensions = useCallback(() => {
         let multiplier = getCardSizeMultiplier(cardSize);
@@ -117,7 +114,6 @@ function SquishableCardPanel({
                         side={side}
                         size={cardSize}
                         style={style}
-                        language={i18n.language}
                         source={source}
                     />
                 );
@@ -141,7 +137,6 @@ function SquishableCardPanel({
             groupVisibleCards,
             reverse,
             source,
-            i18n,
             hasMixOfVisibleCards,
             getOverallDimensions,
             getCardDimensions
@@ -184,4 +179,4 @@ function SquishableCardPanel({
 
 SquishableCardPanel.displayName = 'SquishableCardPanel';
 
-export default withTranslation()(SquishableCardPanel);
+export default SquishableCardPanel;

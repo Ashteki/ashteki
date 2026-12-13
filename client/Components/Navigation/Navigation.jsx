@@ -1,6 +1,5 @@
 import React from 'react';
 import { Navbar, Nav, NavDropdown, NavbarBrand } from 'react-bootstrap';
-import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import Link from './Link';
@@ -27,7 +26,6 @@ import LobbyUserCount from './LobbyUserCount';
  * @param {NavigationProps} props
  */
 const Navigation = (props) => {
-    const { t } = useTranslation();
     const { currentGame, lobbyResponse, lobbySocketConnected, lobbySocketConnecting } = useSelector(
         (state) => ({
             games: state.lobby.games,
@@ -101,7 +99,7 @@ const Navigation = (props) => {
                 return (
                     <NavDropdown
                         key={menuItem.title}
-                        title={t(menuItem.title)}
+                        title={menuItem.title}
                         id={`nav-${menuItem.title}`}
                     >
                         {children.map((menuItem) => {
@@ -116,7 +114,7 @@ const Navigation = (props) => {
                                     href={menuItem.path}
                                     className='navbar-item interactable dropdown-child'
                                 >
-                                    {t(menuItem.title)}
+                                    {menuItem.title}
                                 </NavDropdown.Item>
                             );
                         })}

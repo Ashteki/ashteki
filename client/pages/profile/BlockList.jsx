@@ -5,7 +5,6 @@ import { Formik } from 'formik';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes, faCircleNotch } from '@fortawesome/free-solid-svg-icons';
 import * as yup from 'yup';
-import { Trans, useTranslation } from 'react-i18next';
 
 import Panel from '../../Components/Site/Panel';
 import {
@@ -26,13 +25,12 @@ const BlockList = () => {
         token: state.account.token
     }));
     const dispatch = useDispatch();
-    const { t } = useTranslation();
     // const blockList = useSelector((state) => state.user.blockList);
     const addState = useSelector((state) => {
         const retState = state.api[UserAction.AddBlocklist];
 
         if (retState && retState.success) {
-            retState.message = t('Blocklist entry added successfully');
+            retState.message = 'Blocklist entry added successfully';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(UserAction.AddBlocklist));
@@ -45,7 +43,7 @@ const BlockList = () => {
         const retState = state.api[UserAction.DeleteBlockList];
 
         if (retState && retState.success) {
-            retState.message = t('Blocklist entry deleted successfully');
+            retState.message = 'Blocklist entry deleted successfully';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(UserAction.DeleteBlockList));
@@ -84,19 +82,13 @@ const BlockList = () => {
 
     let table =
         !user.blockList || user.blockList.length === 0 ? (
-            <div>
-                <Trans>No users currently blocked</Trans>
-            </div>
+            <div>No users currently blocked</div>
         ) : (
             <Table striped className='blocklist'>
                 <thead>
                     <tr>
-                        <th>
-                            <Trans>Username</Trans>
-                        </th>
-                        <th>
-                            <Trans>Remove</Trans>
-                        </th>
+                        <th>Username</th>
+                        <th>Remove</th>
                     </tr>
                 </thead>
                 <tbody>{blockListToRender}</tbody>
@@ -104,12 +96,12 @@ const BlockList = () => {
         );
 
     const schema = yup.object({
-        blockee: yup.string().required(t('You must specify a username to block'))
+        blockee: yup.string().required('You must specify a username to block')
     });
 
     return (
         <Col sm={{ offset: 2, span: 8 }}>
-            <Panel title={t('Block list')}>
+            <Panel title='Block list'>
                 {/* {apiState?.loading && (
                     <div>
                         Please wait while the blocklist is loaded...
@@ -143,20 +135,18 @@ const BlockList = () => {
                                 }}
                             >
                                 <p>
-                                    <Trans i18nKey='blocklist.explain'>
-                                        It can sometimes become necessary to prevent someone joining
-                                        your games, or stop seeing their messages, or both. Users on
-                                        this list will not be able to join your games, and you will
-                                        not see their chat messages or their games.
-                                    </Trans>
+                                    It can sometimes become necessary to prevent someone joining
+                                    your games, or stop seeing their messages, or both. Users on
+                                    this list will not be able to join your games, and you will not
+                                    see their chat messages or their games.
                                 </p>
                                 <Row>
                                     <Form.Group as={Col} xs='9' controlId='formGridblockee'>
-                                        <Form.Label>{t('Username')}</Form.Label>
+                                        <Form.Label>Username</Form.Label>
                                         <Form.Control
                                             name='blockee'
                                             type='text'
-                                            placeholder={t('Enter username to block')}
+                                            placeholder='Enter username to block'
                                             value={formProps.values.blockee}
                                             onChange={formProps.handleChange}
                                             onBlur={formProps.handleBlur}
@@ -172,17 +162,14 @@ const BlockList = () => {
                                 </Row>
 
                                 <Button variant='primary' type='submit'>
-                                    <Trans>Add</Trans>
-                                    &nbsp;
+                                    Add &nbsp;
                                     {addState && addState.loading && (
                                         <FontAwesomeIcon icon={faCircleNotch} spin />
                                     )}
                                 </Button>
 
                                 <div className='mt-3'>
-                                    <h3 className='font-weight-bold'>
-                                        <Trans>Users Blocked</Trans>
-                                    </h3>
+                                    <h3 className='font-weight-bold'>Users Blocked</h3>
                                     {table}
                                 </div>
                             </Form>

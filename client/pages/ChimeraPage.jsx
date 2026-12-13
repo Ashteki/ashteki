@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 import { Col, Row } from 'react-bootstrap';
 // import Pagination from 'react-bootstrap-4-pagination';
 import DeckList from '../Components/Decks/DeckList';
@@ -17,7 +16,6 @@ import { PaginationControl } from 'react-bootstrap-pagination-control';
 import DeckGrid from '../Components/Decks/DeckGrid';
 
 const ChimeraPage = ({ onDeckSelected, tab = 0 }) => {
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const { myChimeraDecks, chimeraDecks } = useSelector((state) => ({
         myChimeraDecks: state.cards.myChimeraDecks,
@@ -28,7 +26,7 @@ const ChimeraPage = ({ onDeckSelected, tab = 0 }) => {
         const retState = state.api[Decks.DeleteDeck];
 
         if (retState && retState.success) {
-            retState.message = t('Deck deleted successfully');
+            retState.message = 'Deck deleted successfully';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(Decks.DeleteDeck));

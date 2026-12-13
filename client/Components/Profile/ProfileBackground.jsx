@@ -1,6 +1,5 @@
 import React, { useRef } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
-import { useTranslation } from 'react-i18next';
 import { storageBaseUrl } from '../../constants';
 import classNames from 'classnames';
 
@@ -31,7 +30,6 @@ const ProfileBackground = ({
     customBackground,
     onBackgroundSelected
 }) => {
-    const { t } = useTranslation();
     const uploadRef = useRef();
     const [localCustomBg, setCustomBg] = useState(
         customBackground
@@ -43,7 +41,7 @@ const ProfileBackground = ({
     const [fileError, setFileError] = useState(null);
 
     return (
-        <Panel title={t('Game Board Background')}>
+        <Panel title='Game Board Background'>
             <Row>
                 {backgrounds.map((background) => (
                     <Col

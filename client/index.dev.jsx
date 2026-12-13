@@ -6,7 +6,6 @@ import 'bootstrap/dist/js/bootstrap';
 import { ToastContainer, toast } from 'react-toastify';
 import { DndProvider } from 'react-dnd';
 import { TouchBackend } from 'react-dnd-touch-backend';
-import './i18n';
 import Application from './Application';
 import { BrowserRouter } from 'react-router-dom';
 

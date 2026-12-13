@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Col, Form, Button, Row } from 'react-bootstrap';
 import { useSelector, useDispatch } from 'react-redux';
 import { Formik } from 'formik';
@@ -14,7 +13,6 @@ import { clearApiStatus, importDeck } from '../../redux/actions';
 import { useNavigate } from 'react-router-dom';
 
 const ImportDeck = () => {
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
@@ -22,7 +20,7 @@ const ImportDeck = () => {
         const retState = state.api[Decks.ImportDeck];
 
         if (retState && retState.success) {
-            retState.message = t('Deck added successfully');
+            retState.message = 'Deck added successfully';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(Decks.ImportDeck));
@@ -36,7 +34,7 @@ const ImportDeck = () => {
     const schema = yup.object({
         deckLink: yup
             .string()
-            .required(t('You must specify the deck link'))
+            .required('You must specify the deck link')
             .notOneOf(
                 ['https://ashes.live/decks/share/00000000-0000-0000-0000-000000000000'],
                 'The URL you entered is invalid.  Please check it and try again.'
@@ -65,7 +63,7 @@ const ImportDeck = () => {
                     state={apiState}
                     onClose={() => dispatch(clearApiStatus(Decks.ImportDeck))}
                 />
-                <Panel title={t('Import Deck')}>
+                <Panel title='Import Deck'>
                     <p>
                         You can import decks from{' '}
                         <a href='https://ashes.live' target='_blank' rel='noopener noreferrer'>
@@ -106,11 +104,11 @@ const ImportDeck = () => {
                                 <Row>
                                     <Col sm={9}>
                                         <Form.Group className='mb-3' controlId='formGridDeckLink'>
-                                            <Form.Label>{t('Deck Link')}</Form.Label>
+                                            <Form.Label>Deck Link</Form.Label>
                                             <Form.Control
                                                 name='deckLink'
                                                 type='text'
-                                                placeholder={t('Enter the deck link')}
+                                                placeholder='Enter the deck link'
                                                 value={formProps.values.deckLink}
                                                 onChange={formProps.handleChange}
                                                 onBlur={formProps.handleBlur}
@@ -129,8 +127,7 @@ const ImportDeck = () => {
                                 <Row>
                                     <Col className='text-center'>
                                         <Button variant='secondary' type='submit'>
-                                            {t('Import')}
-                                            &nbsp;
+                                            Import &nbsp;
                                             {apiState && apiState.loading && (
                                                 <FontAwesomeIcon icon={faCircleNotch} spin />
                                             )}

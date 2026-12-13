@@ -10,9 +10,8 @@ import * as yup from 'yup';
  * - `sameAs`: `{ field, message }`; the value must equal the named field's value
  *
  * @param {{ name: string, validation?: Object }[]} fields
- * @param {(key: string) => string} [t] translates the messages
  */
-export function buildFormSchema(fields, t = (message) => message) {
+export function buildFormSchema(fields) {
     const shape = {};
 
     for (const field of fields) {
@@ -20,29 +19,29 @@ export function buildFormSchema(fields, t = (message) => message) {
         let schema = yup.string();
 
         if (rules.required) {
-            schema = schema.required(t(rules.required));
+            schema = schema.required(rules.required);
         }
 
         if (rules.length) {
             const { min, max, message } = rules.length;
             if (min !== undefined) {
-                schema = schema.min(min, t(message));
+                schema = schema.min(min, message);
             }
 
             if (max !== undefined) {
-                schema = schema.max(max, t(message));
+                schema = schema.max(max, message);
             }
         }
 
         if (rules.pattern) {
             schema = schema.matches(new RegExp(rules.pattern.regex), {
-                message: t(rules.pattern.message),
+                message: rules.pattern.message,
                 excludeEmptyString: true
             });
         }
 
         if (rules.sameAs) {
-            schema = schema.oneOf([yup.ref(rules.sameAs.field)], t(rules.sameAs.message));
+            schema = schema.oneOf([yup.ref(rules.sameAs.field)], rules.sameAs.message);
         }
 
         shape[field.name] = schema;

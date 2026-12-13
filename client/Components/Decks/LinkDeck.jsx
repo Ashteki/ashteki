@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { Col, Form, Button, Row } from 'react-bootstrap';
 import { useSelector, useDispatch } from 'react-redux';
 import { Formik } from 'formik';
@@ -15,7 +14,6 @@ import { useNavigate } from 'react-router-dom';
 import DeckHeader from './DeckHeader';
 
 const LinkDeck = () => {
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const deck = useSelector((state) => state.cards.selectedDeck);
@@ -24,7 +22,7 @@ const LinkDeck = () => {
         const retState = state.api[Decks.LinkDeck];
 
         if (retState && retState.success) {
-            retState.message = t('Deck linked successfully');
+            retState.message = 'Deck linked successfully';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(Decks.LinkDeck));
@@ -38,7 +36,7 @@ const LinkDeck = () => {
     const schema = yup.object({
         deckLink: yup
             .string()
-            .required(t('You must specify the deck link'))
+            .required('You must specify the deck link')
             .notOneOf(
                 ['https://ashes.live/decks/share/00000000-0000-0000-0000-000000000000'],
                 'The URL you entered is invalid.  Please check it and try again.'
@@ -107,11 +105,11 @@ const LinkDeck = () => {
                                 <Row>
                                     <Col sm={9}>
                                         <Form.Group className='mb-3' controlId='formGridDeckLink'>
-                                            <Form.Label>{t('Deck Link')}</Form.Label>
+                                            <Form.Label>Deck Link</Form.Label>
                                             <Form.Control
                                                 name='deckLink'
                                                 type='text'
-                                                placeholder={t('Enter the deck link')}
+                                                placeholder='Enter the deck link'
                                                 value={formProps.values.deckLink}
                                                 onChange={formProps.handleChange}
                                                 onBlur={formProps.handleBlur}

@@ -2,11 +2,8 @@ import React from 'react';
 
 import CardPile from './CardPile';
 import Droppable from './Droppable';
-import { useTranslation } from 'react-i18next';
 
 const DrawDeck = (props) => {
-    const { t } = useTranslation();
-
     const {
         // eslint-disable-next-line no-unused-vars
         cards,
@@ -38,7 +35,7 @@ const DrawDeck = (props) => {
             player={player}
             popupMenu={drawDeckPopupMenu}
             source='deck'
-            title={t('Draw')}
+            title='Draw'
             showChains={showChains}
         />
     );

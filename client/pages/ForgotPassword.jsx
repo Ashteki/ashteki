@@ -4,7 +4,6 @@ import ReCAPTCHA from 'react-google-recaptcha';
 
 import AlertPanel from '../Components/Site/AlertPanel';
 import Panel from '../Components/Site/Panel';
-import { useTranslation } from 'react-i18next';
 import { Account } from '../redux/types';
 import { clearApiStatus, forgotPassword } from '../redux/actions';
 import { Form, Col, Button, Row } from 'react-bootstrap';
@@ -17,15 +16,13 @@ import ApiStatus from '../Components/Site/ApiStatus';
 const captchaRequired = import.meta.env.PROD;
 
 const ForgotPassword = () => {
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const apiState = useSelector((state) => {
         const retState = state.api[Account.ForgotPasswordRequest];
 
         if (retState && retState.success) {
-            retState.message = t(
-                'Your request was submitted.  If the username you entered is registered with the site, an email will be sent to the address registered on the account, detailing what to do next.'
-            );
+            retState.message =
+                'Your request was submitted.  If the username you entered is registered with the site, an email will be sent to the address registered on the account, detailing what to do next.';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(Account.ForgotPasswordRequest));
@@ -41,9 +38,9 @@ const ForgotPassword = () => {
     };
 
     const schema = yup.object({
-        username: yup.string().required(t('You must enter your username or email address.')),
+        username: yup.string().required('You must enter your username or email address.'),
         captchaValue: captchaRequired
-            ? yup.string().required(t('You must complete the captcha.')).nullable()
+            ? yup.string().required('You must complete the captcha.').nullable()
             : yup.string().nullable()
     });
 
@@ -53,9 +50,9 @@ const ForgotPassword = () => {
                 {!apiState && (
                     <AlertPanel
                         type='info'
-                        message={t(
+                        message={
                             'To start the password recovery process, please enter your username or email address and click the submit button.'
-                        )}
+                        }
                     />
                 )}
                 <ApiStatus
@@ -83,11 +80,11 @@ const ForgotPassword = () => {
                         >
                             <Row>
                                 <Form.Group as={Col} sm='8' controlId='formGridUsername'>
-                                    <Form.Label>{t('Username')}</Form.Label>
+                                    <Form.Label>Username</Form.Label>
                                     <Form.Control
                                         name='username'
                                         type='text'
-                                        placeholder={t('Enter your username or email address')}
+                                        placeholder='Enter your username or email address'
                                         value={formProps.values.username}
                                         onChange={formProps.handleChange}
                                         onBlur={formProps.handleBlur}
@@ -120,7 +117,7 @@ const ForgotPassword = () => {
                             )}
                             <div className='text-center'>
                                 <Button variant='primary' type='submit'>
-                                    {t('Submit')}
+                                    Submit
                                 </Button>
                             </div>
                         </Form>

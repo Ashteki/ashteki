@@ -1,7 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Button, Form } from 'react-bootstrap';
-import { Trans, useTranslation } from 'react-i18next';
 
 import Messages from '../GameBoard/Messages';
 import { startGame, leaveGame, sendSocketMessage } from '../../redux/actions';
@@ -44,7 +43,6 @@ const PendingGame = () => {
     const [canScroll, setCanScroll] = useState(true);
     const [playerCount, setPlayerCount] = useState(0);
     const dispatch = useDispatch();
-    const { t } = useTranslation();
     const messageRef = useRef(null);
 
     useEffect(() => {
@@ -129,19 +127,19 @@ const PendingGame = () => {
 
     const getGameStatus = () => {
         if (gameError) {
-            return t(gameError);
+            return gameError;
         }
 
         if (connecting) {
-            return t('Connecting to game server {{host}}', { host: gameHost });
+            return `Connecting to game server ${gameHost}`;
         }
 
         if (waiting) {
-            return t('Waiting for lobby server...');
+            return 'Waiting for lobby server...';
         }
 
         if (Object.values(currentGame.players).length < 2) {
-            return t('Waiting for players...');
+            return 'Waiting for players...';
         }
 
         if (
@@ -149,14 +147,14 @@ const PendingGame = () => {
                 return !!player.deck.selected;
             })
         ) {
-            return t('Waiting for players to select decks');
+            return 'Waiting for players to select decks';
         }
 
         if (currentGame.owner === user.username) {
-            return t('Ready to begin, click start to begin the game');
+            return 'Ready to begin, click start to begin the game';
         }
 
-        return t('Ready to begin, waiting for opponent to start the game');
+        return 'Ready to begin, waiting for opponent to start the game';
     };
 
     const sendMessage = () => {
@@ -250,7 +248,7 @@ const PendingGame = () => {
                 <>
                     <div className='copy-game-link'>
                         <Button variant='primary' className='def' onClick={copyGameLink}>
-                            <Trans>Copy Game Link</Trans>
+                            Copy Game Link
                         </Button>
                     </div>
                     <h3>
@@ -296,7 +294,7 @@ const PendingGame = () => {
                     <Form.Group>
                         <Form.Control
                             type='text'
-                            placeholder={t('Enter a message...')}
+                            placeholder='Enter a message...'
                             value={message}
                             onKeyPress={(event) => {
                                 if (event.key === 'Enter') {

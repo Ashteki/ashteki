@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 
-import { withTranslation } from 'react-i18next';
-
-function OptionsSelect({ options, onOptionSelected, t }) {
+function OptionsSelect({ options, onOptionSelected }) {
     const [selectedOption, setSelectedOption] = useState(null);
 
     useEffect(() => {
@@ -53,4 +51,4 @@ function OptionsSelect({ options, onOptionSelected, t }) {
 
 OptionsSelect.displayName = 'OptionsSelect';
 
-export default withTranslation()(OptionsSelect);
+export default OptionsSelect;

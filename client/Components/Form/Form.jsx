@@ -1,14 +1,13 @@
 import React, { useMemo } from 'react';
 import { Formik } from 'formik';
-import { withTranslation } from 'react-i18next';
 
 import Input from './Input.jsx';
 import formFields from './formFields.json';
 import { buildFormSchema } from './formSchema.mjs';
 
-function Form({ name, onSubmit, apiLoading, buttonClass, buttonText, t, children }) {
+function Form({ name, onSubmit, apiLoading, buttonClass, buttonText, children }) {
     const fields = formFields[name];
-    const schema = useMemo(() => buildFormSchema(fields, t), [fields, t]);
+    const schema = useMemo(() => buildFormSchema(fields), [fields]);
     const initialValues = useMemo(
         () => Object.fromEntries(fields.map((field) => [field.name, ''])),
         [fields]
@@ -26,8 +25,8 @@ function Form({ name, onSubmit, apiLoading, buttonClass, buttonText, t, children
                         <Input
                             key={field.name}
                             name={field.name}
-                            label={t(field.label)}
-                            placeholder={t(field.placeholder)}
+                            label={field.label}
+                            placeholder={field.placeholder}
                             maxLength={field.maxLength}
                             fieldClass={field.fieldClass}
                             labelClass={field.labelClass}
@@ -42,7 +41,7 @@ function Form({ name, onSubmit, apiLoading, buttonClass, buttonText, t, children
                     <div className='form-group'>
                         <div className={buttonClass || 'col-sm-offset-4 col-sm-3'}>
                             <button type='submit' className='btn btn-primary' disabled={apiLoading}>
-                                {t(buttonText) || t('Submit')}{' '}
+                                {buttonText || 'Submit'}{' '}
                                 {apiLoading ? <span className='spinner button-spinner' /> : null}
                             </button>
                         </div>
@@ -55,4 +54,4 @@ function Form({ name, onSubmit, apiLoading, buttonClass, buttonText, t, children
 
 Form.displayName = 'Form';
 
-export default withTranslation()(Form);
+export default Form;

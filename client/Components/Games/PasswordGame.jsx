@@ -4,13 +4,11 @@ import { useSelector, useDispatch } from 'react-redux';
 import AlertPanel from '../Site/AlertPanel';
 import Panel from '../Site/Panel';
 
-import { Trans, useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { cancelPasswordJoin, sendSocketMessage } from '../../redux/actions';
 
 const PasswordGame = () => {
-    const { t } = useTranslation();
     const { passwordError, passwordJoinType, passwordGame } = useSelector((state) => ({
         passwordError: state.lobby.passwordError,
         passwordGame: state.lobby.passwordGame,
@@ -26,10 +24,8 @@ const PasswordGame = () => {
     return (
         <div>
             <Panel title={passwordGame.name}>
-                {passwordError && <AlertPanel type='danger' message={t(passwordError)} />}
-                <h3>
-                    <Trans>Enter the password</Trans>
-                </h3>
+                {passwordError && <AlertPanel type='danger' message={passwordError} />}
+                <h3>Enter the password</h3>
                 <div className='mt-1 mb-3'>
                     <input
                         className='form-control'
@@ -51,10 +47,10 @@ const PasswordGame = () => {
                             );
                         }}
                     >
-                        {t(passwordJoinType)}
+                        {passwordJoinType}
                     </Button>
                     <Button variant='danger' onClick={() => dispatch(cancelPasswordJoin())}>
-                        <Trans>Cancel</Trans>
+                        Cancel
                     </Button>
                 </div>
             </Panel>

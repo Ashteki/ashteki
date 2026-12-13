@@ -7,7 +7,6 @@ import * as yup from 'yup';
 import Panel from '../Components/Site/Panel';
 import ApiStatus from '../Components/Site/ApiStatus';
 import { Formik } from 'formik';
-import { useTranslation } from 'react-i18next';
 import { Admin } from '../redux/types';
 import { clearApiStatus, loadAlts, findUserAlts, saveUserAlts } from '../redux/actions';
 
@@ -19,7 +18,6 @@ import CardImage from '../Components/GameBoard/CardImage';
 const UserAltAdmin = () => {
     // currentUser is the user we're messing about with
     const currentUser = useSelector((state) => state.admin.currentUser);
-    const { t } = useTranslation();
     const apiState = useSelector((state) => {
         const retState = state.api[Admin.FindUser];
 
@@ -130,11 +128,11 @@ const UserAltAdmin = () => {
                         <Panel title='User administration'>
                             <Row>
                                 <Form.Group as={Col} md='6' controlId='formUsername'>
-                                    <Form.Label>{t('Username')}</Form.Label>
+                                    <Form.Label>Username</Form.Label>
                                     <Form.Control
                                         name='username'
                                         type='text'
-                                        placeholder={t('Enter a username')}
+                                        placeholder='Enter a username'
                                         value={formProps.values.username}
                                         onChange={formProps.handleChange}
                                         onBlur={formProps.handleBlur}

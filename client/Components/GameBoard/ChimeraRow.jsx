@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import CardPile from './CardPile';
 import SquishableCardPanel from './SquishableCardPanel';
 import Droppable from './Droppable';
@@ -34,8 +33,6 @@ const ChimeraRow = ({
     phoenixborn,
     onMenuItemClick
 }) => {
-    const { t } = useTranslation();
-
     const renderDroppablePile = (source, child) => {
         if (isMe) {
             return (
@@ -95,7 +92,7 @@ const ChimeraRow = ({
             rotateHeader={true}
             showChains={true}
             source='spellboard'
-            title={t('Spellboard')}
+            title='Spellboard'
             cardSize={cardSize}
             side={side}
         />
@@ -104,7 +101,7 @@ const ChimeraRow = ({
     let discardToRender = (
         <CardPile
             className='discard'
-            title={t('Discard')}
+            title='Discard'
             source='discard'
             cards={discard}
             showAlphaSort={true}

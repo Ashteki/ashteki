@@ -10,7 +10,6 @@ import { TouchBackend } from 'react-dnd-touch-backend';
 
 import ErrorBoundary from './Components/Site/ErrorBoundary';
 
-import './i18n';
 import { BrowserRouter } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 

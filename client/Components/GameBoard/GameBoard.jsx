@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames';
-import { Trans } from 'react-i18next';
 import { clearZoom, sendGameMessage, sendTypingMessage, zoomCard } from '../../redux/actions';
 
 import PlayerStats from './PlayerStats';
@@ -395,20 +394,12 @@ const GameBoard = () => {
     };
 
     if (Object.values(cards).length === 0 || !currentGame?.started) {
-        return (
-            <div>
-                <Trans>Waiting for server...</Trans>
-            </div>
-        );
+        return <div>Waiting for server...</div>;
     }
 
     if (!authUser) {
         navigate('/');
-        return (
-            <div>
-                <Trans>You are not logged in, redirecting...</Trans>
-            </div>
-        );
+        return <div>You are not logged in, redirecting...</div>;
     }
 
     let spectating = !currentGame.players[user.username];
@@ -418,11 +409,7 @@ const GameBoard = () => {
     }
 
     if (!thisPlayer) {
-        return (
-            <div>
-                <Trans>Waiting for game to have players or close...</Trans>
-            </div>
-        );
+        return <div>Waiting for game to have players or close...</div>;
     }
 
     let otherPlayer = Object.values(currentGame.players).find((player) => {

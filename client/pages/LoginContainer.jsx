@@ -1,6 +1,5 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 import { Col } from 'react-bootstrap';
 
 import Login from '../Components/Login';
@@ -13,15 +12,13 @@ import { useNavigate } from 'react-router-dom';
 const LoginContainer = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
-
-    const { t } = useTranslation();
     const apiState = useSelector((state) => {
         const retState = state.api[Auth.LoginAccount];
 
         if (retState && retState.status === 401) {
-            retState.message = t('Invalid username/password');
+            retState.message = 'Invalid username/password';
         } else if (retState && retState.success) {
-            retState.message = t('Login successful, redirecting you to the home page');
+            retState.message = 'Login successful, redirecting you to the home page';
 
             setTimeout(() => {
                 dispatch(clearApiStatus(Auth.LoginAccount));
@@ -35,7 +32,7 @@ const LoginContainer = () => {
 
     return (
         <Col lg={{ span: 8, offset: 2 }}>
-            <Panel title={t('Login')}>
+            <Panel title='Login'>
                 <ApiStatus
                     state={apiState}
                     onClose={() => dispatch(clearApiStatus(Auth.LoginAccount))}

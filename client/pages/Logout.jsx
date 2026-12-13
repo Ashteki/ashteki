@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Trans } from 'react-i18next';
 import AlertPanel from '../Components/Site/AlertPanel';
 import { useNavigate } from 'react-router-dom';
 
@@ -30,7 +29,7 @@ const Logout = () => {
     return (
         <div className='col-sm-6 col-sm-offset-3'>
             {errorBar}
-            <Trans>Logging you out of your account, please wait...</Trans>
+            Logging you out of your account, please wait...
         </div>
     );
 };

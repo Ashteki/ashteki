@@ -1,12 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import { withTranslation } from 'react-i18next';
 import classNames from 'classnames';
 
 import './CardMenu.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 
-function CardMenu({ cardName, menu, onMenuItemClick, onCloseClick, side, t }) {
+function CardMenu({ cardName, menu, onMenuItemClick, onCloseClick, side }) {
     const [submenu, setSubmenu] = useState('main');
 
     const handleMenuItemClick = useCallback(
@@ -65,4 +64,4 @@ function CardMenu({ cardName, menu, onMenuItemClick, onCloseClick, side, t }) {
 
 CardMenu.displayName = 'CardMenu';
 
-export default withTranslation()(CardMenu);
+export default CardMenu;

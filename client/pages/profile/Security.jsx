@@ -8,9 +8,7 @@ import AlertPanel from '../../Components/Site/AlertPanel';
 import Panel from '../../Components/Site/Panel';
 import * as actions from '../../redux/actions';
 
-import { withTranslation, Trans } from 'react-i18next';
-
-function Security({ t }) {
+function Security() {
     const [detailsLoaded, setDetailsLoaded] = useState(false);
     const user = useSelector((state) => state.account.user);
     const apiError = useSelector((state) => state.api.message);
@@ -42,7 +40,7 @@ function Security({ t }) {
                 dispatch(actions.removeSession(user.username, session.id));
             }
         },
-        [user, t, dispatch]
+        [user, dispatch]
     );
 
     useEffect(() => {
@@ -58,7 +56,7 @@ function Security({ t }) {
     let successPanel;
 
     if (sessionRemoved) {
-        successPanel = <AlertPanel message={t('Session removed successfully')} type={'success'} />;
+        successPanel = <AlertPanel message='Session removed successfully' type={'success'} />;
     }
 
     let sessionRows = sessions
@@ -87,15 +85,9 @@ function Security({ t }) {
             <table className='table table-striped table-dark'>
                 <thead>
                     <tr>
-                        <th>
-                            <Trans>IP Address</Trans>
-                        </th>
-                        <th>
-                            <Trans>Last Used</Trans>
-                        </th>
-                        <th>
-                            <Trans>Remove</Trans>
-                        </th>
+                        <th>IP Address</th>
+                        <th>Last Used</th>
+                        <th>Remove</th>
                     </tr>
                 </thead>
                 <tbody>{sessionRows}</tbody>
@@ -103,24 +95,18 @@ function Security({ t }) {
         );
 
     if (loading) {
-        content = (
-            <div>
-                <Trans>Loading session details from the server...</Trans>
-            </div>
-        );
+        content = <div>Loading session details from the server...</div>;
     } else if (apiError) {
         content = <AlertPanel type='error' message={apiError} />;
     } else {
         content = (
             <div className='col-sm-8 col-sm-offset-2 profile full-height'>
                 {successPanel}
-                <Panel title={t('Active Sessions')}>
+                <Panel title='Active Sessions'>
                     <p className='help-block'>
-                        <Trans i18nKey='security.note'>
-                            Below you will see the active &quot;sessions&quot; that you have on the
-                            website. If you see any unexpected activity on your account, remove the
-                            session and consider changing your password.
-                        </Trans>
+                        Below you will see the active &quot;sessions&quot; that you have on the
+                        website. If you see any unexpected activity on your account, remove the
+                        session and consider changing your password.
                     </p>
                     {table}
                 </Panel>
@@ -133,4 +119,4 @@ function Security({ t }) {
 
 Security.displayName = 'Security';
 
-export default withTranslation()(Security);
+export default Security;

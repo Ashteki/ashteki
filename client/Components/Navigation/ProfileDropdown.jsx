@@ -1,6 +1,5 @@
 import React from 'react';
 import { NavDropdown } from 'react-bootstrap';
-import { useTranslation } from 'react-i18next';
 
 import Link from './Link';
 import Avatar from '../Site/Avatar';
@@ -15,8 +14,6 @@ import Avatar from '../Site/Avatar';
  * @param {ProfileMenuProps} props
  */
 const ProfileMenu = (props) => {
-    const { t } = useTranslation();
-
     if (!props.user) {
         return null;
     }
@@ -42,7 +39,7 @@ const ProfileMenu = (props) => {
                         href={menuItem.path}
                         className='navbar-item interactable dropdown-child'
                     >
-                        {t(menuItem.title)}
+                        {menuItem.title}
                     </NavDropdown.Item>
                 );
             })}

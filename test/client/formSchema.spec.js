@@ -101,12 +101,4 @@ describe('Form validation schemas', function () {
             expect(await errorsFor('banlistAdmin', { ip: '1.2.3.4' })).toEqual({});
         });
     });
-
-    it('translates the messages', async function () {
-        const schema = buildFormSchema(formFields.banlistAdmin, (message) => `[${message}]`);
-
-        await expectAsync(schema.validate({ ip: '' })).toBeRejectedWith(
-            jasmine.objectContaining({ message: '[Please enter the Ip address]' })
-        );
-    });
 });

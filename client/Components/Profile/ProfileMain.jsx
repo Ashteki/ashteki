@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useRef, useState } from 'react';
 import { Col, Form, Button, Row } from 'react-bootstrap';
-import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 
 import { PatreonStatus } from '../../types';
@@ -28,7 +27,6 @@ export const EloContext = createContext(false);
  * @param {ProfileMainProps} props
  */
 const ProfileMain = ({ user, formProps, handleEloChange }) => {
-    const { t } = useTranslation();
     const inputFile = useRef(null);
     const [localAvatar, setAvatar] = useState(null);
     const dispatch = useDispatch();
@@ -50,16 +48,16 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
         eloRating = 'Opted out - your Elo will not be displayed in the leaderboard';
     }
     return (
-        <Panel title={t('Profile')}>
+        <Panel title='Profile'>
             <Row>
                 <Col md='6'>
                     <Form.Group controlId='formGridUsername' className='mb-3'>
-                        <Form.Label>{t('Username')}</Form.Label>
+                        <Form.Label>Username</Form.Label>
                         <Form.Control
                             readOnly
                             name='username'
                             type='text'
-                            placeholder={t('Enter a username')}
+                            placeholder='Enter a username'
                             value={formProps.values.username}
                             onChange={formProps.handleChange}
                             onBlur={formProps.handleBlur}
@@ -72,11 +70,11 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
                 </Col>
                 <Col md='6'>
                     <Form.Group controlId='formGridEmail' className='mb-3'>
-                        <Form.Label>{t('Email')}</Form.Label>
+                        <Form.Label>Email</Form.Label>
                         <Form.Control
                             name='email'
                             type='text'
-                            placeholder={t('Enter an email address')}
+                            placeholder='Enter an email address'
                             value={formProps.values.email}
                             onChange={formProps.handleChange}
                             onBlur={formProps.handleBlur}
@@ -89,7 +87,7 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
                 </Col>
                 <Col md='3'>
                     <Form.Group controlId='avatar' className='mb-3'>
-                        <Form.Label>{t('Avatar')}</Form.Label>
+                        <Form.Label>Avatar</Form.Label>
                         <div>
                             {!formProps.errors.avatar && localAvatar ? (
                                 <img
@@ -132,12 +130,12 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
                     </Form.Group>
                 </Col>
                 <Form.Group as={Col} md='3'>
-                    <Form.Label>{t('Patreon')}</Form.Label>
+                    <Form.Label>Patreon</Form.Label>
                     <div>
                         <img
                             className='profile-patreon-icon'
                             src={PatreonImage}
-                            alt={t('Patreon Logo')}
+                            alt='Patreon Logo'
                         />
                         {!user?.patreon || user?.patreon === PatreonStatus.Unlinked ? (
                             <Button variant='secondary' href={patreonUrl}>
@@ -151,7 +149,7 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
                     </div>
                 </Form.Group>
                 <Form.Group as={Col} md='4'>
-                    <Form.Label>{t('Elo Rating')}</Form.Label>
+                    <Form.Label>Elo Rating</Form.Label>
                     <div>
                         {eloRating}&nbsp;{' '}
                         {!optOut && <Link to='/results'>View Elo Leaderboard</Link>}
@@ -171,11 +169,11 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
             </Row>
             <Row>
                 <Form.Group as={Col} md='6' controlId='formGridPassword'>
-                    <Form.Label>{t('Password')}</Form.Label>
+                    <Form.Label>Password</Form.Label>
                     <Form.Control
                         name='password'
                         type='password'
-                        placeholder={t('Enter a password')}
+                        placeholder='Enter a password'
                         value={formProps.values.password}
                         onChange={formProps.handleChange}
                         onBlur={formProps.handleBlur}
@@ -186,11 +184,11 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
                     </Form.Control.Feedback>
                 </Form.Group>
                 <Form.Group as={Col} md='6' controlId='formGridPassword1'>
-                    <Form.Label>{t('Password (again)')}</Form.Label>
+                    <Form.Label>Password (again)</Form.Label>
                     <Form.Control
                         name='passwordAgain'
                         type='password'
-                        placeholder={t('Enter the same password')}
+                        placeholder='Enter the same password'
                         value={formProps.values.passwordAgain}
                         onChange={formProps.handleChange}
                         onBlur={formProps.handleBlur}

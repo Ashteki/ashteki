@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { formatText } from '../../formatText.mjs';
 import _ from 'underscore';
 import Panel from '../Site/Panel';
 
@@ -6,7 +7,6 @@ import './ActivePlayerPrompt.scss';
 import ActivePromptDice from './ActivePromptDice';
 import ActivePromptButtons from './ActivePromptButtons';
 import ActivePromptControls from './ActivePromptControls';
-import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 function ActivePlayerPrompt({
@@ -24,7 +24,6 @@ function ActivePlayerPrompt({
     const timerHandle = useRef(undefined);
     const timer = useRef({});
     const timerUuid = useRef(undefined);
-    const { t } = useTranslation();
     const currentGame = useSelector((state) => state.lobby.currentGame);
 
     // Option selected handler
@@ -177,11 +176,11 @@ function ActivePlayerPrompt({
         if (promptText.includes('\n')) {
             let split = promptText.split('\n');
             for (let token of split) {
-                promptTexts.push(t(token, promptState.menuTitle.values));
+                promptTexts.push(formatText(token, promptState.menuTitle.values));
                 promptTexts.push(<br key={token} />);
             }
         } else {
-            promptTexts.push(t(promptText, promptState.menuTitle.values));
+            promptTexts.push(formatText(promptText, promptState.menuTitle.values));
         }
     }
 
@@ -194,7 +193,10 @@ function ActivePlayerPrompt({
         >
             {promptState.promptTitle && (
                 <div className='menu-pane-source'>
-                    {t(safePromptText(promptState.promptTitle), promptState.promptTitle.values)}
+                    {formatText(
+                        safePromptText(promptState.promptTitle),
+                        promptState.promptTitle.values
+                    )}
                 </div>
             )}
             {timerDisplay}

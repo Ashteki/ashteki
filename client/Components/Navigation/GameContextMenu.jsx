@@ -1,7 +1,6 @@
 import React from 'react';
 import { Nav } from 'react-bootstrap';
 import { useSelector, useDispatch } from 'react-redux';
-import { useTranslation, Trans } from 'react-i18next';
 import { sendGameMessage, closeGameSocket, clearGameReplay } from '../../redux/actions';
 import { useState } from 'react';
 
@@ -10,7 +9,6 @@ import './GameContextMenu.scss';
 const GameContextMenu = () => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const user = useSelector((state) => state.account.user);
-    const { t } = useTranslation();
     const dispatch = useDispatch();
     const [showPopup, setShowPopup] = useState(false);
 
@@ -88,17 +86,11 @@ const GameContextMenu = () => {
                 onMouseOver={() => setShowPopup(currentGame.spectators.length > 0 && true)}
                 onMouseOut={() => setShowPopup(false)}
             >
-                {t('{{users}} spectators', { users: currentGame.spectators.length })}
+                {currentGame.spectators.length} spectators
             </Nav.Link>
             {showPopup && spectatorPopup}
-            {!isSpectating && (
-                <Nav.Link onClick={onConcedeClick}>
-                    <Trans>Concede</Trans>
-                </Nav.Link>
-            )}
-            <Nav.Link onClick={onLeaveClick}>
-                <Trans>Leave Game</Trans>
-            </Nav.Link>
+            {!isSpectating && <Nav.Link onClick={onConcedeClick}>Concede</Nav.Link>}
+            <Nav.Link onClick={onLeaveClick}>Leave Game</Nav.Link>
         </>
     );
 };

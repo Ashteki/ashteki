@@ -1,5 +1,4 @@
 import React from 'react';
-import { useTranslation, Trans } from 'react-i18next';
 import { Col, Form, Button, Row } from 'react-bootstrap';
 import { Formik } from 'formik';
 import * as yup from 'yup';
@@ -29,11 +28,9 @@ const initialValues = {
  * @param {LoginProps} props
  */
 const Login = (props) => {
-    const { t } = useTranslation();
-
     const schema = yup.object({
-        username: yup.string().required(t('You must specify a username')),
-        password: yup.string().required(t('You must specify a password'))
+        username: yup.string().required('You must specify a username'),
+        password: yup.string().required('You must specify a password')
     });
 
     return (
@@ -47,11 +44,11 @@ const Login = (props) => {
                 >
                     <Row>
                         <Form.Group as={Col} lg='6' controlId='formGridUsername'>
-                            <Form.Label>{t('Username')}</Form.Label>
+                            <Form.Label>Username</Form.Label>
                             <Form.Control
                                 name='username'
                                 type='text'
-                                placeholder={t('Enter your username')}
+                                placeholder='Enter your username'
                                 value={formProps.values.username}
                                 onChange={formProps.handleChange}
                                 onBlur={formProps.handleBlur}
@@ -64,11 +61,11 @@ const Login = (props) => {
                             </Form.Control.Feedback>
                         </Form.Group>
                         <Form.Group as={Col} controlId='formGridPassword'>
-                            <Form.Label>{t('Password')}</Form.Label>
+                            <Form.Label>Password</Form.Label>
                             <Form.Control
                                 name='password'
                                 type='password'
-                                placeholder={t('Enter your password')}
+                                placeholder='Enter your password'
                                 value={formProps.values.password}
                                 onChange={formProps.handleChange}
                                 onBlur={formProps.handleBlur}
@@ -81,13 +78,11 @@ const Login = (props) => {
                             </Form.Control.Feedback>
                         </Form.Group>
                     </Row>
-                    <a href='/forgot'>
-                        <Trans>Forgotten your password?</Trans>
-                    </a>
+                    <a href='/forgot'>Forgotten your password?</a>
 
                     <div className='text-center'>
                         <Button variant='primary' type='submit'>
-                            {t('Login')}
+                            Login
                         </Button>
                     </div>
                 </Form>
