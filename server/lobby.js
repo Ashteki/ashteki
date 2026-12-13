@@ -155,6 +155,11 @@ class Lobby {
                     this.userService
                         .getUserById(user.id)
                         .then((dbUser) => {
+                            if (!dbUser) {
+                                ioSocket.emit('authfailed');
+                                return;
+                            }
+
                             let socket = this.sockets[ioSocket.id];
                             if (!socket) {
                                 logger.error(
@@ -407,6 +412,10 @@ class Lobby {
         this.userService
             .getUserById(user.id)
             .then((dbUser) => {
+                if (!dbUser) {
+                    return;
+                }
+
                 this.users[dbUser.username] = dbUser;
                 this.socketsByName[dbUser.username] = socket;
 
@@ -934,6 +943,10 @@ class Lobby {
                     this.userService
                         .getUserById(user.id)
                         .then((dbUser) => {
+                            if (!dbUser) {
+                                return;
+                            }
+
                             this.users[dbUser.username] = dbUser;
                             socket.user = dbUser;
                         })

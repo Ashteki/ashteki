@@ -113,8 +113,16 @@ class UserService extends EventEmitter {
             });
     }
 
+    /**
+     * @returns {Promise<User|null>} null when there is no user with that id, for example a token
+     * made by another server (a phone app that logged in to ashteki.com, then used locally)
+     */
     async getUserById(id) {
         let user = await this.users.findOne({ _id: id });
+        if (!user) {
+            return null;
+        }
+
         user.tokens = await this.getRefreshTokens(id);
         user.blockList = await this.getBlocklist(id);
 
