@@ -245,15 +245,20 @@ class GameServer {
 
     /**
      * Sends the full state the first time, then only what changed since the last state this
-     * socket received.
+     * socket received. A socket that didn't ask for deltas gets the full state every time.
      * @param {import("../game/game")} game
      * @param {import("../game/player")} player
      */
     sendGameStateToPlayer(game, player) {
         const socket = player.socket;
-        socket.stateDiffer ??= new StateDiffer();
-
         const gameState = new GameStateWriter(game).getStateForPlayer(player);
+
+        if (!socket.wantsDeltas) {
+            socket.send('gamestate', gameState);
+            return;
+        }
+
+        socket.stateDiffer ??= new StateDiffer();
         const update = socket.stateDiffer.next(game.id, gameState);
         if (!update) {
             return;
@@ -529,6 +534,9 @@ class GameServer {
         }
 
         let socket = new Socket(ioSocket, { configService: this.configService });
+        // The web client applies deltas and asks for them. Other clients (the mobile app) get the
+        // full state on every update, in the format from before deltas: no sequence number.
+        socket.wantsDeltas = ioSocket.handshake.query.deltas === '1';
 
         let player = game.playersAndSpectators[socket.user.username];
         if (!player) {

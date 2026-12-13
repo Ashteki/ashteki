@@ -166,7 +166,8 @@ export function connectGameSocket(url, name) {
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
             reconnectionAttempts: 5,
-            query: state.auth.token ? 'token=' + state.auth.token : undefined
+            // deltas=1 asks for gamestatepatch updates; without it the server sends full states.
+            query: state.auth.token ? { token: state.auth.token, deltas: '1' } : { deltas: '1' }
         });
 
         dispatch(gameSocketConnecting(url + '/' + name, gameSocket));
