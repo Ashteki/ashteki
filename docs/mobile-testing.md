@@ -27,7 +27,13 @@ network tabs, which helps when something only goes wrong on the phone.
 
 1. Find your computer's address on the network: `ipconfig` (the IPv4 address, e.g.
    `192.168.1.20`).
-2. Start the lobby as usual (`npm start`). It already listens on every network interface.
+2. Start the lobby with live reload off (see below). It already listens on every network
+   interface. In PowerShell:
+
+    ```powershell
+    $env:LIVE_RELOAD = '0'; npm start
+    ```
+
 3. Start the game node with its address set, so the lobby sends browsers there instead of to
    `localhost`. In PowerShell:
 
@@ -38,8 +44,16 @@ network tabs, which helps when something only goes wrong on the phone.
 4. Let Windows Firewall allow Node on ports 4000 and the game node's port (see above).
 5. On the phone, open `http://192.168.1.20:4000`.
 
-Vite's live reload uses another port (24678). If it's blocked the site still works, but reload
-the page by hand after changing the client.
+### Why live reload is off
+
+Vite's live reload keeps a socket open to the dev server, and reloads the whole page whenever that
+socket drops and comes back. Phones close it every time the browser goes into the background, so
+with live reload on, the page goes black and reloads each time you switch back to it. That hides
+how the site really behaves (production has no live reload), including the reconnect checks below.
+`LIVE_RELOAD=0` turns the socket off, so reload the page by hand after changing the client. The
+browser console then shows a `[vite] failed to connect to websocket` error, which is expected.
+
+Use it with USB port forwarding too, when testing what happens on switching apps.
 
 ## Trying the installed app
 
