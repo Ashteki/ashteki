@@ -115,7 +115,7 @@ const GameLobby = ({ gameId }) => {
         <div className='container'>
             <Row>
                 <Col md='6'>
-                    <div className={!homeDisplay && 'lobby-card'}>
+                    <div className={homeDisplay ? undefined : 'lobby-card'}>
                         {!user && (
                             <div className='text-center'>
                                 <AlertPanel type='warning'>
