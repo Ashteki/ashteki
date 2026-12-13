@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Button, Form } from 'react-bootstrap';
 import { Trans, useTranslation } from 'react-i18next';
-import $ from 'jquery';
 
 import Messages from '../GameBoard/Messages';
 import { startGame, leaveGame, sendSocketMessage } from '../../redux/actions';
@@ -80,7 +79,7 @@ const PendingGame = () => {
         setPlayerCount(players);
 
         if (canScroll && messageRef.current) {
-            $(messageRef.current)?.scrollTop(999999);
+            messageRef.current.scrollTop = messageRef.current.scrollHeight;
         }
 
         if (connecting) {

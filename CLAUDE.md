@@ -51,6 +51,7 @@ The app runs as two processes:
 
 - Integration-style card tests are in `test/server/cards/<Name>.spec.js`. Engine and rules tests are in `test/server/*.spec.js` and subfolders (`chimera/`, `dragonborn/`, `dice/`, `bot/`).
 - `this.setupTest({ player1: { phoenixborn, inPlay, hand, deck, spellboard, dicepool, ... }, player2: {...} })` builds a game from card stubs. Each named card becomes a camelCase property (`this.moltenGold`), and `this.player1` / `this.player2` are interaction wrappers (`test/helpers/playerinteractionwrapper.js`): `clickPrompt`, `clickCard`, `clickDie`, `clickDone`, `play`, `endTurn`, and others. Custom matchers (`toHavePrompt`, `toHaveDefaultPrompt`, `toBeAbleToSelectDie`, ...) are defined in `test/helpers/integrationhelper.js`.
+- Client tests are in `test/client/`. Jasmine runs them in Node as CommonJS, so client code under test must be a dependency-free `.mjs` module (e.g. `client/redux/middleware/apiRequest.mjs`) that the spec loads with `await import(...)` in `beforeAll`. `.js`/`.jsx` client files can't be loaded there.
 - Game engine and card changes must include tests (a project rule).
 
 ## Conventions

@@ -28,17 +28,14 @@ Each phase is a separate piece of work. After each one, run `npm test`, `npm run
 
 ## Phase 2: client libraries (medium effort)
 
-### jQuery and its add-ons → `fetch` and formik/yup
-Packages: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-validation-unobtrusive`.
+### jQuery and its add-ons → `fetch` and formik/yup (done)
+Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-validation-unobtrusive`. The client JS bundle went from about 1641 KiB to 1513 KiB.
 
-Where it's used:
-- `client/redux/middleware/api-middleware.js`: `$.ajax` for every API call, including token refresh. **This is the main job.** Rewrite it with `fetch`, keeping the 401 → refresh token → retry behaviour.
-- `client/Components/Form/Form.jsx`: `$.validator.unobtrusive.parse`. Used by Register, ResetPassword and BanlistAdmin. Move those pages to formik + yup, as other forms already are.
-- `client/Components/Decks/DeckEditor.jsx`: `$.isNumeric`. Replace with `!isNaN(parseInt(x))`.
-- `client/Components/GameBoard/Card.jsx`: `import 'jquery-migrate'`, with no obvious reason. Remove it.
-- Also imported in `Application.jsx`, `GameChat.jsx`, `MovablePanel.jsx`, `PendingGame.jsx` and `index.jsx`. Check what each one uses.
-
-Removing all four packages makes the client bundle noticeably smaller.
+- `client/redux/middleware/api-middleware.js` now calls `apiRequest` (`client/redux/middleware/apiRequest.mjs`), a `fetch` wrapper that behaves like the old `$.ajax` calls: query strings from GET data, `cache: false`, JSON or text responses, errors carrying `status`. It also sends `X-Requested-With`, because the lobby's error handler checks `req.xhr`. The 401 → refresh token → retry flow is unchanged, except that a refresh request that gets no response now fails the original request instead of throwing.
+- The global `$(document).ajaxError` 403 → `/unauth` redirect is now `setForbiddenHandler`, set in `Application.jsx`.
+- `client/Components/Form/Form.jsx` (Register, ResetPassword, BanlistAdmin) uses formik. Its yup schema is built from the `validation` rules in `formFields.json` by `formSchema.mjs`. The unused `login`, `forgotpassword` and `profile` field lists were removed.
+- `$.isNumeric` in `DeckEditor.jsx` is now `/^\d/.test(line)`. The chat scrolling in `GameChat.jsx`/`PendingGame.jsx` and the panel width in `MovablePanel.jsx` use the DOM directly. The `jquery-migrate` import in `Card.jsx` was removed.
+- Tests: `test/client/apiRequest.spec.js` and `test/client/formSchema.spec.js`.
 
 ### `moment` → `dayjs`
 - `moment` is in maintenance mode and large.

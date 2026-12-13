@@ -1,5 +1,4 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
-import $ from 'jquery';
 
 import Messages from './Messages';
 
@@ -26,7 +25,7 @@ function GameChat({ messages, muted, onCardMouseOut, onCardMouseOver, onSendChat
 
     useEffect(() => {
         if (canScroll && messagePanelRef.current) {
-            $(messagePanelRef.current).scrollTop(999999);
+            messagePanelRef.current.scrollTop = messagePanelRef.current.scrollHeight;
         }
     }, [canScroll, messages]);
 

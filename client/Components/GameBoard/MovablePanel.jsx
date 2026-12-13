@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDrag } from 'react-dnd';
-import $ from 'jquery';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMinusCircle, faPlusCircle, faSortAlphaAsc, faSortAlphaDown, faSortNumericDown, faTimes } from '@fortawesome/free-solid-svg-icons';
 
@@ -36,11 +35,11 @@ const MovablePanel = ({ children, name, alphaSort, onAlphaClick, showAlphaSort, 
             position: 'fixed'
         };
 
-        const popup = $(popupRef.current);
+        const popupWidth = popupRef.current?.getBoundingClientRect().width;
 
         // lost off the window to the right
-        if (style.left + popup.width() > window.innerWidth) {
-            style.left = window.innerWidth - popup.width();
+        if (popupWidth && style.left + popupWidth > window.innerWidth) {
+            style.left = window.innerWidth - popupWidth;
         }
 
         // lost off the window to the bottom

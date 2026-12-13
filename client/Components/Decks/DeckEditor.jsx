@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import _ from 'underscore';
-import $ from 'jquery';
 import { useSelector, useDispatch } from 'react-redux';
 import { Form, Col, Row } from 'react-bootstrap';
 import { Typeahead } from 'react-bootstrap-typeahead';
@@ -308,7 +307,7 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
         _.each(split, (line) => {
             line = line.trim();
 
-            if (!$.isNumeric(line[0])) {
+            if (!/^\d/.test(line)) {
                 return;
             }
 
@@ -386,7 +385,7 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
         _.each(split, (line) => {
             line = line.trim();
 
-            if (!$.isNumeric(line[0])) {
+            if (!/^\d/.test(line)) {
                 return;
             }
 

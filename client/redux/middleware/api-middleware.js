@@ -1,4 +1,4 @@
-import $ from 'jquery';
+import { apiRequest } from './apiRequest.mjs';
 import { setAuthTokens, authenticateSocket, clearAuthTokens } from '../actions';
 import { Api } from '../types';
 
@@ -55,17 +55,27 @@ export default function callAPIMiddleware({ dispatch, getState }) {
         let errorStatus = 200;
 
         try {
-            response = await $.ajax(apiParams.url, apiParams);
+            response = await apiRequest(apiParams.url, apiParams);
         } catch (error) {
             if (error.status === 401) {
                 let state = getState();
-                let authResponse = await $.ajax('/api/account/token', {
-                    contentType: 'application/json',
-                    type: 'POST',
-                    data: JSON.stringify({ token: state.auth.refreshToken })
-                });
+                let authResponse;
+                try {
+                    authResponse = await apiRequest('/api/account/token', {
+                        contentType: 'application/json',
+                        type: 'POST',
+                        data: JSON.stringify({ token: state.auth.refreshToken })
+                    });
+                } catch (refreshError) {
+                    // The refresh request itself failed (no connection, server error), which
+                    // says nothing about the refresh token, so fail this request without
+                    // logging out
+                    errorStatus = refreshError.status;
+                }
 
-                if (!authResponse.success) {
+                if (!authResponse) {
+                    // Fall through to the failure dispatches below
+                } else if (!authResponse.success) {
                     dispatch(clearAuthTokens());
                     const currentPath = window.location?.pathname || '';
                     if (
@@ -79,21 +89,25 @@ export default function callAPIMiddleware({ dispatch, getState }) {
                     }
 
                     return;
-                }
+                } else {
+                    dispatch(
+                        setAuthTokens(
+                            authResponse.token,
+                            state.auth.refreshToken,
+                            authResponse.user
+                        )
+                    );
+                    dispatch(authenticateSocket());
 
-                dispatch(
-                    setAuthTokens(authResponse.token, state.auth.refreshToken, authResponse.user)
-                );
-                dispatch(authenticateSocket());
+                    apiParams.headers = {
+                        Authorization: `Bearer ${authResponse.token}`
+                    };
 
-                apiParams.headers = {
-                    Authorization: `Bearer ${authResponse.token}`
-                };
-
-                try {
-                    response = await $.ajax(apiParams.url, apiParams);
-                } catch (innerError) {
-                    errorStatus = innerError.status;
+                    try {
+                        response = await apiRequest(apiParams.url, apiParams);
+                    } catch (innerError) {
+                        errorStatus = innerError.status;
+                    }
                 }
             } else {
                 errorStatus = error.status;

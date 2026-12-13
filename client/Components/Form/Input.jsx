@@ -1,6 +1,21 @@
 import React from 'react';
 
-function Input({ name, label, labelClass, fieldClass, type, placeholder, value, onChange, onBlur, autoFocus, validationAttributes, noGroup, children }) {
+function Input({
+    name,
+    label,
+    labelClass,
+    fieldClass,
+    type,
+    placeholder,
+    value,
+    onChange,
+    onBlur,
+    autoFocus,
+    maxLength,
+    error,
+    noGroup,
+    children
+}) {
     const inputControl = (
         <div>
             <label htmlFor={name} className={labelClass + ' control-label'}>
@@ -10,16 +25,16 @@ function Input({ name, label, labelClass, fieldClass, type, placeholder, value, 
                 <input
                     name={name}
                     type={type}
-                    className='form-control'
+                    className={error ? 'form-control is-invalid' : 'form-control'}
                     id={name}
                     placeholder={placeholder}
                     value={value}
                     onChange={onChange}
                     onBlur={onBlur}
                     autoFocus={autoFocus}
-                    {...validationAttributes}
+                    maxLength={maxLength}
                 />
-                <span className='text-danger' data-valmsg-replace='true' data-valmsg-for={name} />
+                {error ? <span className='text-danger'>{error}</span> : null}
             </div>
             {children}
         </div>
@@ -35,4 +50,3 @@ function Input({ name, label, labelClass, fieldClass, type, placeholder, value, 
 Input.displayName = 'Input';
 
 export default Input;
-

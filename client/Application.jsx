@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import $ from 'jquery';
 import { useSelector, useDispatch } from 'react-redux';
 import { Container } from 'react-bootstrap';
 import ErrorBoundary from './Components/Site/ErrorBoundary';
@@ -10,6 +9,7 @@ import * as actions from './redux/actions';
 import AppRoutes from './AppRoutes';
 import { useNavigate } from 'react-router-dom';
 import PatreonRelinkerModal from './Components/Site/PatreonRelinkerModal';
+import { setForbiddenHandler } from './redux/middleware/apiRequest.mjs';
 
 const Background = new URL('./assets/img/bgs/lobby_screen_ascendancy.jpg', import.meta.url).href;
 import BlankBg from './assets/img/bgs/blank.png';
@@ -89,17 +89,14 @@ function Application() {
         dispatch(actions.loadCards());
         dispatch(actions.loadAllPreconsDecks());
 
-        $(document).ajaxError((event, xhr) => {
-            if (xhr.status === 403) {
-                navigate('/unauth');
-            }
-        });
+        setForbiddenHandler(() => navigate('/unauth'));
 
         dispatch(actions.connectLobby());
         window.addEventListener('focus', onFocusChange);
         window.addEventListener('blur', onFocusChange);
 
         return () => {
+            setForbiddenHandler(null);
             window.removeEventListener('focus', onFocusChange);
             window.removeEventListener('blur', onFocusChange);
         };
