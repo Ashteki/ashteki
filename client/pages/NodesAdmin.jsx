@@ -26,7 +26,10 @@ function NodeAdmin() {
 
     const handleRestartNodeClick = useCallback((node, event) => {
         event.preventDefault();
-        dispatch(actions.sendSocketMessage('restartnode', node.name));
+        const games = node.numGames === 1 ? '1 game' : `${node.numGames} games`;
+        if (confirm(`Restart ${node.name}? The ${games} running on it will be lost.`)) {
+            dispatch(actions.sendSocketMessage('restartnode', node.name));
+        }
     }, [dispatch]);
 
     const getNodesTable = useCallback(() => {

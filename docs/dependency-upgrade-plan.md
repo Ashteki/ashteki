@@ -12,10 +12,9 @@ Each phase is a separate piece of work. After each one, run `npm test`, `npm run
 - Node 22 has `fetch` built in, so no new package is needed.
 - Test it by doing the Patreon link/unlink flow by hand, because there are no automated tests for it.
 
-### `pmx` → remove (or `@pm2/io`)
-- Abandoned. It was the old PM2 add-on.
-- Only used for one debug action in `server/gamenode/index.js`.
-- Remove it, unless that PM2 debug action is still used in production. In that case, switch to `@pm2/io`.
+### `pmx` → removed
+- Abandoned. It was the old PM2 add-on, used for one debug action in `server/gamenode/index.js`.
+- The game nodes on Render don't run under PM2, so the action could never be triggered. Removed, and the admin "restart node" command (which ran `pm2 restart`) now exits the process so Render restarts it.
 
 ### `uuid` → `crypto.randomUUID()`
 - Used in `server/game/GameObject.js`, `server/game/gamesteps/uiprompt.js`, `server/pendinggame.js` and `server/services/AshesUserService.js`.

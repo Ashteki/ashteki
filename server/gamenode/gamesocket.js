@@ -1,5 +1,4 @@
 const EventEmitter = require('events');
-const { spawnSync } = require('child_process');
 const redis = require('redis');
 
 const config = require('config');
@@ -133,8 +132,10 @@ class GameSocket extends EventEmitter {
                 this.emit('onCloseGame', message.arg.gameId);
                 break;
             case 'RESTART':
-                logger.error('Got told to restart, executing pm2 restart..');
-                spawnSync('pm2', ['restart', this.nodeName]);
+                // Exiting is how the node restarts: the host (Render) starts the
+                // process again. Games running on this node are lost.
+                logger.warn(`Node ${this.nodeName} told to restart, exiting`);
+                process.exit(1);
                 break;
             case 'LOBBYHELLO':
                 this.emit('onGameSync', this.onGameSync.bind(this));
