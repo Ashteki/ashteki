@@ -164,6 +164,9 @@ describe('Chimera recovery phase', function () {
         });
 
         it('place RR tokens to trigger ultimate twice', function () {
+            // The chimera's next turn rerolls a rage die; its power face adds a Red Rains token,
+            // which would trigger a third ultimate. 4 rolls the basic face (and behaviour roll 5).
+            spyOn(Dice, 'getRandomInt').and.returnValue(4);
             expect(this.game.round).toBe(1);
             // player 1 pin dice
             this.player1.clickDie(0);
