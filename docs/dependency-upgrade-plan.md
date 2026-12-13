@@ -77,9 +77,6 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 - Plugins to check for flat-config support: `react`, `react-hooks`, `prettier`, `jasmine`, and `@babel/eslint-parser`.
 - There are already about 420 lint errors, mostly Prettier formatting. It may be easier to run `npm run lint:js:fix` before switching, so the switch itself doesn't hide real problems.
 
-## Optional
-
-
 ## Progress
 
 - [x] Remove unused packages and the SendGrid code (`8300be818`)
