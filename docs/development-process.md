@@ -25,11 +25,7 @@ If you are running ashteki using a Docker container, stopping and starting Docke
 ```
 docker-compose build
 ```
-After rebuilding, you will need to open separate terminals, navigate to the repository and run the following commands:
-```
-docker-compose exec lobby node server/scripts/importprecons
-```
-This command imports the precon decks. It can be run from the command line at any time to delete and recreate them. Card data needs no import: the lobby reads it from `data/cards/` when it starts.
+Card data and precon decks need no import: the lobby reads them from `data/cards/` and `data/decks/` when it starts.
 
 ### Committing Changes and Pull Requests
 

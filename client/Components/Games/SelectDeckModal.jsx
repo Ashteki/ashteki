@@ -11,7 +11,14 @@ import debounce from 'lodash.debounce';
 import { PatreonStatus } from '../../types/patreon.js';
 import DeckGrid from '../Decks/DeckGrid.jsx';
 
-const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onChooseForMe, playerIsMe }) => {
+const SelectDeckModal = ({
+    gameFormat,
+    newGameType,
+    onClose,
+    onDeckSelected,
+    onChooseForMe,
+    playerIsMe
+}) => {
     const user = useSelector((state) => state.account.user);
     const showRestricted = user?.permissions.canVerifyDecks;
     const allowPremium = user?.patreon === PatreonStatus.Pledged || user?.permissions?.isSupporter;
@@ -29,19 +36,23 @@ const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onC
         oneCollectionDecks,
         ascendancyDecks,
         dragonbornDecks
-    } = useSelector((state) => ({
-        myDecks: state.cards.decks,
-        myChimeraDecks: state.cards.myChimeraDecks,
-        standaloneDecks: state.cards.standaloneDecks,
-        adventuringPartyDecks: state.cards.adventuringPartyDecks,
-        firstAdventureDecks: state.cards.firstAdventureDecks,
-        chimeraDecks: state.cards.chimeraDecks?.filter((d) => showRestricted || !d.restricted),
-        pveDecks: state.cards.pveDecks?.filter((d) => showRestricted || !d.restricted),
-        dualDuelDecks: state.cards.dualDuelDecks,
-        oneCollectionDecks: state.cards.oneCollectionDecks,
-        ascendancyDecks: state.cards.ascendancyDecks?.filter((d) => showRestricted || !d.restricted),
-        dragonbornDecks: state.cards.dragonbornDecks?.filter((d) => showRestricted || !d.restricted)
-    }));
+    } = useSelector((state) => {
+        // restricted precons (unreleased, withdrawn or held back) are only for deck verifiers
+        const available = (decks) => decks?.filter((d) => showRestricted || !d.restricted);
+        return {
+            myDecks: state.cards.decks,
+            myChimeraDecks: state.cards.myChimeraDecks,
+            standaloneDecks: available(state.cards.standaloneDecks),
+            adventuringPartyDecks: available(state.cards.adventuringPartyDecks),
+            firstAdventureDecks: available(state.cards.firstAdventureDecks),
+            chimeraDecks: available(state.cards.chimeraDecks),
+            pveDecks: available(state.cards.pveDecks),
+            dualDuelDecks: available(state.cards.dualDuelDecks),
+            oneCollectionDecks: available(state.cards.oneCollectionDecks),
+            ascendancyDecks: available(state.cards.ascendancyDecks),
+            dragonbornDecks: available(state.cards.dragonbornDecks)
+        };
+    });
     const [pbFilter, setPbFilter] = useState('');
     const [nameFilter, setNameFilter] = useState('');
     const [showFaves, setShowFaves] = useState(false);
@@ -97,7 +108,6 @@ const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onC
                     <Tab>Dual Duel</Tab>
                     {isSolo && playerIsMe && <Tab>One Collection Battlebox</Tab>}
                 </TabList>
-
                 <TabPanel>
                     <Button onClick={() => onChooseForMe(0)}>Choose for me</Button>
                     <DeckFilter
@@ -116,7 +126,8 @@ const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onC
                 <TabPanel>
                     <Button onClick={() => onChooseForMe(1)}>Choose for me</Button>
                     <DeckList decks={standaloneDecks} onDeckSelected={onDeckSelected} />
-                </TabPanel>                <TabPanel>
+                </TabPanel>
+                <TabPanel>
                     <Button onClick={() => onChooseForMe(6)}>Choose for me</Button>
                     <DeckList decks={pveDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
@@ -128,7 +139,6 @@ const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onC
                     <Button onClick={() => onChooseForMe(8)}>Choose for me</Button>
                     <DeckList decks={dualDuelDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
-
                 {isSolo && playerIsMe && (
                     <TabPanel>
                         <Button onClick={() => onChooseForMe(10)}>Choose for me</Button>
@@ -145,7 +155,6 @@ const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onC
                     <Tab>Reborn Precons</Tab>
                     <Tab>Red Rains Precons</Tab>
                 </TabList>
-
                 <TabPanel>
                     <Button onClick={() => onChooseForMe(11)}>Choose for me</Button>
                     <DeckList decks={ascendancyDecks} onDeckSelected={onDeckSelected} />
@@ -153,7 +162,8 @@ const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onC
                 <TabPanel>
                     <Button onClick={() => onChooseForMe(1)}>Choose for me</Button>
                     <DeckList decks={standaloneDecks} onDeckSelected={onDeckSelected} />
-                </TabPanel>                <TabPanel>
+                </TabPanel>
+                <TabPanel>
                     <Button onClick={() => onChooseForMe(6)}>Choose for me</Button>
                     <DeckList decks={pveDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
@@ -181,20 +191,15 @@ const SelectDeckModal = ({ gameFormat, newGameType, onClose, onDeckSelected, onC
 
                     <DeckList onDeckSelected={onDeckSelected} decks={myChimeraDecks} />
                 </TabPanel>
-
             </Tabs>
         );
     } else if (isSolo && newGameType === 'dragonborn') {
         deckList = (
             <div>
-                {showChooseForMe && (
-                    <Button onClick={() => onChooseForMe(7)}>Choose for me</Button>
-                )}
+                {showChooseForMe && <Button onClick={() => onChooseForMe(7)}>Choose for me</Button>}
                 <DeckGrid decks={dragonbornDecks} onDeckSelected={onDeckSelected} />
             </div>
         );
-
-
     } else {
         let decks = null;
         switch (gameFormat) {

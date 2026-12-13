@@ -8,7 +8,7 @@ See also `CLAUDE.md` at the repo root, which covers the same ground.
 
 - Install: `npm install`
 - Needs MongoDB and Redis (`docker-compose up` provides both). Put config overrides in `config/local.json5`; defaults are in `config/default.json5`.
-- Import precons (one-time, or to refresh): `node server/scripts/importprecons`. Card data is read from `data/cards/` at lobby startup; there is no import.
+- Card data and precon decks are read from `data/cards/` and `data/decks/` at lobby startup; there is no import.
 - Run the lobby: `npm start` (runs `node .`, port 4000; serves the client through Vite middleware unless `NODE_ENV=production`)
 - Run a game node: `npm run game` (`node server/gamenode`). Both processes are needed to play games locally.
 

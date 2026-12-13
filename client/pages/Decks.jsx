@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { Col, Form, Row } from 'react-bootstrap';
@@ -35,16 +35,8 @@ const DecksComponent = () => {
     const onDuplicate = () => {
         setTabIndex(0);
     };
-    const {
-        myDecks,
-        standaloneDecks,
-        adventuringPartyDecks,
-        firstAdventureDecks,
-        pveDecks,
-        dualDuelDecks,
-        oneCollectionDecks,
-        ascendancyDecks
-    } = useSelector((state) => ({
+    const showRestricted = useSelector((state) => state.account.user?.permissions?.canVerifyDecks);
+    const allDecks = useSelector((state) => ({
         myDecks: state.cards.decks,
         standaloneDecks: state.cards.standaloneDecks,
         adventuringPartyDecks: state.cards.adventuringPartyDecks,
@@ -54,6 +46,21 @@ const DecksComponent = () => {
         oneCollectionDecks: state.cards.oneCollectionDecks,
         ascendancyDecks: state.cards.ascendancyDecks
     }));
+    const myDecks = allDecks.myDecks;
+    // restricted precons (unreleased, withdrawn or held back) are only for deck verifiers.
+    // Memoised: standaloneDecks is an effect dependency below, so it must keep its identity.
+    const available = (decks) => decks?.filter((d) => showRestricted || !d.restricted);
+    const standaloneDecks = useMemo(
+        () => available(allDecks.standaloneDecks),
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [allDecks.standaloneDecks, showRestricted]
+    );
+    const adventuringPartyDecks = available(allDecks.adventuringPartyDecks);
+    const firstAdventureDecks = available(allDecks.firstAdventureDecks);
+    const pveDecks = available(allDecks.pveDecks);
+    const dualDuelDecks = available(allDecks.dualDuelDecks);
+    const oneCollectionDecks = available(allDecks.oneCollectionDecks);
+    const ascendancyDecks = available(allDecks.ascendancyDecks);
     const [pbFilter, setPbFilter] = useState('');
     const [nameFilter, setNameFilter] = useState('');
     const [showFaves, setShowFaves] = useState(false);
@@ -178,8 +185,12 @@ const DecksComponent = () => {
                             </Row>
                             <Row>
                                 <Col lg={6}>
-                                    <DeckList decks={myDecks} showWinRate={true} allowInvalidSelection={true} />
-                                    {(myDecks?.length > 0) && (
+                                    <DeckList
+                                        decks={myDecks}
+                                        showWinRate={true}
+                                        allowInvalidSelection={true}
+                                    />
+                                    {myDecks?.length > 0 && (
                                         <div className='pagination-wrapper'>
                                             <PaginationControl
                                                 page={pageNumber}
@@ -194,7 +205,15 @@ const DecksComponent = () => {
                                         </div>
                                     )}
                                 </Col>
-                                <Col lg={6}>{selectedDeck && <ViewDeck deck={selectedDeck} onDuplicate={onDuplicate} allowEdit={true} />}</Col>
+                                <Col lg={6}>
+                                    {selectedDeck && (
+                                        <ViewDeck
+                                            deck={selectedDeck}
+                                            onDuplicate={onDuplicate}
+                                            allowEdit={true}
+                                        />
+                                    )}
+                                </Col>
                             </Row>
                         </TabPanel>
                         <TabPanel>

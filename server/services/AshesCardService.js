@@ -1,7 +1,8 @@
 const monk = require('monk');
 
 const logger = require('../log.js');
-const { loadCards, isRestricted } = require('./CardDataLoader');
+const { loadCards } = require('./CardDataLoader');
+const { isRestricted } = require('./ReleaseDates');
 
 class AshesCardService {
     /**

@@ -15,7 +15,6 @@ npm start                     # lobby server (node .), port 4000; serves the cli
 npm run game                  # a game node (node server/gamenode); needed to actually play games locally
 npm run build                 # vite build -> dist/
 npm run release               # deploy: push master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing)
-node server/scripts/importprecons   # load data/decks precons into MongoDB
 node server/scripts/user/makeSuperuser <username>
 ```
 
@@ -41,8 +40,8 @@ The app runs as two processes:
 
 ### Cards
 
-- Card data (JSON, keyed by `stub`) is in `data/cards/`. Precon decks are in `data/decks/`. The lobby reads the card files at startup (`server/services/CardDataLoader.js`, through `AshesCardService`); they are not stored in MongoDB, so a deploy is all it takes to change them.
-- Unreleased cards: give the pack file a top-level `"releaseDate": "YYYY-MM-DD"` (midnight UTC; `null` means no date yet). Its cards are `restricted` until that date, worked out on each `/api/cards` request, so a pack goes live on the day without a deploy. `restricted` only hides cards in the client (deck editor, card list); a `"restricted": true` on a single card still works too.
+- Card data (JSON, keyed by `stub`) is in `data/cards/`. Precon decks are in `data/decks/`. The lobby reads both at startup (`CardDataLoader.js` through `AshesCardService`, `PreconDataLoader.js` through `AshesDeckService`, in `server/services/`) and keeps them in memory; they are not stored in MongoDB, so a deploy is all it takes to change them. `PreconDataLoader.js` lists the precon files with their group number and name; a precon's `_id` is its `precon_id` as a string, so `precon_id` must be unique across the files.
+- Release dates (`server/services/ReleaseDates.js`, midnight UTC): a card pack file can have a top-level `"releaseDate": "YYYY-MM-DD"` (`null` means no date yet), and a precon deck can have `releaseDate` and `withdrawDate` (the first day it is hidden again, for seasonal decks). Anything before its release date or from its withdraw date is `restricted`, worked out on each request, so it appears and disappears on the day without a deploy. A `"restricted": true` set by hand still works. `restricted` is only enforced in the client: cards are hidden in the deck editor and card list, precons in the deck lists, unless the user can verify decks.
 - Card implementations are in `server/game/cards/<Set>/<PascalName>.js`. `cards/index.js` loads every subfolder recursively and keys each card by its static `id`, which must equal the data `stub` (kebab-case).
 - Pattern: `class X extends Card` (`../../Card.js`). Override `setupCardAbilities(ability)` and call `this.play(...)`, `this.action(...)`, `this.reaction(...)`, `this.persistentEffect(...)` and so on. Then set `X.id = 'x-stub'; module.exports = X;`. Find an existing card with a similar ability and copy its pattern.
 - `docs/implementing-cards.md` and `docs/card_tutorial.md` are left over from Ringteki/Keyteki (DrawCard, provinces, keys). Use them only for general concepts. Real cards in `server/game/cards/` are the reference.

@@ -4,16 +4,56 @@ const util = require('../util.js');
 const DeckForge = require('./generator/deckForge.js');
 const Carousel = require('./generator/carousel.js');
 const { search } = require('../game/GameActions.js');
+const { loadPrecons } = require('./PreconDataLoader.js');
+const { isRestricted } = require('./ReleaseDates.js');
 
 class AshesDeckService {
-    constructor(configService, db) {
+    /**
+     * Users' decks are in MongoDB. Precons come from the data/decks files, read once and kept in
+     * memory. options.deckDirectory and options.now (a function returning a Date) are for tests.
+     */
+    constructor(configService, db, options = {}) {
         if (!db) {
             const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
             db = monk(mongoUrl);
         }
 
         this.decks = db.get('decks');
-        this.preconDecks = db.get('precon_decks');
+        this.deckDirectory = options.deckDirectory;
+        this.now = options.now || (() => new Date());
+    }
+
+    loadPreconData() {
+        if (!this.preconData) {
+            this.preconData = loadPrecons(this.deckDirectory).map((deck) =>
+                Object.assign(this.getDeckProperties(deck, true), {
+                    _id: String(deck.precon_id),
+                    releaseDate: deck.releaseDate,
+                    withdrawDate: deck.withdrawDate
+                })
+            );
+        }
+
+        return this.preconData;
+    }
+
+    /**
+     * Copies of the precons that match `filter`, sorted by precon_id unless `sorted` is false.
+     * Callers change the decks they get (the lobby adds card data), so the cache is never shared.
+     * restricted depends on the date, so it is worked out on every call.
+     */
+    findPrecons(filter = () => true, sorted = true) {
+        const now = this.now();
+        let decks = this.loadPreconData().filter(filter);
+        if (sorted) {
+            decks = [...decks].sort((a, b) => a.precon_id - b.precon_id);
+        }
+
+        return decks.map((deck) => {
+            const copy = structuredClone(deck);
+            copy.restricted = isRestricted(deck, now);
+            return copy;
+        });
     }
 
     getById(id) {
@@ -30,36 +70,29 @@ class AshesDeckService {
         });
     }
 
-    getPreconDeckById(id) {
-        return this.preconDecks.findOne({ _id: id }).catch((err) => {
-            logger.error('Unable to fetch precon deck', err);
-            throw new Error('Unable to fetch precon deck ' + id);
-        });
+    async getPreconDeckById(id) {
+        return this.findPrecons((deck) => deck._id === String(id), false)[0] || null;
     }
 
-    getChimeraDeck() {
-        return this.preconDecks.findOne({ mode: 'chimera' }).catch((err) => {
-            logger.error('Unable to fetch a chimera deck', err);
-            throw new Error('Unable to fetch a chimera deck ');
-        });
+    // the first chimera deck in file order
+    async getChimeraDeck() {
+        return this.findPrecons((deck) => deck.mode === 'chimera', false)[0] || null;
     }
 
-    getDragonbornDeck() {
-        return this.preconDecks.findOne({ mode: 'dragonborn' }).catch((err) => {
-            logger.error('Unable to fetch a dragonborn deck', err);
-            throw new Error('Unable to fetch a dragonborn deck ');
-        });
+    async getDragonbornDeck() {
+        return this.findPrecons((deck) => deck.mode === 'dragonborn', false)[0] || null;
     }
 
-    getPreconDecks(preconGroup = 1) {
-        return this.preconDecks.find({ 'precon_group': preconGroup }, { sort: { precon_id: 1 } });
+    async getPreconDecks(preconGroup = 1) {
+        return this.findPrecons((deck) => deck.precon_group === preconGroup);
     }
 
-    getAllPreconDecks() {
-        return this.preconDecks.find({}, { sort: { precon_id: 1 } });
+    async getAllPreconDecks() {
+        return this.findPrecons();
     }
-    getPrecons() {
-        return this.preconDecks.find({ precon_group: { $in: [1, 6] } }, { sort: { precon_id: 1 } });
+
+    async getPrecons() {
+        return this.findPrecons((deck) => [1, 6].includes(deck.precon_group));
     }
 
     async findByUserName(userName, options, applyLimit = true) {
@@ -107,16 +140,6 @@ class AshesDeckService {
             // skip: skip,
             // limit: limit
         });
-    }
-
-    clearPrecons() {
-        return this.preconDecks.remove({});
-    }
-
-    createPrecon(deck) {
-        let properties = this.getDeckProperties(deck, true);
-
-        return this.preconDecks.insert(properties);
     }
 
     create(deck) {
@@ -285,7 +308,7 @@ class AshesDeckService {
         let decks = [];
         switch (deckType) {
             case 0:
-                // get my decks and choose one 
+                // get my decks and choose one
                 decks = await this.findByUserName(user.username, null, false);
 
                 break;
