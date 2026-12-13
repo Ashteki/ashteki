@@ -12,7 +12,6 @@ function ActivePromptButtons({
     const MaxButtonTextLength = 28;
     const { t } = useTranslation();
 
-
     const getButtons = () => {
         let buttonIndex = 0;
         let result = [];
@@ -36,13 +35,7 @@ function ActivePromptButtons({
             let clickCallback = button.timerCancel
                 ? (event) => onCancelTimerClick(event, button)
                 : (event) =>
-                    onButtonClick(
-                        event,
-                        button.command,
-                        button.arg,
-                        button.uuid,
-                        button.method
-                    );
+                      onButtonClick(event, button.command, button.arg, button.uuid, button.method);
 
             const btnClass = classNames(
                 'btn prompt-button btn-stretch',

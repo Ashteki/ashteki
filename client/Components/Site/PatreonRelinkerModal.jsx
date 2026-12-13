@@ -19,7 +19,9 @@ const PatreonRelinkerModal = ({ show, onHide }) => {
             </Modal.Header>
             <Modal.Body>
                 <p>
-                    {t('Your Patreon link has expired. Re-link your account to restore access to premium content.')}
+                    {t(
+                        'Your Patreon link has expired. Re-link your account to restore access to premium content.'
+                    )}
                 </p>
             </Modal.Body>
             <Modal.Footer>

@@ -52,7 +52,7 @@ const GameLobby = ({ gameId }) => {
     useEffect(() => {
         if ('Notification' in window) {
             if (Notification.permission !== 'granted' && Notification.requestPermission) {
-                Notification.requestPermission(() => { });
+                Notification.requestPermission(() => {});
             }
         }
 
@@ -105,7 +105,7 @@ const GameLobby = ({ gameId }) => {
         }
 
         setReplayLoad(true);
-    }
+    };
 
     const hidePairings = () => {
         setShowPairings(false);
@@ -114,7 +114,7 @@ const GameLobby = ({ gameId }) => {
     const newGameText = currentGame?.started === false ? currentGame.name : 'Start a new game';
     const homeDisplay = !newGame && !replayLoad && !showPairings && currentGame?.started !== false;
     return (
-        <div className="container">
+        <div className='container'>
             <Row>
                 <Col md='6'>
                     <div className={!homeDisplay && 'lobby-card'}>
@@ -125,7 +125,9 @@ const GameLobby = ({ gameId }) => {
                                 </AlertPanel>
                             </div>
                         )}
-                        {!homeDisplay && !showPairings && <div className='lobby-header'>{newGameText}</div>}
+                        {!homeDisplay && !showPairings && (
+                            <div className='lobby-header'>{newGameText}</div>
+                        )}
                         {homeDisplay && (
                             <>
                                 <div className='game-buttons'>
@@ -183,14 +185,16 @@ const GameLobby = ({ gameId }) => {
                         {newGame && <NewGame />}
                         {currentGame?.started === false && <PendingGame />}
                         {showPairings && (
-                            <LeaguePairings onCancelClick={hidePairings} onPlayClick={hidePairings} />
+                            <LeaguePairings
+                                onCancelClick={hidePairings}
+                                onPlayClick={hidePairings}
+                            />
                         )}
                     </div>
                     <div ref={topRef}>{passwordGame && <PasswordGame />}</div>
                 </Col>
                 <Col md='6'>
                     <div className='lobby-card'>
-
                         <div className='lobby-header'>Game List</div>
 
                         <div className='game-list'>
@@ -235,7 +239,7 @@ const GameLobby = ({ gameId }) => {
                     </div>
                 </Col>
             </Row>
-        </div >
+        </div>
     );
 };
 

@@ -78,7 +78,8 @@ const ImportDeck = () => {
                             rel='noopener noreferrer'
                         >
                             PHG Ashes Deckbuilder site.
-                        </a></p>
+                        </a>
+                    </p>
                     <p>
                         On either site, view the deck page, then click the &apos;Share...&apos;
                         button. You can copy the url displayed in the &apos;Share and export&apos;

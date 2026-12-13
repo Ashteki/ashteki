@@ -9,7 +9,14 @@ import ActivePromptControls from './ActivePromptControls';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
-function ActivePlayerPrompt({ promptState, phase, onButtonClick, onMouseOver, onMouseOut, onTimerExpired }) {
+function ActivePlayerPrompt({
+    promptState,
+    phase,
+    onButtonClick,
+    onMouseOver,
+    onMouseOut,
+    onTimerExpired
+}) {
     const [showTimer, setShowTimer] = useState(false);
     const [timerClass, setTimerClass] = useState('100%');
     const [timeLeft, setTimeLeft] = useState(undefined);
@@ -19,7 +26,6 @@ function ActivePlayerPrompt({ promptState, phase, onButtonClick, onMouseOver, on
     const timerUuid = useRef(undefined);
     const { t } = useTranslation();
     const currentGame = useSelector((state) => state.lobby.currentGame);
-
 
     // Option selected handler
     const onOptionSelected = (option) => {
@@ -109,7 +115,8 @@ function ActivePlayerPrompt({ promptState, phase, onButtonClick, onMouseOver, on
                     }
                 }
 
-                let percent = (((timer.current.timerTime - difference) / timer.current.timerTime) * 100);
+                let percent =
+                    ((timer.current.timerTime - difference) / timer.current.timerTime) * 100;
                 percent = percent < 0 ? 0 : percent;
                 setShowTimer(keepGoing);
                 setTimerClass(percent.toFixed() + '%');
@@ -186,13 +193,9 @@ function ActivePlayerPrompt({ promptState, phase, onButtonClick, onMouseOver, on
             titleClass='phase-indicator'
         >
             {promptState.promptTitle && (
-                <div className='menu-pane-source'>{
-                    t(
-                        safePromptText(
-                            promptState.promptTitle),
-                        promptState.promptTitle.values
-                    )
-                }</div>
+                <div className='menu-pane-source'>
+                    {t(safePromptText(promptState.promptTitle), promptState.promptTitle.values)}
+                </div>
             )}
             {timerDisplay}
             <div className='menu-pane'>
@@ -208,9 +211,7 @@ function ActivePlayerPrompt({ promptState, phase, onButtonClick, onMouseOver, on
                 )}
                 {promptState.buttons &&
                     (!promptState.controls ||
-                        !promptState.controls.some((c) =>
-                            ['options-select'].includes(c.type)
-                        )) && (
+                        !promptState.controls.some((c) => ['options-select'].includes(c.type))) && (
                         <ActivePromptButtons
                             buttons={promptState.buttons}
                             timerUuid={timerUuid.current}

@@ -63,7 +63,7 @@ const PendingGame = () => {
             let promise = notification.current?.play();
 
             if (promise !== undefined) {
-                promise.catch(() => { }).then(() => { });
+                promise.catch(() => {}).then(() => {});
             }
 
             let otherPlayer = Object.values(currentGame.players).find(
@@ -183,7 +183,9 @@ const PendingGame = () => {
             <h3>
                 Time Limit:{' '}
                 <span className='unbold'>
-                    {currentGame.useGameTimeLimit ? currentGame.gameTimeLimit + ', ' + currentGame.clockType : 'None'}
+                    {currentGame.useGameTimeLimit
+                        ? currentGame.gameTimeLimit + ', ' + currentGame.clockType
+                        : 'None'}
                 </span>
             </h3>
         );
@@ -195,8 +197,7 @@ const PendingGame = () => {
         navigator.clipboard
             .writeText(gameLink)
             .then(() => toast.success('Copied game link to clipboard'))
-            .catch(() => toast.error('Could not copy game link to clipboard'))
-
+            .catch(() => toast.error('Could not copy game link to clipboard'));
     };
 
     return (
@@ -236,7 +237,8 @@ const PendingGame = () => {
                         </Button>
                     </div>
                     <h3>
-                        Format: <span className='unbold cap'>{getFormatLabel(currentGame.gameFormat)}</span>
+                        Format:{' '}
+                        <span className='unbold cap'>{getFormatLabel(currentGame.gameFormat)}</span>
                     </h3>
                     <div>
                         <GameFormatInfo gameType={currentGame.gameFormat} />
@@ -252,7 +254,8 @@ const PendingGame = () => {
                         </Button>
                     </div>
                     <h3>
-                        Type: <span className='unbold cap'>{getRankedLabel(currentGame.gameType)}</span>
+                        Type:{' '}
+                        <span className='unbold cap'>{getRankedLabel(currentGame.gameType)}</span>
                     </h3>
 
                     {timelimit}
@@ -277,8 +280,8 @@ const PendingGame = () => {
                             if (
                                 messageRef.current?.scrollTop >=
                                 messageRef.current.scrollHeight -
-                                messageRef.current.offsetHeight -
-                                20
+                                    messageRef.current.offsetHeight -
+                                    20
                             ) {
                                 setCanScroll(true);
                             } else {

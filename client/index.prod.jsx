@@ -61,10 +61,7 @@ root.render(
         <BrowserRouter>
             <DndProvider backend={TouchBackend} options={{ enableMouseEvents: true }}>
                 <div className='body'>
-                    <ToastContainer
-                        autoClose={4000}
-                        position='top-right'
-                    />
+                    <ToastContainer autoClose={4000} position='top-right' />
                     <ErrorBoundary
                         message={
                             "We're sorry, a critical error has occured in the client and we're unable to show you anything.  Please try refreshing your browser after filling out a report."

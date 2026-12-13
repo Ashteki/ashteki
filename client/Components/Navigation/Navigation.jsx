@@ -173,11 +173,11 @@ const Navigation = (props) => {
                     <Nav.Link
                         target='_blank'
                         rel='noopener noreferrer'
-                        href='https://www.patreon.com/ashteki'>
+                        href='https://www.patreon.com/ashteki'
+                    >
                         <span className='patreon-link'>Patreon</span>
                     </Nav.Link>
                 </Nav>
-
             </Navbar.Collapse>
         </Navbar>
     );

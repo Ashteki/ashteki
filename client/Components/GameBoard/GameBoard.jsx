@@ -2,13 +2,7 @@ import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames';
 import { Trans } from 'react-i18next';
-import {
-    clearZoom,
-
-    sendGameMessage,
-    sendTypingMessage,
-    zoomCard
-} from '../../redux/actions';
+import { clearZoom, sendGameMessage, sendTypingMessage, zoomCard } from '../../redux/actions';
 
 import PlayerStats from './PlayerStats';
 import PlayerRow from './PlayerRow';
@@ -242,7 +236,7 @@ const GameBoard = () => {
                 </div>
             </>
         );
-    }
+    };
 
     const getChimeraRow = (otherPlayer, spectating) => {
         return (
@@ -268,7 +262,7 @@ const GameBoard = () => {
                 />
             </div>
         );
-    }
+    };
 
     const cardProps = {
         onClick: onCardClick,
@@ -277,7 +271,8 @@ const GameBoard = () => {
         size: cardSize
     };
 
-    const showBatlleZone = currentGame.attack && currentGame.attack.battles && !!currentGame.attack.battles.length;
+    const showBatlleZone =
+        currentGame.attack && currentGame.attack.battles && !!currentGame.attack.battles.length;
 
     const renderBoard = (
         thisPlayer,
@@ -445,7 +440,8 @@ const GameBoard = () => {
     const showAlertSplash = thisPlayer.promptState.showAlert;
 
     let manualMode = currentGame.manualMode;
-    const compactLayout = currentGame.isChimera || currentGame.isDragonborn || optionSettings?.compactLayout;
+    const compactLayout =
+        currentGame.isChimera || currentGame.isDragonborn || optionSettings?.compactLayout;
     const leftMode = optionSettings?.leftMode;
 
     const getOtherPlayerPrompt = (otherPlayer) => {
@@ -535,7 +531,7 @@ const GameBoard = () => {
                         onMouseOver={onMouseOver}
                         onMouseOut={onMouseOut}
                         onTimerExpired={onTimerExpired}
-                    // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
+                        // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
                     />
                 )}
 
@@ -653,7 +649,7 @@ const GameBoard = () => {
                     side='bottom'
                 />
             </div>
-        </div >
+        </div>
     );
 };
 

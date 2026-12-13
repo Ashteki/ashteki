@@ -22,10 +22,7 @@ const render = () => {
             <BrowserRouter>
                 <DndProvider backend={TouchBackend} options={{ enableMouseEvents: true }}>
                     <div className='body'>
-                        <ToastContainer
-                            autoClose={4000}
-                            position='top-right'
-                        />
+                        <ToastContainer autoClose={4000} position='top-right' />
                         <App />
                     </div>
                 </DndProvider>
@@ -42,4 +39,3 @@ if (import.meta.hot) {
 }
 
 render();
-

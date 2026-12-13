@@ -17,13 +17,16 @@ function OptionsSelect({ options, onOptionSelected, t }) {
         setSelectedOption(event.target.value);
     }, []);
 
-    const handleDoneClicked = useCallback((event) => {
-        event.preventDefault();
+    const handleDoneClicked = useCallback(
+        (event) => {
+            event.preventDefault();
 
-        if (onOptionSelected) {
-            onOptionSelected(selectedOption);
-        }
-    }, [selectedOption, onOptionSelected]);
+            if (onOptionSelected) {
+                onOptionSelected(selectedOption);
+            }
+        },
+        [selectedOption, onOptionSelected]
+    );
 
     return (
         <div>

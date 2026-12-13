@@ -68,8 +68,7 @@ const LinkDeck = () => {
                     onClose={() => dispatch(clearApiStatus(Decks.LinkDeck))}
                 />
                 <Panel title='Link Deck'>
-                    <DeckHeader
-                        deck={deck} />
+                    <DeckHeader deck={deck} />
                     <h2 className='lobby-header'>Link this deck</h2>
                     <p>
                         You can link to a deck from{' '}
@@ -83,9 +82,11 @@ const LinkDeck = () => {
                             rel='noopener noreferrer'
                         >
                             PHG Ashes Deckbuilder site.
-                        </a>    On either site, view the deck page, then click the &apos;Share...&apos;
+                        </a>{' '}
+                        On either site, view the deck page, then click the &apos;Share...&apos;
                         button. You can copy the url displayed in the &apos;Share and export&apos;
-                        overlay. The URL looks like this: </p>
+                        overlay. The URL looks like this:{' '}
+                    </p>
                     <p>
                         <code>
                             https://ashes.live/decks/share/00000000-0000-0000-0000-000000000000
@@ -129,8 +130,7 @@ const LinkDeck = () => {
                                 <Row>
                                     <Col className='text-center'>
                                         <Button variant='secondary' type='submit'>
-                                            Link Deck
-                                            &nbsp;
+                                            Link Deck &nbsp;
                                             {apiState && apiState.loading && (
                                                 <FontAwesomeIcon icon={faCircleNotch} spin />
                                             )}

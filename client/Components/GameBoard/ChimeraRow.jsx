@@ -72,8 +72,8 @@ const ChimeraRow = ({
                     size={cardSize}
                     onDieClick={onDieClick}
                     onMenuItemClick={onMenuItemClick}
-                // onMouseOver={onMouseOver}
-                // onMouseOut={onMouseOut}
+                    // onMouseOver={onMouseOver}
+                    // onMouseOut={onMouseOut}
                 />
             </div>
         );
@@ -136,7 +136,6 @@ const ChimeraRow = ({
             {/* {renderDroppablePile('deck', drawDeckToRender)} */}
             {identityCard}
             {renderDroppablePile('spellboard', spellboard)}
-
         </div>
     );
 };
