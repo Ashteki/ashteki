@@ -1,6 +1,6 @@
 const monk = require('monk');
 const logger = require('../log.js');
-const moment = require('moment');
+const dayjs = require('dayjs');
 
 class GameService {
     constructor(configService) {
@@ -57,7 +57,7 @@ class GameService {
             findSpec.label = tag;
         }
         if (options.months && options.months > 0) {
-            const fromDate = moment().subtract(options.months, 'months');
+            const fromDate = dayjs().subtract(options.months, 'months');
             findSpec.startedAt = { $gt: fromDate.toDate() };
         }
         return this.games
@@ -105,7 +105,7 @@ class GameService {
         // limit date by latest x months
         if (options.months) {
             if (options.months && options.months > 0) {
-                const fromDate = moment().subtract(options.months, 'months');
+                const fromDate = dayjs().subtract(options.months, 'months');
                 findSpec.startedAt = { $gt: fromDate.toDate() };
             }
         }
@@ -173,7 +173,7 @@ class GameService {
             findSpec.winReason = { $ne: 'Agreement' };
         }
         if (options.months && options.months > 0) {
-            const fromDate = moment().subtract(options.months, 'months');
+            const fromDate = dayjs().subtract(options.months, 'months');
             findSpec.startedAt = { $gt: fromDate.toDate() };
         }
         if (!options.solo) {
@@ -222,7 +222,7 @@ class GameService {
             solo: { $ne: true }
         };
         if (mon && mon > 0) {
-            const fromDate = moment().subtract(mon, 'months');
+            const fromDate = dayjs().subtract(mon, 'months');
             findSpec.startedAt = { $gt: fromDate.toDate() };
         }
         if (gameType) {

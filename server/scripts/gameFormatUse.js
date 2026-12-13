@@ -1,4 +1,4 @@
-const moment = require('moment');
+const dayjs = require('dayjs');
 const _ = require('underscore');
 
 const GameService = require('../services/AshesGameService.js');
@@ -40,7 +40,7 @@ gameService
                 return;
             }
 
-            const startDateTime = moment(game.startedAt);
+            const startDateTime = dayjs(game.startedAt);
             const month = startDateTime.month();
             if (!monthCount[month]) {
                 monthCount[month] = { month: month, count: 0, solo: 0, precon: 0, firstadventure: 0, aparty: 0, constructed: 0, coaloff: 0, hl2pvp: 0, onecollection: 0 };

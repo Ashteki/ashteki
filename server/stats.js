@@ -1,4 +1,5 @@
-const moment = require('moment');
+const dayjs = require('dayjs');
+dayjs.extend(require('dayjs/plugin/weekOfYear'));
 const _ = require('underscore');
 
 const GameService = require('./services/AshesGameService.js');
@@ -43,7 +44,7 @@ gameService
                 return;
             }
 
-            const startDateTime = moment(game.startedAt);
+            const startDateTime = dayjs(game.startedAt);
             const week = startDateTime.week();
             const month = startDateTime.month();
             weekCount[week] = weekCount[week] ? weekCount[week] + 1 : 1;

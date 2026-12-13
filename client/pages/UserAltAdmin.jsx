@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Col, Form, Button, Spinner, Row } from 'react-bootstrap';
-import moment from 'moment';
+import dayjs from 'dayjs';
 import * as yup from 'yup';
 
 import Panel from '../Components/Site/Panel';
@@ -184,8 +184,8 @@ const UserAltAdmin = () => {
                                         </Col>
                                         <Col md={9}>
                                             <dd>
-                                                {moment(currentUser.registered).format(
-                                                    'YYYY-MM-DD HH:MM'
+                                                {dayjs(currentUser.registered).format(
+                                                    'YYYY-MM-DD HH:mm'
                                                 )}
                                             </dd>
                                         </Col>

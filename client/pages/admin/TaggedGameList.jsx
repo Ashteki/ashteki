@@ -1,6 +1,8 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
-import moment from 'moment';
+import dayjs from 'dayjs';
+import duration from 'dayjs/plugin/duration';
+dayjs.extend(duration);
 
 const TaggedGameList = () => {
     const taggedGames = useSelector((state) => state.games.taggedGames);
@@ -49,15 +51,15 @@ const TaggedGameList = () => {
             </thead>
             <tbody>
                 {taggedGames && taggedGames.map((game) => {
-                    const startedAt = moment(game.startedAt);
-                    const finishedAt = moment(game.finishedAt);
-                    const duration = moment.duration(finishedAt.diff(startedAt));
+                    const startedAt = dayjs(game.startedAt);
+                    const finishedAt = dayjs(game.finishedAt);
+                    const duration = dayjs.duration(finishedAt.diff(startedAt));
 
                     const winnerIndex = game.winner ? computeWinnerIndex(game) : -1;
 
                     return (
                         <tr key={game.gameId}>
-                            <td>{moment(game.startedAt).format('YYYY-MM-DD HH:mm')}<br />
+                            <td>{dayjs(game.startedAt).format('YYYY-MM-DD HH:mm')}<br />
                                 {game.label}</td>
                             <td>
                                 {game.players[0]?.name}

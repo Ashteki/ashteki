@@ -1,4 +1,4 @@
-const moment = require('moment');
+const dayjs = require('dayjs');
 const _ = require('underscore');
 const Phase = require('../phase.js');
 const SimpleStep = require('../simplestep.js');
@@ -57,7 +57,7 @@ class SetupPhase extends Phase {
         this.game.raiseEvent('onGameStarted');
         this.game.addMessage(
             'Game started at: {0}',
-            moment(this.game.startedAt).format('DD-MM-yy hh:mm')
+            dayjs(this.game.startedAt).format('DD-MM-YYYY hh:mm')
         );
     }
 }

@@ -1,11 +1,11 @@
 const monk = require('monk');
-const moment = require('moment');
+const dayjs = require('dayjs');
 
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 console.log('attached to: ' + mongoUrl);
 let db = monk(mongoUrl);
 
-const toDate = moment().subtract(3, 'months');
+const toDate = dayjs().subtract(3, 'months');
 
 const gameFindSpec = { saveReplay: true };
 gameFindSpec.startedAt = { $lt: toDate.toDate() };

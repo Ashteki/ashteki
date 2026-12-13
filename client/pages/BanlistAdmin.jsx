@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import moment from 'moment';
+import dayjs from 'dayjs';
 
 import Form from '../Components/Form/Form';
 import Panel from '../Components/Site/Panel';
@@ -84,7 +84,7 @@ function BanlistAdmin() {
         return (
             <tr key={entry.id}>
                 <td>{entry.ip}</td>
-                <td>{moment(entry.added).format('YYYY-MM-DD')}</td>
+                <td>{dayjs(entry.added).format('YYYY-MM-DD')}</td>
                 <td>{entry.user}</td>
                 <td>
                     <button

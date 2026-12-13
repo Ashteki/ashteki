@@ -37,15 +37,16 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 - `$.isNumeric` in `DeckEditor.jsx` is now `/^\d/.test(line)`. The chat scrolling in `GameChat.jsx`/`PendingGame.jsx` and the panel width in `MovablePanel.jsx` use the DOM directly. The `jquery-migrate` import in `Card.jsx` was removed.
 - Tests: `test/client/apiRequest.spec.js` and `test/client/formSchema.spec.js`.
 
-### `moment` → `dayjs`
-- `moment` is in maintenance mode and large.
-- Used in about 26 files across the client and server, including game timing (`TimeLimit.js`, `game.js`, `player.js`).
-- `dayjs` has almost the same API. Duration and UTC need the plugins (`dayjs/plugin/duration`, `dayjs/plugin/utc`).
-- This can be done file by file. Do the server game code last and run the tests after it.
+### `moment` → `dayjs` (done)
+- Every use in `client/` and `server/` now uses `dayjs`. Files that need durations, UTC or week numbers load the `duration`, `utc` or `weekOfYear` plugin themselves.
+- moment's `yy` format token printed the full year, so dates showed as `05-Mar-2026`. dayjs has no `yy`, so those formats are now `YYYY`, and the output is unchanged.
+- The admin user pages showed the month where the minutes should be (`HH:MM`). That is fixed to `HH:mm`.
+- `moment` is still installed, because `winston-daily-rotate-file` depends on it, but the project no longer uses it directly.
+- Tests: `test/server/dates.spec.js` (time limit, disconnection timeout, game log timestamps, game start message).
 
-### `@fortawesome/fontawesome-svg-core` 1.x → 6.x
-- The icon packs are 6.x, so the core package doesn't match them.
-- Bump it to match. Usually no code changes are needed.
+### `@fortawesome/fontawesome-svg-core` 1.x → 6.x (done)
+- The core package and both icon packs are now 6.7.2, so they match. No code changes were needed: the client only uses the core package through `react-fontawesome`.
+- 6.7.2 has no install scripts, so the Font Awesome entries were removed from `allowScripts` in `package.json`.
 
 ## Phase 3: infrastructure (higher risk, do one at a time)
 
@@ -88,5 +89,5 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 
 - [x] Remove unused packages and the SendGrid code (`8300be818`)
 - [x] Phase 1: `request`, `pmx`, `uuid`, `body-parser`, `core-js`/`regenerator-runtime`
-- [ ] Phase 2: jQuery, `moment`, Font Awesome core
+- [x] Phase 2: jQuery, `moment`, Font Awesome core
 - [ ] Phase 3: Sentry, Redis, monk → `mongodb`, ESLint 9

@@ -1,6 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
-import moment from 'moment';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import { getFormatLabel } from '../../util';
 import TimeLimitIcon from '../../assets/img/Timelimit.png';
 import ShowHandIcon from '../../assets/img/ShowHandIcon.png';
@@ -11,6 +12,7 @@ import PlayerName from '../Site/PlayerName';
 import { useDispatch, useSelector } from 'react-redux';
 import { joinPasswordGame } from '../../redux/actions';
 import { toast } from 'react-toastify';
+dayjs.extend(utc);
 
 const GameListItem = ({ game, onJoinOrWatchClick }) => {
     const dispatch = useDispatch();
@@ -171,12 +173,12 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
             ? game.startedAt
             : game.createdAt;
     const timeAdvice = game.finishedAt ? 'Finished' : game.started ? 'Started' : 'Created';
-    let timeDifference = moment().diff(moment(startTime));
+    let timeDifference = dayjs().diff(dayjs(startTime));
     if (timeDifference < 0) {
         timeDifference = 0;
     }
 
-    let formattedTime = moment.utc(timeDifference).format('HH:mm');
+    let formattedTime = dayjs.utc(timeDifference).format('HH:mm');
     const formatBadgeClass = classNames('game-format', game.gameFormat);
 
     return (

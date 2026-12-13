@@ -1,6 +1,6 @@
 const _ = require('underscore');
 const EventEmitter = require('events');
-const moment = require('moment');
+const dayjs = require('dayjs');
 
 const ChatCommands = require('./chatcommands');
 const GameChat = require('./gamechat');
@@ -692,7 +692,7 @@ class Game extends EventEmitter {
         if (this.useGameTimeLimit && this.timeLimit) {
             this.timeLimit.stopTimer();
         }
-        this.addMessage('Game finished at: {0}', moment(this.finishedAt).format('DD-MM-yy hh:mm'));
+        this.addMessage('Game finished at: {0}', dayjs(this.finishedAt).format('DD-MM-YYYY hh:mm'));
         this.winReason = reason;
         this.saveReplayState('end');
     }
@@ -1489,7 +1489,7 @@ class Game extends EventEmitter {
                     return false;
                 }
 
-                let difference = moment().diff(moment(player.disconnectedAt), 'minutes');
+                let difference = dayjs().diff(dayjs(player.disconnectedAt), 'minutes');
 
                 return difference > 5;
             });

@@ -3,7 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 
 import AlertPanel from '../../Components/Site/AlertPanel';
 import * as actions from '../../redux/actions';
-import moment from 'moment';
+import dayjs from 'dayjs';
 
 function SurvivalReport() {
     const survivalStats = useSelector((state) => state.stats && state.stats.survivalStats);
@@ -44,7 +44,7 @@ function SurvivalReport() {
                 <td style={{ whiteSpace: 'nowrap' }} className='inset'>{score.phoenixborn}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>{score.deckName}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>{score.score}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{moment(score.date).format('DD-MMM-yy')}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{dayjs(score.date).format('DD-MMM-YYYY')}</td>
             </tr>
         )
     };

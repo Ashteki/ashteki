@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import moment from 'moment';
+import dayjs from 'dayjs';
+import duration from 'dayjs/plugin/duration';
 import JSZip from 'jszip';
 import JSZipUtils from 'jszip-utils';
 import saveAs from 'file-saver';
 
 import { loadGameReplay, loadUserGames } from '../redux/actions';
 import { useNavigate } from 'react-router-dom';
+dayjs.extend(duration);
 
 function urlToPromise(url) {
     return new Promise(function (resolve, reject) {
@@ -132,9 +134,9 @@ const Matches = () => {
                     <tbody>
                         {games &&
                             games.map((game) => {
-                                const startedAt = moment(game.startedAt);
-                                const finishedAt = moment(game.finishedAt);
-                                const duration = moment.duration(finishedAt.diff(startedAt));
+                                const startedAt = dayjs(game.startedAt);
+                                const finishedAt = dayjs(game.finishedAt);
+                                const duration = dayjs.duration(finishedAt.diff(startedAt));
                                 const winnerIndex = game.winner ? computeWinnerIndex(game) : -1;
                                 let soloLevel = '';
                                 if (game.solo && game.players[1]?.level) {
@@ -143,7 +145,7 @@ const Matches = () => {
 
                                 return (
                                     <tr key={game.gameId}>
-                                        <td>{moment(game.startedAt).format('YYYY-MM-DD HH:mm')}<br />
+                                        <td>{dayjs(game.startedAt).format('YYYY-MM-DD HH:mm')}<br />
                                             <b>{game.label}</b></td>
                                         <td>{game.players[0].deck}</td>
                                         <td style={{ whiteSpace: 'nowrap' }}>

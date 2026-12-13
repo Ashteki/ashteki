@@ -1,4 +1,5 @@
-const moment = require('moment');
+const dayjs = require('dayjs');
+dayjs.extend(require('dayjs/plugin/duration'));
 
 class TimeLimit {
     constructor(game, timeLimit) {
@@ -28,9 +29,7 @@ class TimeLimit {
 
     checkForTimeLimitReached() {
         if (this.game.useGameTimeLimit && !this.isTimeLimitReached) {
-            let differenceBetweenStartOfTimerAndNow = moment.duration(
-                moment().diff(this.startedAt)
-            );
+            let differenceBetweenStartOfTimerAndNow = dayjs.duration(dayjs().diff(this.startedAt));
             if (differenceBetweenStartOfTimerAndNow.asSeconds() / 60 >= this.timeLimitInMinutes) {
                 // this.game.addAlert(
                 //     'warning',

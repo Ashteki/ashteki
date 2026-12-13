@@ -2,7 +2,8 @@ const bcrypt = require('bcryptjs');
 const passport = require('passport');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const moment = require('moment');
+const dayjs = require('dayjs');
+dayjs.extend(require('dayjs/plugin/utc'));
 const _ = require('underscore');
 const fs = require('fs');
 const { resizeImage } = require('../imageResize.js');
@@ -321,7 +322,7 @@ module.exports.init = function (server, options) {
             newUser.permissions = {};
 
             if (configService.getValueForSection('lobby', 'requireActivation')) {
-                let expiration = moment().utc().add(7, 'days');
+                let expiration = dayjs().utc().add(7, 'days');
                 let formattedExpiration = expiration.format('YYYYMMDD-HH:mm:ss');
                 let hmac = crypto.createHmac(
                     'sha512',
@@ -397,7 +398,7 @@ module.exports.init = function (server, options) {
                 return next();
             }
 
-            let now = moment().utc().format();
+            let now = dayjs().utc().format();
             if (user.activationTokenExpiry < now) {
                 res.send({
                     success: false,
@@ -690,7 +691,7 @@ module.exports.init = function (server, options) {
                 return next();
             }
 
-            let now = moment().utc().toDate();
+            let now = dayjs().utc().toDate();
             if (user.tokenExpires < now) {
                 res.send({
                     success: false,
@@ -711,11 +712,11 @@ module.exports.init = function (server, options) {
                     'RESET ' +
                     user.username +
                     ' ' +
-                    moment(user.tokenExpires).format('YYYYMMDD-HH:mm:ss')
+                    dayjs(user.tokenExpires).format('YYYYMMDD-HH:mm:ss')
                 )
                 .digest('hex');
             logger.info(
-                `${user.username} ${moment(user.tokenExpires).format(
+                `${user.username} ${dayjs(user.tokenExpires).format(
                     'YYYYMMDD-HH:mm:ss'
                 )} ${resetToken}`
             );
@@ -774,7 +775,7 @@ module.exports.init = function (server, options) {
                 }
             }
 
-            let expiration = moment().utc().add(4, 'hours');
+            let expiration = dayjs().utc().add(4, 'hours');
             let formattedExpiration = expiration.format('YYYYMMDD-HH:mm:ss');
             let hmac = crypto.createHmac(
                 'sha512',

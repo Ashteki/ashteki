@@ -3,7 +3,7 @@ import './MyPairings.scss';
 import { useSelector } from 'react-redux';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
-import moment from 'moment';
+import dayjs from 'dayjs';
 
 const MyPairings = ({ pairings, onPlayClick }) => {
     const user = useSelector((state) => state.account.user);
@@ -62,7 +62,7 @@ const MyPairings = ({ pairings, onPlayClick }) => {
                                                     </div>
                                                     <div>
                                                         <div className='pairing-header'>{i.player1} vs {i.player2}</div>
-                                                        <div>{moment(p.datePaired).format('DD-MMM-yy')}</div>
+                                                        <div>{dayjs(p.datePaired).format('DD-MMM-YYYY')}</div>
                                                     </div>
                                                     {playable ? (
                                                         <button

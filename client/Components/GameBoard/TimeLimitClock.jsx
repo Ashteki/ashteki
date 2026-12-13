@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import moment from 'moment';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import './TimeLimitClock.scss';
+dayjs.extend(utc);
 
 function TimeLimitClock({ timeLimit, timeLimitStarted, timeLimitStartedAt }) {
     const [timeLeft, setTimeLeft] = useState(undefined);
@@ -11,10 +13,10 @@ function TimeLimitClock({ timeLimit, timeLimitStarted, timeLimitStartedAt }) {
         }
 
         const timer = setInterval(() => {
-            let endTime = moment(timeLimitStartedAt).add(timeLimit, 'minutes');
-            const timeNow = moment();
+            let endTime = dayjs(timeLimitStartedAt).add(timeLimit, 'minutes');
+            const timeNow = dayjs();
             const secondsLeft = endTime.diff(timeNow);
-            const d = moment.utc(secondsLeft);
+            const d = dayjs.utc(secondsLeft);
             const mins = Math.trunc(secondsLeft / 1000 / 60);
             let time = mins + d.format(':ss');
             setTimeLeft(time);

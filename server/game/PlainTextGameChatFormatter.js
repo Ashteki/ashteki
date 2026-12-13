@@ -1,4 +1,4 @@
-const moment = require('moment');
+const dayjs = require('dayjs');
 
 const HeaderDivider = '='.repeat(20);
 
@@ -16,7 +16,7 @@ class PlainTextGameChatFormatter {
     }
 
     formatMessage(messageProps) {
-        return `${moment(messageProps.date).format(
+        return `${dayjs(messageProps.date).format(
             'YYYY-MM-DD HH:mm:ss'
         )} ${this.formatMessageFragment(messageProps.message)}`;
     }

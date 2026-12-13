@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import moment from 'moment';
+import dayjs from 'dayjs';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 
@@ -66,7 +66,7 @@ function Security({ t }) {
             return (
                 <tr key={session.id}>
                     <td>{session.ip}</td>
-                    <td>{moment(session.lastUsed).format('YYYY-MM-DD HH:mm')}</td>
+                    <td>{dayjs(session.lastUsed).format('YYYY-MM-DD HH:mm')}</td>
                     <td>
                         <a
                             href='#'

@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getAllPairings, sendSocketMessage } from '../../redux/actions';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
-import moment from 'moment';
+import dayjs from 'dayjs';
 
 const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
     const dispatch = useDispatch();
@@ -105,7 +105,7 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                         </div>
                                                         <div>
                                                             <div className='pairing-header'>{i.player1} vs {i.player2}</div>
-                                                            <div>{moment(p.datePaired).format('DD-MMM-yy')}</div>
+                                                            <div>{dayjs(p.datePaired).format('DD-MMM-YYYY')}</div>
                                                         </div>
                                                         {playable ? (
                                                             <button

@@ -4,7 +4,7 @@ import { Button, Col, Form } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadGameReplay, loadReplays, startGameReplay } from '../../redux/actions';
 import JSZip from 'jszip';
-import moment from 'moment';
+import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 
 const LoadReplay = ({ onCancel }) => {
@@ -127,7 +127,7 @@ const LoadReplay = ({ onCancel }) => {
 
                                 return (
                                     <tr key={game.gameId}>
-                                        <td>{moment(game.startedAt).format('MMM-DD HH:mm')}<br />
+                                        <td>{dayjs(game.startedAt).format('MMM-DD HH:mm')}<br />
                                             <b>{game.label}</b></td>
                                         <td>{game.players[0].deck}</td>
                                         <td style={{ whiteSpace: 'nowrap' }}>

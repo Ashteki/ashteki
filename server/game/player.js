@@ -16,7 +16,7 @@ const {
     DamageDealingLocations,
     ConjuredCardTypes
 } = require('../constants');
-const moment = require('moment');
+const dayjs = require('dayjs');
 
 class Player extends GameObject {
     constructor(id, user, owner, game, clockdetails) {
@@ -88,7 +88,7 @@ class Player extends GameObject {
     }
 
     get isAwol() {
-        let difference = moment().diff(moment(this.disconnectedAt), 'minutes');
+        let difference = dayjs().diff(dayjs(this.disconnectedAt), 'minutes');
         return difference > 3;
     }
 
