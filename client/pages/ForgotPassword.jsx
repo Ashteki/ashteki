@@ -12,6 +12,10 @@ import { Formik } from 'formik';
 import * as yup from 'yup';
 import ApiStatus from '../Components/Site/ApiStatus';
 
+// The site key only works on the live domain, and the server only checks the captcha when
+// NODE_ENV is production, so dev builds leave it out
+const captchaRequired = import.meta.env.PROD;
+
 const ForgotPassword = () => {
     const { t } = useTranslation();
     const dispatch = useDispatch();
@@ -38,7 +42,9 @@ const ForgotPassword = () => {
 
     const schema = yup.object({
         username: yup.string().required(t('You must enter your username or email address.')),
-        captchaValue: yup.string().required(t('You must complete the captcha.')).nullable()
+        captchaValue: captchaRequired
+            ? yup.string().required(t('You must complete the captcha.')).nullable()
+            : yup.string().nullable()
     });
 
     return (
@@ -95,21 +101,23 @@ const ForgotPassword = () => {
                                     </Form.Control.Feedback>
                                 </Form.Group>
                             </Row>
-                            <Row>
-                                <Form.Group as={Col} sm={8}>
-                                    <ReCAPTCHA
-                                        className='is-invalid'
-                                        sitekey='6LfbXiwaAAAAAODKSXIi-ZHcWO6LE3SPN4F1CiG-'
-                                        theme='dark'
-                                        onChange={(value) =>
-                                            formProps.setFieldValue('captchaValue', value, true)
-                                        }
-                                    />
-                                    <Form.Control.Feedback type='invalid'>
-                                        {formProps.errors.captchaValue}
-                                    </Form.Control.Feedback>
-                                </Form.Group>
-                            </Row>
+                            {captchaRequired && (
+                                <Row>
+                                    <Form.Group as={Col} sm={8}>
+                                        <ReCAPTCHA
+                                            className='is-invalid'
+                                            sitekey='6LfbXiwaAAAAAODKSXIi-ZHcWO6LE3SPN4F1CiG-'
+                                            theme='dark'
+                                            onChange={(value) =>
+                                                formProps.setFieldValue('captchaValue', value, true)
+                                            }
+                                        />
+                                        <Form.Control.Feedback type='invalid'>
+                                            {formProps.errors.captchaValue}
+                                        </Form.Control.Feedback>
+                                    </Form.Group>
+                                </Row>
+                            )}
                             <div className='text-center'>
                                 <Button variant='primary' type='submit'>
                                     {t('Submit')}
