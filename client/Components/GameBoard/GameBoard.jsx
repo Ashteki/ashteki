@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames';
 import { clearZoom, sendGameMessage, sendTypingMessage, zoomCard } from '../../redux/actions';
@@ -24,6 +24,7 @@ import Sidebar from './Sidebar';
 import ActivePlayerPrompt from './ActivePlayerPrompt';
 import { useNavigate } from 'react-router-dom';
 import SplashPlayerPrompt from './SplashPlayerPrompt';
+import { keepScreenOn } from '../../wakeLock.mjs';
 
 const placeholderPlayer = {
     cardPiles: {
@@ -68,6 +69,14 @@ const GameBoard = () => {
     const noCardZoom = optionSettings.noCardZoom;
     const authUser = useSelector((state) => state.auth.user);
     const user = useSelector((state) => state.account.user);
+
+    // Stop phones sleeping while a game is in progress.
+    const gameInProgress = !!currentGame?.started && !currentGame?.winner;
+    useEffect(() => {
+        if (gameInProgress) {
+            return keepScreenOn(navigator, document);
+        }
+    }, [gameInProgress]);
 
     const onMouseOver = (card) => {
         if (!noCardZoom) {

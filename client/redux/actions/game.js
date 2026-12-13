@@ -1,6 +1,8 @@
 import io from 'socket.io-client';
 import { patch } from 'jsondiffpatch';
 
+import { watchSocketOnResume } from '../../socketResume.mjs';
+
 export function receiveGames(games) {
     return {
         type: 'RECEIVE_GAMES',
@@ -165,19 +167,27 @@ export function connectGameSocket(url, name) {
             reconnection: true,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
-            reconnectionAttempts: 5,
+            // Keep trying: a phone can be in the background or offline for a while.
+            reconnectionAttempts: Infinity,
             // deltas=1 asks for gamestatepatch updates; without it the server sends full states.
             query: state.auth.token ? { token: state.auth.token, deltas: '1' } : { deltas: '1' }
         });
 
         dispatch(gameSocketConnecting(url + '/' + name, gameSocket));
 
+        let hasConnected = false;
+        let reportedConnectFailed = false;
+
         gameSocket.on('connect', () => {
+            hasConnected = true;
             dispatch(gameSocketConnected(gameSocket));
         });
 
         gameSocket.on('connect_error', (err) => {
-            if (state.lobby.socket) {
+            // Tell the lobby once if the hand-off fails. Not when a reconnect fails: the game node
+            // would post an alert each time and mark a started game as finished.
+            if (!hasConnected && !reportedConnectFailed && state.lobby.socket) {
+                reportedConnectFailed = true;
                 state.lobby.socket.emit('connectfailed');
             }
 
@@ -188,16 +198,25 @@ export function connectGameSocket(url, name) {
             dispatch(gameSocketDisconnected(gameSocket.gameClosing));
         });
 
-        gameSocket.on('reconnecting', (attemptNumber) => {
+        // socket.io 4 sends the reconnection events from the manager, not the socket.
+        gameSocket.io.on('reconnect_attempt', (attemptNumber) => {
             dispatch(gameSocketReconnecting(attemptNumber));
         });
 
-        gameSocket.on('reconnect', () => {
+        gameSocket.io.on('reconnect', () => {
             dispatch(gameSocketReconnected());
         });
 
-        gameSocket.on('reconnect_failed', () => {
+        gameSocket.io.on('reconnect_failed', () => {
             dispatch(gameSocketConnectFailed());
+        });
+
+        watchSocketOnResume(document, gameSocket, {
+            // games.socket is only set once this socket connects; a different one replaced it
+            isCurrent: () => {
+                const current = getState().games.socket;
+                return !gameSocket.gameClosing && (current === undefined || current === gameSocket);
+            }
         });
 
         // The server sends the full state first, then only what changed (gamestatepatch). These
