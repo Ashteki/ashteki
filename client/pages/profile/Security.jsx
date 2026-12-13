@@ -100,10 +100,10 @@ function Security() {
         content = <AlertPanel type='error' message={apiError} />;
     } else {
         content = (
-            <div className='col-sm-8 col-sm-offset-2 profile full-height'>
+            <div className='col-sm-8 offset-sm-2 profile full-height'>
                 {successPanel}
                 <Panel title='Active Sessions'>
-                    <p className='help-block'>
+                    <p className='form-text'>
                         Below you will see the active &quot;sessions&quot; that you have on the
                         website. If you see any unexpected activity on your account, remove the
                         session and consider changing your password.

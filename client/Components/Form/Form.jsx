@@ -39,7 +39,7 @@ function Form({ name, onSubmit, apiLoading, buttonClass, buttonText, children })
                     ))}
                     {children}
                     <div className='form-group'>
-                        <div className={buttonClass || 'col-sm-offset-4 col-sm-3'}>
+                        <div className={buttonClass || 'offset-sm-4 col-sm-3'}>
                             <button type='submit' className='btn btn-primary' disabled={apiLoading}>
                                 {buttonText || 'Submit'}{' '}
                                 {apiLoading ? <span className='spinner button-spinner' /> : null}

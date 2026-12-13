@@ -296,7 +296,7 @@ const Card = ({
                 .map((key, index) => {
                     return (
                         <div key={key + index} className={`darkbg flag ${key}`}>
-                            <span className='sr-only'>{key[0]}</span>
+                            <span className='visually-hidden'>{key[0]}</span>
                             {card.flags[key]}
                         </div>
                     );
@@ -405,11 +405,11 @@ const Card = ({
                             <>
                                 <span className='card-name'>{card.name}&nbsp;</span>
                                 {card.target && (
-                                    <span className='sr-only'>{card.target} attack</span>
+                                    <span className='visually-hidden'>{card.target} attack</span>
                                 )}
                             </>
                         ) : (
-                            <span className='sr-only'>{card.blood} blood</span>
+                            <span className='visually-hidden'>{card.blood} blood</span>
                         )}
                         {image}
                     </div>

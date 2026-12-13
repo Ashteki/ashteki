@@ -33,7 +33,7 @@ const DeckFilter = ({ onNameChange, onPbChange, handleFaveChange, showButtons, m
     return (
         <div>
             <Form onSubmit={(event) => event.preventDefault()}>
-                <Row className='form-row'>
+                <Row>
                     <Form.Group as={Col} controlId='formGridName'>
                         <Form.Control
                             name='name'

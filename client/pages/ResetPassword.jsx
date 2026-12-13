@@ -61,7 +61,7 @@ function ResetPassword({ id, token }) {
 
     return (
         <div>
-            <div className='col-sm-6 col-sm-offset-3'>
+            <div className='col-sm-6 offset-sm-3'>
                 {errorBar}
                 {successBar}
                 <Panel title='Reset password'>

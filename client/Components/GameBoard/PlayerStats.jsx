@@ -302,14 +302,14 @@ const PlayerStats = ({
                 <div className='state chat-status'>
                     {player.deckNotes && (
                         <div className='state'>
-                            <a href='#' className='pr-1 pl-1' title='Show deck notes'>
+                            <a href='#' className='pe-1 ps-1' title='Show deck notes'>
                                 <FontAwesomeIcon icon={faStickyNote} onClick={onDeckNotesClick} />
                             </a>
                         </div>
                     )}
                     {!isSpectating && (
                         <div className='state'>
-                            <a href='#' className='pr-1 pl-1' title='Show dice/card history'>
+                            <a href='#' className='pe-1 ps-1' title='Show dice/card history'>
                                 <FontAwesomeIcon
                                     icon={faHistory}
                                     onClick={onDiceHistoryClick}
@@ -325,23 +325,23 @@ const PlayerStats = ({
                                 onClick={onManualModeClick}
                             >
                                 <FontAwesomeIcon icon={faWrench}></FontAwesomeIcon>
-                                {!leftMode && <span className='ml-1'> Manual Mode</span>}
+                                {!leftMode && <span className='ms-1'> Manual Mode</span>}
                             </a>
                             &nbsp;
-                            <a href='#' className='pr-1 pl-1' title='Show manual command list'>
+                            <a href='#' className='pe-1 ps-1' title='Show manual command list'>
                                 <FontAwesomeIcon icon={faList} onClick={onManualCommandsClick} />
                             </a>
                         </div>
                     )}
 
                     <div className='state'>
-                        <a href='#' onClick={onSettingsClick} className='pr-1 pl-1'>
-                            {!leftMode && <span className='ml-1'>Settings </span>}
+                        <a href='#' onClick={onSettingsClick} className='pe-1 ps-1'>
+                            {!leftMode && <span className='ms-1'>Settings </span>}
                             <FontAwesomeIcon icon={faCogs}></FontAwesomeIcon>
                         </a>
                     </div>
                     <div className='state'>
-                        <a href='#' onClick={onMessagesClick} className='pl-1' title='Toggle chat'>
+                        <a href='#' onClick={onMessagesClick} className='ps-1' title='Toggle chat'>
                             <FontAwesomeIcon icon={faComment}></FontAwesomeIcon>
                         </a>
                     </div>

@@ -23,7 +23,7 @@ const DieIcon = ({ die, onClick, disableMouseOver, onMouseOut, onMouseOver, simp
 
     const colorClass = die.magic;
     // const powerClass = die.level === 'power' ? 'power' : '';
-    const readerSpan = <span className='sr-only tiny'>{description}</span>;
+    const readerSpan = <span className='visually-hidden tiny'>{description}</span>;
     const getStatusClass = () => {
         if (!die) {
             return undefined;

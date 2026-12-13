@@ -27,7 +27,7 @@ const Logout = () => {
     const errorBar = apiSuccess === false ? <AlertPanel type='error' message={apiMessage} /> : null;
 
     return (
-        <div className='col-sm-6 col-sm-offset-3'>
+        <div className='col-sm-6 offset-sm-3'>
             {errorBar}
             Logging you out of your account, please wait...
         </div>

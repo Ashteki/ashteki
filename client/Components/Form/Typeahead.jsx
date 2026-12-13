@@ -12,7 +12,7 @@ function InternalTypeahead({ label, name, labelClass, fieldClass, options, label
     typeaheadRef.current = { clear };
 
     const labelElement = label ? (
-        <label htmlFor={name} className={labelClass + ' control-label'}>
+        <label htmlFor={name} className={labelClass + ' form-label'}>
             {label}
         </label>
     ) : null;
@@ -37,7 +37,7 @@ function InternalTypeahead({ label, name, labelClass, fieldClass, options, label
                     disabled={disabled}
                 />
                 {validationMessage ? (
-                    <span className='help-block'>{validationMessage} </span>
+                    <span className='form-text'>{validationMessage} </span>
                 ) : null}
             </div>
             {children}

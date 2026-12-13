@@ -15,7 +15,7 @@ import { storageBaseUrl } from '../../constants';
  */
 const Avatar = ({ float, imgPath }) => {
     const className = classNames('gravatar', {
-        'pull-left': float
+        'float-start': float
     });
 
     if (!imgPath) {

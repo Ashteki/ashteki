@@ -51,7 +51,7 @@ const DeckList = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection })
                                 className={`decklist-entry-image ${idClass}`}
                                 title={d.phoenixborn[0].card.name}
                             >
-                                <span className='sr-only'>{d.phoenixborn[0].card.name}</span>
+                                <span className='visually-hidden'>{d.phoenixborn[0].card.name}</span>
                             </div>
                             <div className='decklist-entry'>
                                 {/* <div className={`decklist-entry-image ${row.phoenixborn[0].id}`}></div> */}

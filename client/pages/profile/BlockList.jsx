@@ -169,7 +169,7 @@ const BlockList = () => {
                                 </Button>
 
                                 <div className='mt-3'>
-                                    <h3 className='font-weight-bold'>Users Blocked</h3>
+                                    <h3 className='fw-bold'>Users Blocked</h3>
                                     {table}
                                 </div>
                             </Form>

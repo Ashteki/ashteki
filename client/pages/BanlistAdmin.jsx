@@ -122,7 +122,7 @@ function BanlistAdmin() {
                 <Form
                     name='banlistAdmin'
                     apiLoading={apiAddState && apiAddState.loading}
-                    buttonClass='col-sm-offset-2 col-sm-4'
+                    buttonClass='offset-sm-2 col-sm-4'
                     buttonText='Add'
                     onSubmit={onAddBanlistClick}
                 />

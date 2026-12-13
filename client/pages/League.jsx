@@ -5,7 +5,7 @@ const League = ({ tag }) => {
     const tagReport = useSelector((state) => state.games.tagReport);
 
     return (
-        <div className='col-sm-offset-1 profile full-height container'>
+        <div className='offset-sm-1 profile full-height container'>
             {tagReport && tagReport.length === 0 ? (
                 <div>No recorded games.</div>
             ) : (

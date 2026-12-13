@@ -56,7 +56,7 @@ function Register() {
     ) : null;
 
     return (
-        <div className='col-md-8 col-md-offset-2'>
+        <div className='col-md-8 offset-md-2'>
             {errorBar}
             {successBar}
             <Panel title='Register an account'>

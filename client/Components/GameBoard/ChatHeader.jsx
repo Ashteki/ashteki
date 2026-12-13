@@ -25,7 +25,7 @@ const ChatHeader = ({ muteSpectators, onMuteClick }) => {
             &nbsp;
             <a
                 href='#'
-                className='pr-1 pl-1'
+                className='pe-1 ps-1'
                 title='Mute spectators'
                 tabIndex={-1}
                 aria-hidden='true'
@@ -37,7 +37,7 @@ const ChatHeader = ({ muteSpectators, onMuteClick }) => {
             </a>|&nbsp;
             <a
                 href='#'
-                className='pr-1 pl-1'
+                className='pe-1 ps-1'
                 title='Copy chat to clipboard'
                 tabIndex={-1}
                 aria-hidden='true'

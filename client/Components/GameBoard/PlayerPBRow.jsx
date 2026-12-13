@@ -110,7 +110,7 @@ const PlayerPBRow = ({
     );
 
 
-    let opponentSrText = side === 'top' ? <span className='sr-only'>Opponent&apos;s</span> : null;
+    let opponentSrText = side === 'top' ? <span className='visually-hidden'>Opponent&apos;s</span> : null;
 
     const renderResources = (dice) => {
         return (

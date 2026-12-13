@@ -18,7 +18,7 @@ function Input({
 }) {
     const inputControl = (
         <div>
-            <label htmlFor={name} className={labelClass + ' control-label'}>
+            <label htmlFor={name} className={labelClass + ' form-label'}>
                 {label}
             </label>
             <div className={fieldClass}>

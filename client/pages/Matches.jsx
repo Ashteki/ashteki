@@ -98,7 +98,7 @@ const Matches = () => {
         return false;
     }
     return (
-        <div className='col-sm-offset-1 profile full-height'>
+        <div className='offset-sm-1 profile full-height'>
             <div className='col-md-6 inline'>
                 <select className='form-control' onChange={handleTermChange} value={term}>
                     <option value='0'>All games</option>

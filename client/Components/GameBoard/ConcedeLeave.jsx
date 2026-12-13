@@ -75,7 +75,7 @@ const ConcedeLeave = ({ showText }) => {
     return !isSpectating && !currentGame.isReplay && isGameActive() && !currentGame.solo ? (
         <a
             href='#'
-            className='pr-1 pl-1 game-menu-item concede'
+            className='pe-1 ps-1 game-menu-item concede'
             title='Concede'
             onClick={onConcedeClick}
         >
@@ -84,7 +84,7 @@ const ConcedeLeave = ({ showText }) => {
     ) : (
         <a
             href='#'
-            className='pr-1 pl-1 game-menu-item leave'
+            className='pe-1 ps-1 game-menu-item leave'
             title='Leave the game'
             onClick={onLeaveClick}
         >

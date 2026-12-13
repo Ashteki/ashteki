@@ -146,7 +146,7 @@ const Navigation = (props) => {
                 {renderMenuItems(LeftMenu)}
             </Nav>
             <Navbar.Collapse id='navbar' className='justify-content-end'>
-                <Nav className='ml-auto pr-md-6'>
+                <Nav className='ms-auto'>
                     <GameCountMenu />
                     <LobbyUserCount />
                     {!currentGame && (

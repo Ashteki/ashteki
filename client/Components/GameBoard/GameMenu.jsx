@@ -22,7 +22,7 @@ const GameMenu = ({ onSettingsClick, onManualModeClick }) => {
                 <a
                     href='#'
                     onClick={onSettingsClick}
-                    className='pr-1 pl-1 game-menu-item'
+                    className='pe-1 ps-1 game-menu-item'
                     title='Settings'
                 >
                     <FontAwesomeIcon icon={faCogs} className='game-menu-icon' />

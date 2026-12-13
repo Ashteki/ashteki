@@ -516,7 +516,7 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
                 />
 
                 <div className='form-group'>
-                    <div className='col-sm-offset-3 col-sm-8'>
+                    <div className='offset-sm-3 col-sm-8'>
                         <button type='submit' className='btn btn-success def' onClick={onSaveClick}>
                             Save Deck
                         </button>

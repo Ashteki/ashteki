@@ -69,7 +69,7 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
                                 <div
                                     className={`decklist-entry-image ${idClass}`}
                                 >
-                                    <span className='sr-only'>{d.phoenixborn[0].card.name}</span>
+                                    <span className='visually-hidden'>{d.phoenixborn[0].card.name}</span>
                                 </div>
                             </Zoomable>
                             <div className='decklistex-header-content'>

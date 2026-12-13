@@ -189,7 +189,7 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                 }
                 return (
                     <div className={rowClass} key={player.name}>
-                        <div className='form-row'>
+                        <div>
                             <PlayerName player={player} />
                             {deck}
                             {status}
@@ -197,7 +197,7 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                             {soloControls}
                         </div>
                         {player.deck.isChimera && showPatreonAdvice && (
-                            <Row className='form-row patreon-row'>
+                            <Row className='patreon-row'>
                                 <span className='pending-player-name'></span>
                                 <div>
                                     <span className='unlock-advice'>

@@ -101,7 +101,7 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                             className={`decklist-entry-image ${p.tag.toLowerCase()}`}
                                                             title='Phoenix league'
                                                         >
-                                                            <span className='sr-only'>PHX</span>
+                                                            <span className='visually-hidden'>PHX</span>
                                                         </div>
                                                         <div>
                                                             <div className='pairing-header'>{i.player1} vs {i.player2}</div>

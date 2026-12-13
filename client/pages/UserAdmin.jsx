@@ -401,7 +401,7 @@ const UserAdmin = () => {
                                             )}
                                             <Button
                                                 type='button'
-                                                className='btn btn-primary col-xs-3'
+                                                className='btn btn-primary col-3'
                                                 onClick={() =>
                                                     dispatch(
                                                         clearUserSessions(currentUser.username)

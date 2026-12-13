@@ -19,7 +19,7 @@ function TextArea({ name, label, fieldClass, rows, placeholder, value, onChange,
                     disabled={disabled}
                 />
                 {validationMessage ? (
-                    <span className='help-block'>{validationMessage} </span>
+                    <span className='form-text'>{validationMessage} </span>
                 ) : null}
             </Col>
             {children}
