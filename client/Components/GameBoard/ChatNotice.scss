@@ -1,0 +1,23 @@
+@import '../../styles/variables';
+@import '../../styles/colours';
+@import 'bootstrap/scss/functions';
+@import 'bootstrap/scss/variables';
+
+.chat-notice {
+    position: fixed;
+    right: 10px;
+    bottom: 55px;
+    max-width: min(320px, calc(100vw - 20px));
+    padding: 6px 10px;
+    z-index: $layer-top;
+    cursor: pointer;
+    background-color: rgba(0, 0, 0, 0.85);
+    border: 1px solid $primary;
+    border-radius: 4px;
+}
+
+.chat-unread {
+    margin-left: 3px;
+    font-size: 0.7em;
+    vertical-align: top;
+}

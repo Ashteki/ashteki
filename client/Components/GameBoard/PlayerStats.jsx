@@ -45,6 +45,7 @@ const PlayerStats = ({
     onTouchMove,
     onClockZero,
     onMessagesClick,
+    unreadChat,
     onSettingsClick,
     showControls,
     onMouseOut,
@@ -343,6 +344,14 @@ const PlayerStats = ({
                     <div className='state'>
                         <a href='#' onClick={onMessagesClick} className='ps-1' title='Toggle chat'>
                             <FontAwesomeIcon icon={faComment}></FontAwesomeIcon>
+                            {unreadChat > 0 && (
+                                <span
+                                    className='badge rounded-pill bg-danger chat-unread'
+                                    title={`${unreadChat} new chat messages`}
+                                >
+                                    {unreadChat}
+                                </span>
+                            )}
                         </a>
                     </div>
                 </div>

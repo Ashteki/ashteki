@@ -24,6 +24,7 @@ import Sidebar from './Sidebar';
 import ActivePlayerPrompt from './ActivePlayerPrompt';
 import { useNavigate } from 'react-router-dom';
 import SplashPlayerPrompt from './SplashPlayerPrompt';
+import ChatNotice from './ChatNotice';
 import { keepScreenOn } from '../../wakeLock.mjs';
 
 const placeholderPlayer = {
@@ -48,11 +49,22 @@ const placeholderPlayer = {
     dice: []
 };
 
+// The chat closes when the window is (or becomes) narrow, whatever the player chose, though they
+// can open it again. When the window is (or becomes) wide it opens, unless the player last closed
+// it with the chat button: that choice is kept on this device.
+const CHAT_OPEN_KEY = 'gameChatOpen';
+const WIDE_SCREEN = 1200;
+
+const isWideScreen = () => window.innerWidth >= WIDE_SCREEN;
+const chatOpenAtWidth = (wide) => wide && localStorage.getItem(CHAT_OPEN_KEY) !== 'false';
+
 const GameBoard = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const [showChatLog, setShowChatLog] = useState(true);
+    const [showChatLog, setShowChatLog] = useState(() => chatOpenAtWidth(isWideScreen()));
+    // The last message id seen with the chat open, to count what's arrived since.
+    const [chatSeenTo, setChatSeenTo] = useState(0);
     const [showDiceHistory, setShowDiceHistory] = useState(false);
     const [showManualCommands, setShowManualCommands] = useState(false);
     const [showDeckNotes, setShowDeckNotes] = useState(false);
@@ -77,6 +89,33 @@ const GameBoard = () => {
             return keepScreenOn(navigator, document);
         }
     }, [gameInProgress]);
+
+    // Only crossing between wide and narrow changes the chat, so resizing within either keeps
+    // what the player chose.
+    useEffect(() => {
+        let wide = isWideScreen();
+        const onResize = () => {
+            if (isWideScreen() !== wide) {
+                wide = !wide;
+                setShowChatLog(chatOpenAtWidth(wide));
+            }
+        };
+
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
+
+    const messages = currentGame?.messages || [];
+    const lastMessageId = messages.length ? messages[messages.length - 1].mid : 0;
+    useEffect(() => {
+        if (showChatLog) {
+            setChatSeenTo(lastMessageId);
+        }
+    }, [showChatLog, lastMessageId]);
+
+    const unreadChat = showChatLog
+        ? []
+        : messages.filter((m) => m.chatFrom && m.chatFrom !== user?.username && m.mid > chatSeenTo);
 
     const onMouseOver = (card) => {
         if (!noCardZoom) {
@@ -162,7 +201,9 @@ const GameBoard = () => {
         setShowModal(true);
     };
 
-    const onMessagesClick = () => {
+    const onMessagesClick = (event) => {
+        event?.preventDefault();
+        localStorage.setItem(CHAT_OPEN_KEY, String(!showChatLog));
         setShowChatLog(!showChatLog);
     };
 
@@ -591,6 +632,14 @@ const GameBoard = () => {
                         />
                     )}
 
+                    {!showChatLog && (
+                        <ChatNotice
+                            messages={unreadChat}
+                            onOpenChat={onMessagesClick}
+                            onCardMouseOver={onMouseOver}
+                            onCardMouseOut={onMouseOut}
+                        />
+                    )}
                     {showChatLog && (
                         <div className='gamechat'>
                             {getOtherPlayerPrompt(otherPlayer)}
@@ -632,6 +681,7 @@ const GameBoard = () => {
                     onMouseOut={onMouseOut}
                     onMenuItemClick={onMenuItemClick}
                     onMessagesClick={onMessagesClick}
+                    unreadChat={unreadChat.length}
                     onMuteClick={onMuteClick}
                     onSettingsClick={onSettingsClick}
                     phoenixborn={thisPlayer.phoenixborn}

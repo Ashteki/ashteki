@@ -57,11 +57,16 @@ class GameChat {
         return messageParts.join('');
     }
 
-    pushMessage(message, activePlayer) {
+    pushMessage(message, activePlayer, chatFrom) {
         this.msgSeq++;
         const msg = { mid: this.msgSeq, date: new Date(), message: message, type: message.type };
         if (activePlayer) {
             msg.activePlayer = activePlayer;
+        }
+        // Who typed it, for messages from players and spectators rather than the game, so the
+        // client can tell someone with the chat closed that a message has arrived.
+        if (chatFrom) {
+            msg.chatFrom = chatFrom;
         }
         this.messages.push(msg);
     }
@@ -75,7 +80,7 @@ class GameChat {
             message
         ];
         let formattedMessage = this.formatMessage(format, args);
-        this.pushMessage(formattedMessage);
+        this.pushMessage(formattedMessage, undefined, player.name);
     }
 
     getFormattedMessage(message) {

@@ -34,5 +34,16 @@ describe('GameChat', function () {
             const textChat = this.game.gameChat.getChatAsText();
             expect(textChat).not.toBe('');
         });
+
+        it('marks messages that players type with who sent them', function () {
+            this.game.chat(this.player1.name, 'good luck');
+            this.player1.clickPrompt('Attack');
+            this.game.chat(this.player2.name, 'thanks');
+
+            const messages = this.game.gameChat.messages;
+            const chat = messages.filter((m) => m.chatFrom);
+            expect(chat.map((m) => m.chatFrom)).toEqual([this.player1.name, this.player2.name]);
+            expect(messages.length).toBeGreaterThan(chat.length);
+        });
     });
 });
