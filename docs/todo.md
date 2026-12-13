@@ -5,6 +5,7 @@ Jobs to do at some point
 - Move to a soft playtest / release switch without redeploy
   - does this need a set concept?
 - update dependencies per the plan
+- check the Patreon link/unlink flow by hand (it moved from `request` to `fetch` with no automated tests)
 - add reaction spells to the card log
 
 big changes
