@@ -18,6 +18,9 @@
 
     display: flex;
     align-items: center;
+    // On a narrow screen the bar wraps onto a second line rather than overlapping itself.
+    flex-wrap: wrap;
+    row-gap: 4px;
 
 
     &.active-player {
@@ -35,6 +38,7 @@
 
 .state {
     height: 27px;
+    white-space: nowrap;
     padding-left: 10px;
     padding-right: 10px;
     border-right: solid 2px;
@@ -179,9 +183,9 @@
     margin-left: 3px;
 }
 
+// The group at the right-hand end of the bar (server status, settings, chat).
 .chat-status {
-    position: absolute;
-    right: 10px;
+    margin-left: auto;
 }
 
 .btn-stat {
