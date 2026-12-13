@@ -16,4 +16,5 @@ build/
 mongodb
 .vscode/
 /.idea/
+.claude/settings.local.json
 release.bat
