@@ -1,8 +1,9 @@
 // Counts users by game board layout: left mode (the prompt and card log in a column on the left)
 // or right mode (the prompt on the right, beside the chat). Read only.
 //
-// Usage: node server/scripts/user/layoutPreference.js [days]
+// Usage: node server/scripts/user/layoutPreference.js [days] [--names]
 //   days: also count only users who played a game in the last this many days (default 90)
+//   --names: also list the usernames of users in right mode, marking those active in that time
 // Set MONGO_URL to choose the database (default: the local one).
 //
 // leftMode is in settings.optionSettings. A user who never changed it gets the default from
@@ -10,7 +11,9 @@
 const monk = require('monk');
 
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
-const days = parseInt(process.argv[2] || '90', 10);
+const args = process.argv.slice(2);
+const listNames = args.includes('--names');
+const days = parseInt(args.find((arg) => arg !== '--names') || '90', 10);
 const db = monk(mongoUrl);
 const users = db.get('users');
 const games = db.get('games');
@@ -56,6 +59,19 @@ async function main() {
         `Users who played in the last ${days} days`,
         await countByLeftMode({ username: { $in: activeNames }, disabled: { $ne: true } })
     );
+
+    if (listNames) {
+        const active = new Set(activeNames);
+        const rightUsers = await users.find(
+            { 'settings.optionSettings.leftMode': false, disabled: { $ne: true } },
+            { projection: { username: 1 }, sort: { username: 1 } }
+        );
+        console.log(`
+Right mode users (* = played in the last ${days} days):`);
+        for (const user of rightUsers) {
+            console.log(`  ${active.has(user.username) ? '*' : ' '} ${user.username}`);
+        }
+    }
 }
 
 main()
