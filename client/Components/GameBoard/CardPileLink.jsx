@@ -49,11 +49,8 @@ const CardPileLink = ({
 
     let classNameStr = classNames('card-pile-link', className);
 
-    const topCard = () => {
-        return { facedown: true, isConjuration: topCard && topCard.isConjuration };
-    };
-
-    const card = topCard();
+    // The conjuration pile shows the conjuration back, even when it's empty.
+    const card = { facedown: true, isConjuration: source === 'archives' };
 
     return (
         <div
@@ -65,11 +62,9 @@ const CardPileLink = ({
                 }
             }}
         >
-            {card && (
-                <div className='icon'>
-                    <CardImage card={card} size='icon' />
-                </div>
-            )}
+            <div className='icon'>
+                <CardImage card={card} size='icon' />
+            </div>
             <div className={'text ' + title.toLowerCase()}>
                 <span className='full-title'>{title}</span>
                 <span className='short-title' title={title}>
