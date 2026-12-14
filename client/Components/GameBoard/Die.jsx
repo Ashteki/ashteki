@@ -7,14 +7,6 @@ import DieIcon from './DieIcon';
 const Die = ({ die, onClick, onMenuItemClick, disableMouseOver, onMouseOut, onMouseOver }) => {
     const [showDieMenu, setShowDieMenu] = useState(false);
 
-    let description = die.magic ? die.magic + ' basic' : 'basic die';
-    if (die.magic && die.level && die.level !== 'basic') {
-        description = `${die.magic} ${die.level}`;
-    }
-    if (die.exhausted) {
-        description = 'Exhausted ' + description;
-    }
-
     const clickEvent = (event, die) => {
         event.preventDefault();
         event.stopPropagation();

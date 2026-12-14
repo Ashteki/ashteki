@@ -5,7 +5,6 @@ const crypto = require('crypto');
 const EventEmitter = require('events');
 const User = require('../models/User.js');
 const { EloCalculator } = require('../EloCalculator.js');
-const { GameType } = require('../constants.js');
 
 class UserService extends EventEmitter {
     constructor(configService) {

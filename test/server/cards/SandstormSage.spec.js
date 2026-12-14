@@ -1,4 +1,3 @@
-const { Level } = require('../../../server/constants');
 describe(' River Colossus', function () {
     describe(' Rouse 2 ability', function () {
         beforeEach(function () {

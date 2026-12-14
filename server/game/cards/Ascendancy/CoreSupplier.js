@@ -1,4 +1,4 @@
-const { CardType, Magic } = require('../../../constants.js');
+const { Magic } = require('../../../constants.js');
 const Card = require('../../Card.js');
 
 class CoreSupplier extends Card {

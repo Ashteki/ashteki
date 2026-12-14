@@ -71,7 +71,6 @@ const CardPilePopup = ({
         'our-side': popupLocation === 'bottom'
     });
 
-    let innerClass = classNames('inner', size);
     let linkIndex = 0;
 
     let popupMenuToRender = popupMenu && (

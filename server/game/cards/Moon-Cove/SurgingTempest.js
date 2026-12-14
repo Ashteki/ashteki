@@ -1,4 +1,4 @@
-const { BattlefieldTypes, PhoenixbornTypes, Level } = require('../../../constants.js');
+const { BattlefieldTypes, PhoenixbornTypes } = require('../../../constants.js');
 const Card = require('../../Card.js');
 
 class SurgingTempest extends Card {

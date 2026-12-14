@@ -1,4 +1,3 @@
-const { CardType } = require('../../../constants.js');
 const Phase = require('../phase.js');
 const PinDicePrompt = require('../PinDicePrompt.js');
 const SimpleStep = require('../simplestep.js');

@@ -19,7 +19,7 @@ class GameChat {
 
     getMessageAsText(message) {
         const messageParts = [];
-        for (const [key, fragment] of Object.entries(message)) {
+        for (const fragment of Object.values(message)) {
             if (fragment === null || fragment === undefined) {
                 // messages.push('');
 

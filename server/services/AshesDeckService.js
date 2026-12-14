@@ -3,7 +3,6 @@ const monk = require('monk');
 const util = require('../util.js');
 const DeckForge = require('./generator/deckForge.js');
 const Carousel = require('./generator/carousel.js');
-const { search } = require('../game/GameActions.js');
 const { loadPrecons } = require('./PreconDataLoader.js');
 const { isRestricted } = require('./ReleaseDates.js');
 
@@ -99,12 +98,6 @@ class AshesDeckService {
         let nameSearch = '';
         let pbSearch = '';
         let faveSearch = false;
-        let limit = 0;
-        let skip = 0;
-        if (options && applyLimit) {
-            limit = options.pageSize * 1;
-            skip = limit * (options.page - 1);
-        }
         if (options && options.filter) {
             for (let filterObject of options.filter || []) {
                 if (filterObject.name === 'name') {
@@ -135,11 +128,7 @@ class AshesDeckService {
             searchFields.mode = { $ne: 'chimera' };
         }
 
-        return await this.decks.find(searchFields, {
-            // sort: { [options.sort]: options.sortDir == 'desc' ? -1 : 1 },
-            // skip: skip,
-            // limit: limit
-        });
+        return await this.decks.find(searchFields);
     }
 
     create(deck) {

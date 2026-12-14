@@ -1,4 +1,3 @@
-const { BattlefieldTypes } = require('../../../constants.js');
 const Card = require('../../Card.js');
 
 class Inflame extends Card {

@@ -1,4 +1,3 @@
-const _ = require('underscore');
 const AllPlayerPrompt = require('../allplayerprompt');
 
 class FirstFivePrompt extends AllPlayerPrompt {

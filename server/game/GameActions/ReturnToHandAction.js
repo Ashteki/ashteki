@@ -35,8 +35,6 @@ class ReturnToHandAction extends CardGameAction {
             eventName,
             { card: card, player: card.owner, context: context },
             (event) => {
-                const hand = event.player.getHand();
-
                 const options = { upgradeDestination: this.upgradeDestination };
                 event.player.moveCard(event.card, 'hand', options);
                 if (this.showMessage) {

@@ -27,15 +27,6 @@ const EventToTitleFunc = {
     // onPhaseStarted: (event) => event.phase + ' phase starting'
 };
 
-const AbilityTypeToWord = {
-    cancelinterrupt: 'interrupt',
-    interrupt: 'interrupt',
-    reaction: 'reaction',
-    forcedreaction: 'reaction',
-    forcedinterrupt: 'interrupt',
-    whenrevealed: 'when revealed'
-};
-
 function GetTargettingTitlePhrase(event, player) {
     let myEvent = event;
     //if (event.context.preThenEvent && event.context.preThenEvent.name !== 'unnamedEvent') { // original

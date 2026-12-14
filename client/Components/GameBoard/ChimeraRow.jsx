@@ -2,7 +2,6 @@ import React from 'react';
 import CardPile from './CardPile';
 import SquishableCardPanel from './SquishableCardPanel';
 import Droppable from './Droppable';
-import DrawDeck from './DrawDeck';
 import Card from './Card';
 
 import './PlayerRow.scss';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useDispatch } from 'react-redux';
-import { clearGameReplay, closeGameSocket, sendGameMessage } from '../../redux/actions';
+import { clearGameReplay, sendGameMessage } from '../../redux/actions';
 import Panel from '../Site/Panel';
 import CardImage from './CardImage';
 import cardsLogo from '../../assets/img/ShowHandIcon.png';

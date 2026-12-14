@@ -1,5 +1,4 @@
 const dayjs = require('dayjs');
-const _ = require('underscore');
 const Phase = require('../phase.js');
 const SimpleStep = require('../simplestep.js');
 const FirstFivePrompt = require('./FirstFivePrompt.js');

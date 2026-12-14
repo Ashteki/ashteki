@@ -17,11 +17,7 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
     const user = useSelector((state) => state.account.user);
     const allowPremium = user?.patreon === PatreonStatus.Pledged || user?.permissions?.isSupporter;
     const [magicHover, setMagicHover] = useState('');
-    const [showNotes, setShowNotes] = useState(false);
-    const [notesState, setNotesState] = useState(new Set());
-    const { selectedDeck } = useSelector((state) => ({
-        selectedDeck: state.cards.selectedDeck
-    }));
+    const [notesState] = useState(new Set());
 
     const toggleNotes = (deckId) => {
         if (notesState.has(deckId)) {
@@ -51,8 +47,6 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
                 const icon = hasChained ? (
                     <FontAwesomeIcon icon={faLink} title='This deck contains chained cards' />
                 ) : null;
-
-                const isSelected = selectedDeck === d;
                 const combinedCards = d.cards.concat(d.conjurations);
 
                 const cardClasses = classNames('decklistex-entry', 'card', {

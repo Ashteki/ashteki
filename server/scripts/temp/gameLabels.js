@@ -6,8 +6,6 @@ let gameService = new GameService(configService);
 let start = new Date('2018-08-26T13:00:00');
 let end = new Date();
 console.log('Games between', start, 'and', end);
-let args = process.argv.slice(2);
-
 const gameLabels = {};
 
 gameService

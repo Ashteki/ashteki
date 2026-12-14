@@ -1,6 +1,5 @@
-const { Level, BattlefieldTypes } = require('../../../constants.js');
+const { BattlefieldTypes } = require('../../../constants.js');
 const Card = require('../../Card.js');
-const { player } = require('../../Effects/EffectBuilder.js');
 
 class Magnificence extends Card {
     setupCardAbilities(ability) {

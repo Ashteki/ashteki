@@ -1,5 +1,3 @@
-const Dice = require('../../../server/game/dice');
-
 describe('Dragonborn Timestopper bug', function () {
     describe('With no Aspects to reveal', function () {
         beforeEach(function () {

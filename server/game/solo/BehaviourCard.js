@@ -1,6 +1,5 @@
 const { Magic, Level, ActionType } = require('../../constants');
 const RevealBehaviour = require('../BaseActions/RevealBehaviour');
-const ThenAbility = require('../ThenAbility');
 const AbilityDsl = require('../abilitydsl');
 const PvEReadySpell = require('./PvEReadySpell');
 

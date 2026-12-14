@@ -443,7 +443,7 @@ class ChatCommands {
             return;
         }
         let num = this.getNumberOrDefault(args[1], player.phoenixborn.life);
-        const effect = player.phoenixborn.persistentEffect({
+        player.phoenixborn.persistentEffect({
             effect: AbilityDsl.effects.setLife(num)
         });
         player.phoenixborn.updateEffects('', 'play area');

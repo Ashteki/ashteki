@@ -1,4 +1,3 @@
-const { card } = require('../Effects/EffectBuilder');
 const GameAction = require('./GameAction');
 
 class RaiseEventAction extends GameAction {

@@ -20,7 +20,7 @@ function ActivePlayerPrompt({
     const [showTimer, setShowTimer] = useState(false);
     const [timerClass, setTimerClass] = useState('100%');
     const [timeLeft, setTimeLeft] = useState(undefined);
-    const [timerCancelled, setTimerCancelled] = useState(false);
+    const [, setTimerCancelled] = useState(false);
     const timerHandle = useRef(undefined);
     const timer = useRef({});
     const timerUuid = useRef(undefined);

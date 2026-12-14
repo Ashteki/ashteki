@@ -58,6 +58,6 @@ The app runs as two processes:
 ## Conventions
 
 - CommonJS (`require`/`module.exports`) on the server and in tests. ESM/JSX in the client.
-- Prettier: 4-space indent, 100-column lines, single quotes (JSX too), no trailing commas. ESLint extends eslint:recommended, react, react-hooks, prettier and jasmine, with `react/prop-types` turned off.
+- Prettier: 4-space indent, 100-column lines, single quotes (JSX too), no trailing commas. ESLint extends eslint:recommended, react, react-hooks, prettier and jasmine, with `react/prop-types` turned off and `no-unused-vars` ignoring function parameters. `.git-blame-ignore-revs` lists bulk formatting commits for `git blame` to skip (GitHub uses it automatically; locally run `git config blame.ignoreRevsFile .git-blame-ignore-revs`).
 - One card per file, with the file named after the card in PascalCase.
 - `.github/copilot-instructions.md` is out of date: it mentions Webpack and `server/server.js`, but the build is now Vite and the Express setup is in `lobbyserver.js`.

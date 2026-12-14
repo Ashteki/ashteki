@@ -1,5 +1,3 @@
-const Dice = require('../../../../server/game/dice');
-
 describe('Capsize Aspect', function () {
     beforeEach(function () {
         this.setupTest({

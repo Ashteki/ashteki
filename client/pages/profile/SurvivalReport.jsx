@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 
 import AlertPanel from '../../Components/Site/AlertPanel';
@@ -25,24 +25,6 @@ function SurvivalReport() {
     useEffect(() => {
         loadSurvivalStats();
     }, [loadSurvivalStats]);
-
-    const computeWinner = (game) => {
-        if (
-            !game.winner ||
-            game.winner === game.players[0].name ||
-            game.winner === game.players[1].name
-        ) {
-            return game.winner;
-        }
-
-        if (game.winner === game.players[0].deck) {
-            return game.players[0].name;
-        }
-
-        if (game.winner === game.players[1].deck) {
-            return game.players[1].name;
-        }
-    };
 
     const gameRecord = (score) => {
         return (

@@ -5,7 +5,6 @@ const crypto = require('crypto');
 const dayjs = require('dayjs');
 dayjs.extend(require('dayjs/plugin/utc'));
 const _ = require('underscore');
-const fs = require('fs');
 const { resizeImage } = require('../imageResize.js');
 
 const logger = require('../log.js');
@@ -89,18 +88,6 @@ function validatePassword(password) {
     }
 
     return undefined;
-}
-
-function writeFile(path, data, opts = 'utf8') {
-    return new Promise((resolve, reject) => {
-        fs.writeFile(path, data, opts, (err) => {
-            if (err) {
-                return reject(err);
-            }
-
-            resolve();
-        });
-    });
 }
 
 async function getRandomAvatar(user) {

@@ -12,9 +12,6 @@ let label = args[0];
 console.log('label:', label);
 
 console.info('Games matching label:', label);
-let start = new Date('2022-01-01T00:00:01');
-let end = new Date();
-
 async function doIt(label) {
     let games = await gameService.getTaggedGames(label);
     // games = games.filter((g) => g.label === label);

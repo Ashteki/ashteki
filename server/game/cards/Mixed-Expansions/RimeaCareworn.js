@@ -1,6 +1,4 @@
-const { Level } = require('../../../constants.js');
 const Card = require('../../Card.js');
-const DiceCount = require('../../DiceCount.js');
 
 class RimeaCareworn extends Card {
     setupCardAbilities(ability) {

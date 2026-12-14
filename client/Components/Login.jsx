@@ -3,8 +3,6 @@ import { Col, Form, Button, Row } from 'react-bootstrap';
 import { Formik } from 'formik';
 import * as yup from 'yup';
 
-import Link from '../Components/Navigation/Link';
-
 /**
  * @typedef LoginDetails
  * @property {string} username

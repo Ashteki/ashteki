@@ -1,4 +1,3 @@
-const { Level } = require('../../../constants');
 const AspectCard = require('../../solo/AspectCard');
 
 class Lurk extends AspectCard {

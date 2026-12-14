@@ -22,14 +22,6 @@ describe('Patreon status refresh on 401', function () {
             }
         };
 
-        const refreshedUser = {
-            ...originalUser,
-            patreon: {
-                access_token: 'fresh-token',
-                refresh_token: 'refresh-token'
-            }
-        };
-
         spyOn(service, 'requestPatreonJson').and.callFake(async (url, token) => {
             if (token === 'expired-token') {
                 const err = new Error('Patreon API request failed: 401');

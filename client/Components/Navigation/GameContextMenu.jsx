@@ -1,7 +1,7 @@
 import React from 'react';
 import { Nav } from 'react-bootstrap';
 import { useSelector, useDispatch } from 'react-redux';
-import { sendGameMessage, closeGameSocket, clearGameReplay } from '../../redux/actions';
+import { sendGameMessage, clearGameReplay } from '../../redux/actions';
 import { useState } from 'react';
 
 import './GameContextMenu.scss';

@@ -7,7 +7,7 @@ import AlertPanel from '../Site/AlertPanel';
 
 import './Messages.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBolt, faBoltLightning } from '@fortawesome/free-solid-svg-icons';
+import { faBoltLightning } from '@fortawesome/free-solid-svg-icons';
 
 const Messages = ({ messages, onCardMouseOver, onCardMouseOut }) => {
     const owner = useSelector(

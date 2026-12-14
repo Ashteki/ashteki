@@ -4,7 +4,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faMinusCircle,
     faPlusCircle,
-    faSortAlphaAsc,
     faSortAlphaDown,
     faSortNumericDown,
     faTimes

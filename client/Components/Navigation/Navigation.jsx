@@ -6,7 +6,6 @@ import Link from './Link';
 import { RightMenu, ProfileMenu, LeftMenu } from '../../menus';
 import ProfileDropdown from './ProfileDropdown';
 import ServerStatus from './ServerStatus';
-import GameContextMenu from './GameContextMenu';
 
 import './Navigation.scss';
 import GameCountMenu from './GameCountMenu';

@@ -6,7 +6,6 @@ import ActivePromptDice from './ActivePromptDice';
 import ActivePromptButtons from './ActivePromptButtons';
 import ActivePromptControls from './ActivePromptControls';
 import CardImage from './CardImage';
-import classNames from 'classnames';
 import Panel from '../Site/Panel';
 
 function SplashPlayerPrompt({
@@ -18,8 +17,8 @@ function SplashPlayerPrompt({
 }) {
     const [showTimer, setShowTimer] = useState(false);
     const [timerClass, setTimerClass] = useState('100%');
-    const [timeLeft, setTimeLeft] = useState(undefined);
-    const [timerCancelled, setTimerCancelled] = useState(false);
+    const [, setTimeLeft] = useState(undefined);
+    const [, setTimerCancelled] = useState(false);
     const timerHandle = useRef(undefined);
     const timer = useRef({});
     const timerUuid = useRef(undefined);

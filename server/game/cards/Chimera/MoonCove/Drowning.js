@@ -1,4 +1,4 @@
-const { Level, PhoenixbornTypes } = require('../../../../constants.js');
+const { PhoenixbornTypes } = require('../../../../constants.js');
 const Card = require('../../../Card.js');
 const AbilityDsl = require('../../../abilitydsl.js');
 

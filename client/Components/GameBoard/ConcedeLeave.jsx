@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { sendGameMessage, closeGameSocket, clearGameReplay } from '../../redux/actions';
+import { sendGameMessage, clearGameReplay } from '../../redux/actions';
 
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faRightFromBracket, faSkull } from '@fortawesome/free-solid-svg-icons';

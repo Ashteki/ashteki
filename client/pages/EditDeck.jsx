@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Col, Row } from 'react-bootstrap';
@@ -6,7 +6,7 @@ import { Col, Row } from 'react-bootstrap';
 import ViewDeck from '../Components/Decks/ViewDeck.jsx';
 import DeckEditor from '../Components/Decks/DeckEditor.jsx';
 import AlertPanel from '../Components/Site/AlertPanel.jsx';
-import { loadDeck, saveDeck } from '../redux/actions';
+import { saveDeck } from '../redux/actions';
 
 function EditDeck({ deckId }) {
     const dispatch = useDispatch();

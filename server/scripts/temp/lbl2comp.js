@@ -5,8 +5,6 @@ console.log('attached to: ' + mongoUrl);
 
 let db = monk(mongoUrl);
 console.log('updating game type beginner to casual');
-// prepare alts object
-const alts = process.argv.slice(4);
 const collection = db.get('games');
 collection
     .update(

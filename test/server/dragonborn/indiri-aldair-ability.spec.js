@@ -1,5 +1,3 @@
-const Dice = require('../../../server/game/dice');
-
 describe('Indiri Aldair status Ability', function () {
     describe('With units', function () {
         beforeEach(function () {

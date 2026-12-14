@@ -21,6 +21,8 @@ module.exports = {
     ],
     rules: {
         'react/prop-types': 'off',
+        // Overridden methods keep their base class's parameters even when they don't use them
+        'no-unused-vars': ['error', { args: 'none' }],
         'prettier/prettier': 'warn'
     },
     settings: {

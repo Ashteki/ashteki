@@ -1,4 +1,4 @@
-const { Level, BattlefieldTypes, CardType } = require('../../../../constants');
+const { BattlefieldTypes, CardType } = require('../../../../constants');
 const AbilityDsl = require('../../../abilitydsl');
 const Behaviour = require('../../../solo/Behaviour');
 const BehaviourCard = require('../../../solo/BehaviourCard');

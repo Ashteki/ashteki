@@ -1,5 +1,3 @@
-const Dice = require('../../../../server/game/dice');
-
 describe('Devour', function () {
     describe('on Attack', function () {
         beforeEach(function () {

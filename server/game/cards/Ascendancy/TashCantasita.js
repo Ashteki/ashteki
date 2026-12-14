@@ -1,6 +1,5 @@
-const { Level, BattlefieldTypes, CardType, UpgradeCardTypes } = require('../../../constants.js');
+const { BattlefieldTypes, UpgradeCardTypes } = require('../../../constants.js');
 const Card = require('../../Card.js');
-const DiceCount = require('../../DiceCount.js');
 
 class TashCantasita extends Card {
     setupCardAbilities(ability) {

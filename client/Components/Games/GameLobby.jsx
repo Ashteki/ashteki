@@ -33,10 +33,9 @@ const GameLobby = ({ gameId }) => {
         filterDefaults[filter.name] = true;
     }
 
-    const { games, newGame, newGameType, currentGame, passwordGame } = useSelector((state) => ({
+    const { games, newGame, currentGame, passwordGame } = useSelector((state) => ({
         games: state.lobby.games,
         newGame: state.lobby.newGame,
-        newGameType: state.lobby.newGameType,
         currentGame: state.lobby.currentGame,
         passwordGame: state.lobby.passwordGame
     }));

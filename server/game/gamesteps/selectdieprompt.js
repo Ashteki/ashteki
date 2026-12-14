@@ -6,7 +6,6 @@ const Dice = require('../dice.js');
 const DieSelector = require('../DieSelector.js');
 const EffectSource = require('../EffectSource.js');
 const UiPrompt = require('./uiprompt.js');
-const { level } = require('winston');
 
 /**
  * General purpose prompt that asks the user to select 1 or more cards.

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { loadLeague, loadTaggedGames } from '../../redux/actions';
-import Panel from '../../Components/Site/Panel';
 import { Button, Col, Form } from 'react-bootstrap';
 import TaggedGameList from './TaggedGameList';
 import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';

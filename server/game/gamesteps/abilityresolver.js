@@ -1,4 +1,4 @@
-const { Location, CardType, ActionSpellTypes } = require('../../constants.js');
+const { Location, CardType } = require('../../constants.js');
 // const TriggeredAbility = require('../triggeredability.js');
 const BaseStepWithPipeline = require('./basestepwithpipeline.js');
 const SimpleStep = require('./simplestep.js');

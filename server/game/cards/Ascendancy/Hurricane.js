@@ -1,4 +1,4 @@
-const { CardType, Level } = require('../../../constants.js');
+const { CardType } = require('../../../constants.js');
 const Card = require('../../Card.js');
 
 class Hurricane extends Card {

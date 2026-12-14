@@ -1,4 +1,3 @@
-const _ = require('underscore');
 const SelectChoice = require('./SelectChoice.js');
 const AbilityTarget = require('./AbilityTarget.js');
 

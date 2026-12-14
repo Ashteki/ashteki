@@ -1,4 +1,4 @@
-const { PhoenixbornTypes, BattlefieldTypes, Level } = require('../../../../constants');
+const { PhoenixbornTypes } = require('../../../../constants');
 const AbilityDsl = require('../../../abilitydsl');
 const UltimateCard = require('../../../solo/UltimateCard');
 

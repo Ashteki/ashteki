@@ -1,4 +1,4 @@
-const { CardType, Magic, Level } = require('../../../constants.js');
+const { Magic, Level } = require('../../../constants.js');
 const Card = require('../../Card.js');
 const DiceCost = require('../../Costs/dicecost.js');
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import CardPile from './CardPile';
 import SquishableCardPanel from './SquishableCardPanel';
 import Droppable from './Droppable';

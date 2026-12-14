@@ -1,4 +1,3 @@
-const { Level } = require('../../../../constants');
 const AbilityDsl = require('../../../abilitydsl');
 const Behaviour = require('../../../solo/Behaviour');
 const BehaviourCard = require('../../../solo/BehaviourCard');

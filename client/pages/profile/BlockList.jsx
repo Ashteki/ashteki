@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Form, Col, Button, Table, Row } from 'react-bootstrap';
 import { Formik } from 'formik';
@@ -8,7 +8,6 @@ import * as yup from 'yup';
 
 import Panel from '../../Components/Site/Panel';
 import {
-    loadBlockList,
     addBlockListEntry,
     clearApiStatus,
     removeBlockListEntry,
@@ -17,7 +16,6 @@ import {
 
 import './BlockList.scss';
 import { UserAction } from '../../redux/types';
-import ApiStatus from '../../Components/Site/ApiStatus';
 
 const BlockList = () => {
     const { user, token } = useSelector((state) => ({
@@ -39,7 +37,7 @@ const BlockList = () => {
 
         return retState;
     });
-    const deleteState = useSelector((state) => {
+    useSelector((state) => {
         const retState = state.api[UserAction.DeleteBlockList];
 
         if (retState && retState.success) {
@@ -53,7 +51,6 @@ const BlockList = () => {
 
         return retState;
     });
-    const apiState = useSelector((state) => state.api[UserAction.RequestBlocklist]);
 
     const initialValues = {
         blockee: ''
