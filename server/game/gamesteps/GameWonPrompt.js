@@ -49,9 +49,6 @@ class GameWonPrompt extends AllPlayerPrompt {
             case 'rematch-swap':
                 message = 'a rematch and swap decks';
                 break;
-            case 'leave':
-                leaveGame(this.game.id);
-                return true;
         }
 
         this.game.addMessage('{0} would like {1}', player, message);

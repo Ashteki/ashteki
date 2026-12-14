@@ -43,7 +43,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
         event.preventDefault();
 
         if (!user) {
-            toastr.error('Error', 'Please login before trying to watch a game');
+            toast.error('Please login before trying to watch a game');
             return;
         }
 

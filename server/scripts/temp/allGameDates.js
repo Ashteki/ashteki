@@ -22,7 +22,9 @@ gameService
                         game.startedAt.getDay(),
                         game.startedAt.getTime()
                     );
-                } catch (e) {}
+                } catch {
+                    // skip games with no usable start date
+                }
             }
         }
     })

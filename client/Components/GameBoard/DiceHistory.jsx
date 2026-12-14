@@ -44,7 +44,7 @@ const DiceHistory = ({ firstFive, diceHistory, onCloseClick, side }) => {
                                         <tr key={'diceRound' + index}>
                                             <td>{index}</td>
                                             {dh.map((d, i) => (
-                                                <td>
+                                                <td key={i}>
                                                     <DieIcon die={d} />
                                                 </td>
                                             ))}

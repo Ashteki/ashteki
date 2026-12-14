@@ -54,7 +54,7 @@ export default function (state = {}, action) {
                 user: u
             });
         case 'ACCOUNT_LINK_RESPONSE':
-            var u = Object.assign({}, action.response.user);
+            u = Object.assign({}, action.response.user);
             u.patreon = action.response.status;
             return Object.assign({}, state, {
                 accountLinked: true,

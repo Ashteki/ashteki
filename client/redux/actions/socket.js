@@ -213,10 +213,6 @@ export function connectLobby() {
             dispatch(lobbyMessageReceived('removemessage', messageId, deletedBy));
         });
 
-        socket.on('playertyping', (arg) => {
-            dispatch(lobbyMessageReceived('playertyping', username, isTyping));
-        });
-
         setInterval(() => {
             if (!getState().lobby.currentGame?.started) {
                 const start = Date.now();

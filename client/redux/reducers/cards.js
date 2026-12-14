@@ -575,7 +575,7 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
         case 'DECK_FAVED':
             newState = Object.assign({}, state, {});
 
-            var patched = newState.decks.find((deck) => {
+            patched = newState.decks.find((deck) => {
                 return deck._id === action.response.deckId;
             });
 

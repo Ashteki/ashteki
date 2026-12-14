@@ -1,0 +1,3 @@
+# Bulk formatting commits, skipped by git blame (git config blame.ignoreRevsFile .git-blame-ignore-revs)
+# Apply Prettier formatting with eslint --fix
+68ffdf271ef12207b057386e778c98565c7f513e
