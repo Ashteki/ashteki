@@ -11,6 +11,24 @@
     }
 }
 
+// Phones held upright: three cards across, scaled to fill the row
+@media (orientation: portrait) and (max-width: 576px) {
+    .card-browser {
+        .card-gallery {
+            >div {
+                // a third of the row, less this row's share of the two 10px gaps
+                width: calc((100% - 20px) / 3);
+            }
+
+            .img-card {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 65 / 91;
+            }
+        }
+    }
+}
+
 .cards-filter {
     display: flex;
     flex-wrap: wrap;
