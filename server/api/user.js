@@ -36,7 +36,7 @@ module.exports.init = function (server, options = {}) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
             if (!req.user.permissions || !req.user.permissions.canManageUsers) {
-                return res.status(403);
+                return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 
             let user;
@@ -79,7 +79,7 @@ module.exports.init = function (server, options = {}) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
             if (!req.user.permissions || !req.user.permissions.canManageUsers) {
-                return res.status(403);
+                return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 
             if (!req.body.userToChange) {
@@ -119,7 +119,7 @@ module.exports.init = function (server, options = {}) {
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
             if (!req.user.permissions || !req.user.permissions.canVerifyDecks) {
-                return res.status(403);
+                return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 
             let user;
@@ -155,7 +155,7 @@ module.exports.init = function (server, options = {}) {
                         req.user.permissions.canManageTournaments)
                 )
             ) {
-                return res.status(403);
+                return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 
             let user;
