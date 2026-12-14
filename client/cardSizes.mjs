@@ -10,33 +10,62 @@
 export const AUTO_CARD_SIZE = 'auto';
 
 /**
- * Smallest first. minBoardWidth is the width of the widest home row in each layout, measured with
- * a full hand (5 cards) and an empty spellboard, so a board narrower than that cuts cards off at
- * the right. The hand can squeeze its cards together (SquishableCardPanel): normal in compact
- * layout allows the hand one card's width (70px) less than it asks for.
+ * Smallest first. cardWidth is $keyteki-card-*-width.
+ *
+ * minBoardWidth is the width of the widest home row in each layout (plus 1px for fractional
+ * widths), measured with a full hand (5 cards) and empty spellboards. An empty spellboard shrinks
+ * to nothing when the board is short of room (PlayerRow.scss), and the hand squeezes its cards
+ * together (SquishableCardPanel): the widths allow the hand one card's width less than it asks for.
+ *
+ * pbRowWidth is the width of a Phoenixborn row with an empty spellboard: the opponent's in compact
+ * layout (with their dice in it at large sizes), the player's in compact layout, and either in the
+ * full layout (with the draw pile). Spells add to it (spellboardWidth).
  */
 export const CARD_SIZES = [
-    { name: 'small', height: 54.6, upgradeOffset: 15, minBoardWidth: { compact: 376, full: 376 } },
-    { name: 'normal', height: 91, upgradeOffset: 15, minBoardWidth: { compact: 497, full: 645 } },
+    {
+        name: 'small',
+        height: 54.6,
+        cardWidth: 39,
+        upgradeOffset: 15,
+        minBoardWidth: { compact: 349, full: 382 },
+        pbRowWidth: { compactTop: 116, compactBottom: 116, full: 165 }
+    },
+    {
+        name: 'normal',
+        height: 91,
+        cardWidth: 65,
+        upgradeOffset: 15,
+        minBoardWidth: { compact: 497, full: 572 },
+        pbRowWidth: { compactTop: 168, compactBottom: 168, full: 243 }
+    },
     {
         name: 'large',
         height: 127.4,
+        cardWidth: 91,
         upgradeOffset: 21,
-        minBoardWidth: { compact: 970, full: 860 }
+        minBoardWidth: { compact: 661, full: 762 },
+        pbRowWidth: { compactTop: 468, compactBottom: 220, full: 321 }
     },
     {
         name: 'x-large',
         height: 182,
+        cardWidth: 130,
         upgradeOffset: 30,
-        minBoardWidth: { compact: 1345, full: 1165 }
+        minBoardWidth: { compact: 889, full: 1029 },
+        pbRowWidth: { compactTop: 618, compactBottom: 298, full: 438 }
     }
 ];
+
+// Cards in a panel have a 5px margin to their right. On the spellboard, more copies in the same
+// slot overlap the copy before by this much of a normal size card (SquishableCardPanel).
+const CARD_MARGIN = 5;
+const DUPE_OVERLAP = 47 / 65;
 
 // A home row (dice, piles, Phoenixborn, spellboard, hand) is as tall as its cards plus its
 // padding. On small screens the opponent's dice can have a row of their own, one die tall.
 const ROW_PADDING = 8;
 const CHIMERA_ROW_PADDING = 4;
-const DICE_ROW_HEIGHT = 40;
+const DICE_ROW_HEIGHT = 36;
 
 // Each battlefield has 10px padding above and below its cards and a 5px margin under them; the
 // opponent's has a 2px dashed line under it.
@@ -109,6 +138,63 @@ export function boardHeightNeeded(size, layout, upgradeStacks) {
 }
 
 /**
+ * How a spellboard lays out its spells: a slot for each different card, and more copies of a card
+ * overlapping the first. Matches SquishableCardPanel, which sorts by slot.
+ * @param {{ cardSlot?: string }[]} spells
+ * @returns {{ slots: number, copies: number }}
+ */
+export function spellboardSlots(spells) {
+    const sorted = [...(spells || [])].sort((a, b) => (a.cardSlot < b.cardSlot ? -1 : 1));
+    let lastSlot = '';
+    let copies = 0;
+    for (const spell of sorted) {
+        if (spell.cardSlot === lastSlot) {
+            copies++;
+        }
+        lastSlot = spell.cardSlot;
+    }
+
+    return { slots: sorted.length - copies, copies };
+}
+
+/**
+ * How much wider than empty a spellboard is with these spells.
+ * @param {typeof CARD_SIZES[number]} size
+ * @param {{ slots: number, copies: number }} [spellboard] see spellboardSlots
+ */
+export function spellboardWidth(size, spellboard) {
+    const slot = size.cardWidth + CARD_MARGIN;
+    const copy = slot - size.cardWidth * DUPE_OVERLAP;
+    return spellboard ? spellboard.slots * slot + spellboard.copies * copy : 0;
+}
+
+/**
+ * The width the board needs at a card size: its widest row with a full hand, or a Phoenixborn
+ * row if spells make that wider.
+ * @param {typeof CARD_SIZES[number]} size
+ * @param {object} layout see homeRows
+ * @param {{ top?: object, bottom?: object }} [spellboards] see spellboardSlots, for the opponent
+ *     (top) and the player (bottom)
+ */
+export function boardWidthNeeded(size, { chimera, compact, spectating }, spellboards = {}) {
+    const rowWidth = (side) => {
+        const key = !compact
+            ? 'full'
+            : side === 'top' || spectating
+            ? 'compactTop'
+            : 'compactBottom';
+        return size.pbRowWidth[key] + spellboardWidth(size, spellboards[side]) + 1;
+    };
+
+    return Math.max(
+        size.minBoardWidth[compact ? 'compact' : 'full'],
+        // A Chimera has its own row, with no spellboard.
+        chimera ? 0 : rowWidth('top'),
+        rowWidth('bottom')
+    );
+}
+
+/**
  * The largest card size that fits the board's space. Shrinking happens as soon as the current
  * size no longer fits; growing only when the larger size fits with GROW_MARGIN of height to
  * spare. If no size fits, it's small.
@@ -117,19 +203,19 @@ export function boardHeightNeeded(size, layout, upgradeStacks) {
  * @param {number} options.height the board's height in pixels
  * @param {object} options.layout see homeRows
  * @param {number[]} options.upgradeStacks see boardHeightNeeded
+ * @param {object} [options.spellboards] see boardWidthNeeded
  * @param {string} [options.current] the size chosen last time
  * @returns {string} a size name
  */
-export function chooseCardSize({ width, height, layout, upgradeStacks, current }) {
+export function chooseCardSize({ width, height, layout, upgradeStacks, spellboards, current }) {
     const currentIndex = CARD_SIZES.findIndex((size) => size.name === current);
 
     for (let i = CARD_SIZES.length - 1; i > 0; i--) {
         const size = CARD_SIZES[i];
         const margin = i > currentIndex ? GROW_MARGIN : 0;
-        const minWidth = size.minBoardWidth[layout.compact ? 'compact' : 'full'];
         if (
             boardHeightNeeded(size, layout, upgradeStacks) + margin <= height &&
-            minWidth <= width
+            boardWidthNeeded(size, layout, spellboards) <= width
         ) {
             return size.name;
         }

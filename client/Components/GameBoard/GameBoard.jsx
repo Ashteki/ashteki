@@ -27,7 +27,7 @@ import { useNavigate } from 'react-router-dom';
 import SplashPlayerPrompt from './SplashPlayerPrompt';
 import ChatNotice from './ChatNotice';
 import { keepScreenOn } from '../../wakeLock.mjs';
-import { AUTO_CARD_SIZE, chooseCardSize, upgradeStack } from '../../cardSizes.mjs';
+import { AUTO_CARD_SIZE, chooseCardSize, spellboardSlots, upgradeStack } from '../../cardSizes.mjs';
 import useElementSize from './useElementSize';
 
 const placeholderPlayer = {
@@ -242,13 +242,13 @@ const GameBoard = () => {
         return player;
     };
 
-    // A player's dice in a row of their own, under their Phoenixborn row, so the rows with cards
+    // A player's dice in a row of their own, next to their Phoenixborn row, so the rows with cards
     // stay narrow on small screens (see opponentDiceRow and ownDiceRow). Otherwise they're in the
     // hand row, or in compact layout (no hand row for the opponent) the Phoenixborn row. Both rows
     // are in a home-row-group, which makes the dice row as wide as the Phoenixborn row.
     const renderDiceRow = (player, side) => (
         <div className={classNames('player-home-row', { 'our-side': side === 'bottom' })}>
-            <div className='player-home-row-container pt-1 pb-1'>
+            <div className='player-home-row-container pb-1'>
                 <DicePanel
                     dice={player.dice}
                     onDieClick={onDieClick}
@@ -288,6 +288,7 @@ const GameBoard = () => {
                 )}
 
                 <div className='home-row-group'>
+                    {opponentDiceRow && renderDiceRow(otherPlayer, 'top')}
                     <div className='player-home-row'>
                         <PlayerPBRow
                             active={otherPlayer.activePlayer}
@@ -312,7 +313,6 @@ const GameBoard = () => {
                             phoenixborn={otherPlayer.phoenixborn}
                         />
                     </div>
-                    {opponentDiceRow && renderDiceRow(otherPlayer, 'top')}
                 </div>
             </>
         );
@@ -528,6 +528,10 @@ const GameBoard = () => {
                     upgradeStack(otherPlayer.cardPiles.cardsInPlay),
                     upgradeStack(thisPlayer.cardPiles.cardsInPlay)
                 ],
+                spellboards: {
+                    top: spellboardSlots(otherPlayer.cardPiles.spells),
+                    bottom: spellboardSlots(thisPlayer.cardPiles.spells)
+                },
                 current: fittedCardSize.current
             });
         }

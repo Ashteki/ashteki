@@ -81,24 +81,21 @@ function SquishableCardPanel({
                 cardList = cardList.sort((a, b) => (a.facedown && !b.facedown ? -1 : 1));
             }
 
+            // With focusDupes, more copies of a card in the same slot overlap the copy before,
+            // showing a strip of it (cardSizes.mjs spellboardWidth counts on this). A negative
+            // margin, so the panel is only as wide as it looks.
+            let dupeOverlap = (47 * cardWidth) / 65;
             let lastCardSlot = '';
-            let focusLeftDelta = 0;
             let hand = cardList.map((card, i) => {
-                if (focusDupes && lastCardSlot === card.cardSlot) {
-                    focusLeftDelta += -47;
-                }
+                let dupe = focusDupes && lastCardSlot === card.cardSlot;
                 lastCardSlot = card.cardSlot;
-                let left = 0;
-                if (needsSquish) {
-                    left = (cardWidth - offset) * cardIndex++;
-                }
-                left = left + focusLeftDelta;
 
                 let style = {};
-                if (needsSquish || focusLeftDelta !== 0) {
-                    style = {
-                        left: left + 'px'
-                    };
+                if (needsSquish) {
+                    style.left = (cardWidth - offset) * cardIndex++ + 'px';
+                }
+                if (dupe) {
+                    style.marginLeft = -dupeOverlap + 'px';
                 }
 
                 if (reverse) {

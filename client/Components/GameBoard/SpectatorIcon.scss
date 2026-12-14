@@ -1,0 +1,23 @@
+@import '../../styles/variables';
+
+// The list of spectators opens under the eye, over the chat. It has to be out of the header's flow:
+// in it, the list moved the eye out from under the pointer, which closed the list again.
+.spectator-icon {
+    position: relative;
+
+    .spectator-list {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: $layer-top;
+        width: max-content;
+        max-width: 280px;
+        margin: 0;
+        padding: 5px 10px;
+        list-style-type: none;
+        text-align: start;
+        font-size: 16px;
+        background-color: rgba(0, 0, 0, 0.85);
+        border: 1px solid rgba(71, 58, 56, 0.95);
+    }
+}
