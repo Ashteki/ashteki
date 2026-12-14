@@ -114,7 +114,9 @@ export const cardSizes = [
     { name: 'small', label: 'small' },
     { name: 'normal', label: 'normal' },
     { name: 'large', label: 'large' },
-    { name: 'x-large', label: 'extra-large' }
+    { name: 'x-large', label: 'extra-large' },
+    // Picks the largest size that fits the board (client/cardSizes.mjs).
+    { name: 'auto', label: 'fit to screen' }
 ];
 
 export const getFormatLabel = (name) => {

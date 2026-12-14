@@ -4,6 +4,8 @@ import classNames from 'classnames';
 import Card from './Card';
 import './PlayerBoard.scss';
 import { AnimatePresence, motion } from 'motion/react';
+import { upgradeOffset, upgradeStack } from '../../cardSizes.mjs';
+
 const PlayerBoard = ({
     active,
     attack,
@@ -34,9 +36,8 @@ const PlayerBoard = ({
         'active-player': active
     });
 
-    let maxUpgrades = Math.max(...cardsInPlay.map((c) => (c.upgrades ? c.upgrades.length : 0)));
-    let topMargin = maxUpgrades * 15;
-    let style = { marginTop: topMargin + 'px' };
+    // Alterations show above their unit, so leave room for the tallest stack.
+    let style = { marginTop: upgradeStack(cardsInPlay) * upgradeOffset(cardSize) + 'px' };
 
     return (
         <div className={className} style={style}>

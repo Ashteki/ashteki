@@ -7,7 +7,7 @@ import { faCaretDown, faCaretUp } from '@fortawesome/free-solid-svg-icons';
 
 const BattleZone = ({ player, cardsInPlay, cardProps }) => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
-    const cardSize = useSelector((state) => state.account.user.settings.cardSize);
+    const cardSize = cardProps.size;
     const theirAttack = currentGame.attack && currentGame.attack.attackingPlayer !== player.id;
     const emptyFrame = <CardFrame cardSize={cardSize} />;
     const getCard = (uuid) => {

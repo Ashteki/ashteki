@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import classNames from 'classnames';
 import { clearZoom, sendGameMessage, sendTypingMessage, zoomCard } from '../../redux/actions';
@@ -26,6 +26,8 @@ import { useNavigate } from 'react-router-dom';
 import SplashPlayerPrompt from './SplashPlayerPrompt';
 import ChatNotice from './ChatNotice';
 import { keepScreenOn } from '../../wakeLock.mjs';
+import { AUTO_CARD_SIZE, chooseCardSize, homeRows, upgradeStack } from '../../cardSizes.mjs';
+import useElementSize from './useElementSize';
 
 const placeholderPlayer = {
     cardPiles: {
@@ -72,7 +74,11 @@ const GameBoard = () => {
     const [showModal, setShowModal] = useState(false);
 
     const currentGame = useSelector((state) => state.lobby.currentGame);
-    const cardSize = useSelector((state) => state.account.user.settings.cardSize);
+    const cardSizeSetting = useSelector((state) => state.account.user.settings.cardSize);
+    // With the 'auto' card size, the board's space decides the size (see cardSizes.mjs).
+    const [boardElement, setBoardElement] = useState(null);
+    const boardSpace = useElementSize(boardElement, cardSizeSetting === AUTO_CARD_SIZE);
+    const fittedCardSize = useRef('normal');
     const cardToZoom = useSelector((state) => state.cards.zoomCard);
     const zoomSticky = useSelector((state) => state.cards.zoomSticky);
 
@@ -287,7 +293,7 @@ const GameBoard = () => {
         );
     };
 
-    const getChimeraRow = (otherPlayer, spectating) => {
+    const getChimeraRow = (otherPlayer, compactLayout, leftMode, cardSize, spectating) => {
         return (
             <div className='player-home-row'>
                 <ChimeraRow
@@ -313,13 +319,6 @@ const GameBoard = () => {
         );
     };
 
-    const cardProps = {
-        onClick: onCardClick,
-        onMouseOut,
-        onMouseOver,
-        size: cardSize
-    };
-
     const showBatlleZone =
         currentGame.attack && currentGame.attack.battles && !!currentGame.attack.battles.length;
 
@@ -331,8 +330,15 @@ const GameBoard = () => {
         cardSize,
         spectating
     ) => {
+        const cardProps = {
+            onClick: onCardClick,
+            onMouseOut,
+            onMouseOver,
+            size: cardSize
+        };
+
         return [
-            <div key='board-middle' className='board-middle'>
+            <div key='board-middle' className='board-middle' ref={setBoardElement}>
                 {currentGame.isChimera
                     ? getChimeraRow(otherPlayer, compactLayout, leftMode, cardSize, spectating)
                     : getPlayerRows(otherPlayer, compactLayout, leftMode, cardSize, spectating)}
@@ -480,6 +486,27 @@ const GameBoard = () => {
     const compactLayout =
         currentGame.isChimera || currentGame.isDragonborn || optionSettings?.compactLayout;
     const leftMode = optionSettings?.leftMode;
+
+    let cardSize = cardSizeSetting || 'normal';
+    if (cardSizeSetting === AUTO_CARD_SIZE) {
+        // Until the board is measured, keep the size chosen last (normal at first).
+        if (boardSpace) {
+            fittedCardSize.current = chooseCardSize({
+                ...boardSpace,
+                rows: homeRows({
+                    chimera: currentGame.isChimera,
+                    compact: compactLayout,
+                    spectating
+                }),
+                upgradeStacks: [
+                    upgradeStack(otherPlayer.cardPiles.cardsInPlay),
+                    upgradeStack(thisPlayer.cardPiles.cardsInPlay)
+                ],
+                current: fittedCardSize.current
+            });
+        }
+        cardSize = fittedCardSize.current;
+    }
 
     const getOtherPlayerPrompt = (otherPlayer) => {
         let otherPlayerPrompt = null;

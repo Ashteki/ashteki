@@ -31,6 +31,7 @@ The app runs as two processes:
 - **Services** (`server/services/`): MongoDB access through `monk` (`Ashes*Service.js`; card data is the exception, see Cards), `ConfigService` (wraps the `config` package; read config through it), `AzureStorageService` (images), `CardNameExtractor` (pulls card names out of chat logs for stats).
 - **Version** (`server/version.js`): the `VERSION` env var or else the short git commit hash, worked out at startup. `vite.config.mjs` embeds the same value in the client. The lobby shows an "out of date" banner when a client's version differs from its own, and the game nodes use it as their Sentry release and the version they report to the lobby. Without `.git` the version is empty and the check is skipped.
 - **Client** (`client/`): React 19, Redux (`client/redux/`: actions, reducers, middleware), react-router (`AppRoutes.jsx`), react-bootstrap, SCSS. The game UI is in `client/Components/GameBoard/`. Entry point: `index.html` → `client/index.jsx`.
+- **Card size**: a user setting, `small`, `normal`, `large`, `x-large`, or `auto`, which `GameBoard.jsx` turns into the largest size that fits the board's measured space (`client/cardSizes.mjs`). That module holds card heights, alteration offsets, row padding and row widths copied or measured from the styles, so change it with them.
 
 ### Game engine (`server/game/`)
 
