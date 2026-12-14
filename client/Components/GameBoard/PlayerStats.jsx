@@ -26,23 +26,31 @@ import ConcedeLeave from './ConcedeLeave';
 import GameCountMenu from '../Navigation/GameCountMenu';
 import ServerStatus from '../Navigation/ServerStatus';
 
-// Once crowded, the bar needs this much room to spare before it isn't. The width measured with
-// the text shown and with it hidden can differ by a pixel or so, which at the boundary would
+// Once some text is hidden, showing it again needs this much room to spare. The width measured
+// with the text shown and with it hidden can differ by a pixel or so, which at the boundary would
 // otherwise flip it back and forth on every render.
 const UNCROWDED_MARGIN = 16;
 
+// Text the bar hides, in this order, when its items don't fit on one line; it only wraps onto a
+// second line once all of it is hidden. A whole item loses its padding and border too.
+const COLLAPSE_STAGES = [
+    { selector: '.active-player-text', wholeItem: true },
+    { selector: '.ping-text', wholeItem: false },
+    { selector: '.player-name .username', wholeItem: false }
+];
+
 /**
- * Whether the bar's items, with any collapsed server status text shown in full, are too wide for
- * one line. It measures (near enough) the same width whether that text is shown or not, so hiding
- * the text doesn't make it show again.
+ * How many of COLLAPSE_STAGES the bar hides: the fewest that let its items fit on one line, or
+ * all of them if nothing does. Hidden text is collapsed to no width rather than removed, so its
+ * scrollWidth still says how wide it would be, and the bar measures the same whatever it hides.
  * @param {React.RefObject<HTMLElement>} barRef
- * @returns {boolean}
+ * @returns {number}
  */
-const useCrowded = (barRef) => {
-    const [crowded, setCrowded] = useState(false);
+const useCollapseLevel = (barRef) => {
+    const [level, setLevel] = useState(0);
     // Kept alongside the state so measure only sets it when it changes: setting the same value
     // from a layout effect that runs after every render can still re-render, and loop.
-    const crowdedRef = useRef(false);
+    const levelRef = useRef(0);
 
     const measure = useCallback(() => {
         const bar = barRef.current;
@@ -53,21 +61,56 @@ const useCrowded = (barRef) => {
         const style = getComputedStyle(bar);
         const available =
             bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+
+        // The first item (the player's name) is never hidden whole, so it shows the padding and
+        // border a hidden item would have.
+        const first = bar.querySelector('.state');
+        const firstStyle = first && getComputedStyle(first);
+        const itemExtra = firstStyle
+            ? parseFloat(firstStyle.paddingLeft) +
+              parseFloat(firstStyle.paddingRight) +
+              parseFloat(firstStyle.borderRightWidth)
+            : 0;
+
         let needed = 0;
         for (const item of bar.children) {
             needed += item.getBoundingClientRect().width;
         }
 
-        for (const text of bar.querySelectorAll('.ping-text.collapsed')) {
-            needed += text.scrollWidth;
+        // What hiding each stage saves; the ones already hidden are added back, to give the
+        // width with everything shown.
+        const savings = COLLAPSE_STAGES.map((stage, index) => {
+            const hidden = index < levelRef.current;
+            let saving = 0;
+            for (const text of bar.querySelectorAll(stage.selector)) {
+                if (hidden) {
+                    saving += text.scrollWidth + (stage.wholeItem ? itemExtra : 0);
+                } else {
+                    const shown = stage.wholeItem ? text.closest('.state') || text : text;
+                    saving += shown.getBoundingClientRect().width;
+                }
+            }
+
+            if (hidden) {
+                needed += saving;
+            }
+
+            return saving;
+        });
+
+        let nowLevel = 0;
+        for (; nowLevel < COLLAPSE_STAGES.length; nowLevel++) {
+            const margin = nowLevel < levelRef.current ? UNCROWDED_MARGIN : 0;
+            if (needed <= available - margin) {
+                break;
+            }
+
+            needed -= savings[nowLevel];
         }
 
-        const nowCrowded = crowdedRef.current
-            ? needed > available - UNCROWDED_MARGIN
-            : needed > available;
-        if (nowCrowded !== crowdedRef.current) {
-            crowdedRef.current = nowCrowded;
-            setCrowded(nowCrowded);
+        if (nowLevel !== levelRef.current) {
+            levelRef.current = nowLevel;
+            setLevel(nowLevel);
         }
     }, [barRef]);
 
@@ -79,7 +122,7 @@ const useCrowded = (barRef) => {
         return () => observer.disconnect();
     }, [measure, barRef]);
 
-    return crowded;
+    return level;
 };
 
 const PlayerStats = ({
@@ -98,6 +141,7 @@ const PlayerStats = ({
     onManualModeClick,
     onManualCommandsClick,
     onMenuItemClick,
+    onPileClick,
     onTouchMove,
     onClockZero,
     onMessagesClick,
@@ -129,7 +173,7 @@ const PlayerStats = ({
 
     const showServerStatus = leftMode && side === 'top' && !isReplay;
     const barRef = useRef(null);
-    const crowded = useCrowded(barRef);
+    const collapseLevel = useCollapseLevel(barRef);
 
     const cardPiles = player.cardPiles;
 
@@ -264,13 +308,15 @@ const PlayerStats = ({
     );
 
     let playerAvatar = (
-        <div className='state'>
+        <div className='state' title={player.name || player.username}>
             <PlayerName player={player} />
         </div>
     );
 
     let statsClass = classNames('panel player-stats', {
-        'active-player': activePlayer
+        'active-player': activePlayer,
+        'hide-active-player': collapseLevel > 0,
+        'hide-names': collapseLevel > 2
     });
 
     let firstPlayerToken = firstPlayer ? (
@@ -326,6 +372,8 @@ const PlayerStats = ({
             cards={cardPiles.deck}
             className='draw'
             numDeckCards={player.numDeckCards}
+            onPileClick={isMe ? onPileClick : undefined}
+            player={player}
             title='Draw'
             source='deck'
         />
@@ -349,12 +397,17 @@ const PlayerStats = ({
             {renderActions()}
             {firstPlayerToken}
             {clock}
-            {activePlayer && <div className='state first-player-state'>Active Player</div>}
+            {activePlayer && (
+                <div className='state first-player-state'>
+                    <span className='active-player-text'>Active Player</span>
+                </div>
+            )}
             {(compactLayout || solo) && (
                 <>
                     <div className='state'>{renderDroppableList('archives', archives)}</div>
-                    <div className='state'>{renderDroppableList('draw', draw)}</div>
-                    <div className='state'>{renderDroppableList('hand', hand)}</div>
+                    <div className='state'>{renderDroppableList('deck', draw)}</div>
+                    {/* A player's own hand is on the board. */}
+                    {!isMe && <div className='state'>{renderDroppableList('hand', hand)}</div>}
                 </>
             )}
             {playerDisconnect}
@@ -423,7 +476,7 @@ const PlayerStats = ({
                         <GameCountMenu />
                         &nbsp;|&nbsp;
                         <ServerStatus
-                            compact={crowded}
+                            compact={collapseLevel > 1}
                             connected={gameConnected}
                             connecting={gameConnecting}
                             serverType='Game server'
@@ -435,7 +488,7 @@ const PlayerStats = ({
             {showServerStatus && (
                 <div className='state chat-status'>
                     <ServerStatus
-                        compact={crowded}
+                        compact={collapseLevel > 1}
                         connected={gameConnected}
                         connecting={gameConnecting}
                         serverType='Game server'

@@ -412,7 +412,7 @@ const GameBoard = () => {
                         onMenuItemClick={onMenuItemClick}
                         player={thisPlayer}
                         showDice={spectating && compactLayout}
-                        showDeckPile={!(spectating && compactLayout)}
+                        showDeckPile={!compactLayout}
                         side='bottom'
                         spells={thisPlayer.cardPiles.spells}
                         spectating={spectating}
@@ -442,6 +442,7 @@ const GameBoard = () => {
                             side='bottom'
                             dice={thisPlayer.dice}
                             purgedPile={thisPlayer.cardPiles.purged}
+                            showArchives={!compactLayout}
                         />
                     )}
                 </div>
@@ -690,7 +691,7 @@ const GameBoard = () => {
                     activePlayer={thisPlayer.activePlayer}
                     actions={thisPlayer.actions}
                     clockState={thisPlayer.clock}
-                    compactLayout={spectating && compactLayout}
+                    compactLayout={compactLayout}
                     firstPlayer={thisPlayer.firstPlayer}
                     isMe={!spectating}
                     leftMode={leftMode}
@@ -708,6 +709,7 @@ const GameBoard = () => {
                     onMouseOut={onMouseOut}
                     onMenuItemClick={onMenuItemClick}
                     onMessagesClick={onMessagesClick}
+                    onPileClick={onPileClick}
                     unreadChat={unreadChat.length}
                     onMuteClick={onMuteClick}
                     onSettingsClick={onSettingsClick}

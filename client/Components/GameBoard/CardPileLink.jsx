@@ -19,7 +19,9 @@ const CardPileLink = ({
     onDragDrop,
     onMouseOut,
     onMouseOver,
+    onPileClick,
     onTouchMove,
+    player,
     popupLocation,
     popupMenu,
     size,
@@ -47,7 +49,9 @@ const CardPileLink = ({
         }
     }, [cards, manualPopup, updatePopupVisibility]);
 
-    let classNameStr = classNames('card-pile-link', className);
+    // Meditating asks the player to click their draw pile.
+    const canSelectPile = source === 'deck' && !!player?.canSelectDeck;
+    let classNameStr = classNames('card-pile-link', className, { selectable: canSelectPile });
 
     // The conjuration pile shows the conjuration back, even when it's empty.
     const card = { facedown: true, isConjuration: source === 'archives' };
@@ -56,7 +60,9 @@ const CardPileLink = ({
         <div
             className={classNameStr}
             onClick={() => {
-                if (!disablePopup) {
+                if (canSelectPile) {
+                    onPileClick && onPileClick(source);
+                } else if (!disablePopup) {
                     updatePopupVisibility(!showPopup);
                     setManualPopup(!showPopup);
                 }

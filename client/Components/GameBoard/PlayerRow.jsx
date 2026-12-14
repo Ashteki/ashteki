@@ -23,7 +23,8 @@ const PlayerRow = ({
     side,
     dice,
     onDieClick,
-    purgedPile
+    purgedPile,
+    showArchives = true
 }) => {
     const renderDroppablePile = (source, child) => {
         return isMe ? (
@@ -121,9 +122,9 @@ const PlayerRow = ({
     return (
         <div className={cn}>
             {leftMode && renderResources(dice)}
-            {leftMode && renderDroppablePile('archives', archivesToRender)}
+            {leftMode && showArchives && renderDroppablePile('archives', archivesToRender)}
             {renderDroppablePile('hand', handToRender)}
-            {!leftMode && renderDroppablePile('archives', archivesToRender)}
+            {!leftMode && showArchives && renderDroppablePile('archives', archivesToRender)}
             {!leftMode && renderResources(dice)}
             {(purgedPile.length > 0 || manualMode) && renderDroppablePile('purged', purged)}
         </div>

@@ -154,6 +154,10 @@
     background-color: #666 !important;
 }
 
+.card-pile-link.selectable {
+    box-shadow: 0 0 10px 1px fade-out(lighten($primary, 60%), 0.1);
+}
+
 .discard,
 .archives,
 .purged,

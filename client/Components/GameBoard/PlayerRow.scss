@@ -13,8 +13,22 @@
     }
 }
 
-.spellboard {
-    min-width: 500px;
+// Wide enough when empty to end where the hand box below ends (dice box, header and 5 cards, less
+// the discard pile and Phoenixborn to the spellboard's left); more spells widen it.
+.squishable-card-panel.spellboard {
+    min-width: 398px;
+
+    &.small {
+        min-width: 280px;
+    }
+
+    &.large {
+        min-width: 536px;
+    }
+
+    &.x-large {
+        min-width: 743px;
+    }
 }
 
 .behaviour-box {

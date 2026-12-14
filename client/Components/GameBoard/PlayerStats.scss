@@ -206,6 +206,28 @@
     }
 }
 
+// Text the bar hides before it wraps (useCollapseLevel in PlayerStats.jsx). It's collapsed to no
+// width rather than removed, so its scrollWidth still gives the width it needs.
+.player-stats {
+    .active-player-text,
+    .player-name .username {
+        display: inline-block;
+        white-space: nowrap;
+        vertical-align: bottom;
+    }
+
+    &.hide-active-player .active-player-text,
+    &.hide-names .player-name .username {
+        max-width: 0;
+        overflow: hidden;
+    }
+
+    &.hide-active-player .first-player-state {
+        padding: 0;
+        border-right: none;
+    }
+}
+
 // The group at the right-hand end of the bar (server status, settings, chat).
 .chat-status {
     margin-left: auto;
