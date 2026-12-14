@@ -18,7 +18,7 @@ See also `CLAUDE.md` at the repo root, which covers the same ground.
 - `game`: game node
 - `build`: `npm install && vite build` → `dist/`
 - `test`: Jasmine (`jasmine.json`, specs in `test/**/*spec.js`)
-  - One file: `npx cross-env JASMINE_CONFIG_PATH=./jasmine.json jasmine test/server/cards/Absorption.spec.js`
+  - One file: `npx jasmine --config=./jasmine.json test/server/cards/Absorption.spec.js`
   - By name: add `--filter="Absorption"`
 - `lint` / `lint:js:fix`: ESLint with Prettier
 

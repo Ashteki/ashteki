@@ -7,8 +7,8 @@ Ashteki: a browser-based implementation of the Ashes Reborn / Ashes Ascendancy c
 ```bash
 npm install
 npm test                      # Jasmine: all test/**/*spec.js (helpers in test/helpers load automatically)
-npx cross-env JASMINE_CONFIG_PATH=./jasmine.json jasmine test/server/cards/MoltenGold.spec.js   # one spec file
-npx cross-env JASMINE_CONFIG_PATH=./jasmine.json jasmine --filter="Absorption"                   # filter by describe/it text
+npx jasmine --config=./jasmine.json test/server/cards/MoltenGold.spec.js   # one spec file
+npx jasmine --config=./jasmine.json --filter="Absorption"                   # filter by describe/it text
 npm run lint                  # ESLint over client/ server/ test/
 npm run lint:js:fix           # autofix (Prettier runs through ESLint)
 npm start                     # lobby server (node .), port 4000; serves the client through Vite middleware unless NODE_ENV=production
