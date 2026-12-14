@@ -131,6 +131,20 @@ class AshesDeckService {
         return await this.decks.find(searchFields);
     }
 
+    /**
+     * Every deck the user owns (chimera decks too), as stored, newest first. For looking into
+     * deck bug reports. nameSearch, if given, matches part of the deck name, ignoring case.
+     */
+    findAllByUserName(userName, nameSearch) {
+        const query = { username: userName };
+        if (nameSearch) {
+            const escaped = nameSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            query.name = { $regex: escaped, $options: 'i' };
+        }
+
+        return this.decks.find(query, { sort: { lastUpdated: -1 } });
+    }
+
     create(deck) {
         let properties = this.getDeckProperties(deck);
 

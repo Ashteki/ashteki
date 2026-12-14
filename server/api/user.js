@@ -1,6 +1,7 @@
 const passport = require('passport');
 
 const UserService = require('../services/AshesUserService.js');
+const AshesDeckService = require('../services/AshesDeckService.js');
 const ConfigService = require('../services/ConfigService.js');
 const { wrapAsync } = require('../util.js');
 const logger = require('../log.js');
@@ -9,7 +10,27 @@ let configService = new ConfigService();
 
 let userService = new UserService(configService);
 
-module.exports.init = function (server) {
+module.exports.init = function (server, options = {}) {
+    // options.deckService is for tests
+    const deckService = options.deckService || new AshesDeckService(configService);
+
+    // A user's decks exactly as stored, for looking into deck bug reports.
+    // ?name= narrows them to decks whose name contains it.
+    server.get(
+        '/api/user/:username/decks',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async (req, res) => {
+            if (!req.user.permissions || !req.user.permissions.canManageUsers) {
+                return res.status(403).send({ success: false, message: 'Forbidden' });
+            }
+
+            const name = typeof req.query.name === 'string' ? req.query.name : '';
+            const decks = await deckService.findAllByUserName(req.params.username, name);
+
+            res.send({ success: true, numDecks: decks.length, decks: decks });
+        })
+    );
+
     server.get(
         '/api/user/:username',
         passport.authenticate('jwt', { session: false }),
