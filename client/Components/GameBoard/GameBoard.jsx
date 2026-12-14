@@ -631,7 +631,7 @@ const GameBoard = () => {
                         onMouseOver={onMouseOver}
                         onMouseOut={onMouseOut}
                         onTimerExpired={onTimerExpired}
-                        // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
+                    // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
                     />
                 )}
 
@@ -692,6 +692,7 @@ const GameBoard = () => {
                             onManualModeClick={onManualModeClick}
                             onManualCommandsClick={onManualCommandsClick}
                             leftMode={leftMode}
+                            hideContent={showAlertSplash}
                         />
                     )}
 
