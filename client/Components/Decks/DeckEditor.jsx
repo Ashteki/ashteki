@@ -43,7 +43,8 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
         return {
             _id: deckToCopy._id,
             name: deckToCopy.name,
-            phoenixborn: deckToCopy.phoenixborn,
+            // a deck has one Phoenixborn: older versions of this editor could add more
+            phoenixborn: (deckToCopy.phoenixborn || []).slice(0, 1),
             ultimate: deckToCopy.ultimate,
             behaviour: deckToCopy.behaviour,
             cards: deckToCopy.cards,
@@ -230,7 +231,12 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
             setDiceList(newDiceList);
         }
 
-        setDeckState(copyDeck(deck));
+        const copy = copyDeck(deck);
+        setDeckState(copy);
+        if (deck && deck.phoenixborn && deck.phoenixborn.length > 1) {
+            // save the deck without the extra Phoenixborn, even if nothing else changes
+            dispatch(updateDeck(copy));
+        }
     }, []);
 
     function handleCancelClick() {
@@ -252,9 +258,7 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
         let newDeck = copyDeck(deckState);
         let pb = cards[event.target.value];
 
-        if (newDeck.phoenixborn.length == 0) {
-            newDeck.phoenixborn.push(pb);
-        } else newDeck.phoenixborn[0] = pb;
+        newDeck.phoenixborn = [pb];
         setPbid(pb.id);
 
         if (pb.type === 'Chimera') {
@@ -325,10 +329,16 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
             let cardToAddFromList = getCard(cardName);
 
             if (cardToAddFromList) {
-                const isConjuration =
-                    cardToAddFromList.type === 'Conjuration' ||
-                    cardToAddFromList.type === 'Conjured Alteration Spell';
-                if (!isConjuration) {
+                // conjurations come from the cards that summon them, and the Phoenixborn from
+                // the dropdown. This runs on every keystroke, so a part-typed name can match a
+                // Phoenixborn, which would never be taken out again.
+                const skipped = [
+                    'Conjuration',
+                    'Conjured Alteration Spell',
+                    'Phoenixborn',
+                    'Chimera'
+                ].includes(cardToAddFromList.type);
+                if (!skipped) {
                     addCard(cardToAddFromList, num, newDeck, isFirstFive);
                 }
             }
