@@ -93,6 +93,14 @@ class BattleStep extends BaseStepWithPipeline {
     }
 
     resolveBattle() {
+        // a card's index is reset when it leaves play and renewed when it comes back, so this
+        // tells exhaustParticipants which cards left play during the battle
+        this.indexesBeforeBattle = new Map(
+            [this.chosenBattle.attacker, this.chosenBattle.guard, this.chosenBattle.target]
+                .filter((card) => card)
+                .map((card) => [card, card.index])
+        );
+
         if (this.chosenBattle.target) {
             this.game.actions
                 .resolveBattle({ battle: this.chosenBattle })
@@ -133,6 +141,12 @@ class BattleStep extends BaseStepWithPipeline {
                 .setGuarded()
                 .resolve(battle.guard, this.game.getFrameworkContext(this.game.activePlayer));
         }
+
+        // a participant destroyed in the battle may already be back in play as a new card (e.g.
+        // a conjuration summoned again by Propagate): it fought as a different card, so leave it
+        participants = participants.filter(
+            (card) => card && card.index === this.indexesBeforeBattle.get(card)
+        );
 
         this.game.actions
             .exhaust()
