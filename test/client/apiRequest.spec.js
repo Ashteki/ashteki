@@ -33,6 +33,41 @@ describe('apiRequest', function () {
                 toQueryString({ tag: 'a&b c', months: 3, pairings: undefined, solo: false })
             ).toBe('tag=a%26b%20c&months=3&pairings=&solo=false');
         });
+
+        it('encodes arrays and nested objects with brackets, as jQuery.param did', function () {
+            const query = toQueryString({
+                page: 1,
+                filter: [
+                    { name: 'pb', value: 'aradel-summergaard' },
+                    { name: 'favourite', value: true }
+                ],
+                tags: ['a', 'b'],
+                sort: { col: 'name', dir: 'asc' }
+            });
+
+            expect(decodeURIComponent(query)).toBe(
+                'page=1' +
+                    '&filter[0][name]=pb&filter[0][value]=aradel-summergaard' +
+                    '&filter[1][name]=favourite&filter[1][value]=true' +
+                    '&tags[]=a&tags[]=b' +
+                    '&sort[col]=name&sort[dir]=asc'
+            );
+        });
+
+        it('builds a query that the server parses back into the deck filter', function () {
+            const qs = require('qs');
+            const filter = [
+                { name: 'pb', value: 'aradel-summergaard' },
+                { name: 'name', value: 'a&b' },
+                { name: 'favourite', value: false }
+            ];
+
+            expect(qs.parse(toQueryString({ pageSize: 10, filter })).filter).toEqual([
+                { name: 'pb', value: 'aradel-summergaard' },
+                { name: 'name', value: 'a&b' },
+                { name: 'favourite', value: 'false' }
+            ]);
+        });
     });
 
     describe('building the request', function () {

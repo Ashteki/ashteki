@@ -19,17 +19,35 @@ export function setForbiddenHandler(handler) {
     forbiddenHandler = handler;
 }
 
+function addParams(pairs, key, value) {
+    if (Array.isArray(value)) {
+        // arrays of plain values become key[]=a&key[]=b, others key[0][x]=..., as in jQuery.param
+        value.forEach((item, index) => {
+            const nested = item !== null && typeof item === 'object';
+            addParams(pairs, `${key}[${nested ? index : ''}]`, item);
+        });
+    } else if (value !== null && typeof value === 'object') {
+        for (const [subKey, subValue] of Object.entries(value)) {
+            addParams(pairs, `${key}[${subKey}]`, subValue);
+        }
+    } else {
+        pairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(value == null ? '' : value)}`);
+    }
+}
+
 /**
- * @param {Object<string, *>} data a flat object of query parameters
+ * Encodes query parameters as jQuery.param did: arrays and objects nest with brackets
+ * (filter[0][name]=pb), which the lobby's query parser (qs) turns back into arrays and objects.
+ * @param {Object<string, *>} data
  * @returns {string}
  */
 export function toQueryString(data) {
-    return Object.entries(data)
-        .map(
-            ([key, value]) =>
-                `${encodeURIComponent(key)}=${encodeURIComponent(value == null ? '' : value)}`
-        )
-        .join('&');
+    const pairs = [];
+    for (const [key, value] of Object.entries(data)) {
+        addParams(pairs, key, value);
+    }
+
+    return pairs.join('&');
 }
 
 function requestError(status, cause) {
