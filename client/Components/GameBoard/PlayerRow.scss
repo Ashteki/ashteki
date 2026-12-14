@@ -16,19 +16,22 @@
 // Wide enough when empty to end where the hand box below ends (dice box, header and 5 cards, less
 // the discard pile and Phoenixborn to the spellboard's left); more spells widen it. On a narrow board it shrinks, but not past its spells.
 .squishable-card-panel.spellboard {
-    flex: 0 1 398px;
+    // A width rather than a flex basis: the drag and drop wrapper around a player's own spellboard
+    // sizes itself from its content's width. min-width lets the spells widen it.
+    width: 416px;
     min-width: min-content;
+    flex-shrink: 1;
 
     &.small {
-        flex-basis: 278px;
+        width: 278px;
     }
 
     &.large {
-        flex-basis: 536px;
+        width: 554px;
     }
 
     &.x-large {
-        flex-basis: 743px;
+        width: 743px;
     }
 }
 

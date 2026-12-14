@@ -244,7 +244,8 @@ const GameBoard = () => {
 
     // A player's dice in a row of their own, under their Phoenixborn row, so the rows with cards
     // stay narrow on small screens (see opponentDiceRow and ownDiceRow). Otherwise they're in the
-    // hand row, or in compact layout (no hand row for the opponent) the Phoenixborn row.
+    // hand row, or in compact layout (no hand row for the opponent) the Phoenixborn row. Both rows
+    // are in a home-row-group, which makes the dice row as wide as the Phoenixborn row.
     const renderDiceRow = (player, side) => (
         <div className={classNames('player-home-row', { 'our-side': side === 'bottom' })}>
             <div className='player-home-row-container pt-1 pb-1'>
@@ -286,31 +287,33 @@ const GameBoard = () => {
                     </div>
                 )}
 
-                <div className='player-home-row'>
-                    <PlayerPBRow
-                        active={otherPlayer.activePlayer}
-                        cardSize={cardSize}
-                        discard={otherPlayer.cardPiles.discard}
-                        drawDeck={otherPlayer.cardPiles.deck}
-                        isMe={false}
-                        leftMode={leftMode}
-                        manualMode={currentGame.manualMode}
-                        numDeckCards={otherPlayer.numDeckCards}
-                        onCardClick={onCardClick}
-                        onDieClick={onDieClick}
-                        onMouseOver={onMouseOver}
-                        onMouseOut={onMouseOut}
-                        onMenuItemClick={currentGame.isDragonborn && onMenuItemClick}
-                        player={otherPlayer}
-                        showDeckPile={!compactLayout}
-                        showDice={compactLayout && !opponentDiceRow}
-                        side='top'
-                        spells={otherPlayer.cardPiles.spells}
-                        spectating={spectating}
-                        phoenixborn={otherPlayer.phoenixborn}
-                    />
+                <div className='home-row-group'>
+                    <div className='player-home-row'>
+                        <PlayerPBRow
+                            active={otherPlayer.activePlayer}
+                            cardSize={cardSize}
+                            discard={otherPlayer.cardPiles.discard}
+                            drawDeck={otherPlayer.cardPiles.deck}
+                            isMe={false}
+                            leftMode={leftMode}
+                            manualMode={currentGame.manualMode}
+                            numDeckCards={otherPlayer.numDeckCards}
+                            onCardClick={onCardClick}
+                            onDieClick={onDieClick}
+                            onMouseOver={onMouseOver}
+                            onMouseOut={onMouseOut}
+                            onMenuItemClick={currentGame.isDragonborn && onMenuItemClick}
+                            player={otherPlayer}
+                            showDeckPile={!compactLayout}
+                            showDice={compactLayout && !opponentDiceRow}
+                            side='top'
+                            spells={otherPlayer.cardPiles.spells}
+                            spectating={spectating}
+                            phoenixborn={otherPlayer.phoenixborn}
+                        />
+                    </div>
+                    {opponentDiceRow && renderDiceRow(otherPlayer, 'top')}
                 </div>
-                {opponentDiceRow && renderDiceRow(otherPlayer, 'top')}
             </>
         );
     };
@@ -417,34 +420,36 @@ const GameBoard = () => {
                         </Droppable>
                     </div>
                 </div>
-                <div className='player-home-row our-side'>
-                    <PlayerPBRow
-                        active={thisPlayer.activePlayer}
-                        cardSize={cardSize}
-                        discard={thisPlayer.cardPiles.discard}
-                        drawDeck={thisPlayer.cardPiles.deck}
-                        isMe={!spectating}
-                        manualMode={currentGame.manualMode}
-                        numDeckCards={thisPlayer.numDeckCards}
-                        onCardClick={onCardClick}
-                        onCardAltClick={onCardAltClick}
-                        onDieClick={onDieClick}
-                        onMouseOver={onMouseOver}
-                        onMouseOut={onMouseOut}
-                        onMenuItemClick={onMenuItemClick}
-                        player={thisPlayer}
-                        showDeckPile={!compactLayout}
-                        showDice={spectating && compactLayout && !ownDiceRow}
-                        side='bottom'
-                        spells={thisPlayer.cardPiles.spells}
-                        spectating={spectating}
-                        onPileClick={onPileClick}
-                        onShuffleClick={onShuffleClick}
-                        onDragDrop={onDragDrop}
-                        phoenixborn={thisPlayer.phoenixborn}
-                    />
+                <div className='home-row-group'>
+                    <div className='player-home-row our-side'>
+                        <PlayerPBRow
+                            active={thisPlayer.activePlayer}
+                            cardSize={cardSize}
+                            discard={thisPlayer.cardPiles.discard}
+                            drawDeck={thisPlayer.cardPiles.deck}
+                            isMe={!spectating}
+                            manualMode={currentGame.manualMode}
+                            numDeckCards={thisPlayer.numDeckCards}
+                            onCardClick={onCardClick}
+                            onCardAltClick={onCardAltClick}
+                            onDieClick={onDieClick}
+                            onMouseOver={onMouseOver}
+                            onMouseOut={onMouseOut}
+                            onMenuItemClick={onMenuItemClick}
+                            player={thisPlayer}
+                            showDeckPile={!compactLayout}
+                            showDice={spectating && compactLayout && !ownDiceRow}
+                            side='bottom'
+                            spells={thisPlayer.cardPiles.spells}
+                            spectating={spectating}
+                            onPileClick={onPileClick}
+                            onShuffleClick={onShuffleClick}
+                            onDragDrop={onDragDrop}
+                            phoenixborn={thisPlayer.phoenixborn}
+                        />
+                    </div>
+                    {ownDiceRow && renderDiceRow(thisPlayer, 'bottom')}
                 </div>
-                {ownDiceRow && renderDiceRow(thisPlayer, 'bottom')}
                 <div className='player-home-row our-side'>
                     {!(spectating && compactLayout) && (
                         <PlayerRow

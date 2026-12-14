@@ -238,6 +238,17 @@
     // overflow-y: hidden;
 }
 
+// A Phoenixborn row and the row of dice under it: both as wide as the wider of the two, but no
+// wider than the board.
+.home-row-group {
+    display: grid;
+    grid-template-columns: minmax(0, max-content);
+
+    .dice-panel.strip {
+        flex: 1;
+    }
+}
+
 .inset-pane {
     display: flex;
     flex-direction: column;
