@@ -49,3 +49,42 @@ describe('Tash Cantasita Steal ability', function () {
         expect(this.player1).toHaveDefaultPrompt();
     });
 });
+
+describe('Tash Cantasita Steal against prevented damage', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                phoenixborn: 'tash-cantasita',
+                inPlay: ['mist-spirit'],
+                dicepool: ['natural', 'natural'],
+                discard: ['holy-relics']
+            },
+            player2: {
+                phoenixborn: 'arren-frostpeak',
+                inPlay: [],
+                dicepool: ['astral', 'natural']
+            }
+        });
+        this.player2.attachDie(0, this.arrenFrostpeak);
+    });
+
+    it('triggers when an astral die prevents all of the damage', function () {
+        expect(this.arrenFrostpeak.dieUpgrades.length).toBe(1);
+        const deckSize = this.player2.deck.length;
+
+        this.player1.clickPrompt('Attack');
+        this.player1.clickCard(this.arrenFrostpeak); // target
+        this.player1.clickCard(this.mistSpirit);
+        this.player1.clickDone(); // no units to block with
+
+        expect(this.player2.discard.length).toBe(1);
+        expect(this.player2.deck.length).toBe(deckSize - 1);
+
+        this.player1.clickCard(this.holyRelics);
+        expect(this.holyRelics.location).toBe('hand');
+
+        expect(this.arrenFrostpeak.dieUpgrades.length).toBe(0);
+        expect(this.arrenFrostpeak.damage).toBe(0);
+        expect(this.player1).toHaveDefaultPrompt();
+    });
+});

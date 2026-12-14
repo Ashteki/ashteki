@@ -3,7 +3,9 @@ const Card = require('../../Card.js');
 
 class TashCantasita extends Card {
     setupCardAbilities(ability) {
-        this.forcedReaction({
+        // Steal shares the onDamageApplied interrupt window with damage prevention (e.g. an
+        // astral die), so it still triggers when all of the damage is prevented
+        this.forcedInterrupt({
             title: 'Steal',
             when: {
                 onDamageApplied: (event, context) =>
