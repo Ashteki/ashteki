@@ -14,6 +14,7 @@ import Droppable from './Droppable';
 
 import './GameBoard.scss';
 import PlayerPBRow from './PlayerPBRow';
+import DicePanel from './DicePanel';
 import ManualCommands from '../../pages/ManualCommands';
 import MovablePanel from './MovablePanel';
 import WinLoseSplash from './WinLoseSplash';
@@ -26,7 +27,7 @@ import { useNavigate } from 'react-router-dom';
 import SplashPlayerPrompt from './SplashPlayerPrompt';
 import ChatNotice from './ChatNotice';
 import { keepScreenOn } from '../../wakeLock.mjs';
-import { AUTO_CARD_SIZE, chooseCardSize, homeRows, upgradeStack } from '../../cardSizes.mjs';
+import { AUTO_CARD_SIZE, chooseCardSize, upgradeStack } from '../../cardSizes.mjs';
 import useElementSize from './useElementSize';
 
 const placeholderPlayer = {
@@ -241,6 +242,25 @@ const GameBoard = () => {
         return player;
     };
 
+    // A player's dice in a row of their own, under their Phoenixborn row, so the rows with cards
+    // stay narrow on small screens (see opponentDiceRow and ownDiceRow). Otherwise they're in the
+    // hand row, or in compact layout (no hand row for the opponent) the Phoenixborn row.
+    const renderDiceRow = (player, side) => (
+        <div className={classNames('player-home-row', { 'our-side': side === 'bottom' })}>
+            <div className='player-home-row-container pt-1 pb-1'>
+                <DicePanel
+                    dice={player.dice}
+                    onDieClick={onDieClick}
+                    onMenuItemClick={onMenuItemClick}
+                    onMouseOut={onMouseOut}
+                    onMouseOver={onMouseOver}
+                    side={side}
+                    strip
+                />
+            </div>
+        </div>
+    );
+
     const getPlayerRows = (otherPlayer, compactLayout, leftMode, cardSize, spectating) => {
         return (
             <>
@@ -261,6 +281,7 @@ const GameBoard = () => {
                             side='top'
                             dice={otherPlayer.dice}
                             purgedPile={otherPlayer.cardPiles.purged}
+                            showDice={!opponentDiceRow}
                         />
                     </div>
                 )}
@@ -281,14 +302,15 @@ const GameBoard = () => {
                         onMouseOut={onMouseOut}
                         onMenuItemClick={currentGame.isDragonborn && onMenuItemClick}
                         player={otherPlayer}
-                        showDice={compactLayout}
                         showDeckPile={!compactLayout}
+                        showDice={compactLayout && !opponentDiceRow}
                         side='top'
                         spells={otherPlayer.cardPiles.spells}
                         spectating={spectating}
                         phoenixborn={otherPlayer.phoenixborn}
                     />
                 </div>
+                {opponentDiceRow && renderDiceRow(otherPlayer, 'top')}
             </>
         );
     };
@@ -411,8 +433,8 @@ const GameBoard = () => {
                         onMouseOut={onMouseOut}
                         onMenuItemClick={onMenuItemClick}
                         player={thisPlayer}
-                        showDice={spectating && compactLayout}
                         showDeckPile={!compactLayout}
+                        showDice={spectating && compactLayout && !ownDiceRow}
                         side='bottom'
                         spells={thisPlayer.cardPiles.spells}
                         spectating={spectating}
@@ -422,6 +444,7 @@ const GameBoard = () => {
                         phoenixborn={thisPlayer.phoenixborn}
                     />
                 </div>
+                {ownDiceRow && renderDiceRow(thisPlayer, 'bottom')}
                 <div className='player-home-row our-side'>
                     {!(spectating && compactLayout) && (
                         <PlayerRow
@@ -443,6 +466,7 @@ const GameBoard = () => {
                             dice={thisPlayer.dice}
                             purgedPile={thisPlayer.cardPiles.purged}
                             showArchives={!compactLayout}
+                            showDice={!ownDiceRow}
                         />
                     )}
                 </div>
@@ -494,11 +518,7 @@ const GameBoard = () => {
         if (boardSpace) {
             fittedCardSize.current = chooseCardSize({
                 ...boardSpace,
-                rows: homeRows({
-                    chimera: currentGame.isChimera,
-                    compact: compactLayout,
-                    spectating
-                }),
+                layout: { chimera: currentGame.isChimera, compact: compactLayout, spectating },
                 upgradeStacks: [
                     upgradeStack(otherPlayer.cardPiles.cardsInPlay),
                     upgradeStack(thisPlayer.cardPiles.cardsInPlay)
@@ -508,6 +528,12 @@ const GameBoard = () => {
         }
         cardSize = fittedCardSize.current;
     }
+
+    // The opponent's dice get their own row at small size, and at normal size in compact layout,
+    // where they'd otherwise make their Phoenixborn row the widest. A player's own dice stay in
+    // their hand row, but a spectator in compact layout sees the bottom player like an opponent.
+    const opponentDiceRow = cardSize === 'small' || (cardSize === 'normal' && compactLayout);
+    const ownDiceRow = spectating && compactLayout && opponentDiceRow;
 
     const getOtherPlayerPrompt = (otherPlayer) => {
         let otherPlayerPrompt = null;

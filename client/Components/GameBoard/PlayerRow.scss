@@ -14,20 +14,38 @@
 }
 
 // Wide enough when empty to end where the hand box below ends (dice box, header and 5 cards, less
-// the discard pile and Phoenixborn to the spellboard's left); more spells widen it.
+// the discard pile and Phoenixborn to the spellboard's left); more spells widen it. On a narrow board it shrinks, but not past its spells.
 .squishable-card-panel.spellboard {
-    min-width: 398px;
+    flex: 0 1 398px;
+    min-width: min-content;
 
     &.small {
-        min-width: 280px;
+        flex-basis: 278px;
     }
 
     &.large {
-        min-width: 536px;
+        flex-basis: 536px;
     }
 
     &.x-large {
-        min-width: 743px;
+        flex-basis: 743px;
+    }
+}
+
+// On a narrow board the hand squeezes its cards together (SquishableCardPanel) and the spellboard
+// shrinks: their drag and drop wrappers have to be able to shrink with them.
+.player-home-row-container > .drop-target:has(> .hand, > .spellboard) {
+    display: flex;
+    min-width: 0;
+}
+
+// The piles, spellboard, hand and dice in the home rows have a faint tint rather than the dark
+// panel background.
+.player-home-row-container {
+    .card-pile,
+    .squishable-card-panel,
+    .dice-panel {
+        background-color: rgba(0, 0, 0, 0.2);
     }
 }
 

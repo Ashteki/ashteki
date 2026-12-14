@@ -11,69 +11,84 @@ describe('cardSizes', function () {
     });
 
     describe('homeRows', function () {
+        const row = { padding: 8 };
+        const dice = { height: 40 };
+
         it('has two rows each side in the full layout', function () {
-            expect(homeRows({ compact: false })).toEqual([
-                { padding: 8, minHeight: 0 },
-                { padding: 8, minHeight: 0 },
-                { padding: 8, minHeight: 0 },
-                { padding: 8, minHeight: 0 }
-            ]);
+            expect(homeRows({ compact: false }, 'normal')).toEqual([row, row, row, row]);
         });
 
-        it('has one opponent row, with their dice, in the compact layout', function () {
-            expect(homeRows({ compact: true })).toEqual([
-                { padding: 8, minHeight: 91 },
-                { padding: 8, minHeight: 0 },
-                { padding: 8, minHeight: 0 }
-            ]);
+        it('has only the Phoenixborn row for the opponent in the compact layout', function () {
+            expect(homeRows({ compact: true }, 'large')).toEqual([row, row, row]);
         });
 
-        it('shows a spectator one row for each player in the compact layout', function () {
-            expect(homeRows({ compact: true, spectating: true })).toEqual([
-                { padding: 8, minHeight: 91 },
-                { padding: 8, minHeight: 91 }
+        it("gives the opponent's dice a row at normal size in the compact layout", function () {
+            expect(homeRows({ compact: true }, 'normal')).toEqual([row, dice, row, row]);
+            expect(homeRows({ compact: false }, 'normal')).toEqual([row, row, row, row]);
+        });
+
+        it("gives only the opponent's dice a row at small size", function () {
+            expect(homeRows({ compact: true }, 'small')).toEqual([row, dice, row, row]);
+            expect(homeRows({ compact: false }, 'small')).toEqual([row, row, dice, row, row]);
+        });
+
+        it('shows a spectator no hand row in the compact layout', function () {
+            expect(homeRows({ compact: true, spectating: true }, 'large')).toEqual([row, row]);
+            expect(homeRows({ compact: true, spectating: true }, 'normal')).toEqual([
+                row,
+                dice,
+                row,
+                dice
+            ]);
+            expect(homeRows({ compact: true, spectating: true }, 'small')).toEqual([
+                row,
+                dice,
+                row,
+                dice
             ]);
         });
 
         it('has the Chimera row for a Chimera opponent', function () {
-            expect(homeRows({ chimera: true, compact: true })[0]).toEqual({
-                padding: 4,
-                minHeight: 91
+            expect(homeRows({ chimera: true, compact: true }, 'small')[0]).toEqual({
+                padding: 4
             });
         });
     });
 
     describe('boardHeightNeeded', function () {
-        // Measured: home rows of 99px (normal) and 135.4px (large), battlefields of card + 25px.
+        // Measured: rows of cards are 8px taller than the cards, rows of dice 40px, and
+        // battlefields 25px taller than the cards.
         it('adds the home rows and both battlefields, with one alteration each', function () {
-            const rows = homeRows({ compact: true });
-            expect(boardHeightNeeded(size('normal'), rows, [0, 0])).toBeCloseTo(
-                3 * 99 + 2 * 116 + 2 + 2 * 15
+            const compact = { compact: true };
+            expect(boardHeightNeeded(size('large'), compact, [0, 0])).toBeCloseTo(
+                3 * 135.4 + 2 * 152.4 + 2 + 2 * 21
             );
-            expect(boardHeightNeeded(size('large'), homeRows({}), [0, 0])).toBeCloseTo(
+            expect(boardHeightNeeded(size('normal'), compact, [0, 0])).toBeCloseTo(
+                3 * 99 + 40 + 2 * 116 + 2 + 2 * 15
+            );
+            expect(boardHeightNeeded(size('large'), {}, [0, 0])).toBeCloseTo(
                 4 * 135.4 + 2 * 152.4 + 2 + 2 * 21
             );
         });
 
-        it('keeps a row with dice at least as tall as the dice box', function () {
-            const rows = homeRows({ compact: true });
-            expect(boardHeightNeeded(size('small'), rows, [0, 0])).toBeCloseTo(
-                99 + 2 * 62.6 + 2 * 79.6 + 2 + 2 * 15
+        it("adds the opponent's row of dice at small size", function () {
+            expect(boardHeightNeeded(size('small'), { compact: true }, [0, 0])).toBeCloseTo(
+                3 * 62.6 + 40 + 2 * 79.6 + 2 + 2 * 15
             );
         });
 
         it('adds the tallest alteration stack on each battlefield', function () {
-            const rows = homeRows({ compact: true });
-            const plain = boardHeightNeeded(size('x-large'), rows, [0, 0]);
-            expect(boardHeightNeeded(size('x-large'), rows, [1, 1])).toBe(plain);
-            expect(boardHeightNeeded(size('x-large'), rows, [3, 2])).toBe(plain + 3 * 30);
+            const compact = { compact: true };
+            const plain = boardHeightNeeded(size('x-large'), compact, [0, 0]);
+            expect(boardHeightNeeded(size('x-large'), compact, [1, 1])).toBe(plain);
+            expect(boardHeightNeeded(size('x-large'), compact, [3, 2])).toBe(plain + 3 * 30);
         });
     });
 
     describe('chooseCardSize', function () {
         const choose = (options) =>
             chooseCardSize({
-                rows: homeRows({ compact: true }),
+                layout: { compact: true },
                 upgradeStacks: [0, 0],
                 current: 'normal',
                 ...options
@@ -86,12 +101,18 @@ describe('cardSizes', function () {
         });
 
         it('needs more room for the full layout', function () {
-            expect(choose({ width: 2080, height: 826, rows: homeRows({}) })).toBe('normal');
+            expect(choose({ width: 2080, height: 826, layout: {} })).toBe('normal');
         });
 
         it('is limited by the board width', function () {
             expect(choose({ width: 880, height: 1100 })).toBe('normal');
-            expect(choose({ width: 600, height: 1100 })).toBe('small');
+            expect(choose({ width: 490, height: 1100 })).toBe('small');
+        });
+
+        it('allows a narrower board in compact layout', function () {
+            // The full layout's widest row at normal is the opponent's, with their hand in it.
+            expect(choose({ width: 540, height: 1100 })).toBe('normal');
+            expect(choose({ width: 540, height: 1100, layout: {} })).toBe('small');
         });
 
         it('is small when nothing fits', function () {
@@ -110,6 +131,12 @@ describe('cardSizes', function () {
             expect(choose({ width: 2080, height: 770, current: 'normal' })).toBe('normal');
             expect(choose({ width: 2080, height: 770, current: 'large' })).toBe('large');
             expect(choose({ width: 2080, height: 779, current: 'normal' })).toBe('large');
+        });
+
+        it('grows as soon as the board is wide enough', function () {
+            // The widest compact row at normal is 566px, or 496px with the hand squeezed.
+            expect(choose({ width: 496.5, height: 1100, current: 'small' })).toBe('small');
+            expect(choose({ width: 497, height: 1100, current: 'small' })).toBe('normal');
         });
     });
 

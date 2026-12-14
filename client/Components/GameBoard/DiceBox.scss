@@ -1,22 +1,33 @@
-// .dice.large {
-//     // width: 300px;
-
-// }
-// .alt{
-//     // background:#eeeeee;
-// }
-
-// .dice .group{
-//     // padding: 5px;
-//     // min-height: 46px;
-// }
+@import '../../styles/colours';
 
 .dice {
     display: grid;
     grid-template-columns: auto auto auto auto auto;
-    margin-top: 20px;
+}
 
-    &.half {
-        // grid-template-columns: auto auto auto;
+// The label runs down the left-hand border, as on the spellboard and hand.
+.dice-panel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 18px solid $darkblue;
+    // On a narrow board the hand squeezes its cards together instead.
+    flex-shrink: 0;
+
+    // Two rows of dice fit a small card's height with less space around each die.
+    &.small .die {
+        margin: 1px;
+    }
+
+    // One row of all the dice.
+    &.strip {
+        justify-content: flex-start;
+        margin: 0 5px;
+        min-height: 32px;
+
+        .dice {
+            display: flex;
+        }
     }
 }

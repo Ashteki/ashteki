@@ -5,7 +5,7 @@ import Droppable from './Droppable';
 import Card from './Card';
 
 import './PlayerRow.scss';
-import DiceBox from './DiceBox';
+import DicePanel from './DicePanel';
 
 const ChimeraRow = ({
     cardSize,
@@ -55,26 +55,15 @@ const ChimeraRow = ({
         size: cardSize
     };
 
-    let opponentSrText =
-        side === 'top' ? <span className='visually-hidden'>Opponent&apos;s</span> : null;
-    const renderResources = (dice) => {
-        return (
-            <div className='panel resources card-pile'>
-                <h3 className='panel-header'>
-                    {opponentSrText}
-                    Dice
-                </h3>
-                <DiceBox
-                    dice={dice}
-                    size={cardSize}
-                    onDieClick={onDieClick}
-                    onMenuItemClick={onMenuItemClick}
-                    // onMouseOver={onMouseOver}
-                    // onMouseOut={onMouseOut}
-                />
-            </div>
-        );
-    };
+    const renderResources = (dice) => (
+        <DicePanel
+            dice={dice}
+            onDieClick={onDieClick}
+            onMenuItemClick={onMenuItemClick}
+            side={side}
+            size={cardSize}
+        />
+    );
 
     let spellboard = (
         <SquishableCardPanel

@@ -1,7 +1,8 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import classNames from 'classnames';
 
 import Card from './Card';
+import useElementSize from './useElementSize';
 
 import './SquishableCardPanel.scss';
 
@@ -25,6 +26,11 @@ function SquishableCardPanel({
     reverse,
     source
 }) {
+    // With maxCards set, the panel is wide enough for that many cards, but can shrink when its row
+    // is short of room; it then squeezes its cards into the width it has.
+    const [panel, setPanel] = useState(null);
+    const measured = useElementSize(panel, !!maxCards);
+
     const getCardDimensions = useCallback(() => {
         let multiplier = getCardSizeMultiplier(cardSize);
         return {
@@ -58,8 +64,7 @@ function SquishableCardPanel({
     }, [cards]);
 
     const getCards = useCallback(
-        (needsSquish) => {
-            let overallDimensions = getOverallDimensions();
+        (needsSquish, availableWidth) => {
             let dimensions = getCardDimensions();
 
             let cardList = [...cards];
@@ -68,7 +73,7 @@ function SquishableCardPanel({
             let cardWidth = dimensions.width;
 
             let requiredWidth = handLength * cardWidth;
-            let overflow = requiredWidth - overallDimensions.width;
+            let overflow = requiredWidth - availableWidth;
             let offset = overflow / (handLength - 1);
 
             cardList = cardList.sort((a, b) => (a.cardSlot < b.cardSlot ? -1 : 1));
@@ -123,7 +128,6 @@ function SquishableCardPanel({
         },
         [
             cards,
-            maxCards,
             cardSize,
             manualMode,
             onCardClick,
@@ -138,14 +142,20 @@ function SquishableCardPanel({
             reverse,
             source,
             hasMixOfVisibleCards,
-            getOverallDimensions,
             getCardDimensions
         ]
     );
 
     let dimensions = getOverallDimensions();
-    let needsSquish = cards && cards.length > maxCards;
-    let renderedCards = getCards(needsSquish);
+    let cardWidth = getCardDimensions().width;
+    let cardCount = cards ? cards.length : 0;
+    // The width the cards have: what the panel measures inside its border once it has been
+    // measured, or else the width it asks for.
+    let availableWidth = measured ? measured.width : dimensions.width;
+    let needsSquish =
+        cardCount > maxCards ||
+        (cardCount > 1 && cardCount * (cardWidth + 5) - 5 > availableWidth + 0.5);
+    let renderedCards = getCards(needsSquish, availableWidth);
 
     let panelClassName = classNames('squishable-card-panel', className, {
         [cardSize]: cardSize !== 'normal',
@@ -153,17 +163,22 @@ function SquishableCardPanel({
         rotated: rotateHeader
     });
 
-    let style = {
-        minWidth: dimensions.width + 'px',
-        height: dimensions.height + 'px'
-    };
+    let style = { height: dimensions.height + 'px' };
+    if (maxCards) {
+        // Box sizing includes the rotated header's border. When squeezed, each card still shows at
+        // least half its width.
+        let border = rotateHeader ? 18 : 0;
+        style.width = dimensions.width + border + 'px';
+        style.minWidth = border + cardWidth + ((maxCards - 1) * cardWidth) / 2 + 'px';
+        style.flexShrink = 1;
+    }
 
     let panelHeaderStyle = rotateHeader ? 'panel-header-rotated' : 'panel-header';
     let opponentSrText =
         side === 'top' ? <span className='visually-hidden'>Opponent&apos;s</span> : null;
 
     return (
-        <div className={panelClassName} style={style}>
+        <div className={panelClassName} style={style} ref={setPanel}>
             {title && (
                 <h3 className={panelHeaderStyle}>
                     {opponentSrText}

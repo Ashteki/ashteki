@@ -193,6 +193,9 @@ const PlayerStats = ({
         );
     };
 
+    // At small card size the Chimera's phase and stamina show only their numbers.
+    const numbersOnly = size === 'small';
+
     const renderChimeraPhase = () => {
         return (
             <>
@@ -204,13 +207,23 @@ const PlayerStats = ({
                     </div>
                 )}
                 <div className='state'>
-                    <span key={`chimera-phase`} className='action chimera-phase'>
-                        Phase {player.chimeraPhase}
+                    <span
+                        key={`chimera-phase`}
+                        className='action chimera-phase'
+                        title={`Phase ${player.chimeraPhase}`}
+                    >
+                        {!numbersOnly && 'Phase '}
+                        {player.chimeraPhase}
                     </span>
                 </div>
                 <div className='state'>
-                    <span key={`stamina`} className='action stamina'>
-                        Stamina {player.stamina}
+                    <span
+                        key={`stamina`}
+                        className='action stamina'
+                        title={`Stamina ${player.stamina}`}
+                    >
+                        {!numbersOnly && 'Stamina '}
+                        {player.stamina}
                     </span>
                 </div>
             </>

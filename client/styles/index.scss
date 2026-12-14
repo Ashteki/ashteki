@@ -212,6 +212,11 @@ a {
     max-width: unset;
 }
 
+// The game board fills the window on its own, and a scrollbar would show through it.
+.content.game {
+    overflow-y: hidden;
+}
+
 .card {
     margin-bottom: 10px;
 }

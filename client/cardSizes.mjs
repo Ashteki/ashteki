@@ -10,21 +10,33 @@
 export const AUTO_CARD_SIZE = 'auto';
 
 /**
- * Smallest first. minBoardWidth is the width of the widest home row with a full hand and a full
- * spellboard (5 cards each), so a board narrower than that cuts cards off at the right.
+ * Smallest first. minBoardWidth is the width of the widest home row in each layout, measured with
+ * a full hand (5 cards) and an empty spellboard, so a board narrower than that cuts cards off at
+ * the right. The hand can squeeze its cards together (SquishableCardPanel): normal in compact
+ * layout allows the hand one card's width (70px) less than it asks for.
  */
 export const CARD_SIZES = [
-    { name: 'small', height: 54.6, upgradeOffset: 15, minBoardWidth: 490 },
-    { name: 'normal', height: 91, upgradeOffset: 15, minBoardWidth: 670 },
-    { name: 'large', height: 127.4, upgradeOffset: 21, minBoardWidth: 915 },
-    { name: 'x-large', height: 182, upgradeOffset: 30, minBoardWidth: 1245 }
+    { name: 'small', height: 54.6, upgradeOffset: 15, minBoardWidth: { compact: 376, full: 376 } },
+    { name: 'normal', height: 91, upgradeOffset: 15, minBoardWidth: { compact: 497, full: 645 } },
+    {
+        name: 'large',
+        height: 127.4,
+        upgradeOffset: 21,
+        minBoardWidth: { compact: 970, full: 860 }
+    },
+    {
+        name: 'x-large',
+        height: 182,
+        upgradeOffset: 30,
+        minBoardWidth: { compact: 1345, full: 1165 }
+    }
 ];
 
 // A home row (dice, piles, Phoenixborn, spellboard, hand) is as tall as its cards plus its
-// padding. Rows that show the dice box without a size class are never shorter than that box.
+// padding. On small screens the opponent's dice can have a row of their own, one die tall.
 const ROW_PADDING = 8;
 const CHIMERA_ROW_PADDING = 4;
-const DICE_BOX_HEIGHT = 91;
+const DICE_ROW_HEIGHT = 40;
 
 // Each battlefield has 10px padding above and below its cards and a 5px margin under them; the
 // opponent's has a 2px dashed line under it.
@@ -35,32 +47,40 @@ const BATTLEFIELD_LINE = 2;
 // one doesn't change the card size.
 const RESERVED_UPGRADES = 1;
 
-// Going up a size needs this much room to spare, so a board right at the boundary doesn't
-// switch back and forth.
+// Going up a size needs this much height to spare, so a board right at the boundary doesn't
+// switch back and forth. Width needs none: the board's width doesn't depend on the card size, and
+// a margin would keep a board that is only just wide enough at the smaller size.
 const GROW_MARGIN = 24;
 
 /**
- * The home rows the board shows, top to bottom, apart from the battlefields.
+ * The home rows the board shows at a card size, top to bottom, apart from the battlefields. A row
+ * of cards is as tall as the cards plus its padding; a row of dice is a fixed height.
  * @param {{ chimera?: boolean, compact?: boolean, spectating?: boolean }} layout
- * @returns {{ padding: number, minHeight: number }[]}
+ * @param {string} sizeName
+ * @returns {({ padding: number } | { height: number })[]}
  */
-export function homeRows({ chimera, compact, spectating }) {
-    const row = { padding: ROW_PADDING, minHeight: 0 };
-    const rowWithDice = { padding: ROW_PADDING, minHeight: DICE_BOX_HEIGHT };
+export function homeRows({ chimera, compact, spectating }, sizeName) {
+    const row = { padding: ROW_PADDING };
+    const diceRow = { height: DICE_ROW_HEIGHT };
+
+    // Matches GameBoard.jsx: the opponent's dice have their own row at small size, and at normal
+    // size in compact layout; a player's own dice stay in their hand row.
+    const opponentDice =
+        sizeName === 'small' || (sizeName === 'normal' && compact) ? [diceRow] : [];
 
     let opponent;
     if (chimera) {
-        opponent = [{ padding: CHIMERA_ROW_PADDING, minHeight: DICE_BOX_HEIGHT }];
+        // The Chimera's dice stay in its row.
+        opponent = [{ padding: CHIMERA_ROW_PADDING }];
     } else if (compact) {
-        // Their dice move into the Phoenixborn row; hand and conjurations go to the stats bar.
-        opponent = [rowWithDice];
+        // The Phoenixborn row only: hand and conjurations are in the stats bar.
+        opponent = [row, ...opponentDice];
     } else {
-        opponent = [row, row];
+        opponent = [row, row, ...opponentDice];
     }
 
-    // A spectator in compact layout sees the player like an opponent: dice in the Phoenixborn
-    // row and no hand row.
-    const mine = spectating && compact ? [rowWithDice] : [row, row];
+    // A spectator in compact layout sees the player like an opponent, with no hand row.
+    const mine = spectating && compact ? [row, ...opponentDice] : [row, row];
 
     return [...opponent, ...mine];
 }
@@ -68,12 +88,12 @@ export function homeRows({ chimera, compact, spectating }) {
 /**
  * The height the board needs at a card size.
  * @param {typeof CARD_SIZES[number]} size
- * @param {{ padding: number, minHeight: number }[]} rows from homeRows
+ * @param {object} layout see homeRows
  * @param {number[]} upgradeStacks the most alterations on one unit, for each battlefield
  */
-export function boardHeightNeeded(size, rows, upgradeStacks) {
-    const rowsHeight = rows.reduce(
-        (total, row) => total + Math.max(size.height, row.minHeight) + row.padding,
+export function boardHeightNeeded(size, layout, upgradeStacks) {
+    const rowsHeight = homeRows(layout, size.name).reduce(
+        (total, row) => total + (row.height ?? size.height + row.padding),
         0
     );
     const upgrades = upgradeStacks.reduce(
@@ -90,25 +110,26 @@ export function boardHeightNeeded(size, rows, upgradeStacks) {
 
 /**
  * The largest card size that fits the board's space. Shrinking happens as soon as the current
- * size no longer fits; growing only when the larger size fits with GROW_MARGIN to spare. If no
- * size fits, it's small.
+ * size no longer fits; growing only when the larger size fits with GROW_MARGIN of height to
+ * spare. If no size fits, it's small.
  * @param {object} options
  * @param {number} options.width the board's width in pixels
  * @param {number} options.height the board's height in pixels
- * @param {{ padding: number, minHeight: number }[]} options.rows from homeRows
+ * @param {object} options.layout see homeRows
  * @param {number[]} options.upgradeStacks see boardHeightNeeded
  * @param {string} [options.current] the size chosen last time
  * @returns {string} a size name
  */
-export function chooseCardSize({ width, height, rows, upgradeStacks, current }) {
+export function chooseCardSize({ width, height, layout, upgradeStacks, current }) {
     const currentIndex = CARD_SIZES.findIndex((size) => size.name === current);
 
     for (let i = CARD_SIZES.length - 1; i > 0; i--) {
         const size = CARD_SIZES[i];
         const margin = i > currentIndex ? GROW_MARGIN : 0;
+        const minWidth = size.minBoardWidth[layout.compact ? 'compact' : 'full'];
         if (
-            boardHeightNeeded(size, rows, upgradeStacks) + margin <= height &&
-            size.minBoardWidth + margin <= width
+            boardHeightNeeded(size, layout, upgradeStacks) + margin <= height &&
+            minWidth <= width
         ) {
             return size.name;
         }

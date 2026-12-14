@@ -2,7 +2,7 @@ import React from 'react';
 import CardPile from './CardPile';
 import SquishableCardPanel from './SquishableCardPanel';
 import Droppable from './Droppable';
-import DiceBox from './DiceBox';
+import DicePanel from './DicePanel';
 import './PlayerRow.scss';
 import classNames from 'classnames';
 
@@ -24,7 +24,8 @@ const PlayerRow = ({
     dice,
     onDieClick,
     purgedPile,
-    showArchives = true
+    showArchives = true,
+    showDice = true
 }) => {
     const renderDroppablePile = (source, child) => {
         return isMe ? (
@@ -36,31 +37,18 @@ const PlayerRow = ({
         );
     };
 
-    let opponentSrText =
-        side === 'top' ? <span className='visually-hidden'>Opponent&apos;s</span> : null;
-
-    let classNameStr = classNames('panel', 'resources', 'card-pile', {
-        [cardSize]: cardSize !== 'normal'
-    });
-
-    const renderResources = (dice) => {
-        return (
-            <div className={classNameStr}>
-                <h3 className='panel-header'>
-                    {opponentSrText}
-                    Dice
-                </h3>
-                <DiceBox
-                    dice={dice}
-                    size={cardSize}
-                    onDieClick={onDieClick}
-                    onMenuItemClick={onMenuItemClick}
-                    onMouseOver={onMouseOver}
-                    onMouseOut={onMouseOut}
-                />
-            </div>
+    const renderResources = (dice) =>
+        showDice && (
+            <DicePanel
+                dice={dice}
+                onDieClick={onDieClick}
+                onMenuItemClick={onMenuItemClick}
+                onMouseOut={onMouseOut}
+                onMouseOver={onMouseOver}
+                side={side}
+                size={cardSize}
+            />
         );
-    };
 
     let cardPileProps = {
         manualMode: manualMode,

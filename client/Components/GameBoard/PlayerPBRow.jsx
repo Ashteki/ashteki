@@ -3,11 +3,11 @@ import CardPile from './CardPile';
 import SquishableCardPanel from './SquishableCardPanel';
 import Droppable from './Droppable';
 import DrawDeck from './DrawDeck';
+import DicePanel from './DicePanel';
 import Card from './Card';
 import classNames from 'classnames';
 
 import './PlayerRow.scss';
-import DiceBox from './DiceBox';
 
 const PlayerPBRow = ({
     active,
@@ -108,34 +108,23 @@ const PlayerPBRow = ({
         />
     );
 
-    let opponentSrText =
-        side === 'top' ? <span className='visually-hidden'>Opponent&apos;s</span> : null;
-
-    const renderResources = (dice) => {
-        return (
-            <div className='panel resources card-pile'>
-                <h3 className='panel-header'>
-                    {opponentSrText}
-                    Dice
-                </h3>
-                <DiceBox
-                    dice={dice}
-                    size={cardSize}
-                    onDieClick={onDieClick}
-                    onMenuItemClick={onMenuItemClick}
-                    onMouseOver={onMouseOver}
-                    onMouseOut={onMouseOut}
-                />
-            </div>
-        );
-    };
     const cn = classNames('player-home-row-container pt-1 pb-1', {
         'active-player': active
     });
 
     return (
         <div className={cn}>
-            {showDice && renderResources(player.dice)}
+            {showDice && (
+                <DicePanel
+                    dice={player.dice}
+                    onDieClick={onDieClick}
+                    onMenuItemClick={onMenuItemClick}
+                    onMouseOut={onMouseOut}
+                    onMouseOver={onMouseOver}
+                    side={side}
+                    size={cardSize}
+                />
+            )}
             {renderDroppablePile('discard', discardToRender)}
             {showDeckPile && renderDroppablePile('deck', drawDeckToRender)}
             <Card

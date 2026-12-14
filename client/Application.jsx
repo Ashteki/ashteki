@@ -160,7 +160,7 @@ function Application() {
                 onHide={() => setShowPatreonRelinker(false)}
             />
             {!gameBoardVisible && <Navigation appName='Ashes Online' user={user} />}
-            <Container className='content'>
+            <Container className={gameBoardVisible ? 'content game' : 'content'}>
                 <ErrorBoundary errorPath={path} message={"We're sorry - something's gone wrong."}>
                     {component}
                 </ErrorBoundary>
