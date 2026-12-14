@@ -1388,14 +1388,7 @@ class Card extends PlayableObject {
     }
 
     areBattling(card, source, context) {
-        return (
-            context.game.attackState &&
-            context.game.attackState.battles.some(
-                (b) =>
-                    (b.attacker === card && (b.target === source || b.guard === source)) ||
-                    (b.attacker === source && (b.target === card || b.guard === card))
-            )
-        );
+        return !!context.game.attackState?.areBattling(card, source);
     }
 
     stalk() {

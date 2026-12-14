@@ -40,7 +40,7 @@ describe('Beast tamer', function () {
             this.player2.clickCard(this.ironWorker);
             this.player2.clickCard(this.beastTamer);
 
-            expect(this.ironWorker.attack).toBe(1);
+            expect(this.ironWorker.attack).toBe(2); // not in battle until blockers are chosen
             this.player2.clickPrompt('Done'); // done
 
             expect(this.ironWorker.location).toBe('discard');
@@ -59,7 +59,7 @@ describe('Beast tamer', function () {
             this.player2.clickCard(this.mistSpirit);
             this.player2.clickCard(this.fluteMage);
 
-            expect(this.ironWorker.attack).toBe(1);
+            expect(this.ironWorker.attack).toBe(2); // not in battle until blockers are chosen
             expect(this.mistSpirit.attack).toBe(1);
             expect(this.beastTamer.attack).toBe(2);
             expect(this.fluteMage.attack).toBe(1);
@@ -81,7 +81,7 @@ describe('Beast tamer', function () {
             this.player1.clickCard(this.beastTamer);
             this.player1.clickCard(this.ironWorker);
 
-            expect(this.ironWorker.attack).toBe(1);
+            expect(this.ironWorker.attack).toBe(2); // not in battle until blockers are chosen
             this.player1.clickPrompt('Done'); // done
 
             expect(this.ironWorker.location).toBe('discard');
@@ -100,7 +100,7 @@ describe('Beast tamer', function () {
             this.player1.clickCard(this.beastTamer);
             this.player1.clickCard(this.ironWorker);
 
-            expect(this.ironWorker.attack).toBe(1);
+            expect(this.ironWorker.attack).toBe(2); // not in battle until blockers are chosen
             expect(this.fluteMage.attack).toBe(1);
             this.player1.clickPrompt('Done'); // done
             this.player2.clickCard(this.ironWorker); // resolve order

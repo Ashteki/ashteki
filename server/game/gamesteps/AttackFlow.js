@@ -33,6 +33,7 @@ class AttackFlow extends BaseStepWithPipeline {
             this.getDefendersStep(),
             new SimpleStep(this.game, () => {
                 if (!this.cancelled) {
+                    this.attack.defendersDeclared = true;
                     this.game.raiseEvent('onDefendersDeclared', { attack: this.attack });
                     this.game.saveReplayState('defenders-declared');
                 }

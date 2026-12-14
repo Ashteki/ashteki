@@ -7,6 +7,8 @@ class AttackState {
         this.battles = [];
         this.attackingPlayer = attackingPlayer;
         this.defendingPlayer = target.controller;
+        // false until blockers / guards are chosen
+        this.defendersDeclared = false;
     }
 
     get isPBAttack() {
@@ -17,6 +19,18 @@ class AttackState {
         return this.battles.map((b) => b.attacker);
     }
 
+    // units are only in battle with each other once blockers / guards are chosen
+    areBattling(card, other) {
+        return (
+            this.defendersDeclared &&
+            this.battles.some(
+                (b) =>
+                    (b.attacker === card && (b.target === other || b.guard === other)) ||
+                    (b.attacker === other && (b.target === card || b.guard === card))
+            )
+        );
+    }
+
     involvesCard(card) {
         return (
             this.target === card ||
@@ -24,7 +38,12 @@ class AttackState {
         );
     }
 
+    // the card a unit is in battle with; none until blockers / guards are chosen
     getBattleOpponent(card) {
+        if (!this.defendersDeclared) {
+            return null;
+        }
+
         const battle = this.battles.find(
             (b) => b.target === card || b.guard === card || b.attacker === card
         );

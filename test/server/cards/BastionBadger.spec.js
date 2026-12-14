@@ -27,8 +27,9 @@ describe('Bastion Badger', function () {
             this.player1.clickPrompt('Attack');
             this.player1.clickCard(this.ironWorker); // target
             this.player1.clickCard(this.bastionBadger); // single attacker
-            expect(this.bastionBadger.attack).toBe(3);
+            expect(this.bastionBadger.attack).toBe(1); // not in battle until guards are chosen
             this.player2.clickPrompt('Done'); // no guard
+            expect(this.bastionBadger.attack).toBe(3);
             this.player2.clickNo();
             expect(this.bastionBadger.attack).toBe(1);
         });
@@ -43,8 +44,9 @@ describe('Bastion Badger', function () {
             this.player2.clickPrompt('Attack');
             this.player2.clickCard(this.bastionBadger); // target
             this.player2.clickCard(this.ironWorker);
-            expect(this.bastionBadger.attack).toBe(3);
+            expect(this.bastionBadger.attack).toBe(1); // not in battle until guards are chosen
             this.player1.clickPrompt('Done'); // no guard
+            expect(this.bastionBadger.attack).toBe(3);
             this.player1.clickNo();
             expect(this.bastionBadger.attack).toBe(1);
         });
