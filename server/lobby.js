@@ -790,6 +790,9 @@ class Lobby {
 
         deck.status = {
             basicRules: hasPhoenixborn && cardCount === legalCardCount,
+            cardCount: cardCount,
+            legalCardCount: legalCardCount,
+            phoenixbornCount: deck.phoenixborn.length,
             maxThree: maxThree,
             legalToPlay: legalToPlay,
             hasConjurations: hasConjurations,

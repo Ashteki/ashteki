@@ -6,8 +6,21 @@ import './DeckStatusSummary.scss';
 
 const DeckStatusSummary = ({ status, showFormat, showBloodCount }) => {
     let { basicRules, maxThree, hasConjurations, tenDice, uniques, hl2pvp } = status;
+    // say what is wrong, when the status says (statuses from older servers don't have the counts)
+    let problems = [];
+    if (!basicRules && status.cardCount !== undefined) {
+        if (status.cardCount !== status.legalCardCount) {
+            problems.push(`${status.cardCount} cards, needs ${status.legalCardCount}`);
+        }
+        if (status.phoenixbornCount !== 1) {
+            problems.push(`${status.phoenixbornCount} Phoenixborn, needs 1`);
+        }
+    }
+    const basicRulesTitle = problems.length
+        ? `Basic rules (${problems.join('; ')})`
+        : 'Basic rules (deck size)';
     let items = [
-        { title: 'Basic rules (deck size)', value: basicRules },
+        { title: basicRulesTitle, value: basicRules },
         { title: 'Max 3x each card', value: maxThree },
         { title: 'Conjurations included', value: hasConjurations },
         { title: 'Dice count', value: tenDice },

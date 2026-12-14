@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faLink } from '@fortawesome/free-solid-svg-icons';
 import classNames from 'classnames';
 import Zoomable from './Zoomable';
+import { groupDeckCards } from './groupDeckCards.mjs';
 
 const CardListText = ({ deckCards, highlight, onFFClick }) => {
     const usesHighlightMagic = (card) => {
@@ -11,43 +12,11 @@ const CardListText = ({ deckCards, highlight, onFFClick }) => {
 
     const getCardsToRender = () => {
         let cardsToRender = [];
-        let groupedCards = {};
 
-        deckCards.forEach((card) => {
-            let type = card.card.type;
-
-            if (card.card.blood) {
-                type = `${card.card.blood} Blood ${type}`;
-            }
-            if (!groupedCards[type]) {
-                groupedCards[type] = [card];
-            } else {
-                groupedCards[type].push(card);
-            }
-        });
-
-        const keys = [
-            'Ready Spell',
-            'Ally',
-            'Alteration Spell',
-            'Action Spell',
-            'Reaction Spell',
-            'Conjuration',
-            '1 Blood Aspect',
-            '2 Blood Aspect',
-            'Conjured Alteration Spell',
-            'Conjured Aspect'
-        ];
-        for (let key of keys) {
-            if (!groupedCards[key] || groupedCards[key].length < 1) {
-                continue;
-            }
-            let cardList = groupedCards[key].sort((a, b) => (a.id > b.id ? 1 : -1));
-
+        for (const group of groupDeckCards(deckCards)) {
             let cards = [];
-            let count = 0;
 
-            cardList.forEach((card) => {
+            group.cards.forEach((card) => {
                 let chainedIcon = null;
                 if (card.card.isChained) {
                     chainedIcon = (
@@ -60,27 +29,28 @@ const CardListText = ({ deckCards, highlight, onFFClick }) => {
                     ff: card.ff
                 });
                 const countClass =
-                    card.count > 3 && !card.card?.type.includes('Conjur') ? 'invalidCount' : '';
+                    card.count > 3 && !card.card?.type?.includes('Conjur') ? 'invalidCount' : '';
 
                 cards.push(
-                    <div className='card-list-text' key={'text-' + card.card.id}>
+                    <div className='card-list-text' key={'text-' + card.id}>
                         <span className={countClass}>{card.count + 'x '}</span>
-                        <Zoomable card={card.card}>
-                            <span className={linkClasses}>{card.card.name}</span>
-                        </Zoomable>
+                        {card.card.name ? (
+                            <Zoomable card={card.card}>
+                                <span className={linkClasses}>{card.card.name}</span>
+                            </Zoomable>
+                        ) : (
+                            <span className='card-link'>{card.id}</span>
+                        )}
                         &nbsp;
                         {chainedIcon}
                     </div>
                 );
-                count += parseInt(card.count);
             });
 
             cardsToRender.push(
-                <div className='cards-no-break' key={key}>
-                    <div className='card-group-title'>{key + ' (' + count.toString() + ')'}</div>
-                    <div key={key} className='deck-card-group'>
-                        {cards}
-                    </div>
+                <div className='cards-no-break' key={group.name}>
+                    <div className='card-group-title'>{group.name + ' (' + group.count + ')'}</div>
+                    <div className='deck-card-group'>{cards}</div>
                 </div>
             );
         }
