@@ -38,8 +38,8 @@ const FAQ = () => {
                                 href='https://wiki.ashes.live'
                             >
                                 Ashes Wiki
-                            </a> for rules, articles, and lore
-                            !
+                            </a>{' '}
+                            for rules, articles, and lore !
                         </p>
                     </div>
                 </Panel>
@@ -48,9 +48,9 @@ const FAQ = () => {
                     <div className='faq-entry'>
                         <p>
                             PHG&apos;s Organized Play rules for Ashes include a list of cards that
-                            are said to be &apos;chained&apos;. These cards may not be included in your
-                            first five, or played in the first round of the game. The current chained list
-                            is:
+                            are said to be &apos;chained&apos;. These cards may not be included in
+                            your first five, or played in the first round of the game. The current
+                            chained list is:
                             <ul style={{ columns: 2 }}>
                                 <li>Era&apos;s End</li>
                                 <li>Explosive Growth</li>
@@ -64,27 +64,35 @@ const FAQ = () => {
                                 <li>Take to the Skies</li>
                             </ul>
                             <p>
-                                In Ashteki, decks that include chained cards will display a chain link icon in the decklist and the card list
+                                In Ashteki, decks that include chained cards will display a chain
+                                link icon in the decklist and the card list
                             </p>
                             <img className='decklist-img' src={chainedDeck} />
                             <img className='deckbuilder-chained-card-img' src={chainedCard} />
-                            <p>Cards on the chained list will also display a chain link icon during a game. The chain is red in the first round:</p>
+                            <p>
+                                Cards on the chained list will also display a chain link icon during
+                                a game. The chain is red in the first round:
+                            </p>
                             <img className='game-chained-card-img' src={chainedGameCard} />
                             <p>and green in rounds 2 and later</p>
                             <img className='game-chained-card-img' src={chainedGameCardR2} />
-                            <p>These icons are for information only. <b>Ashteki does not enforce the OP rules regarding the chained list</b></p>
+                            <p>
+                                These icons are for information only.{' '}
+                                <b>
+                                    Ashteki does not enforce the OP rules regarding the chained list
+                                </b>
+                            </p>
                         </p>
                     </div>
                 </Panel>
             </Col>
             <Col className='full-height lobby-content' md='6'>
                 <Panel type='lobby' cardClass='lobby-card'>
-
                     <h3>Chimera Survival Mode</h3>
                     <div className='faq-entry'>
                         <p>
-                            This is a survival challenge in solo mode. See how long you can last against
-                            a Chimera with limitless life.
+                            This is a survival challenge in solo mode. See how long you can last
+                            against a Chimera with limitless life.
                         </p>
                         <ul>
                             <li>Choose your favorite Chimera aspect</li>
@@ -94,10 +102,12 @@ const FAQ = () => {
                             </li>
                             <li>At the end of each round the Chimera gets +1 Threat</li>
                             <li>
-                                Your goal is to see how much damage you can rack up on it before your
-                                inevitable doom
+                                Your goal is to see how much damage you can rack up on it before
+                                your inevitable doom
                             </li>
-                            <li>Track your high scores against each aspect and the deck you used</li>
+                            <li>
+                                Track your high scores against each aspect and the deck you used
+                            </li>
                             <li>
                                 Try to beat your past high scores, and share your best in the{' '}
                                 <a
@@ -113,11 +123,11 @@ const FAQ = () => {
                 </Panel>
 
                 <Panel type='lobby' cardClass='lobby-card'>
-
                     <ManualCommands />
                 </Panel>
             </Col>
-        </Row >);
+        </Row>
+    );
 };
 
 export default FAQ;

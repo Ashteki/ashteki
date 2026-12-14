@@ -78,5 +78,4 @@ describe('Retreat', function () {
             expect(this.anchornaut.upgrades.length).toBe(0);
         });
     });
-
 });

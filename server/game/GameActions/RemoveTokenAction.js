@@ -1,4 +1,9 @@
-const { BattlefieldTypes, PhoenixbornTypes, UpgradeCardTypes, CardType } = require('../../constants');
+const {
+    BattlefieldTypes,
+    PhoenixbornTypes,
+    UpgradeCardTypes,
+    CardType
+} = require('../../constants');
 const CardGameAction = require('./CardGameAction');
 
 class RemoveTokenAction extends CardGameAction {

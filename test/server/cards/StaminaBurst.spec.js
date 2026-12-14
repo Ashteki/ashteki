@@ -71,6 +71,5 @@ describe('Stamina Burst', function () {
             expect(this.player1.player.firstPlayer).toBe(true);
             expect(this.player2.player.firstPlayer).toBe(false);
         });
-
     });
 });

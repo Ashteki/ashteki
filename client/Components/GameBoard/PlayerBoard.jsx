@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 import Card from './Card';
 import './PlayerBoard.scss';
-import { AnimatePresence, motion } from "motion/react"
+import { AnimatePresence, motion } from 'motion/react';
 const PlayerBoard = ({
     active,
     attack,
@@ -39,7 +39,7 @@ const PlayerBoard = ({
     let style = { marginTop: topMargin + 'px' };
 
     return (
-        <div className={className} style={style} >
+        <div className={className} style={style}>
             <div className='card-row'>
                 <AnimatePresence>
                     {cardsInPlay &&

@@ -127,7 +127,6 @@ describe('Polarity Mage', function () {
             expect(this.coalRoarkwin.upgrades[0]).toBe(this.changeOfHeart);
             expect(this.player1).toHaveDefaultPrompt();
         });
-
     });
 
     describe('enters play - Discard from Play', function () {

@@ -11,7 +11,7 @@ class BotDicePromptStrategy {
         const numDice = prompt.properties.numDice;
         if (prompt.properties.owner === 'self') {
             // choose basic dice
-            selectPool = this.player.dice.filter(d => d.level === Level.Basic);
+            selectPool = this.player.dice.filter((d) => d.level === Level.Basic);
         }
 
         for (let i = 0; i < numDice && i < selectPool.length; i++) {

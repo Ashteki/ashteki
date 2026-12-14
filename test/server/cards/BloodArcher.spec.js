@@ -44,5 +44,4 @@ describe('Blood Archer', function () {
         expect(this.glowFinch.location).toBe('archives');
         expect(this.player2.deck.length).toBe(deckSize - 2);
     });
-
 });

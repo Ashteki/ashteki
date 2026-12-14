@@ -1,4 +1,4 @@
-const AspectCard = require("../../../solo/AspectCard");
+const AspectCard = require('../../../solo/AspectCard');
 
 class Paranoia extends AspectCard {
     setupCardAbilities(ability) {
@@ -8,9 +8,7 @@ class Paranoia extends AspectCard {
             condition: () => !this.exhausted,
             targetController: 'opponent',
 
-            effect: ability.effects.playerCannot(
-                'useBasicDice'
-            )
+            effect: ability.effects.playerCannot('useBasicDice')
         });
     }
 }

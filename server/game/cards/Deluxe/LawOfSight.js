@@ -17,7 +17,8 @@ class LawOfSight extends Card {
             targetController: 'Any',
             effect: ability.effects.playerCannot(
                 'play',
-                (context) => context.source.type === CardType.ReactionSpell ||
+                (context) =>
+                    context.source.type === CardType.ReactionSpell ||
                     context.source.reactionSpellInHand
             )
         });

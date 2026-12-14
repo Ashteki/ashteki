@@ -142,7 +142,15 @@ describe('Chimera recovery phase', function () {
                     phoenixborn: 'corpse-of-viros',
                     behaviour: 'viros-behaviour',
                     ultimate: 'viros-ultimate',
-                    inPlay: ['iron-scales', 'rampage', 'firebelly', 'constrict', 'whiplash', 'lurk', 'glare'],
+                    inPlay: [
+                        'iron-scales',
+                        'rampage',
+                        'firebelly',
+                        'constrict',
+                        'whiplash',
+                        'lurk',
+                        'glare'
+                    ],
                     deck: [],
                     spellboard: [],
                     threatZone: [],

@@ -27,7 +27,7 @@ class SpearMaster extends Card {
                     return (
                         event.attackingPlayer === context.source.controller &&
                         event.attackers.includes(context.source) &&
-                        context.source.controller.unitsInPlay.some(u => u.status > 0)
+                        context.source.controller.unitsInPlay.some((u) => u.status > 0)
                     );
                 }
             },

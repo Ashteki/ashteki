@@ -22,10 +22,10 @@ class EffectValue {
     }
 
     // eslint-disable-next-line no-unused-vars
-    apply(target, state) { }
+    apply(target, state) {}
 
     // eslint-disable-next-line no-unused-vars
-    unapply(target, state) { }
+    unapply(target, state) {}
 }
 
 module.exports = EffectValue;

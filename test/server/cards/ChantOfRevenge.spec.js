@@ -1,6 +1,5 @@
 describe('Chant of Revenge', function () {
     describe('status token acquisition', function () {
-
         beforeEach(function () {
             this.setupTest({
                 player1: {
@@ -118,5 +117,4 @@ describe('Chant of Revenge', function () {
             expect(this.player1).toHaveDefaultPrompt();
         });
     });
-
 });

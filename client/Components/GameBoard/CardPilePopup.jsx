@@ -105,7 +105,8 @@ const CardPilePopup = ({
             onPlusClick={onPlusClick}
             onMinusClick={onMinusClick}
             placeOverBoard={placeOverBoard}
-            side={popupLocation}>
+            side={popupLocation}
+        >
             <Droppable onDragDrop={onDragDrop} source={source} manualMode={manualMode}>
                 <div className={popupClass} onClick={(event) => event.stopPropagation()}>
                     {popupMenuToRender}

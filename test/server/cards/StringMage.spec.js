@@ -113,5 +113,4 @@ describe('String Mage ability', function () {
         expect(this.ironWorker.damage).toBe(1);
         expect(this.stringMage.damage).toBe(0);
     });
-
 });

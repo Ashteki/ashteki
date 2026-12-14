@@ -14,7 +14,7 @@ class AttackState {
     }
 
     get attackers() {
-        return this.battles.map(b => b.attacker);
+        return this.battles.map((b) => b.attacker);
     }
 
     involvesCard(card) {
@@ -43,7 +43,6 @@ class AttackState {
     onUnitDestroyed(card, damageEvent) {
         if (this.target === card) {
             // if before battles are created - interrupt onAttackersDeclared
-
         }
 
         if (card.isAttacker || card.isDefender) {
@@ -56,7 +55,8 @@ class AttackState {
             .filter((b) => includeResolved || !b.resolved)
             .forEach((b) => {
                 // can remove target during a unit attack
-                if (b.target === card) { // unit attack - remove target
+                if (b.target === card) {
+                    // unit attack - remove target
                     // reset statuses
                     card.isDefender = false;
                     b.attacker.isAttacker = false;
@@ -116,7 +116,7 @@ class AttackState {
     }
 
     setBlockerForAttacker(blocker, attacker) {
-        let fromBattle = this.battles.find(b => b.guard === blocker);
+        let fromBattle = this.battles.find((b) => b.guard === blocker);
         if (fromBattle) {
             fromBattle.guard = null;
         }
@@ -146,9 +146,8 @@ class AttackState {
     clearBattleBlocker(battle) {
         //Can't remove Forced block
         if (battle.guard?.anyEffect('forceBlock')) {
-
             return false;
-        };
+        }
         if (battle.guard) {
             battle.guard.isDefender = false;
             battle.guard.wasDefender = false;
@@ -186,12 +185,12 @@ class AttackState {
     }
 
     getTargetFor(card) {
-        const myBattle = this.battles.find(b => b.attacker === card);
+        const myBattle = this.battles.find((b) => b.attacker === card);
         return myBattle.target;
     }
 
     getBattleFor(card) {
-        return this.battles.find(b => b.attacker === card || b.guard === card);
+        return this.battles.find((b) => b.attacker === card || b.guard === card);
     }
 }
 

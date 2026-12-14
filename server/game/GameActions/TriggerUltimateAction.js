@@ -2,8 +2,7 @@ const { CardType } = require('../../constants');
 const CardGameAction = require('./CardGameAction');
 
 class TriggerUltimateAction extends CardGameAction {
-    setDefaultProperties() {
-    }
+    setDefaultProperties() {}
 
     setup() {
         this.targetType = [CardType.Chimera];

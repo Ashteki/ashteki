@@ -14,7 +14,8 @@ class DreamFracture extends Card {
                 targetsPlayer: true,
                 activePromptTitle: 'Choose a die to lower',
                 toSelect: 'die',
-                dieCondition: (die, context) => context.player.checkRestrictions('changeOpponentsDice'),
+                dieCondition: (die, context) =>
+                    context.player.checkRestrictions('changeOpponentsDice'),
                 owner: 'opponent',
                 gameAction: ability.actions.lowerDie()
             },

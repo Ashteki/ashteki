@@ -71,7 +71,7 @@ class DummyPlayer extends Player {
         if (attacker.target === 'center') {
             // add all other center attackers
             const attackBuddies = this.getCenterAttackAspects([attacker]);
-            attackBuddies.forEach(b => attackers.push(b));
+            attackBuddies.forEach((b) => attackers.push(b));
         }
     }
 

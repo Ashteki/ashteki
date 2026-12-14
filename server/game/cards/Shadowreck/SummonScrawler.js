@@ -9,9 +9,7 @@ class SummonScrawler extends Card {
             cost: [
                 ability.costs.mainAction(),
                 ability.costs.exhaust(),
-                ability.costs.dice([
-                    new DiceCount(1, Level.Basic)
-                ])
+                ability.costs.dice([new DiceCount(1, Level.Basic)])
             ],
             location: 'spellboard',
             gameAction: ability.actions.summon({

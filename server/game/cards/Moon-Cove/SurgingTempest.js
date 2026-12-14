@@ -45,7 +45,6 @@ class SurgingTempest extends Card {
                         }
                     }
                 })
-
             }
         });
     }

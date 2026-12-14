@@ -1,4 +1,4 @@
-const AspectCard = require("../../../solo/AspectCard");
+const AspectCard = require('../../../solo/AspectCard');
 
 class Warcry extends AspectCard {
     setupCardAbilities(ability) {

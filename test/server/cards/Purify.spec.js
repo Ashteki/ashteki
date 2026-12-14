@@ -90,5 +90,4 @@ describe('Purify Action Spell', function () {
             expect(this.purify.location).toBe('discard');
         });
     });
-
 });

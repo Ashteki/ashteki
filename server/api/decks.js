@@ -207,7 +207,7 @@ module.exports.init = function (server) {
                     .findByUserName(req.user.username, {})
                     .then((games) => {
                         games.forEach((game) => {
-                            const player = game.players.find(p => p.name === req.user.username);
+                            const player = game.players.find((p) => p.name === req.user.username);
                             if (player && player.deckid) {
                                 const deck = decks.find((d) => d._id.toString() === player.deckid);
                                 if (deck) {
@@ -215,7 +215,7 @@ module.exports.init = function (server) {
                                     if (game.winner === req.user.username) {
                                         deck.wins++;
                                     }
-                                    deck.winRate = Math.round(deck.wins / deck.played * 100);
+                                    deck.winRate = Math.round((deck.wins / deck.played) * 100);
                                 }
                             }
                         });
@@ -262,7 +262,12 @@ module.exports.init = function (server) {
             let decks = [];
 
             if (numDecks > 0) {
-                const rawDecks = await deckService.findByUserName(req.user.username, req.query, true, true);
+                const rawDecks = await deckService.findByUserName(
+                    req.user.username,
+                    req.query,
+                    true,
+                    true
+                );
                 decks = rawDecks.map((deck) => {
                     deck.played = 0;
                     deck.wins = 0;
@@ -347,7 +352,6 @@ module.exports.init = function (server) {
             res.send({ success: true, message: 'Saved' });
         })
     );
-
 
     server.post(
         '/api/decks',
@@ -443,7 +447,6 @@ module.exports.init = function (server) {
         })
     );
 
-
     server.put(
         '/api/decks/:id',
         passport.authenticate('jwt', { session: false }),
@@ -535,4 +538,3 @@ function getWinrateOrder(a, b) {
         else return 1;
     }
 }
-

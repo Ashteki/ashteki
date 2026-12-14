@@ -99,5 +99,4 @@ describe('Crypt Guardian', function () {
             expect(this.player2).toHaveDefaultPrompt();
         });
     });
-
 });

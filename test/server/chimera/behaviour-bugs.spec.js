@@ -44,7 +44,6 @@ describe('Behaviour Bugs', function () {
             expect(this.player1).toHaveDefaultPrompt();
             expect(Dice.d12Roll).toHaveBeenCalledTimes(1);
         });
-
     });
 
     describe('Phase 3', function () {

@@ -43,10 +43,7 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
         name: yup
             .string()
             .required('You must specify a name for the game')
-            .max(
-                GameNameMaxLength,
-                `Game name must be less than ${GameNameMaxLength} characters`
-            ),
+            .max(GameNameMaxLength, `Game name must be less than ${GameNameMaxLength} characters`),
         password: yup.string().optional(),
         label: yup.string().optional(),
         gameTimeLimit: yup
@@ -153,8 +150,8 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
     if (!lobbySocket) {
         return (
             <div>
-                The connection to the lobby has been lost, waiting for it to be restored. If
-                this message persists, please refresh the page.
+                The connection to the lobby has been lost, waiting for it to be restored. If this
+                message persists, please refresh the page.
             </div>
         );
     }
@@ -199,11 +196,12 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
                                                 {formProps.errors.name}
                                             </Form.Control.Feedback>
 
-                                            {['chimera', 'bot', 'dragonborn'].includes(newGameType) &&
+                                            {['chimera', 'bot', 'dragonborn'].includes(
+                                                newGameType
+                                            ) &&
                                                 soloOptions.map((option) =>
                                                     getOptionToggle(option, formProps)
-                                                )
-                                            }
+                                                )}
                                             {newGameType === 'pvp' && (
                                                 <div className='mt-3'>
                                                     <Form.Label>League Presets</Form.Label>
@@ -217,7 +215,9 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
                                                         }}
                                                     >
                                                         <option value=''></option>
-                                                        <option value='FFL'>First Five League</option>
+                                                        <option value='FFL'>
+                                                            First Five League
+                                                        </option>
                                                         <option value='PHX'>Phoenix League</option>
                                                     </Form.Select>
                                                 </div>
@@ -230,7 +230,7 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
                                     <>
                                         <Form.Group className='mb-3'>
                                             <Row>
-                                                <h3 >Options</h3>
+                                                <h3>Options</h3>
                                                 {options.map((option) => (
                                                     <Col key={option.name} lg='6'>
                                                         {getOptionToggle(option, formProps)}

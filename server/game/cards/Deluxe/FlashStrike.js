@@ -19,12 +19,11 @@ class FlashStrike extends Card {
             },
             getWarnings: (context) => this.getWarnings(context)
         });
-
     }
 
     getWarnings(context) {
-        if (!context.game.attackState.attackers.some(a => a.status)) {
-            return 'You don\'t have attackers with status tokens';
+        if (!context.game.attackState.attackers.some((a) => a.status)) {
+            return "You don't have attackers with status tokens";
         }
     }
 }

@@ -131,7 +131,6 @@ describe('Sudden Death - OP v2', function () {
         });
     });
 
-
     describe('unable to discard causes damage', function () {
         beforeEach(function () {
             this.setupTest({

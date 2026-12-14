@@ -4,16 +4,13 @@ const Card = require('../../Card.js');
 class Pride extends Card {
     setupCardAbilities(ability) {
         this.whileAttached({
-            effect: [
-                ability.effects.preventGuard(),
-                ability.effects.cannotBeGuarded()
-            ]
+            effect: [ability.effects.preventGuard(), ability.effects.cannotBeGuarded()]
         });
 
         this.forcedReaction({
             when: {
-                onCardAttached: (event, context) => event.card === context.source &&
-                    event.parent.controller === context.player
+                onCardAttached: (event, context) =>
+                    event.card === context.source && event.parent.controller === context.player
             },
             autoResolve: true,
             target: {
@@ -25,7 +22,6 @@ class Pride extends Card {
                 gameAction: ability.actions.resolveDieAbility()
             }
         });
-
     }
 }
 

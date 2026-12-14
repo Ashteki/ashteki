@@ -28,7 +28,6 @@ class SowingStrike extends AspectCard {
             })
         });
     }
-
 }
 
 SowingStrike.id = 'sowing-strike';

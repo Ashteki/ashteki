@@ -33,7 +33,7 @@ class SummonFallen extends Card {
                 mode: 'select',
                 activePromptTitle: 'how many fallen to summon?',
                 choices: (context) => this.getValueOptions(context.source.status),
-                choiceHandler: (option) => (this.chosenValue = option.value),
+                choiceHandler: (option) => (this.chosenValue = option.value)
             },
             gameAction: [
                 ability.actions.removeStatus((context) => ({

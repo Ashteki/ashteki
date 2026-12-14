@@ -3,7 +3,16 @@ import Panel from '../Site/Panel';
 import './ReplayControls.scss';
 import { Form } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBackward, faBackwardFast, faBackwardStep, faForward, faForwardFast, faForwardStep, faPause, faPlay } from '@fortawesome/free-solid-svg-icons';
+import {
+    faBackward,
+    faBackwardFast,
+    faBackwardStep,
+    faForward,
+    faForwardFast,
+    faForwardStep,
+    faPause,
+    faPlay
+} from '@fortawesome/free-solid-svg-icons';
 import { useDispatch, useSelector } from 'react-redux';
 import {
     replayRoundBack,
@@ -63,7 +72,7 @@ const ReplayControls = () => {
         'defenders-declared': 'Defenders Declared',
         'battle-resolved': 'Battle Resolved',
         end: 'Game End'
-    }
+    };
     const { stepIndex, stepTag, round, turn } = useSelector((state) => ({
         stepIndex: state.lobby.stepIndex,
         stepTag: state.lobby.stepTag,
@@ -75,26 +84,31 @@ const ReplayControls = () => {
 
     return (
         <Panel title='REPLAY' cardClass='border-purple'>
-            <div className='replay-step-title'>Round {round} {turn && ', Turn' + turn}</div>
+            <div className='replay-step-title'>
+                Round {round} {turn && ', Turn' + turn}
+            </div>
             <div className='replay-step-title'>{title}</div>
             <div className='replay-controls'>
                 <button
                     onClick={() => doBackStep()}
                     title='Step backward'
-                    className='replay-control  btn-primary'>
+                    className='replay-control  btn-primary'
+                >
                     <FontAwesomeIcon icon={faBackwardStep} />
                 </button>
                 <div className='replay-index'>{stepIndex}</div>
                 <button
                     onClick={() => doForwardStep()}
                     title='Step forward'
-                    className='replay-control  btn-primary'>
+                    className='replay-control  btn-primary'
+                >
                     <FontAwesomeIcon icon={faForwardStep} />
                 </button>
                 <button
                     onClick={() => togglePlay()}
                     title='Play / Pause'
-                    className='replay-control  btn-primary'>
+                    className='replay-control  btn-primary'
+                >
                     <FontAwesomeIcon icon={isPlaying ? faPause : faPlay} />
                 </button>
             </div>
@@ -102,19 +116,22 @@ const ReplayControls = () => {
                 <button
                     onClick={() => doBackRoundStep()}
                     title='Round backward'
-                    className='replay-control  btn-primary'>
+                    className='replay-control  btn-primary'
+                >
                     <FontAwesomeIcon icon={faBackwardFast} />
                 </button>
                 <button
                     onClick={() => doBackTurnStep()}
                     title='Turn backward'
-                    className='replay-control  btn-primary'>
+                    className='replay-control  btn-primary'
+                >
                     <FontAwesomeIcon icon={faBackward} />
                 </button>
                 <button
                     onClick={() => doForwardTurnStep()}
                     title='Turn forward'
-                    className='replay-control  btn-primary'>
+                    className='replay-control  btn-primary'
+                >
                     <FontAwesomeIcon icon={faForward} />
                 </button>
                 <button
@@ -135,12 +152,10 @@ const ReplayControls = () => {
                     step='0.5'
                     tooltip='on'
                     value={stepTime / 1000}
-                    onChange={(event) =>
-                        setStepTime(event.target.value * 1000)
-                    }
+                    onChange={(event) => setStepTime(event.target.value * 1000)}
                 />
             </div>
-        </Panel >
+        </Panel>
     );
 };
 

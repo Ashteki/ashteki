@@ -10,7 +10,7 @@ class FinalStand extends Card {
                     trueGameAction: ability.actions.dealDamage({
                         promptForSelect: {
                             cardType: BattlefieldTypes,
-                            activePromptTitle: 'Choose a unit to receive 4 damage',
+                            activePromptTitle: 'Choose a unit to receive 4 damage'
                         },
                         amount: 4,
                         showMessage: true
@@ -21,11 +21,11 @@ class FinalStand extends Card {
                     trueGameAction: ability.actions.dealDamage({
                         promptForSelect: {
                             cardType: PhoenixbornTypes,
-                            activePromptTitle: 'Choose a phoenixborn to receive 2 damage',
+                            activePromptTitle: 'Choose a phoenixborn to receive 2 damage'
                         },
                         amount: 2,
                         showMessage: true
-                    }),
+                    })
                 })
             ])
         });

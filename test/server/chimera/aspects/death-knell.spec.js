@@ -26,7 +26,7 @@ describe('Death Knell', function () {
 
             spyOn(Dice, 'd12Roll').and.returnValue(1);
             this.deathKnell.tokens.status = 2;
-            this.player2.dicepool.forEach(d => d.level = 'basic');
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
         });
 
         it('no action on first status', function () {

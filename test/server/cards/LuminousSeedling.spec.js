@@ -5,10 +5,7 @@ describe('Luminous Seedling', function () {
                 player1: {
                     phoenixborn: 'aradel-summergaard',
                     inPlay: ['luminous-seedling', 'mist-spirit', 'iron-worker'],
-                    spellboard: [
-                        'summon-butterfly-monk',
-                        'summon-indiglow-creeper'
-                    ],
+                    spellboard: ['summon-butterfly-monk', 'summon-indiglow-creeper'],
                     hand: ['summon-masked-wolf', 'summon-gilder', 'resonance'],
                     dicepool: ['natural', 'natural', 'sympathy', 'sympathy', 'charm', 'charm'],
                     archives: ['indiglow-creeper', 'brilliant-thorn']

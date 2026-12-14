@@ -5,8 +5,8 @@ class ShieldMage extends Card {
     setupCardAbilities(ability) {
         this.persistentEffect({
             condition: () => !this.exhausted,
-            match: (card) => BattlefieldTypes.includes(card.type) &&
-                EffectLocations.includes(card.location), // my units
+            match: (card) =>
+                BattlefieldTypes.includes(card.type) && EffectLocations.includes(card.location), // my units
             effect: ability.effects.cannotBeAttackTarget()
         });
     }

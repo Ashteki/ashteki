@@ -185,5 +185,4 @@ describe('Mind Probe', function () {
             expect(this.player2.player.purged[0].id).toBe('anchornaut');
         });
     });
-
 });

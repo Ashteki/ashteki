@@ -1,4 +1,4 @@
-const AspectCard = require("../../solo/AspectCard");
+const AspectCard = require('../../solo/AspectCard');
 
 class DarkDescent extends AspectCard {
     setupCardAbilities(ability) {
@@ -27,4 +27,4 @@ class DarkDescent extends AspectCard {
 
 DarkDescent.id = 'dark-descent';
 
-module.exports = DarkDescent
+module.exports = DarkDescent;

@@ -124,9 +124,7 @@ class SoloDefenceStrategy {
         });
     }
 
-    makeGuardDecision(decision) {
-
-    }
+    makeGuardDecision(decision) {}
 }
 
 module.exports = SoloDefenceStrategy;

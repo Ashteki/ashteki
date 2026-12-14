@@ -84,7 +84,7 @@ describe('Star Prison', function () {
 
             expect(this.radiantFlash.exhausted).toBe(true);
             this.player1.endTurn();
-            this.player1.clickOpponentDie(0)
+            this.player1.clickOpponentDie(0);
             expect(this.player2.dicepool[0].level).toBe('basic');
             expect(this.starPrison.location).toBe('play area');
         });

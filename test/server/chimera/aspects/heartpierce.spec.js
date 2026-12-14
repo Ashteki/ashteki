@@ -26,7 +26,7 @@ describe('Heartpierce', function () {
     });
 
     it('on attack deals 2 damage to rightmost unit', function () {
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');

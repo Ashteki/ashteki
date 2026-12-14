@@ -26,8 +26,6 @@ describe('Odette Diamondcrest', function () {
             expect(this.fluteMage.location).toBe('discard');
             expect(this.odetteDiamondcrest.damage).toBe(this.fluteMage.attack);
         });
-
-
     });
 
     describe('BUG:Enter The Fray vs Final Cry and Damage Timing', function () {
@@ -63,6 +61,4 @@ describe('Odette Diamondcrest', function () {
             expect(this.player1).toHaveDefaultPrompt();
         });
     });
-
-
 });

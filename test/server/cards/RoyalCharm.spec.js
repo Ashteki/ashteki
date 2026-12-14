@@ -1,4 +1,4 @@
-const Dice = require("../../../server/game/dice");
+const Dice = require('../../../server/game/dice');
 
 describe('Royal Charm', function () {
     describe('on dice spent', function () {
@@ -236,7 +236,7 @@ describe('Royal Charm', function () {
             this.player1.play(this.meteor);
             this.player1.clickDone();
             // choose die for royal charm
-            const die = this.player1.dicepool.findIndex(d => d.exhausted && d.level === 'power');
+            const die = this.player1.dicepool.findIndex((d) => d.exhausted && d.level === 'power');
             this.player1.clickDie(die);
             // this.player1.clickDone();
             // check spellboard is still just 1

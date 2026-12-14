@@ -32,9 +32,7 @@ class CardAction extends CardAbility {
     constructor(game, card, properties) {
         super(game, card, properties);
         this.abilityType = 'action';
-        this.title =
-            properties.title ||
-            "Use ability";
+        this.title = properties.title || 'Use ability';
         this.condition = properties.condition;
         if (!this.properties.inexhaustible) {
             this.cost = this.cost.concat(Costs.use());

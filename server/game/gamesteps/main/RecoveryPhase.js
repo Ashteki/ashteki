@@ -33,7 +33,7 @@ class RecoveryPhase extends Phase {
         }
 
         const dummyPlayer = this.game.getDummyPlayer();
-        // remove 1 Red Rains token from the Chimera for each exhaustion token on the Chimera or Ultimate cards. 
+        // remove 1 Red Rains token from the Chimera for each exhaustion token on the Chimera or Ultimate cards.
         const totalExhaustion = dummyPlayer.chimera.exhaustion + dummyPlayer.ultimate.exhaustion;
         if (totalExhaustion > 0 && dummyPlayer.chimera.redRains) {
             const amt = Math.min(totalExhaustion, dummyPlayer.chimera.redRains);
@@ -69,10 +69,8 @@ class RecoveryPhase extends Phase {
         const hostedDice = allCardsInPlay.reduce(
             (acc, c) => (c.dieUpgrades ? acc.concat(c.dieUpgrades) : acc),
             []
-        )
-        this.game.actions
-            .detachDie()
-            .resolve(hostedDice, this.game.getFrameworkContext());
+        );
+        this.game.actions.detachDie().resolve(hostedDice, this.game.getFrameworkContext());
         return;
     }
 
@@ -84,7 +82,10 @@ class RecoveryPhase extends Phase {
         const dummyPlayer = this.game.getDummyPlayer();
         // Place 1 Red Rains token on the Chimera for each aspect in play, resolving the Ultimate card, if applicable
         const aspectCount = dummyPlayer.getAspectsInPlay().length;
-        this.game.addMessage('Chimera receives {0} red rains tokens for Aspects in play', aspectCount)
+        this.game.addMessage(
+            'Chimera receives {0} red rains tokens for Aspects in play',
+            aspectCount
+        );
         // sequentially add tokens to allow multiple ultimates to trigger if enough tokens are added
         for (let i = 0; i < aspectCount; i++) {
             this.game.actions
@@ -115,7 +116,7 @@ class RecoveryPhase extends Phase {
 
         // Add face down aspect cards to the Chimera’s battlefield(s)
         // until each battlefield has a number of aspect cards equal to its threat value
-        // (face up or face down)    
+        // (face up or face down)
         const dummy = this.game.getDummyPlayer();
         dummy.replenishAspects();
     }

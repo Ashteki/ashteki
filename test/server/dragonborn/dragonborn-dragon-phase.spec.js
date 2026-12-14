@@ -28,7 +28,7 @@ describe('Dragonborn dragon phase', function () {
 
         it('dragon phase is skipped - no status token', function () {
             // reveal
-            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal 
+            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal
             expect(this.huntingInstincts.facedown).toBe(true);
             this.player1.endTurn();
             // informs real player of behaviour roll
@@ -63,7 +63,15 @@ describe('Dragonborn dragon phase', function () {
                     spellboard: [],
                     threatZone: ['rampage'],
                     dicepool: ['dragon', 'dragon', 'dragon', 'dragon', 'dragon'],
-                    deck: ['rampage', 'whiplash', 'shockwave', 'storm-bolt', 'avalanche', 'storm-bolt', 'avalanche']
+                    deck: [
+                        'rampage',
+                        'whiplash',
+                        'shockwave',
+                        'storm-bolt',
+                        'avalanche',
+                        'storm-bolt',
+                        'avalanche'
+                    ]
                 }
             });
         });
@@ -71,7 +79,7 @@ describe('Dragonborn dragon phase', function () {
         it('dragonborn cleans bf, gains status, replenish aspects, trigger progress spell', function () {
             expect(this.player2.player.chimeraPhase).toBe(1);
 
-            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal 
+            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal
             this.player1.endTurn();
             expect(this.scathaKalani.status).toBe(0); // no dragon phase addition
             this.player1.clickPrompt('Ok');
@@ -111,7 +119,7 @@ describe('Dragonborn dragon phase', function () {
         it('phase 2', function () {
             this.player2.player.chimeraPhase = 2;
             // reveal
-            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal 
+            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal
             this.player1.endTurn();
             this.player1.clickPrompt('Ok');
             expect(this.player1).toHaveDefaultPrompt();
@@ -140,7 +148,7 @@ describe('Dragonborn dragon phase', function () {
         it('phase 3', function () {
             this.player2.player.chimeraPhase = 3;
             // reveal
-            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal 
+            spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic - Attack, if able. If not, Reveal
             this.player1.endTurn();
             this.player1.clickPrompt('Ok');
             expect(this.player1).toHaveDefaultPrompt();

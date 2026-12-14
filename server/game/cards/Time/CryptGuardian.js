@@ -21,7 +21,8 @@ class CryptGuardian extends Card {
 
         this.forcedInterrupt({
             when: {
-                onCardDestroyed: (event, context) => event.card === context.source &&
+                onCardDestroyed: (event, context) =>
+                    event.card === context.source &&
                     !(event.damageEvent && event.damageEvent.fightEvent) && // not a fight
                     event.sourceType !== 'unit'
             },

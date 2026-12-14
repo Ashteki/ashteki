@@ -34,7 +34,7 @@ class BloodTransfer extends Card {
                     }))
                 }
             }
-        })
+        });
     }
 }
 

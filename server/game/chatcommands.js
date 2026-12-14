@@ -126,7 +126,13 @@ class ChatCommands {
                 controller: 'self',
                 activePromptTitle: 'Select a card to move into play',
                 onSelect: (player, card) => {
-                    this.game.addAlert('danger', '{0} manually moves {1} from {2} to play', player, card, card.location);
+                    this.game.addAlert(
+                        'danger',
+                        '{0} manually moves {1} from {2} to play',
+                        player,
+                        card,
+                        card.location
+                    );
                     GameActions.moveCard({
                         destination: 'play area'
                     }).resolve(card, this.game.getFrameworkContext(player));
@@ -141,7 +147,13 @@ class ChatCommands {
                 controller: 'self',
                 activePromptTitle: 'Select a card to move onto spellboard',
                 onSelect: (player, card) => {
-                    this.game.addAlert('danger', '{0} manually moves {1} from {2} to spellboard', player, card, card.location);
+                    this.game.addAlert(
+                        'danger',
+                        '{0} manually moves {1} from {2} to spellboard',
+                        player,
+                        card,
+                        card.location
+                    );
                     GameActions.moveCard({
                         destination: 'spellboard'
                     }).resolve(card, this.game.getFrameworkContext(player));
@@ -162,7 +174,13 @@ class ChatCommands {
                 controller: 'self',
                 activePromptTitle: 'Select a card to move to discard',
                 onSelect: (player, card) => {
-                    this.game.addAlert('danger', '{0} manually moves {1} from {2} to discard', player, card, card.location);
+                    this.game.addAlert(
+                        'danger',
+                        '{0} manually moves {1} from {2} to discard',
+                        player,
+                        card,
+                        card.location
+                    );
                     GameActions.moveCard({
                         destination: 'discard'
                     }).resolve(card, this.game.getFrameworkContext(player));
@@ -183,7 +201,13 @@ class ChatCommands {
                 controller: 'self',
                 activePromptTitle: 'Select a card to move to your deck',
                 onSelect: (player, card) => {
-                    this.game.addAlert('danger', '{0} manually moves {1} from {2} to their deck', player, card, card.location);
+                    this.game.addAlert(
+                        'danger',
+                        '{0} manually moves {1} from {2} to their deck',
+                        player,
+                        card,
+                        card.location
+                    );
                     GameActions.moveCard({
                         destination: 'deck'
                     }).resolve(card, this.game.getFrameworkContext(player));
@@ -204,7 +228,13 @@ class ChatCommands {
                 controller: 'self',
                 activePromptTitle: 'Select a card to move to your hand',
                 onSelect: (player, card) => {
-                    this.game.addAlert('danger', '{0} manually moves {1} from {2} to their hand', player, card, card.location);
+                    this.game.addAlert(
+                        'danger',
+                        '{0} manually moves {1} from {2} to their hand',
+                        player,
+                        card,
+                        card.location
+                    );
                     GameActions.moveCard({
                         destination: 'hand'
                     }).resolve(card, this.game.getFrameworkContext(player));
@@ -219,7 +249,13 @@ class ChatCommands {
                 controller: 'self',
                 activePromptTitle: 'Select a card to move to conjuration pile',
                 onSelect: (player, card) => {
-                    this.game.addAlert('danger', '{0} moves {1} from {2} to their conjuration pile', player, card, card.location);
+                    this.game.addAlert(
+                        'danger',
+                        '{0} moves {1} from {2} to their conjuration pile',
+                        player,
+                        card,
+                        card.location
+                    );
                     GameActions.moveCard({
                         destination: 'archives'
                     }).resolve(card, this.game.getFrameworkContext(player));
@@ -236,7 +272,12 @@ class ChatCommands {
             controller: 'self',
             activePromptTitle: 'Select a card to remove effects from',
             onSelect: (player, card) => {
-                this.game.addAlert('danger', '{0} removes temporary effects from {1}', player, card);
+                this.game.addAlert(
+                    'danger',
+                    '{0} removes temporary effects from {1}',
+                    player,
+                    card
+                );
                 card.removeLastingEffects();
                 return true;
             }

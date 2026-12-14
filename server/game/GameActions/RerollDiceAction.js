@@ -18,7 +18,7 @@ class RerollDiceAction extends DiceGameAction {
                 'onDiceRerolled',
                 {
                     dice: this.target,
-                    diceCopy: this.target.map(d => d.clone()),
+                    diceCopy: this.target.map((d) => d.clone()),
                     context: context,
                     diceOwner: this.target[0].owner
                 },
@@ -26,7 +26,7 @@ class RerollDiceAction extends DiceGameAction {
                     event.dice.forEach((d) => {
                         d.roll();
                     });
-                    event.diceCopyAfterRoll = event.dice.map(d => d.clone());
+                    event.diceCopyAfterRoll = event.dice.map((d) => d.clone());
                     context.game.addMessage('{0} rolls {1}', event.diceOwner, event.dice);
                 }
             )

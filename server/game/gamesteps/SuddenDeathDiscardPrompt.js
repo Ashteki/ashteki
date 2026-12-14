@@ -92,7 +92,7 @@ class SuddenDeathDiscardPrompt extends UiPrompt {
                 targets: []
             });
             buttons.push({ text: 'Confirm', arg: 'confirm' });
-            // 
+            //
         } else {
             // if they have cards allow top of deck discard
             if (this.choosingPlayer.deck.length) {

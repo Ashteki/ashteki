@@ -31,5 +31,4 @@ describe('Three Eyed Owl', function () {
             expect(this.player2).toHaveDefaultPrompt();
         });
     });
-
 });

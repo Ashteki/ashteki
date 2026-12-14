@@ -17,7 +17,8 @@ class AttachConjuredAlterationAction extends CardGameAction {
     }
 
     canAffect(card, context) {
-        if (!context.player.archives.some((c) => c.id === this.conjuredAlteration) ||
+        if (
+            !context.player.archives.some((c) => c.id === this.conjuredAlteration) ||
             (this.alteration && !this.alteration.canAttach(card, context)) ||
             (card.anyEffect('cannotBeSpellTarget') && context.player !== card.controller)
         ) {
@@ -51,11 +52,11 @@ class AttachConjuredAlterationAction extends CardGameAction {
                 const gameAction =
                     card.type == CardType.Phoenixborn
                         ? context.game.actions.attachToPb({
-                            upgrade: alt
-                        })
+                              upgrade: alt
+                          })
                         : context.game.actions.attach({
-                            upgrade: alt
-                        });
+                              upgrade: alt
+                          });
                 context.cardsAttached = context.cardsAttached ? context.cardsAttached + 1 : 1;
                 context.game.addMessage('{0} attaches {1} to {2}', context.player, alt, card);
                 event.addSubEvent(gameAction.getEvent(card, context));

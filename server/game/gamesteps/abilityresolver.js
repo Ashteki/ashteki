@@ -21,16 +21,17 @@ class AbilityResolver extends BaseStepWithPipeline {
             new SimpleStep(this.game, () => this.createSnapshot()),
             new SimpleStep(this.game, () => this.resolveMayClause()),
             new SimpleStep(this.game, () => this.resolveAbility())
-
         ]);
     }
 
     resolveAbility() {
         // skip execution per may clause
         if (this.mayResult.cancelled) {
-            this.game.queueStep(new SimpleStep(this.game, () => {
-                this.context.ability.queueThenAbility(this.context);
-            }));
+            this.game.queueStep(
+                new SimpleStep(this.game, () => {
+                    this.context.ability.queueThenAbility(this.context);
+                })
+            );
         } else if (!this.cancelled) {
             this.game.queueStep(new SimpleStep(this.game, () => this.checkWarnings()));
             this.game.queueStep(new SimpleStep(this.game, () => this.resolveCosts()));
@@ -241,7 +242,6 @@ class AbilityResolver extends BaseStepWithPipeline {
                 menuTitle: this.context.player.name + ' plays ' + this.context.source.name
             });
         }
-
 
         this.game.raiseEvent(
             'onAbilityInitiated',

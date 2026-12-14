@@ -210,5 +210,4 @@ describe('Silver Paladin', function () {
             expect(this.mistSpirit.location).toBe('archives');
         });
     });
-
 });

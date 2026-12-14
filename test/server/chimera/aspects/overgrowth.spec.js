@@ -75,7 +75,6 @@ describe('Overgrowth Aspect', function () {
         });
     });
 
-
     describe('On unit destruction by non-neighbour attack', function () {
         beforeEach(function () {
             this.setupTest({
@@ -150,5 +149,4 @@ describe('Overgrowth Aspect', function () {
             expect(this.coalRoarkwin.damage).toBe(0);
         });
     });
-
 });

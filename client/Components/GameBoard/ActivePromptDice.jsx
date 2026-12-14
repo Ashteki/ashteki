@@ -30,14 +30,9 @@ function ActivePromptDice({ dice }) {
                 </span>
             </span>
         );
-    }
+    };
 
-    return (
-        <div className="active-prompt-dice">
-            {dice.map((die, idx) => getDie(die, idx))}
-
-        </div>
-    );
+    return <div className='active-prompt-dice'>{dice.map((die, idx) => getDie(die, idx))}</div>;
 }
 
 export default ActivePromptDice;

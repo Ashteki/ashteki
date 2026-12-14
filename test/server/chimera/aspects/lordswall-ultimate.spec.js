@@ -93,7 +93,6 @@ describe('Lordswall ultimate', function () {
             this.player1.clickPrompt('Ok');
 
             expect(this.player2.player.aspectsInPlay.length).toBe(aspectCount + 3);
-
         });
     });
 });

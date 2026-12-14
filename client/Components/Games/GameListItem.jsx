@@ -37,7 +37,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
         if (onJoinOrWatchClick) {
             onJoinOrWatchClick();
         }
-    }
+    };
 
     const watchGame = (event, game) => {
         event.preventDefault();
@@ -56,7 +56,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
         if (onJoinOrWatchClick) {
             onJoinOrWatchClick();
         }
-    }
+    };
 
     const removeGame = (event, game) => {
         event.preventDefault();
@@ -64,7 +64,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
         if (confirm('Are you sure you want to kill this game?')) {
             lobbySocket.emit('removegame', game.id);
         }
-    }
+    };
 
     const canJoin = (game) => {
         if (currentGame || game.started || game.full || game.solo) {
@@ -72,7 +72,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
         }
 
         return true;
-    }
+    };
 
     const getPlayerNameAndAvatar = (player, firstPlayer) => {
         let userStyle = {};
@@ -85,7 +85,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
                 <PlayerName player={player} />
             </div>
         );
-    }
+    };
 
     const canWatch = (game) => {
         return (
@@ -93,7 +93,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
             (game.allowSpectators || user?.permissions?.canManageGames) &&
             !(game.started && Object.keys(game.players).length < 2)
         );
-    }
+    };
 
     const getPlayerCard = (player, firstPlayer, gameStarted, showPhoenixborn) => {
         const showPics = gameStarted && showPhoenixborn && player.deck;
@@ -157,7 +157,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
         }
 
         return players;
-    }
+    };
 
     let players = getPlayers(game);
 
@@ -170,8 +170,8 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
     const startTime = game.finishedAt
         ? game.finishedAt
         : game.startedAt
-            ? game.startedAt
-            : game.createdAt;
+        ? game.startedAt
+        : game.createdAt;
     const timeAdvice = game.finishedAt ? 'Finished' : game.started ? 'Started' : 'Created';
     let timeDifference = dayjs().diff(dayjs(startTime));
     if (timeDifference < 0) {
@@ -248,7 +248,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
                 </div>
             </div>
         </div>
-    )
-}
+    );
+};
 
 export default GameListItem;

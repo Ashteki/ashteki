@@ -57,7 +57,11 @@ class PatreonService {
     }
 
     getPatreonStatusFromMemberships(payload) {
-        const data = Array.isArray(payload?.data) ? payload.data : payload?.data ? [payload.data] : [];
+        const data = Array.isArray(payload?.data)
+            ? payload.data
+            : payload?.data
+            ? [payload.data]
+            : [];
         const included = Array.isArray(payload?.included) ? payload.included : [];
         const memberships = [...data, ...included].filter((entry) => {
             return entry && (entry.type === 'member' || entry.type === 'membership');
@@ -69,7 +73,9 @@ class PatreonService {
             const currentlyEntitledTiers = Array.isArray(attributes.currently_entitled_tiers)
                 ? attributes.currently_entitled_tiers
                 : [];
-            const pledgeAmount = Number(attributes.will_pay_amount_cents ?? attributes.pledge_amount_cents ?? 0);
+            const pledgeAmount = Number(
+                attributes.will_pay_amount_cents ?? attributes.pledge_amount_cents ?? 0
+            );
 
             if (
                 patronStatus === 'active_patron' ||
@@ -123,7 +129,8 @@ class PatreonService {
             return 'none';
         }
 
-        const identityUrl = 'https://www.patreon.com/api/oauth2/v2/identity?include=memberships&fields[member]=patron_status';
+        const identityUrl =
+            'https://www.patreon.com/api/oauth2/v2/identity?include=memberships&fields[member]=patron_status';
 
         const fetchStatus = async () => {
             logger.info('getting patreon status for %s', user.username);

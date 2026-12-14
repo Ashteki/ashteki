@@ -23,7 +23,7 @@ class ForkLightning extends Card {
                         trueGameAction: ability.actions.orderedAoE((context) => ({
                             target: [context.targets.theirs, context.targets.myUnit],
                             gameAction: ability.actions.dealDamage(),
-                            promptTitle: "Fork Lightning"
+                            promptTitle: 'Fork Lightning'
                         }))
                     })
                 }

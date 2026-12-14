@@ -107,13 +107,7 @@ describe('Summon Turtle Guard', function () {
             this.setupTest({
                 player1: {
                     phoenixborn: 'brennen-blackcloud',
-                    inPlay: [
-                        'turtle-guard',
-                        'ice-golem',
-                        'ice-golem',
-                        'iron-worker',
-                        'anchornaut'
-                    ],
+                    inPlay: ['turtle-guard', 'ice-golem', 'ice-golem', 'iron-worker', 'anchornaut'],
                     spellboard: ['summon-turtle-guard', 'summon-turtle-guard'],
                     dicepool: ['natural', 'divine', 'divine', 'time'],
                     archives: ['turtle-guard']

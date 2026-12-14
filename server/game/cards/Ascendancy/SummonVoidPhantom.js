@@ -12,7 +12,10 @@ class SummonVoidPhantom extends Card {
                     costs: [
                         ability.costs.mainAction(),
                         ability.costs.exhaust(),
-                        ability.costs.dice([new DiceCount(1, Level.Class, Magic.Illusion), new DiceCount(1, Level.Basic)])
+                        ability.costs.dice([
+                            new DiceCount(1, Level.Class, Magic.Illusion),
+                            new DiceCount(1, Level.Basic)
+                        ])
                     ]
                 },
                 {

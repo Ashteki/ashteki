@@ -41,7 +41,7 @@ class Clock {
         }
     }
 
-    reset() { }
+    reset() {}
 
     opponentStart() {
         this.timerStart = Date.now();

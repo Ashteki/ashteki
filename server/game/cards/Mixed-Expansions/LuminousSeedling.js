@@ -8,9 +8,7 @@ class LuminousSeedling extends Card {
 
         this.action({
             title: 'Blossom',
-            cost: [
-                ability.costs.mainAction()
-            ],
+            cost: [ability.costs.mainAction()],
             gameAction: ability.actions.destroy(),
             then: {
                 condition: (context) => context.preThenEvent.clone.status >= 2,

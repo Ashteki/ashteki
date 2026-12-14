@@ -14,23 +14,32 @@ function NodeAdmin() {
         dispatch(actions.sendSocketMessage('getnodestatus'));
     }, [dispatch]);
 
-    const handleToggleNodeClick = useCallback((node, event) => {
-        event.preventDefault();
-        dispatch(actions.sendSocketMessage('togglenode', node.name));
-    }, [dispatch]);
+    const handleToggleNodeClick = useCallback(
+        (node, event) => {
+            event.preventDefault();
+            dispatch(actions.sendSocketMessage('togglenode', node.name));
+        },
+        [dispatch]
+    );
 
-    const handleRefreshClick = useCallback((event) => {
-        event.preventDefault();
-        dispatch(actions.sendSocketMessage('getnodestatus'));
-    }, [dispatch]);
+    const handleRefreshClick = useCallback(
+        (event) => {
+            event.preventDefault();
+            dispatch(actions.sendSocketMessage('getnodestatus'));
+        },
+        [dispatch]
+    );
 
-    const handleRestartNodeClick = useCallback((node, event) => {
-        event.preventDefault();
-        const games = node.numGames === 1 ? '1 game' : `${node.numGames} games`;
-        if (confirm(`Restart ${node.name}? The ${games} running on it will be lost.`)) {
-            dispatch(actions.sendSocketMessage('restartnode', node.name));
-        }
-    }, [dispatch]);
+    const handleRestartNodeClick = useCallback(
+        (node, event) => {
+            event.preventDefault();
+            const games = node.numGames === 1 ? '1 game' : `${node.numGames} games`;
+            if (confirm(`Restart ${node.name}? The ${games} running on it will be lost.`)) {
+                dispatch(actions.sendSocketMessage('restartnode', node.name));
+            }
+        },
+        [dispatch]
+    );
 
     const getNodesTable = useCallback(() => {
         const body = nodeStatus.map((node) => {

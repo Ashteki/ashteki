@@ -46,7 +46,6 @@ const ChimeraPlayer = require('./solo/ChimeraPlayer');
 const DragonbornPlayer = require('./solo/DragonbornPlayer');
 const DragonPhase = require('./gamesteps/main/DragonPhase');
 
-
 class Game extends EventEmitter {
     constructor(details, options = {}) {
         super();

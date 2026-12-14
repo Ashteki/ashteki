@@ -30,7 +30,11 @@ class Reimagine extends Card {
     }
 
     canSpendDieUpgrades(context) {
-        return context.source?.type === CardType.ReactionSpell || context.event || context.playedAsReaction;
+        return (
+            context.source?.type === CardType.ReactionSpell ||
+            context.event ||
+            context.playedAsReaction
+        );
     }
 }
 

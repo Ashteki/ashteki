@@ -1,4 +1,3 @@
-
 const AspectCard = require('../../solo/AspectCard');
 
 class Whiplash extends AspectCard {
@@ -11,12 +10,12 @@ class Whiplash extends AspectCard {
                 damaged: {
                     mode: 'auto',
                     promptTitle: 'Whiplash',
-                    cardCondition: (card) => card.damage,
+                    cardCondition: (card) => card.damage
                     // aim: 'left',
                 },
                 undamaged: {
                     mode: 'auto',
-                    promptTitle: 'Whiplash',
+                    promptTitle: 'Whiplash'
                     // aim: 'left',
                 }
             },
@@ -38,4 +37,4 @@ class Whiplash extends AspectCard {
 
 Whiplash.id = 'whiplash';
 
-module.exports = Whiplash
+module.exports = Whiplash;

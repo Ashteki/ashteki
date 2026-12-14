@@ -25,5 +25,4 @@ describe('Summon Adaptodon', function () {
             expect(this.adaptodon.location).toBe('play area');
         });
     });
-
 });

@@ -25,11 +25,10 @@ describe('Shore Breaker Aspect', function () {
                     archives: ['drowning', 'drowning', 'drowning', 'drowning']
                 }
             });
-
         });
 
         it('attach 2 drowning cards when destroys attacking', function () {
-            spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack, else reveal
+            spyOn(Dice, 'd12Roll').and.returnValue(3); // attack, else reveal
             this.player1.endTurn();
             // informs real player of behaviour roll
             expect(this.player2).toHavePrompt('Alerting opponent');
@@ -68,11 +67,10 @@ describe('Shore Breaker Aspect', function () {
                     archives: ['drowning']
                 }
             });
-
         });
 
         it('attach 1 drowning cards and deal 1 damage', function () {
-            spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack, else reveal
+            spyOn(Dice, 'd12Roll').and.returnValue(3); // attack, else reveal
             this.player1.endTurn();
             // informs real player of behaviour roll
             expect(this.player2).toHavePrompt('Alerting opponent');

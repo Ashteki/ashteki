@@ -1,4 +1,4 @@
-const Dice = require("../../../server/game/dice");
+const Dice = require('../../../server/game/dice');
 
 describe('Chimera vs Imperial Ninja', function () {
     describe('discard 2 or discard the shown', function () {

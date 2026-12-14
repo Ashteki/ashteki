@@ -76,7 +76,11 @@ class PutIntoPlayAction extends CardGameAction {
                 }
 
                 const targetLocation = card.type.includes('Spell') ? 'spellboard' : 'play area';
-                if (CardType.Aspect === card.type && card.facedown && card.location === 'play area') {
+                if (
+                    CardType.Aspect === card.type &&
+                    card.facedown &&
+                    card.location === 'play area'
+                ) {
                     event.card.flip();
                 } else {
                     player.moveCard(card, targetLocation, {
@@ -97,7 +101,8 @@ class PutIntoPlayAction extends CardGameAction {
                 }
 
                 event.context.game.cardPut(card, player);
-            });
+            }
+        );
     }
 }
 

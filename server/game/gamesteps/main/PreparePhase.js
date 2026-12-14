@@ -31,7 +31,7 @@ class PreparePhase extends Phase {
 
     drawCards() {
         const players = [this.game.roundFirstPlayer, this.game.roundFirstPlayer.opponent];
-        players.forEach(p => {
+        players.forEach((p) => {
             if (!p.isChimera && !p.isDragonborn) {
                 this.game.actions
                     .draw({ refill: true })

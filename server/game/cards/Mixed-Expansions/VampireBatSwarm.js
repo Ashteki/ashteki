@@ -6,7 +6,6 @@ class VampireBatSwarm extends Card {
     setupCardAbilities(ability) {
         this.groupTactics(1);
 
-
         this.forcedInterrupt({
             autoResolve: true,
             when: {
@@ -38,9 +37,7 @@ class VampireBatSwarm extends Card {
                 ability.actions.addEventToWindow((context) => ({
                     //    / subEvent: true,
                     targetEvent: context.event,
-                    eventToAdd: ability.actions
-                        .putIntoPlay()
-                        .getEvent(context.source, context)
+                    eventToAdd: ability.actions.putIntoPlay().getEvent(context.source, context)
                 }))
             ],
             effect: 'place {0} on their battlefield'

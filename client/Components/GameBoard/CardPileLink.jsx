@@ -86,7 +86,6 @@ const CardPileLink = ({
                     disableMouseOver={disableMouseOver}
                     manualMode={manualMode}
                     showAlphaSort={showAlphaSort}
-
                     onCardClick={(card) => {
                         if (closeOnClick) {
                             updatePopupVisibility(false);

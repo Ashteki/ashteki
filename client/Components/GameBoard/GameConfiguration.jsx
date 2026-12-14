@@ -14,8 +14,9 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
     );
     const leftMode = useSelector((state) => state.account.user.settings.optionSettings?.leftMode);
     const selectedCardSize = useSelector((state) => state.account.user.settings.cardSize);
-    const noCardZoom = useSelector((state) => state.account.user.settings.optionSettings?.noCardZoom);
-
+    const noCardZoom = useSelector(
+        (state) => state.account.user.settings.optionSettings?.noCardZoom
+    );
 
     return (
         <div>
@@ -177,7 +178,6 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
                         />
                         <br />
                         {optionSettings.bluffTimer} seconds
-
                     </div>
                     <br />
                     <div className='alertTimer'>
@@ -192,7 +192,8 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
                             onChange={(event) =>
                                 onOptionSettingToggle('alertTimer', event.target.value)
                             }
-                        />< br />
+                        />
+                        <br />
                         {optionSettings.alertTimer} seconds
                     </div>
                     <br />

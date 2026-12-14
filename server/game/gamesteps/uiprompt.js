@@ -97,7 +97,7 @@ class UiPrompt extends BaseStep {
     /**
      * Handler that will be called once isComplete() returns true.
      */
-    onCompleted() { }
+    onCompleted() {}
 }
 
 module.exports = UiPrompt;

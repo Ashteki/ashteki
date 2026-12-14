@@ -33,7 +33,6 @@ export function loginAccount(auth) {
 }
 
 export function logoutAccount(tokenId) {
-
     return {
         type: 'ACCOUNT_LOGGEDOUT'
     };

@@ -199,14 +199,14 @@ class PlayableObject extends EffectSource {
     canAttach(card, context) {
         return (
             card &&
-            [...BattlefieldTypes, CardType.ReadySpell, CardType.Phoenixborn].includes(card.getType()) &&
+            [...BattlefieldTypes, CardType.ReadySpell, CardType.Phoenixborn].includes(
+                card.getType()
+            ) &&
             this.canPlayAsUpgrade() &&
-            (
-                !context.player.isBot ||
+            (!context.player.isBot ||
                 this.botTarget === 'any' ||
                 (this.botTarget === 'mine' && card.controller === context.player) ||
-                (this.botTarget === 'opponent' && card.controller === context.player.opponent)
-            )
+                (this.botTarget === 'opponent' && card.controller === context.player.opponent))
         );
     }
 

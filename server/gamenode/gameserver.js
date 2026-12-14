@@ -87,7 +87,8 @@ class GameServer {
         options.path = '/' + (process.env.SERVER || nodeName) + '/socket.io';
 
         logger.info(
-            `Listening on 0.0.0.0:${process.env.PORT || socketioPort}/${process.env.SERVER || nodeName
+            `Listening on 0.0.0.0:${process.env.PORT || socketioPort}/${
+                process.env.SERVER || nodeName
             }/socket.io`
         );
 

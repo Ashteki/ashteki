@@ -24,8 +24,7 @@ class SummonBastionBadger extends Card {
                     activePromptTitle: 'Choose a charm class die to raise',
                     optional: true,
                     toSelect: 'die',
-                    dieCondition: (die) =>
-                        die.level === Level.Class && die.magic === Magic.Charm,
+                    dieCondition: (die) => die.level === Level.Class && die.magic === Magic.Charm,
                     owner: 'self',
                     gameAction: ability.actions.raiseDie()
                 }

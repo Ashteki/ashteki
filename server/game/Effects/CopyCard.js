@@ -29,7 +29,6 @@ class CopyCard extends EffectValue {
         }
     }
 
-
     applyValue(target, abilities, states) {
         const result = new Array(abilities.length);
         for (var i = 0; i < abilities.length; ++i) {

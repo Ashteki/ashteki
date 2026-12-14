@@ -12,11 +12,12 @@ class DoubleDown extends Card {
                     // check the clone because ondestroyed resets controller to owner (blood puppet)
                     event.clone.controller === context.source.owner &&
                     // destroyed as a result of an event that my opponent controls
-                    (context.event.context.source.controller === context.source.controller.opponent ||
+                    (context.event.context.source.controller ===
+                        context.source.controller.opponent ||
                         // ignoring damage event also appears
                         (context.event.tokenEvent &&
                             context.event.tokenEvent.context.player ===
-                            context.source.controller.opponent))
+                                context.source.controller.opponent))
             },
             gameAction: ability.actions.summon((context) => ({
                 conjuration: context.event.card.id,

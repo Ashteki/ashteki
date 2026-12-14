@@ -5,7 +5,8 @@ class Bravery extends Card {
     setupCardAbilities(ability) {
         this.interrupt({
             when: {
-                onDamageApplied: (event, context) => event.card.controller === context.player &&
+                onDamageApplied: (event, context) =>
+                    event.card.controller === context.player &&
                     BattlefieldTypes.includes(event.card.type)
             },
             gameAction: ability.actions.preventDamage((context) => ({

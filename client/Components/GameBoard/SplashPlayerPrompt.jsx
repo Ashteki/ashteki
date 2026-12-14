@@ -9,7 +9,13 @@ import CardImage from './CardImage';
 import classNames from 'classnames';
 import Panel from '../Site/Panel';
 
-function SplashPlayerPrompt({ promptState, onButtonClick, onMouseOver, onMouseOut, onTimerExpired }) {
+function SplashPlayerPrompt({
+    promptState,
+    onButtonClick,
+    onMouseOver,
+    onMouseOut,
+    onTimerExpired
+}) {
     const [showTimer, setShowTimer] = useState(false);
     const [timerClass, setTimerClass] = useState('100%');
     const [timeLeft, setTimeLeft] = useState(undefined);
@@ -94,7 +100,8 @@ function SplashPlayerPrompt({ promptState, onButtonClick, onMouseOver, onMouseOu
                     }
                 }
 
-                let percent = (((timer.current.timerTime - difference) / timer.current.timerTime) * 100);
+                let percent =
+                    ((timer.current.timerTime - difference) / timer.current.timerTime) * 100;
                 percent = percent < 0 ? 0 : percent;
                 setShowTimer(keepGoing);
                 setTimerClass(percent.toFixed() + '%');
@@ -163,7 +170,6 @@ function SplashPlayerPrompt({ promptState, onButtonClick, onMouseOver, onMouseOu
     // Render
     return (
         <Panel cardClass={`alert-splash`} title={promptState.promptTitle}>
-
             <div className='splash-player-prompt'>
                 {/* {promptState.promptTitle && (
                     <div className='menu-pane-source'>{promptState.promptTitle}</div>
@@ -171,7 +177,8 @@ function SplashPlayerPrompt({ promptState, onButtonClick, onMouseOver, onMouseOu
                 {timerDisplay}
                 <div className='menu-pane'>
                     {showBigCard && (
-                        <div className='big-card'
+                        <div
+                            className='big-card'
                             onMouseOut={() => onMouseOut && onMouseOut(bigCardSource)}
                             onMouseOver={() => onMouseOver && onMouseOver(bigCardSource)}
                         >
@@ -206,8 +213,7 @@ function SplashPlayerPrompt({ promptState, onButtonClick, onMouseOver, onMouseOu
                     </div>
                 </div>
             </div>
-        </Panel >
-
+        </Panel>
     );
 }
 

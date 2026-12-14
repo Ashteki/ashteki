@@ -71,7 +71,6 @@ class GameWonPrompt extends AllPlayerPrompt {
             return true;
         }
 
-
         return true;
     }
 }

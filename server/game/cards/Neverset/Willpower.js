@@ -12,7 +12,7 @@ class Willpower extends Card {
                 gameAction: ability.actions.dealDamage((context) => ({
                     amount: context.player.hand.length
                 }))
-            },
+            }
         });
     }
 }

@@ -61,8 +61,12 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
 
     filterChoices() {
         if (this.choices.length === 0) return true;
-        let myChoices = this.choices.filter((c) => this.events[0].lopsided || c.player === this.currentPlayer);
-        myChoices = myChoices.filter((c) => c.event.cardCondition ? c.event.cardCondition(c.source) : true);
+        let myChoices = this.choices.filter(
+            (c) => this.events[0].lopsided || c.player === this.currentPlayer
+        );
+        myChoices = myChoices.filter((c) =>
+            c.event.cardCondition ? c.event.cardCondition(c.source) : true
+        );
 
         // No choices left, or player pressed 'done'
         if (myChoices.length === 0 || this.pressedDone) {
@@ -205,10 +209,11 @@ class ForcedTriggeredAbilityWindow extends BaseStep {
         }
 
         // This card has multiple abilities which can be used in this window - prompt the player to pick one
-        let handlers = menuChoices.map((name) => () =>
-            this.promptBetweenEventCards(
-                choices.filter((context) => getSourceName(context) === name)
-            )
+        let handlers = menuChoices.map(
+            (name) => () =>
+                this.promptBetweenEventCards(
+                    choices.filter((context) => getSourceName(context) === name)
+                )
         );
         if (addBackButton) {
             menuChoices.push('Back');

@@ -46,11 +46,11 @@ describe('Summon Admonisher', function () {
         });
 
         it('should not deal damage to opponents PB', function () {
-            expect(this.player1.inPlay.filter(c => c.id === 'admonisher').length).toBe(1);
+            expect(this.player1.inPlay.filter((c) => c.id === 'admonisher').length).toBe(1);
             this.player1.clickCard(this.summonAdmonisher);
             this.player1.clickPrompt('Summon Admonisher');
             // this.player1.clickCard(this.player1.archives[0]);
-            expect(this.player1.inPlay.filter(c => c.id === 'admonisher').length).toBe(2);
+            expect(this.player1.inPlay.filter((c) => c.id === 'admonisher').length).toBe(2);
             expect(this.coalRoarkwin.damage).toBe(0);
             expect(this.player1).toHaveDefaultPrompt();
         });

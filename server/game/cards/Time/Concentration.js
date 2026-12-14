@@ -25,13 +25,17 @@ class Concentration extends Card {
                 })
             ],
             then: {
-                condition: (context) => context.source.focus >= 1 && context.player.phoenixborn.status >= 7,
+                condition: (context) =>
+                    context.source.focus >= 1 && context.player.phoenixborn.status >= 7,
                 gameAction: ability.actions.attachToPb((context) => ({
                     upgrade: context.player.archives.find((c) => c.id === 'the-awakened-state'),
                     target: context.player.phoenixborn
                 })),
                 message: '{0} attaches {3} to {4}',
-                messageArgs: (context) => [context.player.archives.find((c) => c.id === 'the-awakened-state'), context.player.phoenixborn]
+                messageArgs: (context) => [
+                    context.player.archives.find((c) => c.id === 'the-awakened-state'),
+                    context.player.phoenixborn
+                ]
             }
         });
     }

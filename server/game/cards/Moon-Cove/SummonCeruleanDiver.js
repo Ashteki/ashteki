@@ -31,7 +31,7 @@ class SummonCeruleanDiver extends Card {
                             cardType: BattlefieldTypes,
                             gameAction: ability.actions.dealDamage()
                         }
-                    }
+                    };
                 } else {
                     return undefined;
                 }

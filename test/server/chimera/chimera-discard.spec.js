@@ -29,7 +29,7 @@ describe('Chimera Discard', function () {
             expect(this.player2.fatigued).toBe(true);
 
             this.player1.clickCard(this.sariaGuideman);
-            this.player1.clickPrompt('Heart\'s Pull');
+            this.player1.clickPrompt("Heart's Pull");
             this.player1.clickYes();
 
             expect(this.player2.deck.length).toBe(decklength - 1);

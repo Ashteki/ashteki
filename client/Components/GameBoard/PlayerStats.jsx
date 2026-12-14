@@ -9,7 +9,7 @@ import {
     faBolt,
     faStickyNote
 } from '@fortawesome/free-solid-svg-icons';
-import { faComment } from '@fortawesome/free-regular-svg-icons'
+import { faComment } from '@fortawesome/free-regular-svg-icons';
 
 import PlayerName from '../Site/PlayerName';
 import Minus from '../../assets/img/Minus.png';
@@ -137,7 +137,7 @@ const PlayerStats = ({
         if (showControls) {
             dispatch(sendGameMessage('modifyLimited', player.limitedPlayed));
         }
-    }
+    };
 
     const renderActions = () => {
         return (
@@ -150,24 +150,26 @@ const PlayerStats = ({
     };
 
     const renderChimeraPhase = () => {
-        return (<>
-            {survival && <div className='state'>
-                <span key={`survival`} className='action survival'>
-                    SURVIVAL!
-                </span>
-            </div>}
-            <div className='state'>
-                <span key={`chimera-phase`} className='action chimera-phase'>
-                    Phase {player.chimeraPhase}
-                </span>
-            </div>
-            <div className='state'>
-                <span key={`stamina`} className='action stamina'>
-                    Stamina {player.stamina}
-                </span>
-            </div>
-
-        </>
+        return (
+            <>
+                {survival && (
+                    <div className='state'>
+                        <span key={`survival`} className='action survival'>
+                            SURVIVAL!
+                        </span>
+                    </div>
+                )}
+                <div className='state'>
+                    <span key={`chimera-phase`} className='action chimera-phase'>
+                        Phase {player.chimeraPhase}
+                    </span>
+                </div>
+                <div className='state'>
+                    <span key={`stamina`} className='action stamina'>
+                        Stamina {player.stamina}
+                    </span>
+                </div>
+            </>
         );
     };
 
@@ -185,7 +187,7 @@ const PlayerStats = ({
                 <FontAwesomeIcon icon={faBolt} />
             </a>
         );
-    }
+    };
 
     const renderMainAction = () => {
         const actionValue = actions['main'];
@@ -206,7 +208,7 @@ const PlayerStats = ({
                 <span className={diceFont}></span>
             </a>
         );
-    }
+    };
 
     const renderSideAction = () => {
         const actionValue = actions['side'];
@@ -221,7 +223,6 @@ const PlayerStats = ({
                         onClick={() => {
                             dispatch(sendGameMessage('changeStat', 'side', -1));
                         }}
-
                     >
                         <img src={Minus} title='- side' alt='-' />
                     </a>
@@ -235,7 +236,7 @@ const PlayerStats = ({
                         href='#'
                         className='btn-stat'
                         onClick={() => {
-                            dispatch(sendGameMessage('changeStat', 'side', 1))
+                            dispatch(sendGameMessage('changeStat', 'side', 1));
                         }}
                     >
                         <img src={Plus} title='+ side' alt='+' />
@@ -243,7 +244,7 @@ const PlayerStats = ({
                 ) : null}
             </>
         );
-    }
+    };
 
     const renderDroppableList = (source, child) => {
         return isMe ? (
@@ -260,7 +261,7 @@ const PlayerStats = ({
         <div className='state'>
             <div className={`disconnected ${playerAwol}`}>Disconnected!</div>
         </div>
-    )
+    );
 
     let playerAvatar = (
         <div className='state'>

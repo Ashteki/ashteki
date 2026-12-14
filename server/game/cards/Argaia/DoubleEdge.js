@@ -31,7 +31,6 @@ class DoubleEdge extends Card {
                             })
                         }
                     }
-
                 }
             }
         });

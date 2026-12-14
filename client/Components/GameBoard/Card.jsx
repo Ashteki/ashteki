@@ -41,17 +41,20 @@ const Card = ({
 
     const pressRef = useRef(null);
 
-    useLongPress(() => {
-        dispatch(zoomCard(card, { sticky: true }));
-        pressRef.current.classList.add('long-press');
-        setTimeout(() => {
-            pressRef.current.classList.remove('long-press');
-        }, 150);
-    },
-        pressRef, {
-        delay: 200,
-        onClick: (event) => onCardClicked(event, card)
-    });
+    useLongPress(
+        () => {
+            dispatch(zoomCard(card, { sticky: true }));
+            pressRef.current.classList.add('long-press');
+            setTimeout(() => {
+                pressRef.current.classList.remove('long-press');
+            }, 150);
+        },
+        pressRef,
+        {
+            delay: 200,
+            onClick: (event) => onCardClicked(event, card)
+        }
+    );
 
     const [showMenu, setShowMenu] = useState(false);
     const gameRound = useSelector((state) => state.lobby.currentGame?.round);

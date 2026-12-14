@@ -241,7 +241,6 @@ export function loadAllPreconsDecks() {
     };
 }
 
-
 export function loadAdventuringPartyDecks() {
     return {
         types: ['LOAD_ADVENTURINGPARTY_DECKS', 'ADVENTURINGPARTY_DECKS_LOADED'],

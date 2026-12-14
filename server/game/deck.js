@@ -39,7 +39,6 @@ class Deck {
             }
         }
 
-
         if (data.conjurations) {
             data.conjurations = data.conjurations.map((card) => {
                 let result = {

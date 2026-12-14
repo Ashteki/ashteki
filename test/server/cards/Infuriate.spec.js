@@ -25,7 +25,6 @@ describe('Infuriate', function () {
 
             expect(this.ironRhino.damage).toBe(2);
             expect(this.ironRhino.attack).toBe(9);
-
         });
     });
 

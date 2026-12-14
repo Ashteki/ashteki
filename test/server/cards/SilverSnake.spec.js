@@ -24,7 +24,7 @@ describe('Silver Snake', function () {
             this.player1.clickCard(this.summonSilverSnake);
             this.player1.clickPrompt('Summon Silver Snake');
             expect(this.player1).toHavePrompt('Warning');
-        })
+        });
 
         it('should trigger on blood archer destroy', function () {
             this.player1.clickPrompt('Attack');

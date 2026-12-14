@@ -5,7 +5,8 @@ class PiercingLight extends Card {
     setupCardAbilities(ability) {
         this.persistentEffect({
             condition: () => !this.exhausted,
-            match: (card) => BattlefieldTypes.includes(card.type) &&
+            match: (card) =>
+                BattlefieldTypes.includes(card.type) &&
                 card.dieUpgrades.some((die) => die.magic === Magic.Divine),
             effect: ability.effects.addKeyword({ overkill: 1 })
         });

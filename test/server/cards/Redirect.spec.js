@@ -1,4 +1,4 @@
-const Dice = require("../../../server/game/dice");
+const Dice = require('../../../server/game/dice');
 
 describe('Redirect reaction spell', function () {
     describe('PvP as reaction', function () {

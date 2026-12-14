@@ -105,13 +105,17 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                     if (!userIsSpectator && (isMe || currentGame.solo)) {
                         const deckName = player.deck.name;
                         deck = (
-                            <button className={clickClasses} title='Select Deck' onClick={() => clickHandler(isMe)}>
+                            <button
+                                className={clickClasses}
+                                title='Select Deck'
+                                onClick={() => clickHandler(isMe)}
+                            >
                                 {deckName}
                             </button>
                         );
                     } else {
                         const deckName =
-                            (player.deck.isChimera || player.deck.isDragonborn)
+                            player.deck.isChimera || player.deck.isDragonborn
                                 ? player.deck.name
                                 : 'Deck Selected';
                         deck = <span className='deck-selection'>{deckName}</span>;
@@ -131,8 +135,8 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                         } else {
                             soloControls = (
                                 <>
-                                    <Form.Select className='inline'
-
+                                    <Form.Select
+                                        className='inline'
                                         onChange={(e) => onSoloLevelChange(e.target.value)}
                                     >
                                         <option value='S'>Standard</option>
@@ -160,7 +164,8 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                             soloControls = (
                                 <>
                                     <span>Threat: </span>&nbsp;
-                                    <Form.Select className='inline'
+                                    <Form.Select
+                                        className='inline'
                                         onChange={(e) => onAddedThreatChange(e.target.value)}
                                     >
                                         <option value='0'>+0</option>
@@ -204,7 +209,11 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                                         <a href='#' onClick={patreonLoginClick}>
                                             {unlinked ? 'Login to' : 'Support on'} Patreon
                                         </a>{' '}
-                                        to unlock all content <FontAwesomeIcon icon={faCircleInfo} title='You may need to reload this page after' />
+                                        to unlock all content{' '}
+                                        <FontAwesomeIcon
+                                            icon={faCircleInfo}
+                                            title='You may need to reload this page after'
+                                        />
                                     </span>
                                 </div>
                             </Row>

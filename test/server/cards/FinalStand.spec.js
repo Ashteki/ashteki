@@ -61,4 +61,4 @@ describe('Final Stand', function () {
             expect(this.aradelSummergaard.damage).toBe(2);
         });
     });
-}); 
+});

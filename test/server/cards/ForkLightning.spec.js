@@ -39,7 +39,6 @@ describe('Fork Lightning', function () {
             this.player1.clickCard(this.hammerKnight);
             this.player1.clickCard(this.gilder);
 
-
             expect(this.hammerKnight.damage).toBe(1);
             expect(this.gilder.damage).toBe(1);
         });

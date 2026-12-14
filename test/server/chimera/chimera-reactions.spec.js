@@ -1,4 +1,4 @@
-const Dice = require("../../../server/game/dice");
+const Dice = require('../../../server/game/dice');
 
 describe('chimera reactions', function () {
     describe('discard causes damage', function () {

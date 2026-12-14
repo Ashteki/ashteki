@@ -42,7 +42,6 @@ describe('River Skald', function () {
             expect(this.player1).not.toHavePrompt('Choose a card to discard');
             expect(this.player1).toHaveDefaultPrompt();
         });
-
     });
 
     describe('Bug report: Harsh Melody specific combination', function () {

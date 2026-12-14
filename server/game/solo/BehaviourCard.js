@@ -70,7 +70,7 @@ class BehaviourCard extends PvEReadySpell {
                 return {
                     attacker: attackers,
                     target: attackTarget
-                }
+                };
             })
         });
 
@@ -108,7 +108,7 @@ class BehaviourCard extends PvEReadySpell {
     }
 
     doRageRaise(numDice = 1) {
-        // side action check 
+        // side action check
         const player = this.owner;
         if (!player.checkRestrictions('spendSide')) {
             this.game.addMessage('{0} cannot take a side action', player);

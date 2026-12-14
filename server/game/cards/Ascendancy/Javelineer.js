@@ -7,7 +7,8 @@ class Javelineer extends Card {
             title: 'Frost Throw',
             cost: [ability.costs.mainAction(), ability.costs.exhaust()],
             target: {
-                activePromptTitle: (context) => 'Choose a card to deal' + context.source.attack + 'damage to',
+                activePromptTitle: (context) =>
+                    'Choose a card to deal' + context.source.attack + 'damage to',
                 cardType: BattlefieldTypes,
                 controller: 'opponent',
                 gameAction: ability.actions.dealDamage((context) => ({

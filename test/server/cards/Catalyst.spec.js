@@ -35,5 +35,4 @@ describe('Catalyst', function () {
             expect(this.player1).toHaveDefaultPrompt();
         });
     });
-
 });

@@ -52,7 +52,7 @@ describe('Time Dice Power', function () {
             this.setupTest({
                 player1: {
                     phoenixborn: 'aradel-summergaard',
-                    dicepool: ['time', 'time', 'ceremonial'],
+                    dicepool: ['time', 'time', 'ceremonial']
                 },
                 player2: {
                     phoenixborn: 'coal-roarkwin',

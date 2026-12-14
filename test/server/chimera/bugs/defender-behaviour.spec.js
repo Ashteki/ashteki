@@ -57,6 +57,5 @@ describe('Defender behaviour', function () {
             expect(this.ironWorker.location).toBe('play area');
             expect(this.player1).toHaveDefaultPrompt();
         });
-
     });
 });

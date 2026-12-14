@@ -98,7 +98,8 @@ class RearrangeCardsAction extends PlayerAction {
                             event.player.moveToBottom(c);
                         });
                         // event.player.deck.push(...event.purgeCards);
-                        const bottomMessage = '{0} returns ' + subject + 'to the bottom of the deck';
+                        const bottomMessage =
+                            '{0} returns ' + subject + 'to the bottom of the deck';
                         context.game.addMessage(bottomMessage, context.player, event.purgeCards);
                     } else {
                         event.purgeCards.forEach((c) => {

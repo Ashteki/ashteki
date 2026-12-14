@@ -42,7 +42,6 @@ describe('Adept duelist', function () {
         expect(this.rootArmor.location).toBe('discard');
     });
 
-
     it("removes own upgrade on opponent's unit", function () {
         this.player1.playUpgrade(this.rootArmor, this.anchornaut);
         this.player1.endTurn();

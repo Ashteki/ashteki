@@ -4,7 +4,9 @@ class BlackCoil extends Card {
     setupCardAbilities(ability) {
         this.persistentEffect({
             match: this,
-            effect: ability.effects.modifyAttack(() => this.getAbilityNumeric(-this.controller.handSize))
+            effect: ability.effects.modifyAttack(() =>
+                this.getAbilityNumeric(-this.controller.handSize)
+            )
         });
     }
 }

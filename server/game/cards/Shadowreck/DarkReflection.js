@@ -20,7 +20,7 @@ class DarkReflection extends Card {
             title: 'War Within',
             inexhaustible: true,
             gameAction: ability.actions.conditional({
-                condition: (context) => context.player.dice.some(d => !d.exhausted),
+                condition: (context) => context.player.dice.some((d) => !d.exhausted),
                 trueGameAction: ability.actions.exhaustDie({
                     promptForSelect: {
                         mode: 'exactly',

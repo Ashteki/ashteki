@@ -7,7 +7,7 @@ class GravityTraining extends Card {
         this.action({
             getWarnings: (context) => {
                 if (!context.player.unitsInPlay.some((u) => u.exhausted)) {
-                    return 'You don\'t have any exhausted units'
+                    return "You don't have any exhausted units";
                 }
             },
             title: 'Gravity Training',

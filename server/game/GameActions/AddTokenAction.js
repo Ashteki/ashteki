@@ -1,4 +1,9 @@
-const { BattlefieldTypes, PhoenixbornTypes, UpgradeCardTypes, CardType } = require('../../constants');
+const {
+    BattlefieldTypes,
+    PhoenixbornTypes,
+    UpgradeCardTypes,
+    CardType
+} = require('../../constants');
 const CardGameAction = require('./CardGameAction');
 
 class AddTokenAction extends CardGameAction {
@@ -50,24 +55,26 @@ class AddTokenAction extends CardGameAction {
             { card: card, context: context, amount: this.amount, type: this.type },
             (tokenEvent) => {
                 if (this.showMessage) {
-                    const params = this.shortMessage ? [
-                        tokenEvent.amount == 1
-                            ? `{0} places {1} {2} token on {3}`
-                            : `{0} places {1} {2} tokens on {3}`,
-                        context.player,
-                        tokenEvent.amount,
-                        tokenEvent.type == 'damage' ? 'wound' : tokenEvent.type,
-                        tokenEvent.card
-                    ] : [
-                        tokenEvent.amount == 1
-                            ? `{0} uses {1} to place {2} {3} token on {4}`
-                            : `{0} uses {1} to place {2} {3} tokens on {4}`,
-                        context.player,
-                        context.source,
-                        tokenEvent.amount,
-                        tokenEvent.type == 'damage' ? 'wound' : tokenEvent.type,
-                        tokenEvent.card
-                    ];
+                    const params = this.shortMessage
+                        ? [
+                              tokenEvent.amount == 1
+                                  ? `{0} places {1} {2} token on {3}`
+                                  : `{0} places {1} {2} tokens on {3}`,
+                              context.player,
+                              tokenEvent.amount,
+                              tokenEvent.type == 'damage' ? 'wound' : tokenEvent.type,
+                              tokenEvent.card
+                          ]
+                        : [
+                              tokenEvent.amount == 1
+                                  ? `{0} uses {1} to place {2} {3} token on {4}`
+                                  : `{0} uses {1} to place {2} {3} tokens on {4}`,
+                              context.player,
+                              context.source,
+                              tokenEvent.amount,
+                              tokenEvent.type == 'damage' ? 'wound' : tokenEvent.type,
+                              tokenEvent.card
+                          ];
                     if (this.warnMessage) {
                         context.game.addAlert('warning', ...params);
                     } else {

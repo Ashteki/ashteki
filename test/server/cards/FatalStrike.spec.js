@@ -36,5 +36,4 @@ describe('Fatal Strike', function () {
             expect(this.hammerKnight.damage).toBe(2);
         });
     });
-
 });

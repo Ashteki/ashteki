@@ -36,7 +36,7 @@ class AttackAction extends CardGameAction {
     checkEventCondition(event) {
         // check the attacker is still in play
         if (Array.isArray(event.attackers)) {
-            return event.attackers.some(attacker => attacker.location === 'play area');
+            return event.attackers.some((attacker) => attacker.location === 'play area');
         }
         return event.attackers.location === 'play area';
     }

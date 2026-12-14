@@ -15,7 +15,7 @@ class ShiningStagMount extends Card {
                 dieCondition: (die) => die.magic === Magic.Divine && die.exhausted,
                 gameAction: ability.actions.resolveDieAbility()
             }
-        })
+        });
     }
 }
 

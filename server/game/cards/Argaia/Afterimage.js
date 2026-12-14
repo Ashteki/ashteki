@@ -9,7 +9,7 @@ class Afterimage extends Card {
                     event.triggeringEvent &&
                     event.triggeringEvent.name === 'onCardDestroyed' &&
                     event.triggeringEvent.clone.controller == context.player && // it's mine
-                    CardType.Ally === event.triggeringEvent.card.type &&  // it's an ally
+                    CardType.Ally === event.triggeringEvent.card.type && // it's an ally
                     event.triggeringEvent.context.player === context.player.opponent
             },
             effect: "return {1} to hand, and deal 2 damage to an opponent's unit",
@@ -22,7 +22,7 @@ class Afterimage extends Card {
             then: {
                 alwaysTriggers: true,
                 target: {
-                    activePromptTitle: "Select a unit to deal 2 damage to",
+                    activePromptTitle: 'Select a unit to deal 2 damage to',
                     cardType: BattlefieldTypes,
                     controller: 'opponent',
                     gameAction: ability.actions.dealDamage({ amount: 2 })

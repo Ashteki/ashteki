@@ -11,7 +11,7 @@ class GustSpear extends Card {
                 onCardAttached: (event, context) => event.card === context.source
             },
             target: {
-                activePromptTitle: 'Choose two of your opponent\'s active dice to lower one level',
+                activePromptTitle: "Choose two of your opponent's active dice to lower one level",
                 optional: true,
                 toSelect: 'die',
                 numDice: 2,

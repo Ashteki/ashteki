@@ -54,15 +54,11 @@ class CardVisibility {
     }
 
     isOpenHandsRule(card, player) {
-        return (
-            this.openHands && ['hand'].includes(card.location)
-        );
+        return this.openHands && ['hand'].includes(card.location);
     }
 
     isChimeraGameRule(card, player) {
-        return (
-            this.chimera && ['hand', 'archives'].includes(card.location)
-        );
+        return this.chimera && ['hand', 'archives'].includes(card.location);
     }
 
     isSpellRevealed(card) {

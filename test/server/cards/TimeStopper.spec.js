@@ -46,6 +46,4 @@ describe('Timestopper', function () {
             expect(this.ironWorker.checkRestrictions('block')).toBe(true);
         });
     });
-
-
 });

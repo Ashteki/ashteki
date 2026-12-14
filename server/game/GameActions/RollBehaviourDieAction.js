@@ -23,7 +23,11 @@ class RollBehaviourDieAction extends PlayerAction {
             },
             () => {
                 context.dieResult = player.getBehaviourRoll();
-                context.game.addMessage('{0} rolls their behaviour die: {1}', player, context.dieResult);
+                context.game.addMessage(
+                    '{0} rolls their behaviour die: {1}',
+                    player,
+                    context.dieResult
+                );
             }
         );
     }

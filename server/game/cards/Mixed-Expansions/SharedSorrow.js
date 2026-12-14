@@ -7,7 +7,8 @@ class SharedSorrow extends Card {
             targets: {
                 discard: {
                     promptTitle: 'Shared Sorrow',
-                    activePromptTitle: 'Discard 1 card from your hand with a magic play cost of 1 or more',
+                    activePromptTitle:
+                        'Discard 1 card from your hand with a magic play cost of 1 or more',
                     location: 'hand',
                     controller: 'self',
                     cardCondition: (card) => card.magicCost >= 1,

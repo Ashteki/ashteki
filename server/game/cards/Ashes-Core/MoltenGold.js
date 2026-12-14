@@ -10,7 +10,7 @@ class MoltenGold extends Card {
                 controller: 'opponent',
                 cardType: BattlefieldTypes,
                 gameAction: ability.actions.addDamageToken({ amount: 3 })
-            },
+            }
         });
     }
 }

@@ -35,7 +35,6 @@ describe('Seeds of Aggression', function () {
         expect(this.fallen.location).toBe('archives');
     });
 
-
     it('silver paladin should trigger exalt', function () {
         this.player1.dicepool[2].exhausted = true;
 

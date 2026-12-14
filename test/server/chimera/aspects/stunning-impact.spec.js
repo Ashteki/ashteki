@@ -121,5 +121,4 @@ describe('Stunning Impact Aspect', function () {
             expect(this.summonTurtleGuard.location).toBe('hand');
         });
     });
-
 });

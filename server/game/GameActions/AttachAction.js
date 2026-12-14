@@ -68,7 +68,9 @@ class AttachAction extends CardGameAction {
         );
 
         const result = context.game.getEvent(
-            'onAttachingCard', { card: this.upgrade, parent: card }, (event) => {
+            'onAttachingCard',
+            { card: this.upgrade, parent: card },
+            (event) => {
                 context.game.openEventWindow(attachedEvent);
                 context.game.queueSimpleStep(() => {
                     event.card.setDefaultController(event.parent.controller);

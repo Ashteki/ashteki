@@ -153,5 +153,4 @@ describe('Crescendo', function () {
             expect(this.moltenGold.location).toBe('discard');
         });
     });
-
 });

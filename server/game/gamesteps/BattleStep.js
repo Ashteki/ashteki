@@ -62,7 +62,11 @@ class BattleStep extends BaseStepWithPipeline {
             return true;
         }
 
-        if (this.attack.isPBAttack || !this.chosenBattle.target || this.chosenBattle.target.exhausted) {
+        if (
+            this.attack.isPBAttack ||
+            !this.chosenBattle.target ||
+            this.chosenBattle.target.exhausted
+        ) {
             // don't ask to counter with phoenixborn (they don't have an attack value)
             // don't ask if the target has been removed
             // and exhausted targets cannot counter

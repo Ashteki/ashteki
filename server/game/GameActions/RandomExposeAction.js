@@ -35,7 +35,7 @@ class RandomExposeAction extends PlayerAction {
                     {
                         type: 'targeting',
                         source: context.source.getShortSummary(),
-                        targets: cards.map(c => c.getShortSummary())
+                        targets: cards.map((c) => c.getShortSummary())
                     }
                 ]
             });

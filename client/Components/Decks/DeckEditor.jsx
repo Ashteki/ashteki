@@ -28,7 +28,6 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
     const [cardToAdd, setCardToAdd] = useState(null);
     const [pbid, setPbid] = useState('');
 
-
     function copyDeck(deckToCopy) {
         if (!deckToCopy) {
             return {
@@ -344,9 +343,9 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
     }
 
     function getCard(searchText) {
-        const exactMatch = getAllCards().find((card) =>
-            card.stub === searchText ||
-            card.name.toLowerCase() === searchText.toLowerCase()
+        const exactMatch = getAllCards().find(
+            (card) =>
+                card.stub === searchText || card.name.toLowerCase() === searchText.toLowerCase()
         );
 
         if (exactMatch) {
@@ -365,7 +364,7 @@ function DeckEditor({ deck, onDeckSave, isChimera }) {
     function getAllCards(includeConjurations = false) {
         return _.toArray(cards).filter(
             (card) =>
-                (checkRestriction(card)) &&
+                checkRestriction(card) &&
                 ((isChimera && card.deckType === 'chimera') ||
                     (!isChimera && card.deckType !== 'chimera')) &&
                 (includeConjurations || card.type !== 'conjuration')

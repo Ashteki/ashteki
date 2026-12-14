@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDrag } from 'react-dnd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faMinusCircle, faPlusCircle, faSortAlphaAsc, faSortAlphaDown, faSortNumericDown, faTimes } from '@fortawesome/free-solid-svg-icons';
+import {
+    faMinusCircle,
+    faPlusCircle,
+    faSortAlphaAsc,
+    faSortAlphaDown,
+    faSortNumericDown,
+    faTimes
+} from '@fortawesome/free-solid-svg-icons';
 
 import { ItemTypes } from '../../constants';
 import PopupDefaults from './PopupDefaults';
@@ -183,8 +190,12 @@ const MovablePanel = ({
                 minWidth={200}
                 minHeight={150}
             >
-                <div ref={drag} className='panel-heading' onClick={(event) => event.stopPropagation()}>
-                    {onMinusClick &&
+                <div
+                    ref={drag}
+                    className='panel-heading'
+                    onClick={(event) => event.stopPropagation()}
+                >
+                    {onMinusClick && (
                         <span className='zoom-buttons'>
                             <a className='zoom-minus' onClick={onMinusClick}>
                                 <FontAwesomeIcon icon={faMinusCircle} />
@@ -193,18 +204,17 @@ const MovablePanel = ({
                             <a className='zoom-plus' onClick={onPlusClick}>
                                 <FontAwesomeIcon icon={faPlusCircle} />
                             </a>
-
                         </span>
-                    }
-                    {
-                        showAlphaSort &&
+                    )}
+                    {showAlphaSort && (
                         <span className='alpha-buttons'>
-
                             <a className='alpha-button' onClick={onAlphaClick}>
-                                <FontAwesomeIcon icon={alphaSort ? faSortNumericDown : faSortAlphaDown} />
+                                <FontAwesomeIcon
+                                    icon={alphaSort ? faSortNumericDown : faSortAlphaDown}
+                                />
                             </a>
                         </span>
-                    }
+                    )}
                     <span className='text-center'>{title}</span>
                     <span className='float-end'>
                         <a className='close-button' onClick={onCloseClick}>

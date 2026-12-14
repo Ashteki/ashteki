@@ -47,7 +47,13 @@ describe('Vine Whip Aspect', function () {
                 mode: 'chimera',
                 player1: {
                     phoenixborn: 'coal-roarkwin',
-                    inPlay: ['nightshade-swallow', 'false-demon', 'anchornaut', 'iron-worker', 'flute-mage'],
+                    inPlay: [
+                        'nightshade-swallow',
+                        'false-demon',
+                        'anchornaut',
+                        'iron-worker',
+                        'flute-mage'
+                    ],
                     spellboard: [],
                     dicepool: ['natural', 'natural', 'charm', 'charm', 'sympathy', 'sympathy'],
                     hand: ['summon-iron-rhino'],

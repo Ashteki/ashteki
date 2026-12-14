@@ -19,7 +19,9 @@ class Dodge extends Card {
                 target: {
                     toSelect: 'die',
                     autoTarget: (context) =>
-                        context.player.findDie((die) => die.magic === Magic.Astral && die.exhausted),
+                        context.player.findDie(
+                            (die) => die.magic === Magic.Astral && die.exhausted
+                        ),
                     gameAction: ability.actions.resolveDieAbility()
                 }
             }

@@ -21,7 +21,7 @@ class SummonNightshadeSwallow extends Card {
                 condition: (context) =>
                     this.focus &&
                     context.player.dice.filter((d) => !d.exhausted).length <
-                    context.player.opponent.dice.filter((d) => !d.exhausted).length,
+                        context.player.opponent.dice.filter((d) => !d.exhausted).length,
                 gameAction: ability.actions.discardTopOfDeck()
             }
         });

@@ -22,12 +22,11 @@ class Shadowblade extends Card {
                         cardType: BattlefieldTypes,
                         controller: 'opponent',
                         gameAction: ability.actions.dealDamage((context) => ({ amount: 1 }))
-                    },
+                    }
                 })
             }
-        })
+        });
     }
-
 }
 
 Shadowblade.id = 'shadowblade';

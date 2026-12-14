@@ -13,8 +13,7 @@ class BlessingOfLightning extends Card {
                 owner: 'self',
                 dieCondition: (die) => die.exhausted && die.magic === Magic.Divine,
                 gameAction: ability.actions.resolveDieAbility()
-            },
-
+            }
         });
     }
 }

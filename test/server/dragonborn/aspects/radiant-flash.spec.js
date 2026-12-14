@@ -37,7 +37,7 @@ describe('Radiant Flash', function () {
         });
 
         it('no power dice means add status to dragonborn', function () {
-            this.player1.dicepool.forEach((d) => d.level = 'class');
+            this.player1.dicepool.forEach((d) => (d.level = 'class'));
             expect(this.scathaKalani.status).toBe(0);
             spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic
 

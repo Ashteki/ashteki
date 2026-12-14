@@ -48,5 +48,4 @@ describe('Tash Cantasita Steal ability', function () {
         expect(this.coalRoarkwin.damage).toBe(3);
         expect(this.player1).toHaveDefaultPrompt();
     });
-
 });

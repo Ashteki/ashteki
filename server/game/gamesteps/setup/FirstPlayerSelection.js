@@ -12,7 +12,9 @@ class FirstPlayerSelection extends UiPrompt {
     activePrompt(player) {
         let title = `Who will go first?`;
         if (!this.game.solo) {
-            title = `You rolled ${this.properties.activeBasics} basics.\nYour opponent rolled ${this.properties.opponentBasics}. \n` + title;
+            title =
+                `You rolled ${this.properties.activeBasics} basics.\nYour opponent rolled ${this.properties.opponentBasics}. \n` +
+                title;
         }
         return {
             promptTitle: 'First Player',

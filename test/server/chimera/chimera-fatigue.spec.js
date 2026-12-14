@@ -7,7 +7,13 @@ describe('Chimera fatigue', function () {
                     phoenixborn: 'aradel-summergaard',
                     inPlay: ['blue-jaguar', 'mist-spirit'],
                     dicepool: ['natural', 'natural', 'charm', 'charm', 'time', 'time'],
-                    spellboard: ['summon-ash-spirit', 'summon-butterfly-monk', 'summon-orchid-dove', 'summon-orchid-dove', 'summon-orchid-dove'],
+                    spellboard: [
+                        'summon-ash-spirit',
+                        'summon-butterfly-monk',
+                        'summon-orchid-dove',
+                        'summon-orchid-dove',
+                        'summon-orchid-dove'
+                    ],
                     archives: ['orchid-dove', 'ash-spirit'],
                     deck: ['purge', 'summon-gilder'],
                     hand: ['generosity']

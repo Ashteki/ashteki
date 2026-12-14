@@ -16,12 +16,14 @@ class Adaptodon extends Card {
                 activePromptTitle: 'Choose an adaptation:',
                 mode: 'select',
                 choices: {
-                    Fire: (context) => context.player.archives.some((c) => c.id === 'fire-adaptation'),
+                    Fire: (context) =>
+                        context.player.archives.some((c) => c.id === 'fire-adaptation'),
                     Ice: (context) => context.player.archives.some((c) => c.id === 'ice-adaptation')
                 }
             },
             gameAction: ability.actions.attachConjuredAlteration((context) => ({
-                conjuredAlteration: context.select === 'Fire' ? 'fire-adaptation' : 'ice-adaptation',
+                conjuredAlteration:
+                    context.select === 'Fire' ? 'fire-adaptation' : 'ice-adaptation',
                 target: context.source
             }))
         });

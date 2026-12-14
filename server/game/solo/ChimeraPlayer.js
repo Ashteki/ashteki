@@ -233,7 +233,6 @@ class ChimeraPlayer extends DummyPlayer {
 
         return result;
     }
-
 }
 
 module.exports = ChimeraPlayer;

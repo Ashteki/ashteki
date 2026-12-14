@@ -70,7 +70,7 @@ class Anguish extends Card {
                     }
                 }))
             }
-        }
+        };
     }
 }
 

@@ -11,7 +11,6 @@ class BotPlayer extends DummyPlayer {
         this.dicePromptStrategy = new BotDicePromptStrategy(this);
         this.targetCardStrategy = new BotTargetCardStrategy(this);
         this.defenderStrategy = new BotDefenceStrategy(this, game);
-
     }
 
     get confirmOneClick() {

@@ -63,7 +63,6 @@ describe('Gates Defender', function () {
     });
 
     describe('during Aspect attack', function () {
-
         beforeEach(function () {
             this.setupTest({
                 mode: 'chimera',
@@ -86,7 +85,6 @@ describe('Gates Defender', function () {
                     dicepool: ['rage', 'rage', 'rage', 'rage', 'rage']
                 }
             });
-
         });
 
         it('triggers ', function () {

@@ -58,7 +58,12 @@ class ReturnToDeckAction extends CardGameAction {
                 const dest = this.bottom ? 'bottom' : 'top';
                 const cardDescription = this.reveal ? event.card : 'a card';
                 if (this.showMessage) {
-                    event.context.game.addMessage(message, event.context.player, cardDescription, dest);
+                    event.context.game.addMessage(
+                        message,
+                        event.context.player,
+                        cardDescription,
+                        dest
+                    );
                 }
                 card.owner.moveCard(card, destinationPile, { bottom: this.bottom });
                 let cardsByOwner = this.target.filter((c) => c.owner === card.owner);

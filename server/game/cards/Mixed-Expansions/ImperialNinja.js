@@ -39,7 +39,6 @@ class ImperialNinja extends Card {
                         choices: choices
                     };
                 })
-
             }
         });
     }

@@ -125,7 +125,7 @@ describe('Blood Puppeteer', function () {
             const archivesPuppet = this.player2.archives[0];
             this.player1.endTurn();
 
-            this.player2.play(this.fear)
+            this.player2.play(this.fear);
             this.player2.clickDie(0);
             this.player2.clickCard(this.bloodPuppeteer);
             this.player2.clickYes(); // restitch
@@ -136,8 +136,6 @@ describe('Blood Puppeteer', function () {
             expect(archivesPuppet.location).toBe('play area');
             expect(archivesPuppet.controller).toBe(this.player1.player);
         });
-
-
     });
 
     describe('Restitch vs Conscript', function () {
@@ -172,9 +170,8 @@ describe('Blood Puppeteer', function () {
             expect(this.bloodPuppet.location).toBe('archives');
             expect(archivesPuppet.location).toBe('play area');
             expect(archivesPuppet.controller).toBe(this.player1.player);
-            this.player2.clickYes() // conscript
+            this.player2.clickYes(); // conscript
             expect(this.rowanUmberend.childCards[0]).toBe(this.bloodPuppeteer);
         });
     });
-
 });

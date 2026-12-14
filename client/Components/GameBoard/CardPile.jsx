@@ -51,7 +51,6 @@ const CardPile = ({
     const updatePopupVisibility = useCallback(
         (value) => {
             setShowPopup(value);
-
         },
         [source]
     );

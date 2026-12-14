@@ -21,11 +21,7 @@ class AttachDieAction extends DiceGameAction {
 
     // attaching to a card, can this card have a dice attached.
     canAffect(card, context) {
-        if (
-            !context ||
-            !card ||
-            !['play area', 'spellboard'].includes(card.location)
-        ) {
+        if (!context || !card || !['play area', 'spellboard'].includes(card.location)) {
             return false;
         } else if (this.upgradeChosenOnResolution) {
             return super.canAffect(card, context);

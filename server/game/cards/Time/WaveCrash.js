@@ -18,7 +18,7 @@ class WaveCrash extends Card {
                     cardType: [...BattlefieldTypes, ...PhoenixbornTypes],
                     controller: 'opponent',
                     gameAction: ability.actions.dealDamage((context) => ({
-                        amount: PhoenixbornTypes.includes(context.target.type) ? 1 : 2,
+                        amount: PhoenixbornTypes.includes(context.target.type) ? 1 : 2
                     }))
                 }
             }

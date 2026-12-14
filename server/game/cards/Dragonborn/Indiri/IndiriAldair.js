@@ -17,8 +17,6 @@ class IndiriAldair extends DragonbornCard {
             })
         });
     }
-
-
 }
 
 IndiriAldair.id = 'indiri-aldair';

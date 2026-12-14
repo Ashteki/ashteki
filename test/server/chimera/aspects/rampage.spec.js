@@ -77,7 +77,6 @@ describe('Rampage Aspect', function () {
             // informs real player of behaviour roll
             expect(this.player2).toHavePrompt('Alerting opponent');
             this.player1.clickPrompt('Ok');
-
         });
 
         it('status ability is inexhaustible', function () {

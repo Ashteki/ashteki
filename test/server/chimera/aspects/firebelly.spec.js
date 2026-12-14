@@ -23,11 +23,10 @@ describe('Firebelly', function () {
                 dicepool: ['rage', 'rage', 'rage', 'rage', 'rage']
             }
         });
-
     });
 
     it('on attack targets phoenixborn', function () {
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');
@@ -53,5 +52,3 @@ describe('Firebelly', function () {
         expect(Dice.d12Roll).toHaveBeenCalledTimes(1);
     });
 });
-
-

@@ -22,7 +22,8 @@ class Shockwave extends AspectCard {
                 },
                 right: {
                     mode: 'auto',
-                    cardCondition: (card, context) => !card.exhausted && card !== context.targets.left,
+                    cardCondition: (card, context) =>
+                        !card.exhausted && card !== context.targets.left,
                     aim: 'right'
                 }
             },

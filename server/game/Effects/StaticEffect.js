@@ -15,7 +15,6 @@ class StaticEffect {
         this.context = null;
         this.duration = '';
         this.state = {};
-
     }
 
     apply(target) {

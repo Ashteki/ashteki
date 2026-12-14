@@ -31,7 +31,8 @@ class PreventDamageAction extends GameAction {
                         amt,
                         event.card
                     );
-                })
+                }
+            )
         ];
     }
 }

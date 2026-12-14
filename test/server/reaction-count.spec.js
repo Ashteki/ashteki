@@ -38,7 +38,7 @@ describe('Reactions', function () {
         });
 
         it('Allow only one reaction', function () {
-            // brennen blood chains fire archer, plays reaction, then pings own mist spirit without reaction prompt 
+            // brennen blood chains fire archer, plays reaction, then pings own mist spirit without reaction prompt
             this.player1.play(this.bloodChains);
             this.player1.clickCard(this.fireArcher); // destroy a unit
             // reaction p1

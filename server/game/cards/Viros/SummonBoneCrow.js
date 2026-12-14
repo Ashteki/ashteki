@@ -19,7 +19,7 @@ class SummonBoneCrow extends Card {
                 })
             }),
             getWarnings: (context) => this.getWarnings(context)
-        })
+        });
     }
 
     getWarnings(context) {

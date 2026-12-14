@@ -26,7 +26,6 @@ class TashCantasita extends Card {
                         location: 'discard',
                         showMessage: true
                     })
-
                 }
             }
         });

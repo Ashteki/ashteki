@@ -27,32 +27,27 @@ class GameChat {
             }
             if (fragment.message) {
                 messageParts.push(this.getMessageAsText(fragment.message));
-
             } else if (fragment.link && fragment.label) {
                 continue;
             } else if (fragment.argType === 'card') {
                 const indexLabel = fragment.index > 0 ? ' (' + fragment.index + ')' : '';
-                messageParts.push(
-                    fragment.name + indexLabel
-
-                );
+                messageParts.push(fragment.name + indexLabel);
             } else if (fragment.name && fragment.argType === 'player') {
                 continue;
                 // messageParts.push(formatPlayerChatMsg(fragment));
             } else if (fragment.argType === 'nonAvatarPlayer') {
                 messageParts.push(fragment.name);
             } else if (fragment.argType === 'die') {
-                messageParts.push(fragment.name
-                );
+                messageParts.push(fragment.name);
             } else if (fragment.argType === 'actions') {
-                messageParts.push(
+                messageParts
+                    .push
                     //
-                );
+                    ();
             } else {
                 let messageFragment = fragment.toString();
                 messageParts.push(messageFragment);
             }
-
         }
         return messageParts.join('');
     }

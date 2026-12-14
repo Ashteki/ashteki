@@ -7,7 +7,7 @@ class RemoveAllTokensAction extends CardGameAction {
         this.showMessage = false;
     }
 
-    setDefaultProperties() { }
+    setDefaultProperties() {}
 
     setup() {
         this.name = 'removeToken';

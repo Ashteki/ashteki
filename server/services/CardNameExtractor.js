@@ -1,7 +1,8 @@
 const cardData = require('../../data/cards/all-cards.json');
 
-const cardNames = [...new Set(cardData.results.map((card) => card.name))]
-    .sort((a, b) => b.length - a.length);
+const cardNames = [...new Set(cardData.results.map((card) => card.name))].sort(
+    (a, b) => b.length - a.length
+);
 
 function extractCardName(playText) {
     const text = playText.trim();
@@ -11,9 +12,7 @@ function extractCardName(playText) {
         return cardName;
     }
 
-    return text
-        .replace(/\s+(?:attaching it to|and it is discarded|to)\s+[\s\S]*$/i, '')
-        .trim();
+    return text.replace(/\s+(?:attaching it to|and it is discarded|to)\s+[\s\S]*$/i, '').trim();
 }
 
 module.exports = extractCardName;

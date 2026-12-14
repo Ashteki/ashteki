@@ -61,6 +61,5 @@ describe('Deluge Aspect', function () {
 
             expect(this.player1).toHaveDefaultPrompt();
         });
-
     });
 });

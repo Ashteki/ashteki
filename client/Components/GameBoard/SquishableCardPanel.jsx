@@ -159,7 +159,8 @@ function SquishableCardPanel({
     };
 
     let panelHeaderStyle = rotateHeader ? 'panel-header-rotated' : 'panel-header';
-    let opponentSrText = side === 'top' ? <span className='visually-hidden'>Opponent&apos;s</span> : null;
+    let opponentSrText =
+        side === 'top' ? <span className='visually-hidden'>Opponent&apos;s</span> : null;
 
     return (
         <div className={panelClassName} style={style}>

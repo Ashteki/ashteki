@@ -23,7 +23,7 @@ class MarkOfTheGoddess extends Card {
                             card != context.targets.source &&
                             (BattlefieldTypes.includes(card.type) ||
                                 card.controller.unitsInPlay.filter((c) => !c.exhausted).length ===
-                                1)
+                                    1)
                         );
                     },
                     controller: 'opponent',

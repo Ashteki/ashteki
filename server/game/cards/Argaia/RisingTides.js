@@ -20,7 +20,6 @@ class RisingTides extends Card {
                     }))
                 };
             })
-
         });
     }
 }

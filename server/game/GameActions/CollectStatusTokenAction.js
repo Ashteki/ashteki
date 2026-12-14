@@ -19,7 +19,6 @@ class CollectStatusTokenAction extends GameAction {
                 context: context
             })
         );
-
     }
 
     getSelector() {

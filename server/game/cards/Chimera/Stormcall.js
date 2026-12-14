@@ -1,4 +1,4 @@
-const AspectCard = require("../../solo/AspectCard");
+const AspectCard = require('../../solo/AspectCard');
 
 class Stormcall extends AspectCard {
     setupCardAbilities(ability) {
@@ -25,4 +25,4 @@ class Stormcall extends AspectCard {
 
 Stormcall.id = 'stormcall';
 
-module.exports = Stormcall
+module.exports = Stormcall;

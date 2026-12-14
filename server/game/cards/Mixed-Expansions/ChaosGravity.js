@@ -29,8 +29,11 @@ class ChaosGravity extends Card {
                             from: context.targets.from,
                             to: context.targets.to,
                             // Assumption: normally the player would want to move an exhaustion token in preference to a gravityFlux exhaustion token
-                            type: context.targets.from.hasToken('exhaustion') ? 'exhaustion' :
-                                context.targets.from.hasToken('gravityFlux') ? 'gravityFlux' : 'exhaustion'
+                            type: context.targets.from.hasToken('exhaustion')
+                                ? 'exhaustion'
+                                : context.targets.from.hasToken('gravityFlux')
+                                ? 'gravityFlux'
+                                : 'exhaustion'
                         }))
                     }
                 },

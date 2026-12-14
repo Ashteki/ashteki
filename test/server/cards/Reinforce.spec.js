@@ -66,7 +66,6 @@ describe('Reinforce Ready Spell', function () {
         });
     });
 
-
     describe('BUG: less than five in deck', function () {
         beforeEach(function () {
             this.setupTest({
@@ -76,11 +75,7 @@ describe('Reinforce Ready Spell', function () {
                     dicepool: ['divine', 'divine', 'natural', 'natural', 'time', 'time'],
                     spellboard: ['reinforce'],
                     archives: ['the-awakened-state'],
-                    deck: [
-                        'glory-aspirant',
-                        'hammer-knight',
-                        'rayward-knight'
-                    ],
+                    deck: ['glory-aspirant', 'hammer-knight', 'rayward-knight'],
                     discard: ['concentration', 'concentration']
                 },
                 player2: {

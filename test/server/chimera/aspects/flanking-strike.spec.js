@@ -26,7 +26,7 @@ describe('Flanking Strike In Play', function () {
     });
 
     it('destroys leftmost unit when destroys attacking', function () {
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack, else reveal
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack, else reveal
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');

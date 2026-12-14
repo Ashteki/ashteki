@@ -11,19 +11,16 @@ const DiceHistory = ({ firstFive, diceHistory, onCloseClick, side }) => {
             <div className='dice-history panel-body'>
                 <div>First Five</div>
                 <div className='cardHistory'>
-                    {(
+                    {
                         <div key={'cardRoundFF'} className='cardHistoryRow'>
                             {firstFive &&
                                 firstFive.map((c, i) => (
-                                    <div
-                                        key={'first-five' & i}
-                                        className='target-card mb-2'
-                                    >
+                                    <div key={'first-five' & i} className='target-card mb-2'>
                                         <CardImage card={c} />
                                     </div>
                                 ))}
                         </div>
-                    )}
+                    }
                 </div>
                 <table>
                     <tbody>
@@ -40,21 +37,25 @@ const DiceHistory = ({ firstFive, diceHistory, onCloseClick, side }) => {
                             <td></td>
                             <td></td>
                         </tr>
-                        {diceHistory && diceHistory.map((dh, index) => dh && (
-                            <tr key={'diceRound' + index}>
-                                <td>{index}</td>
-                                {dh.map(
-                                    (d, i) => (
-                                        <td><DieIcon die={d} /></td>
+                        {diceHistory &&
+                            diceHistory.map(
+                                (dh, index) =>
+                                    dh && (
+                                        <tr key={'diceRound' + index}>
+                                            <td>{index}</td>
+                                            {dh.map((d, i) => (
+                                                <td>
+                                                    <DieIcon die={d} />
+                                                </td>
+                                            ))}
+                                        </tr>
                                     )
-                                )}
-                            </tr>
-                        ))}
+                            )}
                     </tbody>
                 </table>
             </div>
         </MovablePanel>
-    )
+    );
 };
 
 export default DiceHistory;

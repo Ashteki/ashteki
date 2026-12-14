@@ -51,12 +51,17 @@ const DeckList = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection })
                                 className={`decklist-entry-image ${idClass}`}
                                 title={d.phoenixborn[0].card.name}
                             >
-                                <span className='visually-hidden'>{d.phoenixborn[0].card.name}</span>
+                                <span className='visually-hidden'>
+                                    {d.phoenixborn[0].card.name}
+                                </span>
                             </div>
                             <div className='decklist-entry'>
                                 {/* <div className={`decklist-entry-image ${row.phoenixborn[0].id}`}></div> */}
                                 <div>
-                                    <button className='decklist-title' tabIndex={0}>{d.name}</button>&nbsp;
+                                    <button className='decklist-title' tabIndex={0}>
+                                        {d.name}
+                                    </button>
+                                    &nbsp;
                                     {icon}
                                     <br />
                                     {dice}

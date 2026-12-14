@@ -36,10 +36,7 @@ describe('Summon Steadfast Guardian', function () {
                 player1: {
                     phoenixborn: 'aradel-summergaard',
                     inPlay: ['steadfast-guardian'],
-                    spellboard: [
-                        'summon-steadfast-guardian',
-                        'summon-steadfast-guardian'
-                    ],
+                    spellboard: ['summon-steadfast-guardian', 'summon-steadfast-guardian'],
                     dicepool: ['divine', 'charm', 'ceremonial', 'natural'],
                     archives: ['steadfast-guardian']
                 },
@@ -76,7 +73,6 @@ describe('Summon Steadfast Guardian', function () {
             expect(this.player1.inPlay.every((c) => !c.exhausted)).toBe(true);
             expect(this.player1.inPlay.every((c) => c.damage === 0)).toBe(true);
         });
-
     });
 
     describe('Focus 1 Summon when at limit', function () {

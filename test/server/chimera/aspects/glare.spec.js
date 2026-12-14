@@ -26,7 +26,6 @@ describe('Glare Aspect', function () {
             });
 
             spyOn(Dice, 'd12Roll').and.returnValue(1);
-
         });
 
         it('prevents ice trap', function () {

@@ -94,7 +94,7 @@ describe('Hunters Mark', function () {
                     phoenixborn: 'coal-roarkwin',
                     inPlay: ['iron-worker', 'hammer-knight'],
                     dicepool: ['divine', 'natural', 'sympathy', 'sympathy'],
-                    hand: ['explosive-growth', 'explosive-growth', 'angelic-rescue'],
+                    hand: ['explosive-growth', 'explosive-growth', 'angelic-rescue']
                 }
             });
         });
@@ -109,7 +109,7 @@ describe('Hunters Mark', function () {
             this.player1.clickCard(this.anchornaut);
             this.player1.clickPrompt('Play This Ally');
             this.player1.clickDie(2);
-            this.player1.clickCard(this.ironWorker); // target    
+            this.player1.clickCard(this.ironWorker); // target
 
             this.player2.clickCard(this.angelicRescue); // click angelic rescue to play as reaction
             this.player2.clickDie(0);

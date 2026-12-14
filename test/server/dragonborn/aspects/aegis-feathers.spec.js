@@ -96,5 +96,4 @@ describe('Aegis Feathers', function () {
             expect(this.aegisFeathers.location).toBe('discard');
         });
     });
-
 });

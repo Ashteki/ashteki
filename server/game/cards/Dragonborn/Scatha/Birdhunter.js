@@ -8,7 +8,6 @@ class Birdhunter extends AspectCard {
             effect: ability.effects.addKeyword({ overkill: 1 })
         });
     }
-
 }
 
 Birdhunter.id = 'birdhunter';

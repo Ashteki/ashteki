@@ -10,7 +10,6 @@ class WhistlingArrow extends AspectCard {
 
         this.ephemeral();
     }
-
 }
 
 WhistlingArrow.id = 'whistling-arrow';

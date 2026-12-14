@@ -26,7 +26,7 @@ describe('Scarlet Seed', function () {
 
             spyOn(Dice, 'd12Roll').and.returnValue(1);
             this.scarletSeed.tokens.status = 2;
-            this.player2.dicepool.forEach(d => d.level = 'basic');
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
         });
 
         it('the last status discards and places a redrains token', function () {

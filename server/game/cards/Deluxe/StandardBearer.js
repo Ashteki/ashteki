@@ -35,7 +35,8 @@ class StandardBearer extends Card {
                 optional: true,
                 cardType: BattlefieldTypes,
                 controller: 'self',
-                cardCondition: (card, context) => card !== context.source && context.event.attackers.includes(card),
+                cardCondition: (card, context) =>
+                    card !== context.source && context.event.attackers.includes(card),
                 gameAction: ability.actions.cardLastingEffect({
                     duration: 'untilEndOfTurn',
                     effect: ability.effects.modifyAttack(() => this.getAbilityNumeric(1))

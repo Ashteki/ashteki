@@ -424,7 +424,6 @@ describe('Frostwild Scourge Behaviour Rolls', function () {
             expect(Dice.d12Roll).toHaveBeenCalledTimes(1);
         });
 
-
         it('phase 3: 10 attach a stun to opp rightmost then reveal', function () {
             spyOn(Dice, 'd12Roll').and.returnValue(10); // set behaviour roll
             spyOn(Dice, 'getRandomInt').and.returnValue(4); // basic

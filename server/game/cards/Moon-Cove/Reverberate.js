@@ -3,7 +3,8 @@ const Card = require('../../Card.js');
 
 class Reverberate extends Card {
     getTargettedAbilityChain = (ability, context, remainingPings) => {
-        const remainder = remainingPings !== undefined ? remainingPings : this.getDamageAmount(context);
+        const remainder =
+            remainingPings !== undefined ? remainingPings : this.getDamageAmount(context);
         if (remainder === 0) {
             return {
                 alwaysTriggers: true,

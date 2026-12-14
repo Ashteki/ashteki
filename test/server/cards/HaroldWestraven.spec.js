@@ -1,4 +1,4 @@
-const Dice = require("../../../server/game/dice");
+const Dice = require('../../../server/game/dice');
 
 describe('Hunters Mark', function () {
     describe('Hunters Mark Ability', function () {

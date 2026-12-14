@@ -67,7 +67,6 @@ describe('Golden Veil', function () {
             expect(this.mistTyphoon.location).toBe('discard');
         });
 
-
         it('cannot cancel natures wrath AoE - no target', function () {
             this.player1.clickCard(this.naturesWrath);
             this.player1.clickPrompt('Play this action');

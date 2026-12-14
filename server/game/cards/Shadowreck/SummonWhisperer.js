@@ -9,9 +9,7 @@ class SummonWhisperer extends Card {
             cost: [
                 ability.costs.mainAction(),
                 ability.costs.exhaust(),
-                ability.costs.dice([
-                    new DiceCount(1, Level.Class, Magic.Illusion)
-                ])
+                ability.costs.dice([new DiceCount(1, Level.Class, Magic.Illusion)])
             ],
             location: 'spellboard',
             gameAction: ability.actions.summon({

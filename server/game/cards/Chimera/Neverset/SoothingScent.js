@@ -7,7 +7,6 @@ class SoothingScent extends AspectCard {
         this.defender();
         this.tame({ amount: 1 });
     }
-
 }
 
 SoothingScent.id = 'soothing-scent';

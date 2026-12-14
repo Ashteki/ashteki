@@ -21,7 +21,7 @@ describe('Exhortation action spell', function () {
         this.player1.clickCard(this.exhortation);
         this.player1.clickCard(this.ironWorker);
         this.player1.clickCard(this.ironWorker);
-        
+
         expect(this.player1).not.toHaveDefaultPrompt();
 
         this.player1.clickCancel();

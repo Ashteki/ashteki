@@ -28,7 +28,7 @@ describe('Warcry', function () {
         });
 
         it('on attack attach vigor to self', function () {
-            spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+            spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
             this.player1.endTurn();
             // informs real player of behaviour roll
             expect(this.player2).toHavePrompt('Alerting opponent');
@@ -68,7 +68,7 @@ describe('Warcry', function () {
         });
 
         it('on neighbour attack attach vigor to attacker', function () {
-            spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+            spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
             this.player1.endTurn();
             // informs real player of behaviour roll
             expect(this.player2).toHavePrompt('Alerting opponent');
@@ -109,7 +109,7 @@ describe('Warcry', function () {
         });
 
         it('on neighbour attack dont attach vigor to that unit when facedown', function () {
-            spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+            spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
             this.player1.endTurn();
             // informs real player of behaviour roll
             expect(this.player2).toHavePrompt('Alerting opponent');

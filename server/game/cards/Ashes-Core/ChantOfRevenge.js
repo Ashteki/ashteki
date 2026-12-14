@@ -26,7 +26,6 @@ class ChantOfRevenge extends Card {
                     amount: 1
                 })
             }
-
         });
     }
 }

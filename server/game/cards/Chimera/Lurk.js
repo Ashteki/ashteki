@@ -1,5 +1,5 @@
-const { Level } = require("../../../constants");
-const AspectCard = require("../../solo/AspectCard");
+const { Level } = require('../../../constants');
+const AspectCard = require('../../solo/AspectCard');
 
 class Lurk extends AspectCard {
     setupCardAbilities(ability) {
@@ -10,10 +10,9 @@ class Lurk extends AspectCard {
         this.persistentEffect({
             effect: ability.effects.quickStrike()
         });
-
     }
 }
 
 Lurk.id = 'lurk';
 
-module.exports = Lurk
+module.exports = Lurk;

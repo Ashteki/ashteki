@@ -20,7 +20,7 @@ class Galeforce extends AspectCard {
                 gameAction: AbilityDsl.actions.lowerDie()
             }
         });
-    };
+    }
 }
 
 Galeforce.id = 'galeforce';

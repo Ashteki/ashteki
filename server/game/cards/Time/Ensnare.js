@@ -20,4 +20,3 @@ class Ensnare extends Card {
 Ensnare.id = 'ensnare';
 
 module.exports = Ensnare;
-

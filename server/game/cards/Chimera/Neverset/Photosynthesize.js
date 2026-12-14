@@ -12,7 +12,7 @@ class Photosynthesize extends AspectCard {
                 showMessage: true
             }))
         });
-    };
+    }
 }
 
 Photosynthesize.id = 'photosynthesize';

@@ -28,7 +28,6 @@ class ErraticStrike extends AspectCard {
             })
         });
     }
-
 }
 
 ErraticStrike.id = 'erratic-strike';

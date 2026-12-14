@@ -1,5 +1,5 @@
-const { Level } = require("../../../constants");
-const AspectCard = require("../../solo/AspectCard");
+const { Level } = require('../../../constants');
+const AspectCard = require('../../solo/AspectCard');
 
 class Regenerate extends AspectCard {
     setupCardAbilities(ability) {
@@ -16,7 +16,8 @@ class Regenerate extends AspectCard {
             },
             target: {
                 toSelect: 'die',
-                autoTarget: (context) => context.source.owner.dice.find(d => d.level === Level.Basic),
+                autoTarget: (context) =>
+                    context.source.owner.dice.find((d) => d.level === Level.Basic),
                 gameAction: ability.actions.rerollDice()
             },
             then: {
@@ -59,4 +60,4 @@ class Regenerate extends AspectCard {
 
 Regenerate.id = 'regenerate';
 
-module.exports = Regenerate
+module.exports = Regenerate;

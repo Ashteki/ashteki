@@ -107,7 +107,6 @@ const InGameSettings = ({ formProps }) => {
                 onChange={formProps.handleChange}
                 onBlur={formProps.handleBlur}
             />
-
         </Panel>
     );
 };

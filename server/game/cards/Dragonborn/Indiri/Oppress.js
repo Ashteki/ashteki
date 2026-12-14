@@ -11,7 +11,6 @@ class Oppress extends AspectCard {
                 gameAction: ability.actions.exhaust()
             }
         });
-
     }
 }
 

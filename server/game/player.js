@@ -105,8 +105,8 @@ class Player extends GameObject {
     }
 
     /**
-     * Used for effects that target the opponent's hand. 
-     * This is for DummyPlayer to override and prep chimera hand from top of deck 
+     * Used for effects that target the opponent's hand.
+     * This is for DummyPlayer to override and prep chimera hand from top of deck
      * @returns array of cards
      */
     getHand() {
@@ -398,7 +398,7 @@ class Player extends GameObject {
                 this.moveCard(card, Location.Hand);
                 remainingCards--;
             }
-        }
+        };
 
         if (fromBottom) {
             for (let i = this.deck.length - 1; i >= 0; i--) {
@@ -675,7 +675,7 @@ class Player extends GameObject {
     }
 
     /**
-     * Moves a card from one location to another. This involves removing it from the list it's currently in, calling Card.move 
+     * Moves a card from one location to another. This involves removing it from the list it's currently in, calling Card.move
      * (which changes its location property), and then adding it to the list it should now be in
      * @param card
      * @param {String} targetLocation
@@ -740,7 +740,8 @@ class Player extends GameObject {
             targetPile.unshift(card);
         } else if (['discard', 'purged'].includes(targetLocation)) {
             targetPile.unshift(card);
-        } else if (targetPile) { // 'being played' does not have a target pile
+        } else if (targetPile) {
+            // 'being played' does not have a target pile
             if (options.leftmost) {
                 targetPile.unshift(card);
             } else {
@@ -827,18 +828,18 @@ class Player extends GameObject {
     }
 
     get activeDice() {
-        return this.dice.filter(d => !d.exhausted);
+        return this.dice.filter((d) => !d.exhausted);
     }
     get activeDiceCount() {
         return this.activeDice.length;
     }
 
     get activeNonBasicDice() {
-        return this.dice.filter(d => !d.exhausted && d.level !== Level.Basic);
+        return this.dice.filter((d) => !d.exhausted && d.level !== Level.Basic);
     }
 
     get activeNonPowerDice() {
-        return this.dice.filter(d => !d.exhausted && d.level !== Level.Power);
+        return this.dice.filter((d) => !d.exhausted && d.level !== Level.Power);
     }
 
     get activeNonBasicDiceCount() {
@@ -936,7 +937,7 @@ class Player extends GameObject {
     }
 
     canSummon(stub) {
-        return this.archives.some(c => c.id === stub);
+        return this.archives.some((c) => c.id === stub);
     }
 
     spendMainAction() {

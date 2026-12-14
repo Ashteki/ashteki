@@ -33,7 +33,7 @@ class AbilityTargetCard extends AbilityTarget {
 
             this.resetGameActions();
             return (
-                (!properties.cardCondition || properties.cardCondition(card, contextCopy))
+                !properties.cardCondition || properties.cardCondition(card, contextCopy)
                 // &&
                 // (properties.gameAction.length === 0 ||
                 //     properties.gameAction.some((gameAction) =>
@@ -196,7 +196,6 @@ class AbilityTargetCard extends AbilityTarget {
         }
         this.setSelected(context, cards);
     }
-
 
     setSelectedCard(context, card) {
         this.setSelected(context, card);

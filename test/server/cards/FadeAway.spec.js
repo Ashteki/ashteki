@@ -77,7 +77,9 @@ describe('Fade away', function () {
             this.player1.clickPrompt('Done');
             this.player2.clickPrompt('Done');
 
-            expect(this.player2).not.toHavePrompt('Any reactions to frostback bear being destroyed?');
+            expect(this.player2).not.toHavePrompt(
+                'Any reactions to frostback bear being destroyed?'
+            );
             // this.player2.clickNone();
             expect(this.game.round).toBe(2);
             expect(this.frostbackBear.location).toBe('archives');
@@ -119,7 +121,9 @@ describe('Fade away', function () {
             this.player1.clickPrompt('Done');
             this.player2.clickPrompt('Done');
 
-            expect(this.player2).toHavePrompt('Do you wish to conscript the destroyed Iron Worker?');
+            expect(this.player2).toHavePrompt(
+                'Do you wish to conscript the destroyed Iron Worker?'
+            );
             // this.player2.clickNone();
             this.player2.clickYes();
             // this.player2.clickCard(this.rowanUmberend);

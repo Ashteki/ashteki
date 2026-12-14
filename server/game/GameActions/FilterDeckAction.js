@@ -27,7 +27,7 @@ class FilterDeckAction extends PlayerAction {
     }
 
     promptForTopOrBottom(card, context) {
-        // fudge a copy of the card to display despite location being 
+        // fudge a copy of the card to display despite location being
         context.game.promptWithHandlerMenu(context.player, {
             activePromptTitle: 'Return ' + card.name + ' to the top or bottom of your deck?',
             source: 'Return a card',
@@ -107,7 +107,11 @@ class FilterDeckAction extends PlayerAction {
                     });
 
                     const bottomMessage = '{0} returns {1} cards to the bottom of the deck';
-                    context.game.addMessage(bottomMessage, context.player, event.bottomCards.length);
+                    context.game.addMessage(
+                        bottomMessage,
+                        context.player,
+                        event.bottomCards.length
+                    );
                 }
                 if (event.topCards.length > 0) {
                     const topMessage = '{0} returns {1} cards to the top of the deck';

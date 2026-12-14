@@ -17,7 +17,7 @@ class Stormchaser extends Card {
                     effect: ability.effects.modifyAttack(2),
                     target: context.source
                 }))
-            }),
+            })
         });
     }
 }

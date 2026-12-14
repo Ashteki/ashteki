@@ -10,10 +10,9 @@ class Copycat extends Card {
                     event.context.source.controller !== context.source.owner &&
                     // only trigger on the 'outermost' ability completion
                     !event.context.preThenEvent &&
-                    (
-                        (event.context.source.type === CardType.ActionSpell &&
-                            // ignore the playaction resolution events
-                            event.context.event?.name === 'onCardPlayed') ||
+                    ((event.context.source.type === CardType.ActionSpell &&
+                        // ignore the playaction resolution events
+                        event.context.event?.name === 'onCardPlayed') ||
                         (CardType.Phoenixborn === event.context.source.type &&
                             // don't copy PB reactions like Jessa screams
                             !(event.context instanceof TriggeredAbilityContext) &&

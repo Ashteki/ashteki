@@ -27,7 +27,7 @@ describe('Shockwave', function () {
     });
 
     it('on attack attaches stun alterations', function () {
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');
@@ -43,7 +43,7 @@ describe('Shockwave', function () {
         this.ironWorker.tokens.exhaustion = 1;
         this.fluteMage.tokens.exhaustion = 1;
 
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');
@@ -60,7 +60,7 @@ describe('Shockwave', function () {
         this.fluteMage.tokens.exhaustion = 1;
         this.anchornaut.tokens.exhaustion = 1;
 
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');

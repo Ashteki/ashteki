@@ -13,10 +13,10 @@ export function AddDeckPage({ isChimera = false }) {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const apiError = useSelector(state => state.api.message);
-    const deck = useSelector(state => state.cards.selectedDeck);
-    const deckSaved = useSelector(state => state.cards.deckSaved);
-    const loading = useSelector(state => state.api.loading);
+    const apiError = useSelector((state) => state.api.message);
+    const deck = useSelector((state) => state.cards.selectedDeck);
+    const deckSaved = useSelector((state) => state.cards.deckSaved);
+    const loading = useSelector((state) => state.api.loading);
 
     useEffect(() => {
         if (deckSaved) {
@@ -37,7 +37,6 @@ export function AddDeckPage({ isChimera = false }) {
     } else if (apiError) {
         return <AlertPanel type='error' message={apiError} />;
     } else {
-
         return (
             <div className='full-height'>
                 <Row>

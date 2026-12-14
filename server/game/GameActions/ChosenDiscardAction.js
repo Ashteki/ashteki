@@ -32,12 +32,13 @@ class ChosenDiscardAction extends PlayerAction {
                 let amount = Math.min(hand.length, this.amount);
                 if (amount > 0) {
                     const promptProps = {
-                        activePromptTitle: amount === 1
-                            ? 'Choose a card to discard'
-                            : {
-                                text: 'Choose {{amount}} cards to discard',
-                                values: { amount: amount }
-                            },
+                        activePromptTitle:
+                            amount === 1
+                                ? 'Choose a card to discard'
+                                : {
+                                      text: 'Choose {{amount}} cards to discard',
+                                      values: { amount: amount }
+                                  },
                         context: context,
                         mode: 'exactly',
                         numCards: amount,

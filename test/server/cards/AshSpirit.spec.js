@@ -305,7 +305,8 @@ describe('AshSpirit', function () {
                     phoenixborn: 'aradel-summergaard',
                     deck: [],
                     spellboard: ['law-of-grace'],
-                    hand: [ // 6 cards to prevent fatigue damage
+                    hand: [
+                        // 6 cards to prevent fatigue damage
                         'blood-transfer',
                         'massive-growth',
                         'massive-growth',

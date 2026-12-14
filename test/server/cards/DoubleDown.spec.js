@@ -357,7 +357,7 @@ describe('Double Down', function () {
                     inPlay: ['whiplash'],
                     deck: [],
                     spellboard: [],
-                    threatZone: [],
+                    threatZone: []
                 }
             });
         });

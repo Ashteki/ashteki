@@ -6,8 +6,7 @@ class SeekTheDepths extends Card {
             title: 'Seek the Depths',
             gameAction: ability.actions.summon({
                 conjuration: 'soul-delver'
-            })
-            ,
+            }),
             then: {
                 alwaysTriggers: true,
                 gameAction: ability.actions.addStatusToken((context) => ({

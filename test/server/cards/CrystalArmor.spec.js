@@ -128,4 +128,3 @@ describe('Crystal Armor', function () {
         });
     });
 });
-

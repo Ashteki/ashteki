@@ -1,7 +1,27 @@
 import { Typeahead } from 'react-bootstrap-typeahead';
 import React, { useRef } from 'react';
 
-function InternalTypeahead({ label, name, labelClass, fieldClass, options, labelKey, emptyLabel, onChange, placeholder, autoFocus, dropup, minLength, onInputChange, submitFormOnEnter, onKeyDown, disabled, validationMessage, children, noGroup }) {
+function InternalTypeahead({
+    label,
+    name,
+    labelClass,
+    fieldClass,
+    options,
+    labelKey,
+    emptyLabel,
+    onChange,
+    placeholder,
+    autoFocus,
+    dropup,
+    minLength,
+    onInputChange,
+    submitFormOnEnter,
+    onKeyDown,
+    disabled,
+    validationMessage,
+    children,
+    noGroup
+}) {
     const typeaheadRef = useRef(null);
 
     const clear = () => {
@@ -36,9 +56,7 @@ function InternalTypeahead({ label, name, labelClass, fieldClass, options, label
                     onKeyDown={onKeyDown}
                     disabled={disabled}
                 />
-                {validationMessage ? (
-                    <span className='form-text'>{validationMessage} </span>
-                ) : null}
+                {validationMessage ? <span className='form-text'>{validationMessage} </span> : null}
             </div>
             {children}
         </div>

@@ -12,7 +12,6 @@ class DeathKnell extends AspectCard {
                     condition: (context) => context.source.status === 0,
                     trueGameAction: ability.actions.destroy({
                         showAlert: true
-
                     })
                 })
             }

@@ -23,11 +23,10 @@ describe('Dark descent', function () {
                 dicepool: ['rage', 'rage', 'rage', 'rage', 'rage']
             }
         });
-
     });
 
     it('on attack exhausts leftmost unit', function () {
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');
@@ -41,7 +40,7 @@ describe('Dark descent', function () {
 
     it('on attack discards leftmost exhausted unit', function () {
         this.anchornaut.tokens.exhaustion = 1;
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');
@@ -53,5 +52,3 @@ describe('Dark descent', function () {
         expect(Dice.d12Roll).toHaveBeenCalledTimes(1);
     });
 });
-
-

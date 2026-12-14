@@ -39,8 +39,11 @@ const Effects = {
     exhausted: () => EffectBuilder.card.static('exhausted'),
     feeble: () => EffectBuilder.card.static('feeble'),
     forceBlock: (card) =>
-        EffectBuilder.card.static('forceBlock', card, (context, effectContext) =>
-            !!effectContext?.game.attackState?.attackers.includes(effectContext.source)
+        EffectBuilder.card.static(
+            'forceBlock',
+            card,
+            (context, effectContext) =>
+                !!effectContext?.game.attackState?.attackers.includes(effectContext.source)
         ),
     gainAbility: (type, properties) =>
         EffectBuilder.card.static('gainAbility', new GainAbility(type, properties)),
@@ -53,7 +56,8 @@ const Effects = {
     modifyArmor: (amount) => EffectBuilder.card.flexible('modifyArmor', amount),
     modifyFocus: (amount) => EffectBuilder.card.flexible('modifyFocus', amount),
     multiplyDamage: (amount) => EffectBuilder.card.flexible('multiplyDamage', amount),
-    preventAllDamage: (shield, contextFunc) => EffectBuilder.card.static('preventAllDamage', shield, contextFunc),
+    preventAllDamage: (shield, contextFunc) =>
+        EffectBuilder.card.static('preventAllDamage', shield, contextFunc),
 
     // attacks from this unit may not be blocked
     preventBlock: (contextFunc) => EffectBuilder.card.static('preventBlock', 0, contextFunc),

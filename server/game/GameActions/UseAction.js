@@ -1,7 +1,7 @@
 const CardGameAction = require('./CardGameAction');
 
 class UseAction extends CardGameAction {
-    setDefaultProperties() { }
+    setDefaultProperties() {}
 
     setup() {
         this.name = 'use';

@@ -1,4 +1,4 @@
-const AspectCard = require("../../../solo/AspectCard");
+const AspectCard = require('../../../solo/AspectCard');
 
 class Heartpierce extends AspectCard {
     setupCardAbilities(ability) {
@@ -19,11 +19,9 @@ class Heartpierce extends AspectCard {
                 gameAction: ability.actions.dealDamage({
                     amount: 2
                 })
-            },
-
+            }
         });
     }
-
 }
 
 Heartpierce.id = 'heartpierce';

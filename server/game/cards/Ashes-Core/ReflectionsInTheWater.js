@@ -14,8 +14,7 @@ class ReflectionsInTheWater extends Card {
     }
 
     canAttach(card, context) {
-        const botCondition =
-            !context.player.isBot || !card.upgrades.some((u) => u.id === this.id);
+        const botCondition = !context.player.isBot || !card.upgrades.some((u) => u.id === this.id);
         return super.canAttach(card, context) && botCondition;
     }
 }

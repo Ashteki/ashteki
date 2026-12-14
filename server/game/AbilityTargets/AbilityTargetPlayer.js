@@ -19,7 +19,6 @@ class AbilityTargetPlayer extends AbilityTarget {
         // }
         this.choices = properties.choices || ['Opponent', 'Me'];
 
-
         this.dependentTarget = null;
         this.dependentCost = null;
         if (this.properties.dependsOn) {

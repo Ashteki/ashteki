@@ -13,7 +13,9 @@ class ChosenOptionCost {
     resolve(context, result) {
         // if there's no choice
         if (this.options.filter((o) => o.costs.every((c) => c.canPay(context))).length === 1) {
-            context.chosenCost = this.options.find((o) => o.costs.every((c) => c.canPay(context, result))).costs;
+            context.chosenCost = this.options.find((o) =>
+                o.costs.every((c) => c.canPay(context, result))
+            ).costs;
             context.chosenCost.forEach((c) => c.resolve && c.resolve(context, result));
             return true;
         }

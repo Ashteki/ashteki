@@ -37,7 +37,11 @@ const CardLogEx = ({ items, onMouseOut, onMouseOver }) => {
             return (
                 <div key={item.id} className='log-card'>
                     <div className='x-large cardlog-icon'>
-                        <img className='log-icon' title={item.obj.name + ' meditates'} src={medIcon} />
+                        <img
+                            className='log-icon'
+                            title={item.obj.name + ' meditates'}
+                            src={medIcon}
+                        />
                     </div>
                     <div className='log-info'>
                         {item.obj.name} <span className={actionClass}>meditates</span>
@@ -50,7 +54,11 @@ const CardLogEx = ({ items, onMouseOut, onMouseOver }) => {
             return (
                 <div key={item.id} className='log-card'>
                     <div className='x-large cardlog-icon'>
-                        <img className='log-icon' title={item.obj.name + ' passes'} src={passIcon} />
+                        <img
+                            className='log-icon'
+                            title={item.obj.name + ' passes'}
+                            src={passIcon}
+                        />
                     </div>
                     <div className='log-info'>
                         {item.obj.name} <span className={actionClass}>passes</span>
@@ -70,19 +78,23 @@ const CardLogEx = ({ items, onMouseOut, onMouseOver }) => {
                         {item.p} <span className={actionClass}>uses</span> dice power
                     </div>
                 </div>
-            )
+            );
         }
 
         if (['des', 'dis'].includes(item.type)) {
             const card = item.obj;
             return (
                 <>
-                    <div key={item.id} className='log-card dx'
+                    <div
+                        key={item.id}
+                        className='log-card dx'
                         onMouseOut={() => onMouseOut && onMouseOut(item.obj)}
                         onMouseOver={() => onMouseOver && onMouseOver(item.obj)}
                     >
                         <CardImage card={item.obj} noIndex={true} />
-                        <div className='log-info'>{card.name} is {item.type === 'des' ? 'destroyed' : 'discarded'}</div>
+                        <div className='log-info'>
+                            {card.name} is {item.type === 'des' ? 'destroyed' : 'discarded'}
+                        </div>
                     </div>
                 </>
             );
@@ -93,7 +105,7 @@ const CardLogEx = ({ items, onMouseOut, onMouseOver }) => {
 
         const actionText = item.type === 'play' ? 'plays' : 'uses';
         let className = classNames('log-card', {
-            'other-player': item.p && item.p !== owner.name,
+            'other-player': item.p && item.p !== owner.name
         });
         return (
             <div
@@ -103,7 +115,8 @@ const CardLogEx = ({ items, onMouseOut, onMouseOver }) => {
                 onMouseOver={() => onMouseOver && onMouseOver(item.obj)}
             >
                 <CardImage card={item.obj} noIndex={true} />
-                <div className='log-info'>{item.p} <span className={actionClass}>{actionText}</span>  {item.obj.name}
+                <div className='log-info'>
+                    {item.p} <span className={actionClass}>{actionText}</span> {item.obj.name}
                 </div>
             </div>
         );

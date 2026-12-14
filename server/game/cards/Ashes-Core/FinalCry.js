@@ -9,7 +9,7 @@ class FinalCry extends Card {
                     event.clone.controller == context.player && // it's mine
                     BattlefieldTypes.includes(event.card.type) // it's a unit
             },
-            effect: "deal 2 damage to {1}",
+            effect: 'deal 2 damage to {1}',
             effectArgs: (context) => context.player.opponent.phoenixborn,
             target: {
                 autoTarget: (context) => context.player.opponent.phoenixborn,

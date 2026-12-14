@@ -2,7 +2,7 @@ const { NoCostsAbilityResolver } = require('../gamesteps/NoCostsAbilityResolver'
 const DiceGameAction = require('./DiceGameAction');
 
 class ResolveDieAbilityAction extends DiceGameAction {
-    setDefaultProperties() { }
+    setDefaultProperties() {}
 
     setup() {
         super.setup();
@@ -22,8 +22,7 @@ class ResolveDieAbilityAction extends DiceGameAction {
                     }
 
                     let newContext = Object.assign(ability.createContext(context.player), {
-                        isResolveAbility: true,
-
+                        isResolveAbility: true
                     });
                     context.game.queueStep(new NoCostsAbilityResolver(context.game, newContext));
                 }

@@ -26,7 +26,6 @@ class ShadeProwler extends Card {
                 }))
             }
         });
-
     }
 }
 

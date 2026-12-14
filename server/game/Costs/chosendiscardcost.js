@@ -15,12 +15,13 @@ class ChosenDiscardCost {
 
     resolve(context, result) {
         const promptProps = {
-            activePromptTitle: this.amount === 1
-                ? 'Choose a card to discard'
-                : {
-                    text: 'Choose {{amount}} cards to discard',
-                    values: { amount: this.amount }
-                },
+            activePromptTitle:
+                this.amount === 1
+                    ? 'Choose a card to discard'
+                    : {
+                          text: 'Choose {{amount}} cards to discard',
+                          values: { amount: this.amount }
+                      },
             context: context,
             mode: 'exactly',
             numCards: this.amount,

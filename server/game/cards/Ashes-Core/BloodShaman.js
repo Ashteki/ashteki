@@ -5,7 +5,8 @@ class BloodShaman extends Card {
         this.destroyed({
             inexhaustible: true,
             // condition triggers before the when: test, so need to ensure just respond to this card destroyed
-            condition: (context) => context.source === context.event.card &&
+            condition: (context) =>
+                context.source === context.event.card &&
                 context.event.context.player === context.source.controller,
             gameAction: ability.actions.removeDamage((context) => ({
                 amount: 1,

@@ -6,7 +6,7 @@ class BaseStep {
     /**
      * Entry point to the Step when on the pipeline. Gets called at every game loop until complete or cancelled
      */
-    continue() { }
+    continue() {}
 
     onCardClicked() {
         return false;

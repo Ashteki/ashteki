@@ -19,9 +19,7 @@ class ShadowreckUltimate extends UltimateCard {
                     then: {
                         alwaysTriggers: true,
                         gameAction: AbilityDsl.actions.sequentialForEach((context) => ({
-                            forEach: [
-                                ...context.player.opponent.unitsInPlay
-                            ],
+                            forEach: [...context.player.opponent.unitsInPlay],
                             action: AbilityDsl.actions.attachConjuredAlteration({
                                 targetType: BattlefieldTypes,
                                 conjuredAlteration: 'webbed'

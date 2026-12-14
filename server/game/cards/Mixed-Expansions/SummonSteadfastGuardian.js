@@ -20,7 +20,8 @@ class SummonSteadfastGuardian extends Card {
             }),
             then: {
                 alwaysTriggers: true,
-                condition: (context) => context.source.focus > 0 &&
+                condition: (context) =>
+                    context.source.focus > 0 &&
                     context.player.unitsInPlay.some(
                         (card) =>
                             card.id === 'steadfast-guardian' && (card.exhausted || card.damage > 0)

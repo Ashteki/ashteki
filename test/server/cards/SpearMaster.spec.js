@@ -226,7 +226,7 @@ describe('Spear Master', function () {
 
             this.player1.clickAttack(this.hammerKnight);
             this.player1.clickCard(this.spearMaster);
-            // collect status tokens            
+            // collect status tokens
             this.player1.clickCard(this.ironWorker);
             this.player1.clickCard(this.spearMaster);
             this.player1.clickDone();

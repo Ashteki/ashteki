@@ -174,7 +174,14 @@ describe('Vanish', function () {
                 player1: {
                     phoenixborn: 'leo-sunshadow',
                     inPlay: ['butterfly-monk'],
-                    dicepool: ['ceremonial', 'ceremonial', 'ceremonial', 'natural', 'natural', 'charm'],
+                    dicepool: [
+                        'ceremonial',
+                        'ceremonial',
+                        'ceremonial',
+                        'natural',
+                        'natural',
+                        'charm'
+                    ],
                     hand: ['final-cry', 'blood-chains'],
                     spellboard: []
                 },
@@ -199,7 +206,9 @@ describe('Vanish', function () {
             // reaction
             this.player1.clickCard(this.finalCry);
 
-            expect(this.player2).toHavePrompt('Any Reactions to final cry targetting rin northfell?');
+            expect(this.player2).toHavePrompt(
+                'Any Reactions to final cry targetting rin northfell?'
+            );
             expect(this.player2).toBeAbleToSelect(this.vanish);
             this.player2.clickCard(this.vanish);
 
@@ -209,7 +218,6 @@ describe('Vanish', function () {
             expect(this.player1).toHaveDefaultPrompt();
         });
     });
-
 
     describe('vs Jessa Screams', function () {
         beforeEach(function () {
@@ -237,7 +245,9 @@ describe('Vanish', function () {
             this.player1.clickCard(this.jessaNaNi);
             this.player1.clickDie(1);
 
-            expect(this.player2).toHavePrompt('Any Reactions to Screams of the Departed targetting rin northfell?');
+            expect(this.player2).toHavePrompt(
+                'Any Reactions to Screams of the Departed targetting rin northfell?'
+            );
             expect(this.player2).toBeAbleToSelect(this.vanish);
             this.player2.clickCard(this.vanish);
 

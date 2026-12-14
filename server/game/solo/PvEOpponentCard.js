@@ -36,9 +36,7 @@ class PvEOpponentCard extends Card {
         return flags;
     }
 
-    setupCardAbilities(ability) {
-
-    }
+    setupCardAbilities(ability) {}
 }
 
 module.exports = PvEOpponentCard;

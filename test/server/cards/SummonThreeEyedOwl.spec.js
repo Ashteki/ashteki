@@ -25,5 +25,4 @@ describe('Summon Three Eyed Owl', function () {
             expect(this.threeEyedOwl.location).toBe('play area');
         });
     });
-
 });

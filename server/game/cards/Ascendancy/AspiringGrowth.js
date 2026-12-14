@@ -3,10 +3,7 @@ const Card = require('../../Card.js');
 class AspiringGrowth extends Card {
     setupCardAbilities(ability) {
         this.whileAttached({
-            effect: [
-                ability.effects.modifyAttack(2),
-                ability.effects.modifyLife(1)
-            ]
+            effect: [ability.effects.modifyAttack(2), ability.effects.modifyLife(1)]
         });
     }
 

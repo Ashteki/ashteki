@@ -17,4 +17,4 @@ class Constrict extends AspectCard {
 
 Constrict.id = 'constrict';
 
-module.exports = Constrict
+module.exports = Constrict;

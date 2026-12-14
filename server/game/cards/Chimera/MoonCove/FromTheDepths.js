@@ -33,7 +33,6 @@ class FromTheDepths extends AspectCard {
             }
         });
     }
-
 }
 
 FromTheDepths.id = 'from-the-depths';

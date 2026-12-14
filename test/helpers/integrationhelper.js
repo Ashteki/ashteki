@@ -323,13 +323,13 @@ beforeEach(function () {
             if (this.player2.dicepool.length === 0) {
                 this.player2.dicepool = ['rage', 'rage', 'rage', 'rage', 'rage'];
             }
-            this.player2.dicepool.forEach(d => d.level = 'basic');
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
         }
         if (this.player2.isDragonborn) {
             if (this.player2.dicepool.length === 0) {
                 this.player2.dicepool = ['dragon', 'dragon', 'dragon', 'dragon', 'dragon'];
             }
-            this.player2.dicepool.forEach(d => d.level = 'basic');
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
         }
         this.player1.hand = options.player1.hand;
         this.player2.hand = options.player2.hand;

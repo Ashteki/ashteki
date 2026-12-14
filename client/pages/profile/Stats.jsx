@@ -8,9 +8,15 @@ function Stats() {
     const [selectedTerm, setSelectedTerm] = useState(0);
     const [gameType, setGameType] = useState(null);
     const stats = useSelector((state) => state.stats && state.stats.stats);
-    const apiLoading = useSelector((state) => state.api.REQUEST_USERSTATS ? state.api.REQUEST_USERSTATS.loading : undefined);
-    const apiMessage = useSelector((state) => state.api.REQUEST_USERSTATS ? state.api.REQUEST_USERSTATS.message : undefined);
-    const apiSuccess = useSelector((state) => state.api.REQUEST_USERSTATS ? state.api.REQUEST_USERSTATS.success : undefined);
+    const apiLoading = useSelector((state) =>
+        state.api.REQUEST_USERSTATS ? state.api.REQUEST_USERSTATS.loading : undefined
+    );
+    const apiMessage = useSelector((state) =>
+        state.api.REQUEST_USERSTATS ? state.api.REQUEST_USERSTATS.message : undefined
+    );
+    const apiSuccess = useSelector((state) =>
+        state.api.REQUEST_USERSTATS ? state.api.REQUEST_USERSTATS.success : undefined
+    );
     const dispatch = useDispatch();
 
     const loadUserStats = useCallback(() => {
@@ -44,11 +50,7 @@ function Stats() {
     let content = null;
 
     if (apiLoading) {
-        content = (
-            <div>
-                Loading games from the server...
-            </div>
-        );
+        content = <div>Loading games from the server...</div>;
     } else if (!apiSuccess) {
         content = <AlertPanel type='error' message={apiMessage} />;
     } else {
@@ -57,10 +59,7 @@ function Stats() {
             statisticRows = Object.values(stats)
                 .sort((a, b) => (a.winRate > b.winRate ? -1 : 1))
                 .map((stat) => {
-                    const pbid = stat.name
-                        .replaceAll(' ', '-')
-                        .replaceAll(',', '')
-                        .toLowerCase();
+                    const pbid = stat.name.replaceAll(' ', '-').replaceAll(',', '').toLowerCase();
                     return statRow(pbid, stat);
                 });
 
@@ -88,21 +87,11 @@ function Stats() {
                 <table className='table table-striped table-totals table-dark'>
                     <thead>
                         <tr>
-                            <th>
-                                Phoenixborn
-                            </th>
-                            <th>
-                                Wins
-                            </th>
-                            <th>
-                                Losses
-                            </th>
-                            <th>
-                                Total
-                            </th>
-                            <th>
-                                Win Rate
-                            </th>
+                            <th>Phoenixborn</th>
+                            <th>Wins</th>
+                            <th>Losses</th>
+                            <th>Total</th>
+                            <th>Win Rate</th>
                         </tr>
                     </thead>
                     <tbody>{statisticRows}</tbody>

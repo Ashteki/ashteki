@@ -17,8 +17,11 @@ class CallToAction extends Card {
                 controller: 'self',
                 // Assumption: normally the player would want to remove an exhaustion token in preference to a gravityFlux exhaustion token
                 gameAction: ability.actions.removeToken((context) => ({
-                    type: context.target.hasToken('exhaustion') ? 'exhaustion' :
-                    context.target.hasToken('gravityFlux') ? 'gravityFlux': 'exhaustion'
+                    type: context.target.hasToken('exhaustion')
+                        ? 'exhaustion'
+                        : context.target.hasToken('gravityFlux')
+                        ? 'gravityFlux'
+                        : 'exhaustion'
                 }))
             }
         });

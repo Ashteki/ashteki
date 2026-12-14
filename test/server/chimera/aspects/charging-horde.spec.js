@@ -40,5 +40,3 @@ describe('Charging Horde', function () {
         expect(Dice.d12Roll).toHaveBeenCalledTimes(1);
     });
 });
-
-

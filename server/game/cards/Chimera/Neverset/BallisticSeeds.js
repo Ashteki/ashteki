@@ -12,8 +12,7 @@ class BallisticSeeds extends AspectCard {
                 }
             },
             target: {
-                activePromptTitle: (context) =>
-                    'Choose a card to receive 1 wound',
+                activePromptTitle: (context) => 'Choose a card to receive 1 wound',
                 player: 'opponent',
                 targetsPlayer: true,
                 controller: 'opponent',

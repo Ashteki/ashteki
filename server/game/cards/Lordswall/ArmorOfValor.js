@@ -7,12 +7,10 @@ class ArmorOfValor extends Card {
             when: {
                 onDamageApplied: (event, context) =>
                     event.card == context.player.phoenixborn &&
-                    (
-                        // guarding
-                        event.fightEvent?.battle.guard === context.source.parent ||
+                    // guarding
+                    (event.fightEvent?.battle.guard === context.source.parent ||
                         // or own ability
-                        event.damageSource === context.source.parent
-                    )
+                        event.damageSource === context.source.parent)
             },
             gameAction: ability.actions.preventDamage((context) => ({
                 event: context.event,

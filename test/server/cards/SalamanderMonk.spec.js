@@ -113,5 +113,4 @@ describe('Salamander Monk', function () {
             expect(this.salamanderMonkSpirit.location).toBe('archives');
         });
     });
-
 });

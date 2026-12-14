@@ -27,7 +27,7 @@ class BotTurn extends DummyTurn {
 
         // shuffle hand for random?
         botParams.legalActions.sort((a, b) => (a.weight > b.weight ? -1 : 1));
-        const fave = botParams.legalActions.filter(l => l.weight > 0)[0];
+        const fave = botParams.legalActions.filter((l) => l.weight > 0)[0];
 
         if (fave) {
             this.doAction(fave);
@@ -44,8 +44,6 @@ class BotTurn extends DummyTurn {
         let context = fave.createContext(this.player);
         this.game.resolveAbility(context);
     }
-
-
 }
 
 module.exports = BotTurn;

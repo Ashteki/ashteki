@@ -46,19 +46,19 @@ function GetTargettingTitlePhrase(event, player) {
     // are there any of the players units / pb to name drop
     let targetList = '';
     const targets = Object.values(myEvent.context.targets).filter(
-        (t) => t.controller === player &&
-            [...PhoenixbornTypes, ...BattlefieldTypes].includes(t.type)
+        (t) =>
+            t.controller === player && [...PhoenixbornTypes, ...BattlefieldTypes].includes(t.type)
     );
     if (
         !targets.length &&
         myEvent.context.ability.gameAction.length &&
-        myEvent.context.ability.gameAction[0].targetType.includes('player')) {
+        myEvent.context.ability.gameAction[0].targetType.includes('player')
+    ) {
         targets.push({ name: 'you' });
     }
     if (targets && targets.length) {
-        targetList = targets.length > 1
-            ? ' targetting multiple units'
-            : ' targetting ' + targets[0].name
+        targetList =
+            targets.length > 1 ? ' targetting multiple units' : ' targetting ' + targets[0].name;
     }
     return abilityTitle + targetList;
 }

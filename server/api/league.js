@@ -43,8 +43,12 @@ module.exports.init = function (server) {
                 const results = await leagueService.getPrevious(tag);
                 for await (const result of results) {
                     for (let p of result.pairings) {
-                        p.ashtekiP1 = nameLinks.find((l) => l.discordName === p.player1)?.ashtekiName;
-                        p.ashtekiP2 = nameLinks.find((l) => l.discordName === p.player2)?.ashtekiName;
+                        p.ashtekiP1 = nameLinks.find(
+                            (l) => l.discordName === p.player1
+                        )?.ashtekiName;
+                        p.ashtekiP2 = nameLinks.find(
+                            (l) => l.discordName === p.player2
+                        )?.ashtekiName;
 
                         if (p.id) {
                             const game = await gameService.getLeagueGame(p.id);

@@ -33,7 +33,7 @@ class Meteor extends Card {
                                 }),
                                 promptTitle: 'Meteor II'
                             })
-                        },
+                        }
                     };
                 }
             }

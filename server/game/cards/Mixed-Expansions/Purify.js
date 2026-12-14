@@ -13,9 +13,7 @@ class Purify extends Card {
             },
             then: {
                 condition: (context) =>
-                    context.player.opponent.unitsInPlay.some(
-                        (card) => card.isConjuration()
-                    ),
+                    context.player.opponent.unitsInPlay.some((card) => card.isConjuration()),
                 target: {
                     activePromptTitle: 'Choose a conjuration to destroy',
                     controller: 'opponent',

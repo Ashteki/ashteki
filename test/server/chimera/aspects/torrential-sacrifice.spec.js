@@ -84,5 +84,4 @@ describe('Torrential Sacrifice Aspect', function () {
             expect(this.corpseOfViros.redRains).toBe(1);
         });
     });
-
 });

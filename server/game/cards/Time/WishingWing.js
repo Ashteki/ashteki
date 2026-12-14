@@ -23,7 +23,7 @@ class WishingWing extends Card {
                 mode: 'select',
                 activePromptTitle: 'Bequest: How many cards do you want to draw?',
                 choices: (context) => this.getValueOptions(context.source.status),
-                choiceHandler: (option) => (this.chosenValue = option.value),
+                choiceHandler: (option) => (this.chosenValue = option.value)
             },
             gameAction: ability.actions.draw((context) => ({
                 amount: this.chosenValue

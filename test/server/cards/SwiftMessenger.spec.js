@@ -82,7 +82,6 @@ describe('Swift Messenger', function () {
         });
     });
 
-
     describe('Swift Messenger on my turn', function () {
         beforeEach(function () {
             this.setupTest({

@@ -52,7 +52,6 @@ describe('Vigor Alteration', function () {
 
             expect(Dice.d12Roll).toHaveBeenCalledTimes(1);
             expect(Dice.getRandomInt).toHaveBeenCalledTimes(2);
-
         });
     });
 });

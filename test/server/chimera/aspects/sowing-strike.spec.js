@@ -22,7 +22,6 @@ describe('Sowing Strike', function () {
                 archives: ['scarlet-seed']
             }
         });
-
     });
 
     it('on attack places scarlet seed into play', function () {

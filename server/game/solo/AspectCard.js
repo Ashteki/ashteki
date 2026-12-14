@@ -1,5 +1,5 @@
-const AbilityDsl = require("../abilitydsl");
-const Card = require("../Card");
+const AbilityDsl = require('../abilitydsl');
+const Card = require('../Card');
 
 class AspectCard extends Card {
     setupCardAbilities(ability) {

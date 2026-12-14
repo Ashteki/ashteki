@@ -33,4 +33,4 @@ class ShoreBreaker extends AspectCard {
 
 ShoreBreaker.id = 'shore-breaker';
 
-module.exports = ShoreBreaker
+module.exports = ShoreBreaker;

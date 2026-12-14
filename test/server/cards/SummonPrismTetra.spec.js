@@ -69,7 +69,6 @@ describe('Summon Prism Tetra', function () {
             expect(this.prismTetra.anyEffect('cannotBeSpellTarget')).toBe(false);
             expect(this.prismTetra.anyEffect('cannotBeAbilityTarget')).toBe(false);
             expect(this.prismTetra.anyEffect('cannotBeDicePowerTarget')).toBe(false);
-
         });
     });
 });

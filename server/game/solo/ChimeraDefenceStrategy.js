@@ -7,7 +7,8 @@ class ChimeraDefenceStrategy extends SoloDefenceStrategy {
     handleUnblockedThreateningAttackers(attack, battlesToGuard) {
         if (
             attack.isPBAttack &&
-            attack.battles.some((b) => b.attacker.anyEffect('threatening') && !b.guard)) {
+            attack.battles.some((b) => b.attacker.anyEffect('threatening') && !b.guard)
+        ) {
             this.game.queueSimpleStep(() => {
                 this.handleThreateningAttackers(attack, battlesToGuard);
             });
@@ -25,7 +26,8 @@ class ChimeraDefenceStrategy extends SoloDefenceStrategy {
 
     getBattlesToGuard(attack) {
         return attack.battles.filter(
-            (b) => b.target &&
+            (b) =>
+                b.target &&
                 !b.target.anyEffect('defender') &&
                 [CardType.Chimera, CardType.Dragonborn, ...AspectTypes].includes(b.target.type)
         );

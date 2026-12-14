@@ -94,8 +94,8 @@ class GameRouter extends EventEmitter {
                 status: worker.disconnceted
                     ? 'disconnected'
                     : worker.disabled
-                        ? 'disabled'
-                        : 'active',
+                    ? 'disabled'
+                    : 'active',
                 version: worker.version
             };
         });

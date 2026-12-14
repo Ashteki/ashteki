@@ -77,7 +77,5 @@ describe('Chimera Draw', function () {
             expect(this.corpseOfViros.damage).toBe(2);
             expect(this.player1).toHaveDefaultPrompt();
         });
-
     });
-
 });

@@ -25,7 +25,6 @@ class Shroud extends Card {
                 ]
             }))
         });
-
     }
 }
 

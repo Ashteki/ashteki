@@ -32,8 +32,12 @@ const DeckGrid = ({ decks, onDeckSelected, showWinRate }) => {
                 // hasChained ? (
                 //     <FontAwesomeIcon icon={faLink} title='This deck contains chained cards' />
                 // ) : null;
-                const dice = d.mode !== 'chimera' && <DeckDice deck={d} slotCount={['chimera', 'dragonborn'].includes(d.mode) ? 5 : 10}
-                />;
+                const dice = d.mode !== 'chimera' && (
+                    <DeckDice
+                        deck={d}
+                        slotCount={['chimera', 'dragonborn'].includes(d.mode) ? 5 : 10}
+                    />
+                );
                 const isSelected = selectedDeck === d;
                 const cardClasses = classNames('deckgrid-card', {
                     'selected-deck': isSelected
@@ -71,7 +75,6 @@ const DeckGrid = ({ decks, onDeckSelected, showWinRate }) => {
                                 (of {d.played})
                             </div>
                         )}
-
                     </div>
                 );
             })}

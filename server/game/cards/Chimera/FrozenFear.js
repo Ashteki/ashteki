@@ -1,4 +1,4 @@
-const AspectCard = require("../../solo/AspectCard");
+const AspectCard = require('../../solo/AspectCard');
 
 class FrozenFear extends AspectCard {
     setupCardAbilities(ability) {
@@ -16,9 +16,8 @@ class FrozenFear extends AspectCard {
             }
         });
     }
-
 }
 
 FrozenFear.id = 'frozen-fear';
 
-module.exports = FrozenFear
+module.exports = FrozenFear;

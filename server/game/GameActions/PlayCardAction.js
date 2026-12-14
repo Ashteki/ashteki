@@ -91,7 +91,8 @@ class PlayCardAction extends CardGameAction {
                     }
                     context.game.resolveAbility(actionContext);
                 });
-            });
+            }
+        );
     }
 }
 

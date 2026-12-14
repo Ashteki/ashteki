@@ -133,5 +133,4 @@ describe('Augury', function () {
             expect(this.augury.exhausted).toBe(true);
         });
     });
-
 });

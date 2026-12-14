@@ -590,7 +590,8 @@ class PlayerInteractionWrapper {
 
         if (!promptButton) {
             throw new Error(
-                `Couldn't select an option for ${this.player.name
+                `Couldn't select an option for ${
+                    this.player.name
                 }. Current prompt is:\n${this.formatPrompt()}`
             );
         }
@@ -712,7 +713,7 @@ class PlayerInteractionWrapper {
 
     useAction(card) {
         this.clickCard(card);
-        this.clickPrompt("Use ability");
+        this.clickPrompt('Use ability');
     }
 
     useAbility(card) {

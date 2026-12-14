@@ -6,9 +6,7 @@ class Playtime extends Card {
     setupCardAbilities(ability) {
         this.whileAttached({
             inexhaustible: true,
-            effect: [
-                ability.effects.modifyAttack(-1)
-            ]
+            effect: [ability.effects.modifyAttack(-1)]
         });
 
         this.forcedInterrupt({
@@ -41,7 +39,7 @@ class Playtime extends Card {
                 toSelect: 'player',
                 autoTarget: (context) => context.player.opponent,
                 gameAction: ability.actions.summon((context) => ({
-                    conjuration: 'blood-puppet',
+                    conjuration: 'blood-puppet'
                 }))
             }
         });

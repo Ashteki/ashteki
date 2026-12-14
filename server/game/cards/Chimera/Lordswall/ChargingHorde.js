@@ -1,4 +1,4 @@
-const AspectCard = require("../../../solo/AspectCard");
+const AspectCard = require('../../../solo/AspectCard');
 
 class ChargingHorde extends AspectCard {
     setupCardAbilities(ability) {
@@ -19,7 +19,6 @@ class ChargingHorde extends AspectCard {
             })
         });
     }
-
 }
 
 ChargingHorde.id = 'charging-horde';

@@ -22,7 +22,8 @@ class ServeTheCity extends Card {
                     target: context.preThenEvent.card
                 })),
                 then: {
-                    condition: (context) => context.preThenEvent.context.preThenEvent.card.canAttack(),
+                    condition: (context) =>
+                        context.preThenEvent.context.preThenEvent.card.canAttack(),
                     target: {
                         optional: true,
                         ignoreTargetCheck: true,
@@ -33,12 +34,10 @@ class ServeTheCity extends Card {
                         gameAction: ability.actions.attack((context) => ({
                             attacker: context.preThenEvent.card
                         }))
-                    },
-
+                    }
                 }
-
             }
-        })
+        });
     }
 }
 

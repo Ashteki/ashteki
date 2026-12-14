@@ -1,4 +1,9 @@
-const { CardType, DamageDealingLocations, BattlefieldTypes, PhoenixbornTypes } = require('../../constants');
+const {
+    CardType,
+    DamageDealingLocations,
+    BattlefieldTypes,
+    PhoenixbornTypes
+} = require('../../constants');
 const CardGameAction = require('./CardGameAction');
 
 class DealDamageAction extends CardGameAction {
@@ -93,12 +98,11 @@ class DealDamageAction extends CardGameAction {
             // it's not a card effect
             !Object.values(CardType).includes(source.type) ||
             // it's not a unit in the wrong place
-            !(
+            (!(
                 BattlefieldTypes.includes(source.type) &&
                 !DamageDealingLocations.includes(source.location)
-            )
-            &&
-            !event.fightEvent?.attackerDamageEvent?.destroyEvent
+            ) &&
+                !event.fightEvent?.attackerDamageEvent?.destroyEvent)
         );
     }
 }

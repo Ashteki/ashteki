@@ -23,11 +23,10 @@ describe('Frozen Feer In Play', function () {
                 dicepool: ['rage', 'rage', 'rage', 'rage', 'rage']
             }
         });
-
     });
 
     it('exhausts opponents phoenixborn when destroys attacking', function () {
-        spyOn(Dice, 'd12Roll').and.returnValue(3);  // attack, else reveal
+        spyOn(Dice, 'd12Roll').and.returnValue(3); // attack, else reveal
         this.player1.endTurn();
         // informs real player of behaviour roll
         expect(this.player2).toHavePrompt('Alerting opponent');
@@ -42,5 +41,3 @@ describe('Frozen Feer In Play', function () {
         expect(Dice.d12Roll).toHaveBeenCalledTimes(1);
     });
 });
-
-

@@ -1,4 +1,4 @@
-const AspectCard = require("../../solo/AspectCard");
+const AspectCard = require('../../solo/AspectCard');
 
 class HuntingInstincts extends AspectCard {
     setupCardAbilities(ability) {
@@ -15,9 +15,8 @@ class HuntingInstincts extends AspectCard {
             }))
         });
     }
-
 }
 
 HuntingInstincts.id = 'hunting-instincts';
 
-module.exports = HuntingInstincts
+module.exports = HuntingInstincts;

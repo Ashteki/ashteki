@@ -74,10 +74,7 @@ class ActionWindow extends UiPrompt {
     }
 
     canAttack() {
-        return (
-            this.game.activePlayer.actions.main &&
-            this.game.activePlayer.canAttack()
-        );
+        return this.game.activePlayer.actions.main && this.game.activePlayer.canAttack();
     }
 
     activePrompt() {

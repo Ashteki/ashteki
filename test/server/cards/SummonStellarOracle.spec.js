@@ -17,7 +17,12 @@ describe('Summon Stellar Oracle', function () {
                 }
             });
 
-            this.player1.player.deck = [this.purge, this.anchornaut, this.ironWorker, this.generosity];
+            this.player1.player.deck = [
+                this.purge,
+                this.anchornaut,
+                this.ironWorker,
+                this.generosity
+            ];
         });
 
         it('should place a stellar oracle, draw 2 and return 1', function () {

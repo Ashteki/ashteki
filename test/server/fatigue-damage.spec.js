@@ -4,10 +4,7 @@ describe('Fatigue damage', function () {
             this.setupTest({
                 player1: {
                     phoenixborn: 'aradel-summergaard',
-                    inPlay: [
-                        'blue-jaguar',
-                        'mist-spirit'
-                    ],
+                    inPlay: ['blue-jaguar', 'mist-spirit'],
                     spellboard: [
                         'summon-butterfly-monk',
                         'abundance',

@@ -18,10 +18,11 @@ class Disengage extends Card {
             target: {
                 controller: 'self',
                 cardType: [CardType.Ally],
-                cardCondition: (card, context) => context.game.attackState.battles.some(
-                    // a blocked ally
-                    (battle) => battle.attacker === card && battle.guard
-                ),
+                cardCondition: (card, context) =>
+                    context.game.attackState.battles.some(
+                        // a blocked ally
+                        (battle) => battle.attacker === card && battle.guard
+                    ),
                 gameAction: ability.actions.removeAttacker()
             },
             then: {

@@ -1,4 +1,4 @@
-const AspectCard = require("../../../solo/AspectCard");
+const AspectCard = require('../../../solo/AspectCard');
 
 class SkeletalWall extends AspectCard {
     setupCardAbilities(ability) {
@@ -13,7 +13,6 @@ class SkeletalWall extends AspectCard {
             })
         });
     }
-
 }
 
 SkeletalWall.id = 'skeletal-wall';

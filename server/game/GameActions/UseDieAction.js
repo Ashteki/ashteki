@@ -7,7 +7,7 @@ class UseDieAction extends DiceGameAction {
         this.ignoreAllCost = false;
     }
 
-    setDefaultProperties() { }
+    setDefaultProperties() {}
 
     setup() {
         this.name = 'use';

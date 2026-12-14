@@ -19,7 +19,7 @@ class Allure extends AspectCard {
                 }))
             }
         });
-    };
+    }
 }
 
 Allure.id = 'allure';

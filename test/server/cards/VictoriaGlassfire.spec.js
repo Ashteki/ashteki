@@ -21,12 +21,7 @@ describe('Surprise ability', function () {
             },
             player2: {
                 phoenixborn: 'saria-guideman',
-                dicepool: [
-                    'time',
-                    'divine',
-                    'sympathy',
-                    'ceremonial'
-                ],
+                dicepool: ['time', 'divine', 'sympathy', 'ceremonial'],
                 hand: ['sympathy-pain'],
                 inPlay: ['flute-mage']
             }

@@ -9,8 +9,7 @@ class MoonsBlessing extends Card {
 
         this.forcedReaction({
             when: {
-                onCardAttached: (event, context) =>
-                    event.card === context.source
+                onCardAttached: (event, context) => event.card === context.source
                 //  &&
                 //     event.parent.controller === context.player
             },

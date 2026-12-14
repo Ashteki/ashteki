@@ -2,9 +2,14 @@ const PatreonService = require('../../server/services/PatreonService');
 
 describe('Patreon status refresh on 401', function () {
     it('refreshes the access token and retries when the API rejects the current token', async function () {
-        const service = new PatreonService('client-id', 'client-secret', {
-            update: async () => { }
-        }, 'https://example.com/patreon');
+        const service = new PatreonService(
+            'client-id',
+            'client-secret',
+            {
+                update: async () => {}
+            },
+            'https://example.com/patreon'
+        );
 
         const originalUser = {
             username: 'test-user',

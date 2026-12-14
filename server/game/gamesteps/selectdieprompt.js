@@ -134,12 +134,12 @@ class SelectDiePrompt extends UiPrompt {
     getDiceReq() {
         return this.properties.format
             ? this.properties.format.map((f) => {
-                if (Array.isArray(f)) {
-                    return [f[0].getSummary(), f[1].getSummary()];
-                } else {
-                    return f.getSummary();
-                }
-            })
+                  if (Array.isArray(f)) {
+                      return [f[0].getSummary(), f[1].getSummary()];
+                  } else {
+                      return f.getSummary();
+                  }
+              })
             : [];
     }
 
@@ -342,10 +342,9 @@ class SelectDiePrompt extends UiPrompt {
                 return die.level !== this.levelState[die.uuid];
             } else {
                 // it's a class die cycle
-                return (die.owner === this.choosingPlayer // it's mine?
+                return die.owner === this.choosingPlayer // it's mine?
                     ? die.level === Level.Basic
-                    : die.level === Level.Power)
-
+                    : die.level === Level.Power;
             }
         }
 

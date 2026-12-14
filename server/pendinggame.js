@@ -361,7 +361,10 @@ class PendingGame {
                     isChimera: player.isChimera,
                     isDragonborn: player.isDragonborn,
                     isBot: player.isBot,
-                    stub: player.deck.listClass || player.deck.phoenixborn[0]?.card.stub || player.deck.phoenixborn[0]?.card.id,
+                    stub:
+                        player.deck.listClass ||
+                        player.deck.phoenixborn[0]?.card.stub ||
+                        player.deck.phoenixborn[0]?.card.id,
                     pbStub:
                         player.deck.phoenixborn[0]?.card.imageStub ||
                         player.deck.phoenixborn[0]?.card.stub

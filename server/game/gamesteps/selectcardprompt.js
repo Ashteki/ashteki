@@ -339,7 +339,10 @@ class SelectCardPrompt extends UiPrompt {
         } else if (arg === 'done' && this.hasEnoughSelected()) {
             return this.fireOnSelect();
         } else if (this.properties.showCardButtons && _.isString(arg)) {
-            let card = _.find(this.choosingPlayer.getSelectableCards(), (card) => card.uuid === arg);
+            let card = _.find(
+                this.choosingPlayer.getSelectableCards(),
+                (card) => card.uuid === arg
+            );
             if (card) {
                 return this.onCardClicked(this.choosingPlayer, card);
             }

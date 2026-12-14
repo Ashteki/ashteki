@@ -58,7 +58,7 @@ describe('Summon Sleeping Widows', function () {
                     phoenixborn: 'coal-roarkwin',
                     inPlay: ['anchornaut'],
                     spellboard: [],
-                    dicepool: ['natural', 'illusion', 'ceremonial', 'ceremonial'],
+                    dicepool: ['natural', 'illusion', 'ceremonial', 'ceremonial']
                 }
             });
         });

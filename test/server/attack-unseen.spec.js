@@ -194,7 +194,9 @@ describe('unseen', function () {
 
             this.player2.clickCard(this.frostbackBear);
             expect(
-                this.game.attackState.battles.some((b) => b.attacker === this.frostbackBear && b.guard)
+                this.game.attackState.battles.some(
+                    (b) => b.attacker === this.frostbackBear && b.guard
+                )
             ).toBe(false);
 
             this.player2.clickCard(this.anchornaut);

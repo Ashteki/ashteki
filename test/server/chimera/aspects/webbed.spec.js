@@ -29,7 +29,7 @@ describe('Webbed Aspect', function () {
         });
 
         it('untangle removes webbed status', function () {
-            expect(this.player2.dicepool.filter(d => d.level === 'power').length).toBe(0);
+            expect(this.player2.dicepool.filter((d) => d.level === 'power').length).toBe(0);
             spyOn(Dice, 'getRandomInt').and.returnValue(1); // power dice on untangle reroll
             this.player2.attachUpgrade(this.webbed, this.anchornaut);
             expect(this.webbed.parent).toBe(this.anchornaut);
@@ -40,7 +40,7 @@ describe('Webbed Aspect', function () {
             expect(this.anchornaut.anyEffect('webbed')).toBe(false);
             expect(this.anchornaut.upgrades.length).toBe(0);
             expect(this.anchornaut.location).toBe('play area');
-            expect(this.player2.dicepool.filter(d => d.level === 'power').length).toBe(2);
+            expect(this.player2.dicepool.filter((d) => d.level === 'power').length).toBe(2);
         });
     });
 });

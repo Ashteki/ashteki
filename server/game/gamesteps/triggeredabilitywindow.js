@@ -76,8 +76,7 @@ class TriggeredAbilityWindow extends ForcedTriggeredAbilityWindow {
         this.choices = _.filter(
             this.choices,
             (context) =>
-                context.player === this.currentPlayer &&
-                context.ability.isInValidLocation(context)
+                context.player === this.currentPlayer && context.ability.isInValidLocation(context)
         );
         if (this.currentPlayer.isBot) {
             this.resolveAbility(this.choices[0]);

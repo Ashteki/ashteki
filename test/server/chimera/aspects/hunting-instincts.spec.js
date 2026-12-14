@@ -42,7 +42,7 @@ describe('Hunting Instincts', function () {
         });
 
         it('adds red rains token when destroys attacking', function () {
-            spyOn(Dice, 'd12Roll').and.returnValue(5);  // reveal then attack
+            spyOn(Dice, 'd12Roll').and.returnValue(5); // reveal then attack
             this.player1.endTurn(); // adds RR because of threat
             // informs real player of behaviour roll
             expect(this.player2).toHavePrompt('Alerting opponent');

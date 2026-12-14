@@ -29,7 +29,7 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
         } else {
             notesState.add(deckId);
         }
-    }
+    };
     const onDieHover = (die) => {
         // highlight cards with dice type
         setMagicHover(die.magic);
@@ -66,16 +66,18 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
                             onClick={(event) => doClick(event, d)}
                         >
                             <Zoomable card={d?.phoenixborn[0]?.card}>
-                                <div
-                                    className={`decklist-entry-image ${idClass}`}
-                                >
-                                    <span className='visually-hidden'>{d.phoenixborn[0].card.name}</span>
+                                <div className={`decklist-entry-image ${idClass}`}>
+                                    <span className='visually-hidden'>
+                                        {d.phoenixborn[0].card.name}
+                                    </span>
                                 </div>
                             </Zoomable>
                             <div className='decklistex-header-content'>
                                 <div>
-                                    <button className='decklist-title deck-title' tabIndex={0}>{d.name}</button>&nbsp;
-
+                                    <button className='decklist-title deck-title' tabIndex={0}>
+                                        {d.name}
+                                    </button>
+                                    &nbsp;
                                     <span className='deck-pb-name'>
                                         <Zoomable card={d?.phoenixborn[0]?.card}>
                                             {d?.phoenixborn[0]?.card?.name}
@@ -106,7 +108,9 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
                                     />
                                 </div>
                                 {d.notes && (
-                                    <Button onClick={() => toggleNotes(d._id)} className='def'><FontAwesomeIcon icon={faFileLines} /> Notes...</Button>
+                                    <Button onClick={() => toggleNotes(d._id)} className='def'>
+                                        <FontAwesomeIcon icon={faFileLines} /> Notes...
+                                    </Button>
                                 )}
                                 {notesState.has(d._id) && (
                                     <div className='deck-card-group deck-notes'>{d.notes}</div>

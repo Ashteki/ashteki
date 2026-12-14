@@ -12,7 +12,7 @@ const GameMenu = ({ onSettingsClick, onManualModeClick }) => {
 
     const manualClassNames = classNames('game-menu-item', {
         'text-danger': currentGame.manualMode
-    })
+    });
 
     return (
         <>
@@ -41,7 +41,6 @@ const GameMenu = ({ onSettingsClick, onManualModeClick }) => {
                     </>
                 )}
             </div>
-
         </>
     );
 };

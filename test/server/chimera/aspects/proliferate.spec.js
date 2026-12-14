@@ -26,7 +26,6 @@ describe('Proliferate Aspect', function () {
                     archives: ['scarlet-seed']
                 }
             });
-
         });
 
         it('place scarlet seed into play', function () {

@@ -8,7 +8,9 @@ class VirosBehaviour extends BehaviourCard {
                 switch (behaviourRoll) {
                     case 1:
                     case 2:
-                        return new Behaviour(behaviourRoll, { main: 'Reveal.' }, () => this.doReveal());
+                        return new Behaviour(behaviourRoll, { main: 'Reveal.' }, () =>
+                            this.doReveal()
+                        );
                     case 3:
                     case 4:
                         return new Behaviour(
@@ -75,7 +77,9 @@ class VirosBehaviour extends BehaviourCard {
             case 2:
                 switch (behaviourRoll) {
                     case 1:
-                        return new Behaviour(behaviourRoll, { main: 'Reveal.' }, () => this.doReveal());
+                        return new Behaviour(behaviourRoll, { main: 'Reveal.' }, () =>
+                            this.doReveal()
+                        );
                     case 2:
                     case 3:
                     case 4:

@@ -57,7 +57,6 @@ describe('ChangeOfHeart', function () {
             // no effect
             expect(this.changeOfHeart.location).toBe('play area');
             expect(this.brennenBlackcloud.upgrades.length).toBe(1);
-
         });
     });
 });

@@ -77,7 +77,6 @@ describe('Chimera Hand', function () {
         });
     });
 
-
     describe('Anguish discard', function () {
         beforeEach(function () {
             this.setupTest({

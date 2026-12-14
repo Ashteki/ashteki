@@ -32,9 +32,7 @@ class CollectTokenPrompt extends UiPrompt {
         if (this.game.manualMode) {
             buttons = buttons.concat({ text: 'Cancel Prompt', arg: 'cancel' });
         }
-        buttons = buttons.concat(
-            { text: 'Reset', arg: 'reset' },
-            { text: 'Done', arg: 'done' });
+        buttons = buttons.concat({ text: 'Reset', arg: 'reset' }, { text: 'Done', arg: 'done' });
 
         let countText = '';
         if (this.totalStatus > 0) {
@@ -104,7 +102,7 @@ class CollectTokenPrompt extends UiPrompt {
             return true;
         }
         if (arg === 'reset') {
-            Object.values(this.cardStatus).forEach(cardVal => {
+            Object.values(this.cardStatus).forEach((cardVal) => {
                 cardVal.card.addToken('status', cardVal.status);
             });
             this.clearSelection();

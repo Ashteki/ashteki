@@ -79,5 +79,4 @@ describe('Dragonborn setup', function () {
             expect(this.player2.player.unitsInPlay.length).toBe(0);
         });
     });
-
 });

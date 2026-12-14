@@ -1,4 +1,4 @@
-const AspectCard = require("../../../solo/AspectCard");
+const AspectCard = require('../../../solo/AspectCard');
 
 class Devour extends AspectCard {
     setupCardAbilities(ability) {
@@ -13,7 +13,6 @@ class Devour extends AspectCard {
             }))
         });
     }
-
 }
 
 Devour.id = 'devour';

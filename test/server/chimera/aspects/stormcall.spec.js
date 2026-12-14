@@ -65,7 +65,7 @@ describe('Stormcall Aspect', function () {
 
             spyOn(Dice, 'd12Roll').and.returnValue(1);
             this.stormcall.tokens.status = 2;
-            this.player2.dicepool.forEach(d => d.level = 'basic');
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
         });
 
         it('start of turn pay status to deal 1 damage', function () {
