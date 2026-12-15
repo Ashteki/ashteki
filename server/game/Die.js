@@ -141,10 +141,19 @@ class Die extends PlayableObject {
         return this.abilities.actions;
     }
 
-    getPowerDieAction() {
+    // targetOverrides are merged into the power's target before the ability is built, so
+    // they apply to its selector (e.g. { cardType } to restrict what the die can target)
+    getPowerDieAction(targetOverrides = {}) {
+        const action = (properties) =>
+            this.action(
+                properties.target
+                    ? { ...properties, target: { ...properties.target, ...targetOverrides } }
+                    : properties
+            );
+
         switch (this.magic) {
             case 'ceremonial':
-                return this.action({
+                return action({
                     title: 'Ceremonial Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {
@@ -164,7 +173,7 @@ class Die extends PlayableObject {
                     message: '{0} uses {1} to move {2} from discard to hand'
                 });
             case 'illusion':
-                return this.action({
+                return action({
                     title: 'Illusion Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {
@@ -180,7 +189,7 @@ class Die extends PlayableObject {
                     changeDie: true
                 });
             case 'natural':
-                return this.action({
+                return action({
                     title: 'Natural Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {
@@ -192,7 +201,7 @@ class Die extends PlayableObject {
                     message: '{0} uses {1} to deal 1 damage to {2}'
                 });
             case 'charm':
-                return this.action({
+                return action({
                     title: 'Charm Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {
@@ -210,7 +219,7 @@ class Die extends PlayableObject {
                     messageArgs: (context) => context.target
                 });
             case 'divine':
-                return this.action({
+                return action({
                     title: 'Divine Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {
@@ -226,7 +235,7 @@ class Die extends PlayableObject {
                     messageArgs: (context) => context.target
                 });
             case 'sympathy':
-                return this.action({
+                return action({
                     title: 'Sympathy Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     gameAction: this.game.actions.draw(),
@@ -262,7 +271,7 @@ class Die extends PlayableObject {
                     }
                 });
             case 'time':
-                return this.action({
+                return action({
                     title: 'Time Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {
@@ -288,7 +297,7 @@ class Die extends PlayableObject {
                     }
                 });
             case 'artifice':
-                return this.action({
+                return action({
                     title: 'Artifice Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {
@@ -301,7 +310,7 @@ class Die extends PlayableObject {
                     messageArgs: (context) => context.target
                 });
             case 'astral':
-                return this.action({
+                return action({
                     title: 'Astral Dice Power',
                     cost: [Costs.sideAction(), Costs.exhaustDie()],
                     target: {

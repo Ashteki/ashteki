@@ -9,12 +9,13 @@ class ScrapHound extends Card {
                     // I'm the attacker
                     event.attackers.includes(context.source)
             },
+            condition: (context) => !!this.getExhaustedArtificeDie(context.player),
             target: {
-                toSelect: 'die',
-                autoTarget: (context) =>
-                    context.player.findDie((die) => die.magic === Magic.Artifice && die.exhausted),
-                gameAction: ability.actions.resolveDieAbility((context) => ({
-                    targetCardType: CardType.ReadySpell
+                activePromptTitle: 'Choose a ready spell to place the die on',
+                cardType: CardType.ReadySpell,
+                controller: 'self',
+                gameAction: ability.actions.attachDie((context) => ({
+                    upgradeDie: this.getExhaustedArtificeDie(context.player)
                 }))
             }
         });
@@ -24,6 +25,10 @@ class ScrapHound extends Card {
             condition: () => this.upgrades.length > 0,
             effect: ability.effects.modifyAttack(() => this.getAbilityNumeric(1))
         });
+    }
+
+    getExhaustedArtificeDie(player) {
+        return player.findDie((die) => die.magic === Magic.Artifice && die.exhausted);
     }
 }
 

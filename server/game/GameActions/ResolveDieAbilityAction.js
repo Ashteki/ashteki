@@ -11,16 +11,18 @@ class ResolveDieAbilityAction extends DiceGameAction {
 
     getEvent(die, context) {
         return super.createEvent('onAction', { die: die, context: context }, (event) => {
-            const ability = event.die.getPowerDieAction();
+            const targetOverrides = {};
+            if (this.targetCard) {
+                const targetCard = this.targetCard;
+                targetOverrides.autoTarget = () => targetCard;
+            }
+            if (this.targetCardType) {
+                targetOverrides.cardType = this.targetCardType;
+            }
+
+            const ability = event.die.getPowerDieAction(targetOverrides);
             context.game.queueSimpleStep(() => {
                 if (ability) {
-                    if (this.targetCard) {
-                        ability.properties.target.autoTarget = (context) => this.targetCard;
-                    }
-                    if (this.targetCardType) {
-                        ability.properties.target.cardType = this.targetCardType;
-                    }
-
                     let newContext = Object.assign(ability.createContext(context.player), {
                         isResolveAbility: true
                     });
