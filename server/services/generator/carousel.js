@@ -1,25 +1,33 @@
+const { Magic } = require('../../constants.js');
+
+// The magic types a player's dice can be (rage and dragon dice belong to the solo opponents)
+const PlayerMagics = [
+    Magic.Artifice,
+    Magic.Astral,
+    Magic.Ceremonial,
+    Magic.Charm,
+    Magic.Divine,
+    Magic.Illusion,
+    Magic.Natural,
+    Magic.Sympathy,
+    Magic.Time
+];
+
 class Carousel {
     constructor() {
         this.pbs = [];
     }
 
+    // Coal with every type of magic
     getCoalOff() {
-        return this.getCarousel('coal-roarkwin', 7);
+        return this.getCarousel('coal-roarkwin', PlayerMagics.length);
     }
 
     getCarousel(pbStub = null, diceTypes = 3) {
         if (this.pbs.length === 0) {
             this.pbs.push(...this.getPBs());
         }
-        let dice = [
-            { char: 'H', magic: 'charm' },
-            { char: 'C', magic: 'ceremonial' },
-            { char: 'I', magic: 'illusion' },
-            { char: 'N', magic: 'natural' },
-            { char: 'D', magic: 'divine' },
-            { char: 'S', magic: 'sympathy' },
-            { char: 'T', magic: 'time' }
-        ];
+        let dice = PlayerMagics.map((magic) => ({ magic }));
 
         let pb = null;
         if (pbStub) {
@@ -76,7 +84,17 @@ class Carousel {
             { stub: 'xander-heartsblood', name: 'Xander' },
             { stub: 'rimea-careworn', name: 'Rimea' },
             { stub: 'orrick-gilstream', name: 'Orrick' },
-            { stub: 'lulu-firststone', name: 'Lulu' }
+            { stub: 'lulu-firststone', name: 'Lulu' },
+            { stub: 'dimona-odinstar', name: 'Dimona' },
+            { stub: 'hope-everthorn', name: 'Hope' },
+            { stub: 'rowan-umberend', name: 'Rowan' },
+            { stub: 'tristan-darkwater', name: 'Tristan' },
+            { stub: 'arren-frostpeak', name: 'Arren' },
+            { stub: 'issa-brightmore', name: 'Issa' },
+            { stub: 'ethias-hollowbrook', name: 'Ethias' },
+            { stub: 'kanna-galeheart', name: 'Kanna' },
+            { stub: 'maeve-luminvale', name: 'Maeve' },
+            { stub: 'tash-cantasita', name: 'Tash' }
         ];
     }
 }

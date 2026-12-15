@@ -126,40 +126,28 @@ class DeckForge {
         });
     }
 
+    // Splits the 10 dice between the deck's magic types in proportion to how many of its cards
+    // use each one (evenly if none do), giving the dice left over after rounding down to the
+    // types with the largest remainders, so the counts always add up to 10
     setDiceCounts(dice, deckCards) {
-        const diceCounts = { total: 0 };
-        dice.forEach((d) => {
-            diceCounts[d.magic] = deckCards.filter(
-                (dc) => dc.dice && dc.dice.includes(d.magic)
-            ).length;
-            diceCounts.total += diceCounts[d.magic];
-        });
-        let diceTotal = 0;
-        dice.forEach((d) => {
-            d.count = Math.round((diceCounts[d.magic] / diceCounts.total) * 10);
-            diceTotal += d.count;
-        });
-        switch (diceTotal) {
-            case 12:
-                this.removeDie(2, dice);
-                break;
-            case 11:
-                this.removeDie(1, dice);
-                break;
-            case 9:
-                dice[0].count += 1;
-                break;
-            default:
-                break;
-        }
-    }
+        const weights = dice.map(
+            (d) => deckCards.filter((dc) => dc.dice && dc.dice.includes(d.magic)).length
+        );
+        const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+        const shares = weights.map((w) =>
+            totalWeight ? (w / totalWeight) * 10 : 10 / dice.length
+        );
 
-    removeDie(count, dice) {
-        for (let i = 0; i < count; i++) {
-            let options = dice.filter((d) => d.count > 1);
-            const j = Math.floor(Math.random() * options.length);
-            dice[j].count -= 1;
-        }
+        dice.forEach((d, i) => {
+            d.count = Math.floor(shares[i]);
+        });
+        const left = 10 - dice.reduce((sum, d) => sum + d.count, 0);
+        dice.map((d, i) => ({ d, remainder: shares[i] - d.count }))
+            .sort((a, b) => b.remainder - a.remainder)
+            .slice(0, left)
+            .forEach(({ d }) => {
+                d.count += 1;
+            });
     }
 
     addCardToStack(card, stack, quantity = 1, constraints) {
@@ -205,19 +193,6 @@ class DeckForge {
         if (extras) {
             return extras.spaceNeeded;
         } else return 1;
-    }
-
-    diceCharToMagicType(dChar) {
-        let magics = [
-            { char: 'H', magic: 'charm' },
-            { char: 'C', magic: 'ceremonial' },
-            { char: 'I', magic: 'illusion' },
-            { char: 'N', magic: 'natural' },
-            { char: 'D', magic: 'divine' },
-            { char: 'S', magic: 'sympathy' },
-            { char: 'T', magic: 'time' }
-        ];
-        return magics.find((m) => m.char === dChar).magic;
     }
 
     allowedDiceTypes(diceTypes, legalDice) {
