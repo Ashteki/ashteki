@@ -28,9 +28,10 @@ describe('Bot Dice Fixing', function () {
 
             this.player1.endTurn();
 
-            expect(this.shiftingMist.location).toBe('spellboard'); // not played
+            // the summon spell is worth more, so it is played first; the dice fixing is not used
+            expect(this.summonFalseDemon.location).toBe('spellboard');
+            expect(this.shiftingMist.location).toBe('hand');
             expect(this.shiftingMist.exhausted).toBe(false);
-            expect(this.summonFalseDemon.location).toBe('hand'); // not played
 
             expect(this.player1).toHaveDefaultPrompt();
         });

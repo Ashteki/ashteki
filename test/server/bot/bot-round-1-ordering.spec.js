@@ -17,7 +17,9 @@ describe('Bot Round 1 action choice order', function () {
                     inPlay: [],
                     spellboard: [],
                     dicepool: ['illusion', 'illusion', 'charm', 'charm'],
-                    hand: ['iron-worker', 'summon-false-demon', 'flute-mage']
+                    hand: ['iron-worker', 'summon-false-demon', 'flute-mage'],
+                    // a summon spell is worth what it can summon
+                    archives: ['false-demon']
                 }
             });
         });

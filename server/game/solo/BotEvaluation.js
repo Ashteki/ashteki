@@ -1,0 +1,218 @@
+const { remainingLife } = require('./BotCombat');
+
+// A rough judgement of the board, for scoring the bot's actions: what one side has, minus what
+// the other has. It reads a simple model of the board (BoardModel), so the action scorer can
+// apply the changes it predicts an action makes and compare the two.
+
+const Weights = {
+    // each card in hand
+    hand: 1,
+    // each die not yet spent this round: dice come back each round, so holding them is worth
+    // little, but enough that a play must do something to be worth its dice
+    readyDie: 0.4,
+    // each ready spell on the spellboard, beyond what it can summon
+    readySpell: 2,
+    // the share of its value an exhausted unit keeps this round
+    exhaustedUnit: 0.75,
+    // one point of phoenixborn life is worth lifeBase + lifeUrgency / n, where n counts that
+    // point from the bottom: the last points are worth the most
+    lifeBase: 1,
+    lifeUrgency: 4,
+    // each die it took to put a unit into play (its play cost, or its summon cost), on top of
+    // its attack and life: what removing it sets its owner back. Profiles set this
+    // (unitDiceValue); 0 leaves it out
+    unitDice: 0
+};
+
+const Defeat = -1000;
+
+function lifeValue(life) {
+    if (life <= 0) {
+        return Defeat;
+    }
+
+    let value = 0;
+    for (let n = 1; n <= life; n++) {
+        value += Weights.lifeBase + Weights.lifeUrgency / n;
+    }
+
+    return value;
+}
+
+function modelUnitValue(unit, weights = Weights) {
+    const life = Math.max(0, unit.life - unit.damage);
+    if (life <= 0) {
+        return 0;
+    }
+
+    return (
+        (unit.attack + life + (unit.dice || 0) * weights.unitDice) *
+        (unit.exhausted ? weights.exhaustedUnit : 1)
+    );
+}
+
+// conjuration stub -> the dice its summon costs, as found on its owner's cards
+const summonCosts = new Map();
+
+/**
+ * How many dice it costs to put this unit into play: the dice in an ally's play cost, or in
+ * the cost of the summon ability that makes a conjuration (0 if none is found).
+ */
+function diceCost(card) {
+    const magicCost = card.cardData && card.cardData.magicCost;
+    if (magicCost && Object.keys(magicCost).length > 0) {
+        return Object.values(magicCost).reduce((sum, count) => sum + (count || 0), 0);
+    }
+
+    if (!summonCosts.has(card.id)) {
+        const cost = findSummonCost(card);
+        if (cost === null) {
+            // not cached: the summon spell may come into view later
+            return 0;
+        }
+
+        summonCosts.set(card.id, cost);
+    }
+
+    return summonCosts.get(card.id);
+}
+
+function findSummonCost(card) {
+    const owner = card.owner;
+    if (!owner) {
+        return null;
+    }
+
+    const cards = [...owner.spellboard, ...owner.hand, ...owner.deck, ...owner.discard];
+    const context = owner.game.getFrameworkContext(owner);
+    for (const source of cards) {
+        for (const ability of source.abilities.actions) {
+            if (!ability.gameAction.some((ga) => summons(ga, card, context))) {
+                continue;
+            }
+
+            return (ability.cost || [])
+                .filter((cost) => Array.isArray(cost.diceReq))
+                .reduce(
+                    (sum, cost) =>
+                        sum +
+                        cost.diceReq.reduce(
+                            (n, req) => n + (Array.isArray(req) ? req[0].count : req.count || 0),
+                            0
+                        ),
+                    0
+                );
+        }
+    }
+
+    return null;
+}
+
+function summons(gameAction, card, context) {
+    if (gameAction.name !== 'summon') {
+        return false;
+    }
+
+    try {
+        return gameAction.propertyFactory(context).conjuration === card.id;
+    } catch (error) {
+        return false;
+    }
+}
+
+/**
+ * A copy of the parts of the board the evaluation reads, as plain data that can be changed.
+ */
+class BoardModel {
+    /**
+     * @param {Object} player - the side the model is judged for
+     */
+    static fromPlayer(player) {
+        return new BoardModel({
+            me: BoardModel.side(player),
+            opponent: player.opponent ? BoardModel.side(player.opponent) : BoardModel.emptySide()
+        });
+    }
+
+    static side(player) {
+        return {
+            pbLife: player.phoenixborn ? remainingLife(player.phoenixborn) : 0,
+            pb: player.phoenixborn || null,
+            units: player.unitsInPlay.map((card) => ({
+                card,
+                attack: card.attack || 0,
+                life: card.life || 0,
+                damage: card.damage || 0,
+                armor: card.armor || 0,
+                exhausted: !!card.exhausted,
+                dice: diceCost(card)
+            })),
+            hand: player.hand.length,
+            dice: player.dice.filter((d) => !d.exhausted).length,
+            spells: new Set(player.spellboard.map((c) => c.name))
+        };
+    }
+
+    static emptySide() {
+        return { pbLife: 1, pb: null, units: [], hand: 0, dice: 0, spells: new Set() };
+    }
+
+    constructor(sides) {
+        this.me = sides.me;
+        this.opponent = sides.opponent;
+    }
+
+    clone() {
+        const copySide = (side) => ({
+            ...side,
+            units: side.units.map((u) => ({ ...u })),
+            spells: new Set(side.spells)
+        });
+        return new BoardModel({ me: copySide(this.me), opponent: copySide(this.opponent) });
+    }
+
+    /**
+     * The side a card is on, and the unit model for it if it is a unit in play.
+     */
+    find(card) {
+        for (const side of [this.me, this.opponent]) {
+            if (side.pb && side.pb === card) {
+                return { side, pb: true };
+            }
+
+            const unit = side.units.find((u) => u.card === card);
+            if (unit) {
+                return { side, unit };
+            }
+        }
+
+        return null;
+    }
+}
+
+/**
+ * How good the board is for `model.me`: positive is good.
+ */
+function evaluate(model, weights = Weights) {
+    return sideValue(model.me, weights) - sideValue(model.opponent, weights);
+}
+
+function sideValue(side, weights) {
+    return (
+        lifeValue(side.pbLife) +
+        side.units.reduce((sum, unit) => sum + modelUnitValue(unit, weights), 0) +
+        side.hand * weights.hand +
+        side.dice * weights.readyDie +
+        side.spells.size * weights.readySpell
+    );
+}
+
+module.exports = {
+    BoardModel,
+    evaluate,
+    lifeValue,
+    modelUnitValue,
+    diceCost,
+    Weights,
+    Defeat
+};

@@ -20,7 +20,9 @@ const Profiles = {
         // the phoenixborn guards units that would lose their fight, whatever they are worth
         pbGuardTrades: false,
         // never meditate
-        meditateForDice: false
+        meditateForDice: false,
+        // play whatever can be paid for, in the order cards come (hand, spellboard, units)
+        scoredActions: false
     },
     default: {
         name: 'default',
@@ -34,7 +36,29 @@ const Profiles = {
         // the natural power: 1 damage that destroys an opposing unit
         dicePowers: true,
         pbGuardTrades: false,
-        meditateForDice: true
+        meditateForDice: true,
+        // score each action by its predicted change to the board evaluation (BotActionScorer),
+        // take the best first, and skip those not worth their costs
+        scoredActions: true,
+        // what each die it took to bring a unit into play adds to the unit's value
+        unitDiceValue: 0
+    },
+    // experiment: a unit is also worth the dice it took to bring into play (its play cost, or
+    // its summon cost), so removing a unit that cost three dice with one die scores higher.
+    // Against default (December 2026): 50% over 1200 Adventuring Party games, 50% over 560
+    // precon games
+    unitDice: {
+        name: 'unitDice',
+        smartDefence: true,
+        chumpBlocks: true,
+        plannedAttack: true,
+        smartTargets: true,
+        phoenixbornAbilities: true,
+        dicePowers: true,
+        pbGuardTrades: false,
+        meditateForDice: true,
+        scoredActions: true,
+        unitDiceValue: 1
     },
     // experiment: the phoenixborn also guards units that would trade, if they are worth keeping.
     // Against the trade-based attack it then had (December 2026): 52% over 1200 Adventuring Party
@@ -48,7 +72,8 @@ const Profiles = {
         phoenixbornAbilities: true,
         dicePowers: true,
         pbGuardTrades: true,
-        meditateForDice: true
+        meditateForDice: true,
+        scoredActions: true
     }
 };
 

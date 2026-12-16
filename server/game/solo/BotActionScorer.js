@@ -1,0 +1,351 @@
+const logger = require('../../log');
+const { CardType } = require('../../constants');
+const PlayAllyAction = require('../BaseActions/PlayAllyAction');
+const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
+const BotChoicePolicy = require('./BotChoicePolicy');
+const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
+
+// What an action the bot could take is worth: the change it should make to the board
+// evaluation (BotEvaluation), costs included. The scorer predicts the action's effect from the
+// game actions it is built from, with the targets the bot's choice policy would pick. An effect
+// it cannot predict is assumed to be worth its costs and a little more, as the bot used to play
+// every card it could.
+
+// what an action whose effect cannot be worked out scores
+const UnknownScore = 1;
+// what an effect worth something that the model has no number for (a lasting effect that
+// helps, say) adds
+const EffectBonus = 2;
+// the share of a conjuration's value that a ready spell able to summon it adds
+const SummonSpellShare = 0.5;
+// what a ready spell adds in round 1, when the first five's spells are set out
+const FirstRoundSpell = 2;
+// what a second copy of a ready spell (focus) adds
+const FocusValue = 1;
+// what each of an ally's abilities adds to its attack and life, up to MaxAllyAbilities of them
+const AllyAbilityValue = 1;
+const MaxAllyAbilities = 2;
+// what playing a card from hand costs, as a card: the hand refills each round, so a card kept
+// mostly takes the place of one drawn
+const CardPlayed = 0.25;
+
+const RemovingActions = [
+    'chosenDestroy',
+    'destroy',
+    'discard',
+    'moveToBottom',
+    'purge',
+    'returnToDeck',
+    'returnToHand'
+];
+
+class BotActionScorer {
+    constructor(player, policy = new BotChoicePolicy(player)) {
+        this.player = player;
+        this.policy = policy;
+    }
+
+    /**
+     * @param {Object} action - a legal action, from getLegalActions
+     * @returns {number} positive when the action is worth taking
+     */
+    score(action) {
+        try {
+            return this.predict(action);
+        } catch (error) {
+            logger.warn(`Bot could not score ${action.card && action.card.name}: ${error}`);
+            return UnknownScore;
+        }
+    }
+
+    predict(action) {
+        const before = BoardModel.fromPlayer(this.player);
+        const after = before.clone();
+        const result = { known: false, unknown: false, extra: 0 };
+
+        this.applyEffect(action, after, result);
+        if (!result.known) {
+            return UnknownScore;
+        }
+
+        const cardCost = this.applyCosts(action, after);
+        const weights = this.weights();
+        return (
+            evaluate(after, weights) -
+            evaluate(before, weights) -
+            cardCost +
+            result.extra +
+            (result.unknown ? UnknownScore : 0)
+        );
+    }
+
+    weights() {
+        const unitDice = this.player.profile && this.player.profile.unitDiceValue;
+        return unitDice ? { ...Weights, unitDice } : Weights;
+    }
+
+    applyCosts(action, model) {
+        const context = action.createContext(this.player);
+        const dice = (action.cost || [])
+            .filter((cost) => typeof cost.getDiceReq === 'function')
+            .reduce((sum, cost) => sum + diceCount(cost.getDiceReq(context)), 0);
+        model.me.dice = Math.max(0, model.me.dice - dice);
+        return action.card.location === 'hand' ? CardPlayed : 0;
+    }
+
+    applyEffect(action, model, result) {
+        const card = action.card;
+        if (action instanceof PlayAllyAction) {
+            if (!this.player.isBattlefieldFull()) {
+                model.me.units.push(newUnit(card));
+                result.extra += allyAbilityValue(card);
+            }
+
+            result.known = true;
+            return;
+        }
+
+        if (action instanceof PlayReadySpellAction) {
+            this.applyReadySpell(card, model, result);
+            return;
+        }
+
+        let ability = action;
+        if (card.type === CardType.ActionSpell && action.isPlayAction) {
+            ability = card.abilities.reactions.find((a) => a.properties.play === true);
+            if (!ability) {
+                return;
+            }
+        }
+
+        this.applyAbility(ability, model, result);
+    }
+
+    applyReadySpell(card, model, result) {
+        result.known = true;
+        if (model.me.spells.has(card.name)) {
+            result.extra += FocusValue;
+            return;
+        }
+
+        model.me.spells.add(card.name);
+        result.extra += this.summonValue(card) * SummonSpellShare;
+        if (this.player.game.round === 1) {
+            result.extra += FirstRoundSpell;
+        }
+    }
+
+    // the value of the best conjuration the card's abilities summon
+    summonValue(card) {
+        const weights = this.weights();
+        return card.abilities.actions
+            .flatMap((ability) =>
+                (ability.gameAction || [])
+                    .filter((gameAction) => gameAction.name === 'summon')
+                    .map((gameAction) => {
+                        readProperties(gameAction, ability.createContext(this.player));
+                        return this.conjuration(gameAction);
+                    })
+            )
+            .filter(Boolean)
+            .reduce((best, c) => Math.max(best, modelUnitValue(newUnit(c), weights)), 0);
+    }
+
+    conjuration(summon) {
+        return this.player.archives.find((c) => c.id === summon.conjuration);
+    }
+
+    applyAbility(ability, model, result) {
+        const context = ability.createContext(this.player);
+        // a 'then' effect follows, which the model does not follow: a first step that only
+        // costs (destroying the bot's own unit, say) may pay for it
+        result.followedBy = !!(ability.properties && ability.properties.then);
+        for (const gameAction of ability.gameAction || []) {
+            readProperties(gameAction, context);
+            this.applyPlayerAction(gameAction, model, result);
+        }
+
+        for (const target of ability.targets || []) {
+            this.applyTarget(target, context, model, result);
+        }
+    }
+
+    applyPlayerAction(gameAction, model, result) {
+        if (gameAction.name === 'summon') {
+            const conjuration = this.conjuration(gameAction);
+            if (conjuration && !this.player.isBattlefieldFull()) {
+                model.me.units.push(newUnit(conjuration));
+            }
+
+            result.known = true;
+            return;
+        }
+
+        if (gameAction.name === 'draw' && typeof gameAction.amount === 'number') {
+            model.me.hand += gameAction.amount;
+            result.known = true;
+            return;
+        }
+
+        result.unknown = true;
+    }
+
+    applyTarget(target, context, model, result) {
+        const gameActions = [].concat(target.properties.gameAction || []);
+        // a target with no card selector chooses a player, a die or an option
+        if (gameActions.length === 0 || target.properties.dependsOn || !target.selector) {
+            result.unknown = true;
+            return;
+        }
+
+        const legal = target.selector.getAllLegalTargets(context);
+        const ranked = this.policy.rankTargets(gameActions, legal, context, target.name);
+        const best = ranked[0];
+        if (!best || best.score < 0) {
+            if (result.followedBy && best) {
+                result.unknown = true;
+                return;
+            }
+
+            // nothing worth choosing: the ability does nothing useful
+            result.known = true;
+            return;
+        }
+
+        if (best.score === 0) {
+            // the policy cannot tell what the actions do
+            result.unknown = true;
+            return;
+        }
+
+        const targetContext = this.policy.contextFor(context, target.name, best.card);
+        for (const gameAction of gameActions) {
+            readProperties(gameAction, targetContext);
+            this.applyCardAction(gameAction, best.card, targetContext, model, result);
+        }
+    }
+
+    applyCardAction(gameAction, card, context, model, result) {
+        const found = model.find(card);
+        if (!found) {
+            result.unknown = true;
+            return;
+        }
+
+        const amount = typeof gameAction.amount === 'number' ? gameAction.amount : null;
+        const name = gameAction.name;
+        if ((name === 'damage' || isToken(gameAction, 'damage')) && amount !== null) {
+            const armor = name === 'damage' && found.unit ? found.unit.armor : 0;
+            dealDamage(found, Math.max(0, amount - armor));
+        } else if (RemovingActions.includes(name) && found.unit) {
+            found.side.units.splice(found.side.units.indexOf(found.unit), 1);
+        } else if (name === 'exhaust' && found.unit) {
+            found.unit.exhausted = true;
+        } else if (['ready', 'unexhaust'].includes(name) && found.unit) {
+            found.unit.exhausted = false;
+        } else if (
+            (name === 'heal' || (name === 'removeToken' && gameAction.type === 'damage')) &&
+            amount !== null
+        ) {
+            heal(found, amount);
+        } else if (['attach', 'attachConjuredAlteration'].includes(name) && found.unit) {
+            this.applyAlteration(gameAction, found.unit, context, result);
+        } else if (name === 'applyLastingEffect') {
+            // the policy chose this card because the effect helps or harms it as wanted
+            result.extra += EffectBonus;
+        } else {
+            result.unknown = true;
+            return;
+        }
+
+        result.known = true;
+    }
+
+    // an alteration's printed changes (+2, -1) to the unit's attack and life
+    applyAlteration(gameAction, unit, context, result) {
+        const upgrade = this.policy.getAttachedCard(gameAction, context);
+        const data = upgrade && upgrade.cardData;
+        const attack = data && statChange(data.attack);
+        const life = data && statChange(data.life);
+        if (attack === null && life === null) {
+            result.extra += EffectBonus;
+            return;
+        }
+
+        unit.attack = Math.max(0, unit.attack + (attack || 0));
+        unit.life += life || 0;
+    }
+}
+
+/**
+ * Sets a game action's properties for this context. The engine resets an ability's game
+ * actions to their defaults when it checks the ability can be used, and sets them again only
+ * as it resolves, so until then amount, conjuration and the rest read as their defaults.
+ */
+function readProperties(gameAction, context) {
+    try {
+        gameAction.update(context);
+    } catch (error) {
+        logger.warn(`Bot could not read the properties of ${gameAction.name}: ${error}`);
+    }
+}
+
+function allyAbilityValue(card) {
+    const abilities = card.abilities;
+    const count =
+        abilities.actions.length + abilities.reactions.length + abilities.persistentEffects.length;
+    return Math.min(count, MaxAllyAbilities) * AllyAbilityValue;
+}
+
+function diceCount(diceReq) {
+    return diceReq.reduce(
+        (sum, req) => sum + (Array.isArray(req) ? req[0].count : req.count || 0),
+        0
+    );
+}
+
+function newUnit(card) {
+    return {
+        card,
+        attack: card.attack || 0,
+        life: card.life || 0,
+        damage: 0,
+        armor: card.armor || 0,
+        exhausted: false,
+        dice: diceCost(card)
+    };
+}
+
+function isToken(gameAction, type) {
+    return gameAction.name === 'addToken' && gameAction.type === type;
+}
+
+function dealDamage(found, amount) {
+    if (found.pb) {
+        found.side.pbLife -= amount;
+    } else {
+        found.unit.damage += amount;
+    }
+}
+
+function heal(found, amount) {
+    if (found.pb) {
+        const pb = found.side.pb;
+        found.side.pbLife = Math.min(pb.life, found.side.pbLife + amount);
+    } else {
+        found.unit.damage = Math.max(0, found.unit.damage - amount);
+    }
+}
+
+// '+2' gives 2, '-1' gives -1; anything else (a printed number, X) is no change we can read
+function statChange(printed) {
+    const match = /^\s*([+-])\s*(\d+)\s*$/.exec(String(printed === undefined ? '' : printed));
+    if (!match) {
+        return null;
+    }
+
+    return (match[1] === '-' ? -1 : 1) * parseInt(match[2], 10);
+}
+
+module.exports = BotActionScorer;
+module.exports.UnknownScore = UnknownScore;

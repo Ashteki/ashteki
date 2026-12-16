@@ -1,3 +1,4 @@
+const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
 const { remainingLife } = require('./BotCombat');
 const BotAttackPlanner = require('./BotAttackPlanner');
@@ -12,6 +13,7 @@ class BotTurnPolicy {
         this.player = player;
         this.brain = brain;
         this.meditation = new BotMeditation(player);
+        this.scorer = new BotActionScorer(player);
     }
 
     /**
@@ -81,6 +83,13 @@ class BotTurnPolicy {
         };
 
         this.brain.weightActions(params);
+        if (this.player.profile && this.player.profile.scoredActions) {
+            // the brain still rules out actions that cannot resolve; the scorer ranks the rest
+            params.legalActions
+                .filter((a) => a.weight > 0 && !(a.card instanceof Die))
+                .forEach((a) => (a.weight = this.scorer.score(a)));
+        }
+
         params.legalActions
             .filter((a) => a.card instanceof Die)
             .forEach((a) => (a.weight = this.weightDicePower(a)));
