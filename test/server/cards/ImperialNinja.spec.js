@@ -130,4 +130,37 @@ describe('Imperial Ninja reaction', function () {
             expect(this.player2).toHavePrompt('Choose a blocker'); // normal attack sequence continues
         });
     });
+
+    describe('vs an empty hand', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    phoenixborn: 'brennen-blackcloud',
+                    inPlay: ['imperial-ninja', 'mist-spirit'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    phoenixborn: 'coal-roarkwin',
+                    inPlay: ['flute-mage'],
+                    hand: [],
+                    dicepool: ['natural', 'natural', 'charm', 'charm'],
+                    deck: ['molten-gold', 'open-memories', 'empower']
+                }
+            });
+        });
+
+        it('has no card to discard, and the attack goes on', function () {
+            spyOn(this.game, 'reportError');
+            const deckLength = this.player2.deck.length;
+            this.player1.clickPrompt('Attack');
+            this.player1.clickCard(this.coalRoarkwin);
+            this.player1.clickCard(this.imperialNinja);
+            this.player1.clickPrompt('Done');
+            this.player1.clickOk(); // alert: no card revealed
+
+            expect(this.game.reportError).not.toHaveBeenCalled();
+            expect(this.player2.deck.length).toBe(deckLength);
+            expect(this.player2).toHavePrompt('Choose a blocker');
+        });
+    });
 });

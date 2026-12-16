@@ -1,0 +1,181 @@
+const Game = require('../game');
+const Settings = require('../../settings');
+
+const DeckZones = ['cards', 'conjurations', 'phoenixborn', 'ultimate', 'behaviour'];
+
+/**
+ * Plays bot-vs-bot games with no lobby, game node or sockets, for measuring the bot.
+ * See server/scripts/botGames.js.
+ */
+class BotGameRunner {
+    /**
+     * @param {Object} options
+     * @param {Object[]} options.cards - card data, as CardDataLoader.loadCards returns it
+     * @param {number} [options.maxRounds] - a game still going after this many rounds is a draw
+     * @param {number} [options.maxPrompts] - a game whose bots answer this many prompts is stopped
+     */
+    constructor({ cards, maxRounds = 30, maxPrompts = 20000 }) {
+        this.cards = cards;
+        this.cardsByStub = Object.fromEntries(cards.map((card) => [card.stub, card]));
+        this.maxRounds = maxRounds;
+        this.maxPrompts = maxPrompts;
+    }
+
+    /**
+     * Turns a stored deck (card ids and counts) into the deck data a game uses, as the lobby does.
+     */
+    expandDeck(deck) {
+        const result = Object.assign({}, deck);
+        for (const zone of DeckZones) {
+            if (deck[zone]) {
+                result[zone] = deck[zone].map((entry) => {
+                    const card = this.cardsByStub[entry.id];
+                    if (!card) {
+                        throw new Error(`Deck ${deck.name} has unknown card ${entry.id}`);
+                    }
+
+                    return Object.assign({}, entry, { card });
+                });
+            }
+        }
+
+        result.dicepool = (deck.dicepool || []).map((dice) => Object.assign({}, dice));
+        return result;
+    }
+
+    createGame(id) {
+        const user = (username) =>
+            Settings.getUserWithDefaultsSet({
+                username,
+                settings: { optionSettings: { noAttackAlerts: true } }
+            });
+        const player = (id, username) => ({
+            id,
+            user: user(username),
+            isDummy: true,
+            isBot: true
+        });
+
+        const errors = [];
+        const router = {
+            gameWon: () => true,
+            playerLeft: () => true,
+            saveReplayState: () => true,
+            handleError: (game, error) => errors.push(error)
+        };
+
+        const game = new Game(
+            {
+                id,
+                name: `bot game ${id}`,
+                owner: { username: 'bot1' },
+                solo: true,
+                newGameType: 'bot',
+                players: [player('1', 'bot1'), player('2', 'bot2')]
+            },
+            { router, cardData: this.cards }
+        );
+        game.started = true;
+        return { game, errors };
+    }
+
+    /**
+     * The game's chat as plain text, one line per message.
+     */
+    static chatLog(game) {
+        const text = (part) => {
+            if (part === null || part === undefined) {
+                return '';
+            }
+
+            if (Array.isArray(part)) {
+                return part.map(text).join('');
+            }
+
+            if (typeof part === 'object') {
+                if (part.message !== undefined) {
+                    return text(part.message);
+                }
+
+                return part.name || part.label || '';
+            }
+
+            return String(part);
+        };
+        return game.gameChat.messages.map((m) => text(m.message));
+    }
+
+    /**
+     * The steps the game is waiting in, outermost first, with each player's prompt.
+     */
+    static describeWait(game) {
+        const steps = [];
+        let step = game.pipeline.getCurrentStep();
+        while (step) {
+            steps.push(step.constructor.name);
+            step =
+                step.pipeline && step.pipeline.length > 0 ? step.pipeline.getCurrentStep() : null;
+        }
+
+        const prompts = game
+            .getPlayers()
+            .map(
+                (p) => `${p.name}: ${p.promptState.promptTitle || ''} | ${p.promptState.menuTitle}`
+            );
+        return { steps, prompts };
+    }
+
+    /**
+     * Plays one game to its end, or until it stalls or reaches a limit.
+     * @returns {{outcome: 'won'|'stalled'|'round-limit'|'prompt-limit'|'error', winner: string|null,
+     *   rounds: number, prompts: number, stalls: string[], errors: string[], chat: string[]}}
+     */
+    playGame(deck1, deck2, id = 'bot-game') {
+        const { game, errors } = this.createGame(id);
+        game.selectDeck('bot1', this.expandDeck(deck1));
+        game.selectDeck('bot2', this.expandDeck(deck2));
+        // a solo game's human goes first; with two bots there is none, so pick one at random
+        const players = game.getPlayers();
+        game.gameFirstPlayer = players[Math.floor(Math.random() * players.length)];
+
+        let outcome;
+        try {
+            game.initialise();
+            for (;;) {
+                if (game.winner) {
+                    outcome = 'won';
+                } else if (errors.length > 0) {
+                    outcome = 'error';
+                } else if (game.round > this.maxRounds) {
+                    outcome = 'round-limit';
+                } else if (game.botPromptsAnswered >= this.maxPrompts) {
+                    outcome = 'prompt-limit';
+                } else if (game.answerBotPrompts(200) === 'idle' && !game.winner) {
+                    // nothing waits on a bot, yet the game has not ended
+                    outcome = 'stalled';
+                } else {
+                    continue;
+                }
+
+                break;
+            }
+        } catch (error) {
+            errors.push(error);
+            outcome = 'error';
+        }
+
+        return {
+            outcome,
+            winner: game.winner ? game.winner.name : null,
+            firstPlayer: game.gameFirstPlayer.name,
+            rounds: game.round,
+            prompts: game.botPromptsAnswered || 0,
+            stalls: game.getPlayers().flatMap((p) => p.botController.stalls),
+            errors: errors.map((e) => (e && e.stack) || String(e)),
+            waitingOn: outcome === 'stalled' ? BotGameRunner.describeWait(game) : null,
+            chat: BotGameRunner.chatLog(game)
+        };
+    }
+}
+
+module.exports = BotGameRunner;

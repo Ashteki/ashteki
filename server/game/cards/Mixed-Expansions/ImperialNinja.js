@@ -20,6 +20,11 @@ class ImperialNinja extends Card {
             then: {
                 gameAction: ability.actions.chooseAction((context) => {
                     const revealedCard = context.preThenEvent.context.cardsRevealed[0];
+                    // an empty hand reveals nothing, so there is no card to lose
+                    if (!revealedCard) {
+                        return { player: context.player.opponent, choices: {} };
+                    }
+
                     const choices = {
                         ['Discard ' + revealedCard.name]: ability.actions.discard({
                             showMessage: true,

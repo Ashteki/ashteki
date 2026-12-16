@@ -1,5 +1,9 @@
 const logger = require('../../log');
-const AllPlayerPrompt = require('../gamesteps/allplayerprompt');
+const ChosenDrawPrompt = require('../gamesteps/chosendrawprompt');
+const EndGamePrompt = require('../gamesteps/EndGamePrompt');
+const GameWonPrompt = require('../gamesteps/GameWonPrompt');
+const ManualModePrompt = require('../gamesteps/ManualModePrompt');
+const RematchPrompt = require('../gamesteps/RematchPrompt');
 const ActionWindow = require('../gamesteps/main/actionwindow');
 const SelectCardPrompt = require('../gamesteps/selectcardprompt');
 const UiPrompt = require('../gamesteps/uiprompt');
@@ -23,6 +27,8 @@ class BotController {
         this.policy = policy;
         this.turnPolicy = turnPolicy;
         this.reportedStalls = new Set();
+        // descriptions of the prompts it could not answer, for BotGameRunner's report
+        this.stalls = [];
         this.turnWindow = null;
         this.triedActions = new Set();
     }
@@ -45,8 +51,9 @@ class BotController {
             return null;
         }
 
-        // the bot's strategies answer these (first five, pins, discards) as they continue
-        if (step instanceof AllPlayerPrompt) {
+        // prompts about the game itself, not moves in it, are left to the humans
+        const gamePrompts = [EndGamePrompt, GameWonPrompt, ManualModePrompt, RematchPrompt];
+        if (gamePrompts.some((type) => step instanceof type)) {
             return null;
         }
 
@@ -66,6 +73,9 @@ class BotController {
         let answered;
         if (prompt instanceof ActionWindow) {
             answered = this.takeTurnStep(prompt);
+        } else if (prompt instanceof ChosenDrawPrompt) {
+            const button = this.policy.chooseDrawCount(this.buttons(prompt));
+            answered = this.answerWithButton(prompt, button);
         } else if (prompt instanceof SelectCardPrompt) {
             answered = this.answerCardSelect(prompt);
         } else {
@@ -100,14 +110,23 @@ class BotController {
         return this.game.menuButton(this.player.name, 'done', window.uuid);
     }
 
-    answerMenu(prompt) {
-        const buttons = (prompt.activePrompt(this.player).buttons || []).filter((b) => !b.disabled);
-        if (buttons.length === 0) {
+    buttons(prompt) {
+        return (prompt.activePrompt(this.player).buttons || []).filter((b) => !b.disabled);
+    }
+
+    answerWithButton(prompt, button) {
+        if (!button) {
             return false;
         }
 
-        const button = this.policy.chooseButton(buttons, prompt);
         return this.game.menuButton(this.player.name, button.arg, prompt.uuid, button.method);
+    }
+
+    answerMenu(prompt) {
+        const buttons = this.buttons(prompt);
+        return (
+            buttons.length > 0 && this.answerWithButton(prompt, this.policy.chooseButton(buttons))
+        );
     }
 
     answerCardSelect(prompt) {
@@ -148,6 +167,10 @@ class BotController {
 
         this.reportedStalls.add(prompt.uuid);
         const title = prompt.promptTitle || prompt.constructor.name;
+        const menuTitle = prompt.activePrompt(this.player)?.menuTitle;
+        this.stalls.push(
+            `${prompt.constructor.name} '${title}'${menuTitle ? `: ${menuTitle}` : ''}`
+        );
         logger.warn(`Bot could not answer prompt ${title} in game ${this.game.id}`);
         this.game.addAlert('danger', '{0} could not answer the prompt: {1}', this.player, title);
     }

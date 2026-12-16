@@ -65,7 +65,8 @@ class SmallSacrifice extends Card {
     getSacrificeOptions(targets) {
         let choices = ['damage'];
 
-        if (this.focus && ![targets.first, targets.second].some((t) => t.exhausted)) {
+        // the opponent's unit is optional, so there may be no second target
+        if (this.focus && ![targets.first, targets.second].some((t) => t && t.exhausted)) {
             choices.push('exhaust');
         }
         return choices.map((t) => ({ text: capitalize(t), value: t }));

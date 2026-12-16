@@ -1707,25 +1707,33 @@ class Game extends EventEmitter {
     /**
      * When the pipeline stops on a prompt for a bot, the bot answers it and the pipeline
      * goes on, until it waits on a human (or a bot cannot answer).
+     * @param {number} limit - the most prompts to answer, a guard against one that keeps coming back
+     * @returns {'idle'|'limit'} 'limit' if it stopped at the limit with a bot prompt still waiting
      */
-    answerBotPrompts() {
+    answerBotPrompts(limit = 200) {
         const bots = this.getPlayers().filter((p) => p.botController);
         if (bots.length === 0 || this.answeringBotPrompts) {
-            return;
+            return 'idle';
         }
 
         this.answeringBotPrompts = true;
         try {
-            // a guard against a prompt that keeps coming back
-            for (let i = 0; i < 200; i++) {
+            for (let i = 0; i < limit; i++) {
                 if (!bots.some((bot) => bot.botController.answerPrompt())) {
-                    return;
+                    return 'idle';
                 }
+
+                this.botPromptsAnswered = (this.botPromptsAnswered || 0) + 1;
 
                 this.pipeline.continue();
             }
 
-            logger.warn(`Bots answered 200 prompts in a row in game ${this.id}; stopping`);
+            // bot-vs-bot games (BotGameRunner) reach the limit in normal play and carry on
+            if (bots.length === 1) {
+                logger.warn(`Bot answered ${limit} prompts in a row in game ${this.id}; stopping`);
+            }
+
+            return 'limit';
         } finally {
             this.answeringBotPrompts = false;
         }

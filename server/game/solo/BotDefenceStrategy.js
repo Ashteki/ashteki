@@ -13,7 +13,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
             (u) =>
                 u !== attack.target &&
                 !attack.getBattleFor(u) &&
-                u.availableToBlockOrGuard(attack.target, attack)
+                this.availableToBlockOrGuard(u, attack)
         );
     }
 

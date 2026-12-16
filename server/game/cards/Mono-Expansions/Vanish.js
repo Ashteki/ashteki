@@ -23,8 +23,9 @@ class Vanish extends Card {
     }
 
     targetsPhoenixborn(event, context) {
+        // a skipped target can leave an empty value
         return Object.values(event.context.targets).some(
-            (t) => t.controller === context.player && PhoenixbornTypes.includes(t.type)
+            (t) => t && t.controller === context.player && PhoenixbornTypes.includes(t.type)
         );
     }
 

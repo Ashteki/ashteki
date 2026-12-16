@@ -42,6 +42,11 @@ class StringMage extends Card {
     }
 
     getTokenOptions(card) {
+        // no unit chosen: none had wound or status tokens
+        if (!card) {
+            return [];
+        }
+
         return Object.keys(card.tokens)
             .filter((t) => ['status', 'damage'].includes(t))
             .map((t) => ({ text: capitalize(t), value: t }));

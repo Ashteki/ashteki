@@ -35,6 +35,15 @@ class BotChoicePolicy {
     }
 
     /**
+     * Picks how many extra cards to draw (ChosenDrawPrompt): as many as allowed, since cards
+     * not drawn may cost damage.
+     * @param {Object[]} buttons - one per number of cards, 0 first
+     */
+    chooseDrawCount(buttons) {
+        return buttons[buttons.length - 1];
+    }
+
+    /**
      * Scores cards for a card selection prompt. Positive scores are worth selecting; the
      * controller still selects lower-scored cards when the prompt needs more.
      * @param {Object} prompt - the SelectCardPrompt

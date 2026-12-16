@@ -33,5 +33,15 @@ describe('Foresight', function () {
             expect(this.player1.deck[0].id).toBe('iron-worker'); // index 0 is the top
             expect(this.player1).toHaveDefaultPrompt();
         });
+
+        it('with an empty deck, uses the action without a prompt for cards', function () {
+            this.player1.player.deck = [];
+
+            this.player1.clickCard(this.foresight);
+            this.player1.clickPrompt('Foresight');
+            this.player1.clickPrompt('Mine');
+            expect(this.foresight.exhausted).toBe(true);
+            expect(this.player1).toHaveDefaultPrompt();
+        });
     });
 });

@@ -45,7 +45,8 @@ class PreparePhase extends Phase {
             const playerShortfall = [];
             const players = [this.game.roundFirstPlayer, this.game.roundFirstPlayer.opponent];
             players.forEach((player) => {
-                if (!player.isDummy) {
+                // a Chimera or Dragonborn has no hand to fill, but a bot does
+                if (!player.isDummy || player.isBot) {
                     const shortfall = { player: player, shortfall: 5 - player.hand.length };
                     playerShortfall.push(shortfall);
                 }

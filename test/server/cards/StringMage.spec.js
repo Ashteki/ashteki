@@ -114,3 +114,26 @@ describe('String Mage ability', function () {
         expect(this.stringMage.damage).toBe(0);
     });
 });
+
+describe('String Mage ability with no tokens on any unit', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                phoenixborn: 'coal-roarkwin',
+                inPlay: ['anchornaut', 'string-mage'],
+                dicepool: ['natural', 'ceremonial', 'charm', 'charm']
+            },
+            player2: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: ['iron-worker']
+            }
+        });
+    });
+
+    it('does nothing, and leaves String Mage unexhausted', function () {
+        this.player1.clickCard(this.stringMage);
+        this.player1.clickPrompt('Exchange Link');
+        expect(this.stringMage.exhausted).toBe(false);
+        expect(this.player1).toHaveDefaultPrompt();
+    });
+});

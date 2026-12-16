@@ -209,6 +209,14 @@ class BaseAbility {
                     if (target.hasLegalTarget(context)) {
                         target.resetGameActions();
                         target.resolve(context, targetResults);
+                    } else if (
+                        context.player.isBot &&
+                        target.properties.dependsOn &&
+                        !target.properties.optional
+                    ) {
+                        // the bot's earlier choice left nothing for this target; a human
+                        // would be stuck at an empty prompt and cancel
+                        targetResults.cancelled = true;
                     }
                 });
             }

@@ -76,9 +76,10 @@ class RearrangeCardsAction extends PlayerAction {
         if (this.reveal) {
             context.game.addMessage('{0} reveals {1}', player, this.remainingCards);
         }
-        // if (this.amount > 1) {
-        this.promptForRemainingCards(context);
-        // }
+        // an empty deck leaves no cards to choose from
+        if (this.remainingCards.length > 0) {
+            this.promptForRemainingCards(context);
+        }
     }
 
     getEvent(player, context) {

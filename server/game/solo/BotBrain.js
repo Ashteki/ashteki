@@ -23,14 +23,22 @@ class BotBrain {
             }
         }
 
-        if (
-            action.getGameActions &&
-            action.getGameActions(params.context).some((ga) => ga.name === 'changeDice') &&
-            params.allActions.length > 1
-        ) {
+        if (this.gameActionNames(action).includes('changeDice') && params.allActions.length > 1) {
             return 0;
         }
         return 1;
+    }
+
+    /**
+     * The names of the game actions an ability can take. Read from the ability's definition:
+     * getGameActions() would need the ability's targets already chosen.
+     */
+    gameActionNames(action) {
+        const gameActions = [].concat(
+            action.gameAction || [],
+            ...(action.targets || []).map((target) => target.properties.gameAction || [])
+        );
+        return gameActions.map((gameAction) => gameAction.name);
     }
 
     tweakWeightByCardType(action) {

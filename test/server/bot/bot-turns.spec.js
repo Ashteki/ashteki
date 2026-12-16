@@ -54,3 +54,34 @@ describe('Bot turns', function () {
         });
     });
 });
+
+describe('Bot fatigue', function () {
+    beforeEach(function () {
+        this.setupTest({
+            mode: 'bot',
+            allowSetup: true,
+            player1: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: [],
+                dicepool: ['natural', 'natural', 'charm', 'charm'],
+                deck: ['iron-worker', 'iron-worker', 'iron-worker', 'iron-worker', 'iron-worker']
+            },
+            player2: {
+                dummy: true,
+                bot: true,
+                phoenixborn: 'saria-guideman',
+                inPlay: [],
+                hand: [],
+                dicepool: ['natural', 'natural', 'charm', 'charm']
+            }
+        });
+        this.game.disableFatigue = false;
+        this.player2.player.deck = [];
+    });
+
+    it('takes fatigue damage when it cannot draw up to 5, as a human does', function () {
+        this.player1.endTurn(); // both pass, so the round ends
+        this.player1.clickDone(); // keep no dice
+        expect(this.sariaGuideman.damage).toBeGreaterThan(0);
+    });
+});
