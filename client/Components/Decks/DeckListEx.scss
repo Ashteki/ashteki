@@ -17,6 +17,17 @@
         gap: 10px;
     }
 
+    .decklistex-pb {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .decklistex-clone {
+        width: 100%;
+    }
+
     .decklistex-body {
         .cards {
             flex: row wrap;

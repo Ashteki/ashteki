@@ -1,19 +1,21 @@
-import { faLink, faLock } from '@fortawesome/free-solid-svg-icons';
+import { faClone, faLink, faLock } from '@fortawesome/free-solid-svg-icons';
 import { faFileLines } from '@fortawesome/free-regular-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { selectDeck } from '../../redux/actions';
+import { duplicateDeck, selectDeck } from '../../redux/actions';
 import { PatreonStatus } from '../../types';
 import DeckDice from './DeckDice';
 import './DeckListEx.scss';
 import CardListText from './CardListText';
 import { Button } from 'react-bootstrap';
 import Zoomable from './Zoomable';
+import { useNavigate } from 'react-router-dom';
 
 const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection }) => {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const user = useSelector((state) => state.account.user);
     const allowPremium = user?.patreon === PatreonStatus.Pledged || user?.permissions?.isSupporter;
     const [magicHover, setMagicHover] = useState('');
@@ -39,6 +41,14 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
         (!deck.premium || allowPremium) && onDeckSelected && onDeckSelected(deck);
     };
 
+    const doClone = async (event, deck) => {
+        event.stopPropagation();
+        const response = await dispatch(duplicateDeck(deck));
+        if (response?.deck?._id) {
+            navigate(`/decks/edit?deckId=${encodeURIComponent(response.deck._id)}`);
+        }
+    };
+
     return (
         <div className='deck-list-ex'>
             {decks.map((d, index) => {
@@ -59,13 +69,25 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
                             className='decklistex-header card-header'
                             onClick={(event) => doClick(event, d)}
                         >
-                            <Zoomable card={d?.phoenixborn[0]?.card}>
-                                <div className={`decklist-entry-image ${idClass}`}>
-                                    <span className='visually-hidden'>
-                                        {d.phoenixborn[0].card.name}
-                                    </span>
-                                </div>
-                            </Zoomable>
+                            <div className='decklistex-pb'>
+                                <Zoomable card={d?.phoenixborn[0]?.card}>
+                                    <div className={`decklist-entry-image ${idClass}`}>
+                                        <span className='visually-hidden'>
+                                            {d.phoenixborn[0].card.name}
+                                        </span>
+                                    </div>
+                                </Zoomable>
+                                {user && (!d.premium || allowPremium) && (
+                                    <Button
+                                        className='def decklistex-clone'
+                                        size='sm'
+                                        title='Copy this deck to your decks and edit it'
+                                        onClick={(event) => doClone(event, d)}
+                                    >
+                                        <FontAwesomeIcon icon={faClone} /> Clone
+                                    </Button>
+                                )}
+                            </div>
                             <div className='decklistex-header-content'>
                                 <div>
                                     <button className='decklist-title deck-title' tabIndex={0}>
