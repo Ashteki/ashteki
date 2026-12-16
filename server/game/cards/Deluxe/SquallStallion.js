@@ -10,6 +10,7 @@ class SquallStallion extends Card {
         });
 
         this.persistentEffect({
+            unblankable: true,
             effect: [ability.effects.setPrintedAttack(() => this.status)]
         });
 

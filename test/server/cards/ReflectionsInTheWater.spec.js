@@ -61,6 +61,46 @@ describe('Reflections In the Water', function () {
         });
     });
 
+    describe('blanking units with X attack', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['iron-worker'],
+                    dicepool: ['charm', 'charm', 'illusion', 'illusion'],
+                    hand: ['reflections-in-the-water']
+                },
+                player2: {
+                    phoenixborn: 'coal-roarkwin',
+                    inPlay: ['squall-stallion', 'mirror-spirit', 'silver-snake', 'wishing-wing'],
+                    spellboard: []
+                }
+            });
+            this.squallStallion.addToken('status', 2);
+            this.mirrorSpirit.addToken('status', 3);
+            this.silverSnake.addToken('status', 4);
+            this.wishingWing.addToken('status', 1);
+            this.game.checkGameState(true);
+        });
+
+        const expectAttackKept = function (unitName, attack) {
+            it(`keeps ${unitName}'s X attack`, function () {
+                const unit = this[unitName];
+                expect(unit.attack).toBe(attack);
+                this.player1.play(this.reflectionsInTheWater);
+                this.player1.clickDie(0);
+                this.player1.clickCard(unit);
+                expect(unit.isBlank()).toBe(true);
+                expect(unit.attack).toBe(attack);
+            });
+        };
+
+        expectAttackKept('squallStallion', 2);
+        expectAttackKept('mirrorSpirit', 3);
+        expectAttackKept('silverSnake', 4);
+        expectAttackKept('wishingWing', 1);
+    });
+
     describe('blanking effects vs root armor', function () {
         beforeEach(function () {
             this.setupTest({
