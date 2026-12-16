@@ -62,4 +62,64 @@ describe('Bot targets', function () {
             expect(this.game.reportError).not.toHaveBeenCalled();
         });
     });
+
+    describe('a damage ability', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'saria-guideman',
+                    inPlay: ['hammer-knight'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['iron-worker', 'iron-worker', 'iron-worker'],
+                    hand: [],
+                    dicepool: ['natural', 'natural', 'natural', 'natural']
+                }
+            });
+            this.player2.dicepool.forEach((d) => (d.level = 'class'));
+        });
+
+        it("damages an opponent's unit, not its own", function () {
+            this.player1.endTurn();
+            expect(this.aradelSummergaard.exhausted).toBe(true); // Water Blast used
+            expect(this.hammerKnight.damage).toBe(2);
+            expect(this.player2.player.unitsInPlay.every((u) => u.damage === 0)).toBe(true);
+        });
+    });
+
+    describe('Strengthen', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['hammer-knight'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'saria-guideman',
+                    inPlay: ['iron-worker'],
+                    spellboard: ['strengthen'],
+                    hand: [],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                }
+            });
+        });
+
+        it("raises its own unit's attack, not an opponent's", function () {
+            this.player1.endTurn();
+            expect(this.strengthen.exhausted).toBe(true);
+            expect(this.hammerKnight.attack).toBe(3);
+            expect(this.ironWorker.attack).toBe(4);
+        });
+    });
 });

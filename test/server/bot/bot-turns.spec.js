@@ -16,7 +16,8 @@ describe('Bot turns', function () {
                         bot: true,
                         phoenixborn: 'saria-guideman',
                         spellboard: [],
-                        dicepool: ['illusion', 'illusion', 'charm', 'charm']
+                        // no charm die, so no Heart's Pull
+                        dicepool: ['illusion', 'illusion', 'natural', 'natural']
                     },
                     botOptions
                 )
@@ -40,6 +41,35 @@ describe('Bot turns', function () {
             this.player1.endTurn();
             expect(this.player2.player.passedMain).toBe(true);
             expect(this.player1).toHavePrompt('Select dice to keep');
+        });
+    });
+
+    describe('with a phoenixborn action and nothing to target', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    dicepool: ['natural', 'natural', 'charm', 'charm'],
+                    spellboard: []
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'odette-diamondcrest',
+                    inPlay: [],
+                    hand: [],
+                    spellboard: [],
+                    dicepool: ['illusion', 'illusion', 'natural', 'natural']
+                }
+            });
+        });
+
+        it('does not spend its main action on it', function () {
+            this.player1.endTurn();
+            expect(this.odetteDiamondcrest.exhausted).toBe(false);
+            expect(this.player2.player.passedMain).toBe(true);
         });
     });
 

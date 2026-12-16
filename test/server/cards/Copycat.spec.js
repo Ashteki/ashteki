@@ -408,4 +408,31 @@ describe('Copycat', function () {
             expect(this.player1).toHaveDefaultPrompt;
         });
     });
+
+    describe('a phoenixborn ability that finds nothing', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    phoenixborn: 'james-endersight',
+                    dicepool: ['charm', 'natural', 'natural', 'illusion'],
+                    hand: ['cover'],
+                    deck: ['purge', 'accelerate', 'regress']
+                },
+                player2: {
+                    phoenixborn: 'maeoni-viper',
+                    inPlay: ['iron-worker'],
+                    hand: ['copycat'],
+                    dicepool: ['charm', 'natural', 'natural', 'illusion']
+                }
+            });
+        });
+
+        it('does not treat the shuffle that follows as the ability to copy', function () {
+            this.player1.clickCard(this.jamesEndersight);
+            this.player1.clickPrompt('Convene With Souls');
+
+            expect(this.jamesEndersight.exhausted).toBe(true);
+            expect(this.getChatLogs(3).join('\n')).not.toMatch(/error/i);
+        });
+    });
 });

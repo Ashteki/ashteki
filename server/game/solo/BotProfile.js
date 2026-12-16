@@ -8,19 +8,27 @@ const Profiles = {
         // block and guard only as the Chimera does: units with guard abilities, PB guard on a roll
         smartDefence: false,
         // attack the phoenixborn with one unit, the leftmost that can attack
-        smartAttack: false
+        smartAttack: false,
+        // choose ability targets at random
+        smartTargets: false,
+        // never use the phoenixborn's abilities
+        phoenixbornAbilities: false
     },
     default: {
         name: 'default',
         smartDefence: true,
-        smartAttack: false
+        smartAttack: false,
+        smartTargets: true,
+        phoenixbornAbilities: true
     },
-    // trade-based attacks: not yet better than baseline in the benchmark (December 2026), where
-    // the bot's poor ability targeting drowns out its combat choices
+    // trade-based attacks: still behind default in the benchmark (48% over 1200 Adventuring Party
+    // games, December 2026), so the attack choice needs more work before it is switched on
     aggressive: {
         name: 'aggressive',
         smartDefence: true,
-        smartAttack: true
+        smartAttack: true,
+        smartTargets: true,
+        phoenixbornAbilities: true
     }
 };
 

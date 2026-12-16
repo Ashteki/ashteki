@@ -60,7 +60,8 @@ describe('Bot attacks with the aggressive profile', function () {
                         phoenixborn: 'saria-guideman',
                         spellboard: [],
                         hand: [],
-                        dicepool: ['illusion', 'illusion', 'charm', 'charm'],
+                        // no charm die, so no Heart's Pull
+                        dicepool: ['illusion', 'illusion', 'natural', 'natural'],
                         botProfile: 'aggressive'
                     },
                     botOptions

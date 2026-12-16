@@ -1,6 +1,7 @@
 const { CardType } = require('../../../constants.js');
 const Card = require('../../Card.js');
 const TriggeredAbilityContext = require('../../TriggeredAbilityContext.js');
+const CardAbility = require('../../CardAbility.js');
 
 class Copycat extends Card {
     setupCardAbilities(ability) {
@@ -16,6 +17,9 @@ class Copycat extends Card {
                         (CardType.Phoenixborn === event.context.source.type &&
                             // don't copy PB reactions like Jessa screams
                             !(event.context instanceof TriggeredAbilityContext) &&
+                            // not a 'then' step that resolved with no event before it
+                            // (James Endersight's shuffle after finding no ally)
+                            event.context.ability instanceof CardAbility &&
                             event.context.ability
                                 .clone()
                                 .meetsRequirements(context, ['allCost']) === '')) // this returns '' if ok

@@ -11,12 +11,14 @@ class OdetteDiamondcrest extends Card {
                 controller: 'any',
                 gameAction: ability.actions.dealDamage({ amount: 2 })
             },
-            then: (preThenContext) => ({
-                gameAction: ability.actions.dealDamage({
-                    amount: preThenContext.target.attack,
-                    target: preThenContext.player.phoenixborn
-                })
-            })
+            // with no unit in play the action resolves with no target, and does nothing
+            then: (preThenContext) =>
+                preThenContext.target && {
+                    gameAction: ability.actions.dealDamage({
+                        amount: preThenContext.target.attack,
+                        target: preThenContext.player.phoenixborn
+                    })
+                }
         });
     }
 }

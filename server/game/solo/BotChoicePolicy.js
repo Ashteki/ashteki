@@ -1,3 +1,5 @@
+const logger = require('../../log');
+
 // Decides between the options a prompt offers the bot. The controller (BotController) works
 // out what the options are; this class only ranks them.
 
@@ -18,6 +20,23 @@ const HarmfulActions = [
 ];
 const HelpfulActions = ['heal', 'ready', 'readyDie', 'unexhaust'];
 const HarmfulTokens = ['damage', 'exhaustion'];
+// lasting effects: these help the card they are applied to, or harm it; the modify effects
+// depend on the sign of their value
+const HelpfulEffects = [
+    'addKeyword',
+    'canGuard',
+    'cannotBeAbilityTarget',
+    'cannotBeAttackTarget',
+    'cannotBeDicePowerTarget',
+    'cannotBeReactionTarget',
+    'cannotBeSpellTarget',
+    'gainAbility',
+    'preventAllDamage',
+    'preventDamage',
+    'quickStrike'
+];
+const HarmfulEffects = ['abilityRestrictions', 'blank', 'bound', 'exhausted', 'feeble'];
+const ModifyEffects = ['modifyAttack', 'modifyLife', 'modifyRecover'];
 
 class BotChoicePolicy {
     constructor(player) {
@@ -51,13 +70,46 @@ class BotChoicePolicy {
      * @returns {{card: Object, score: number}[]} highest score first
      */
     rankCards(prompt, cards) {
-        const effect = this.getEffect(prompt);
-        const removedTokens = this.getActions(prompt)
+        return this.rankTargets(this.getActions(prompt), cards, prompt.context);
+    }
+
+    /**
+     * Scores cards as targets of game actions, as rankCards does.
+     * @param {Object[]} actions - the game actions the chosen cards will get
+     * @param {Object[]} cards
+     * @param {Object} [context] - the ability context, to work out lasting effects
+     * @param {string} [targetName] - the ability target being chosen; a lasting effect is then
+     *   worked out with each card as that target, as its properties may depend on it
+     */
+    rankTargets(actions, cards, context, targetName) {
+        const removedTokens = actions
             .filter((action) => action.name === 'removeToken')
             .map((action) => action.type);
+        const fixedEffect = actions.some((a) => a.name === 'applyLastingEffect')
+            ? null
+            : this.getEffect(actions, context);
         return cards
-            .map((card) => ({ card, score: this.scoreCard(card, effect, removedTokens) }))
+            .map((card) => {
+                const effect =
+                    fixedEffect ||
+                    this.getEffect(actions, this.contextFor(context, targetName, card));
+                return { card, score: this.scoreCard(card, effect, removedTokens) };
+            })
             .sort((a, b) => b.score - a.score);
+    }
+
+    contextFor(context, targetName, card) {
+        if (!context || !targetName) {
+            return context;
+        }
+
+        const copy = context.copy();
+        copy.targets[targetName] = card;
+        if (targetName === 'target') {
+            copy.target = card;
+        }
+
+        return copy;
     }
 
     scoreCard(card, effect, removedTokens) {
@@ -89,16 +141,16 @@ class BotChoicePolicy {
     }
 
     /**
-     * Works out whether the prompt's effect is good or bad for the cards chosen.
+     * Works out whether the actions are good or bad for the cards chosen.
      * @returns {'harm'|'help'|'neutral'}
      */
-    getEffect(prompt) {
-        const effects = new Set(this.getActions(prompt).map((a) => this.classifyAction(a)));
+    getEffect(actions, context) {
+        const effects = new Set(actions.map((a) => this.classifyAction(a, context)));
         effects.delete('neutral');
         return effects.size === 1 ? [...effects][0] : 'neutral';
     }
 
-    classifyAction(action) {
+    classifyAction(action, context) {
         if (HarmfulActions.includes(action.name)) {
             return 'harm';
         }
@@ -113,6 +165,96 @@ class BotChoicePolicy {
 
         if (action.name === 'removeToken') {
             return HarmfulTokens.includes(action.type) ? 'help' : 'harm';
+        }
+
+        if (action.name === 'applyLastingEffect' && context) {
+            return this.classifyLastingEffect(action, context);
+        }
+
+        if (['attach', 'attachConjuredAlteration'].includes(action.name) && context) {
+            return this.classifyAlteration(this.getAttachedCard(action, context));
+        }
+
+        return 'neutral';
+    }
+
+    /**
+     * The alteration an attach action will attach; none for a die.
+     */
+    getAttachedCard(action, context) {
+        try {
+            action.update(context);
+        } catch (error) {
+            logger.warn(
+                `Bot could not work out the attachment of ${context.source.name}: ${error}`
+            );
+            return null;
+        }
+
+        if (action.name === 'attachConjuredAlteration') {
+            return context.player.archives.find((c) => c.id === action.conjuredAlteration);
+        }
+
+        return action.upgrade;
+    }
+
+    /**
+     * An alteration helps or harms by its printed stat changes (+1, -3, +X), or harms when it
+     * stops the unit attacking or blocking (Mind Maze).
+     */
+    classifyAlteration(card) {
+        const data = card && card.cardData;
+        if (!data) {
+            return 'neutral';
+        }
+
+        const signs = ['attack', 'life', 'recover']
+            .map((stat) => String(data[stat] === undefined ? '' : data[stat]).trim()[0])
+            .filter((sign) => sign === '+' || sign === '-');
+        if (signs.includes('-') && !signs.includes('+')) {
+            return 'harm';
+        }
+
+        if (signs.includes('+') && !signs.includes('-')) {
+            return 'help';
+        }
+
+        return /cannot attack/i.test(data.text || '') ? 'harm' : 'neutral';
+    }
+
+    classifyLastingEffect(action, context) {
+        let effects;
+        try {
+            action.update(context);
+            effects = [].concat(action.effect || []);
+        } catch (error) {
+            // a card's effect properties may need more than the bot can give before it chooses
+            logger.warn(`Bot could not work out the effect of ${context.source.name}: ${error}`);
+            return 'neutral';
+        }
+
+        const kinds = new Set(effects.map((e) => this.classifyEffect(e && e.effect)));
+        kinds.delete('neutral');
+        return kinds.size === 1 ? [...kinds][0] : 'neutral';
+    }
+
+    classifyEffect(effect) {
+        if (!effect) {
+            return 'neutral';
+        }
+
+        if (HelpfulEffects.includes(effect.type)) {
+            return 'help';
+        }
+
+        if (HarmfulEffects.includes(effect.type)) {
+            return 'harm';
+        }
+
+        // a static effect wraps its value in an EffectValue
+        const value = effect.value && effect.value.value !== undefined ? effect.value.value : null;
+        if (ModifyEffects.includes(effect.type) && typeof value === 'number') {
+            return value > 0 ? 'help' : value < 0 ? 'harm' : 'neutral';
         }
 
         return 'neutral';

@@ -31,11 +31,28 @@ class BotPlayer extends DummyPlayer {
             ignoredRequirements.push('actionCost');
         }
         const usableCards = [...this.hand, ...this.spellboard, ...this.unitsInPlay];
-        const result = usableCards.reduce(
-            (agg, card) => agg.concat(card.getLegalActions(this, ignoredRequirements)),
-            []
+        if (this.profile.phoenixbornAbilities && this.phoenixborn) {
+            usableCards.push(this.phoenixborn);
+        }
+
+        return usableCards
+            .reduce((agg, card) => agg.concat(card.getLegalActions(this, ignoredRequirements)), [])
+            .filter((action) => this.hasSomethingToTarget(action));
+    }
+
+    // A printed action can always be used, even with nothing to target (it then does
+    // nothing but spend its costs), so leave those out
+    hasSomethingToTarget(action) {
+        if (!action.targets || action.targets.length === 0) {
+            return true;
+        }
+
+        const context = action.createContext(this);
+        return (
+            (action.gameAction.length > 0 &&
+                action.gameAction.some((gameAction) => gameAction.hasLegalTarget(context))) ||
+            action.canResolveTargets(context)
         );
-        return result;
     }
 }
 

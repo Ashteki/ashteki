@@ -1,9 +1,50 @@
+const _ = require('underscore');
+
+const BotChoicePolicy = require('./BotChoicePolicy');
+
+/**
+ * Chooses the cards a bot's ability targets (AbilityTargetCard asks it instead of prompting).
+ */
 class BotTargetCardStrategy {
-    constructor(player) {
+    constructor(player, policy = new BotChoicePolicy(player)) {
         this.player = player;
+        this.policy = policy;
     }
 
     execute(abilityTarget, context) {
+        if (!(this.player.profile && this.player.profile.smartTargets)) {
+            return this.executeBaseline(abilityTarget, context);
+        }
+
+        const selector = abilityTarget.selector;
+        const ranked = this.policy.rankTargets(
+            [].concat(abilityTarget.properties.gameAction || []),
+            // shuffled, so cards that score the same are chosen at random
+            _.shuffle(selector.getAllLegalTargets(context)),
+            context,
+            abilityTarget.name
+        );
+
+        // the best cards, while they are worth choosing or the target needs more
+        const chosen = [];
+        for (const { card, score } of ranked) {
+            if (selector.hasReachedLimit(chosen, context)) {
+                break;
+            }
+
+            if (score <= 0 && selector.hasEnoughSelected(chosen, context)) {
+                break;
+            }
+
+            chosen.push(card);
+        }
+
+        abilityTarget.setSelected(context, chosen.length === 1 ? chosen[0] : chosen);
+        return true;
+    }
+
+    // the first version: at random, or by value for cards that ask for it
+    executeBaseline(abilityTarget, context) {
         if (context.source.targetPriority === 'value') {
             abilityTarget.doOrderedSelection(context, (a, b) =>
                 a.attack + a.life > b.attack + b.life ? -1 : 0
