@@ -64,6 +64,32 @@ class ActionWindow extends UiPrompt {
         return false;
     }
 
+    /**
+     * Uses a legal action (play a card or use an ability) for the active player. A bot's
+     * BotController uses this as a human uses a click or a drag.
+     */
+    takeAction(player, action) {
+        if (player !== this.game.activePlayer) {
+            return false;
+        }
+
+        this.game.resolveAbility(action.createContext(player));
+        this.game.queueSimpleStep(() => this.checkForPhaseEnding());
+        return true;
+    }
+
+    /**
+     * Attacks with the attackers given, skipping the prompts that choose them. Used by a bot.
+     */
+    attackWith(player, target, attackers) {
+        if (player !== this.game.activePlayer || !this.canAttack()) {
+            return false;
+        }
+
+        this.game.initiateAttack(target, attackers);
+        return true;
+    }
+
     checkForPhaseEnding() {
         // a card could set this as a posthandler (see keyteki BookOfLeQ)
         if (this.game.endPhaseRightNow) {

@@ -1,8 +1,10 @@
 const logger = require('../../log');
 const AllPlayerPrompt = require('../gamesteps/allplayerprompt');
+const ActionWindow = require('../gamesteps/main/actionwindow');
 const SelectCardPrompt = require('../gamesteps/selectcardprompt');
 const UiPrompt = require('../gamesteps/uiprompt');
 const BotChoicePolicy = require('./BotChoicePolicy');
+const BotTurnPolicy = require('./BotTurnPolicy');
 
 /**
  * Answers the prompts that wait on a bot player, through the same input calls a human's
@@ -10,11 +12,19 @@ const BotChoicePolicy = require('./BotChoicePolicy');
  * stops; the policy decides which option to take.
  */
 class BotController {
-    constructor(game, player, policy = new BotChoicePolicy(player)) {
+    constructor(
+        game,
+        player,
+        policy = new BotChoicePolicy(player),
+        turnPolicy = new BotTurnPolicy(player)
+    ) {
         this.game = game;
         this.player = player;
         this.policy = policy;
+        this.turnPolicy = turnPolicy;
         this.reportedStalls = new Set();
+        this.turnWindow = null;
+        this.triedActions = new Set();
     }
 
     /**
@@ -53,17 +63,41 @@ class BotController {
             return false;
         }
 
-        // any other prompt is answered from its buttons
-        const answered =
-            prompt instanceof SelectCardPrompt
-                ? this.answerCardSelect(prompt)
-                : this.answerMenu(prompt);
+        let answered;
+        if (prompt instanceof ActionWindow) {
+            answered = this.takeTurnStep(prompt);
+        } else if (prompt instanceof SelectCardPrompt) {
+            answered = this.answerCardSelect(prompt);
+        } else {
+            // any other prompt is answered from its buttons
+            answered = this.answerMenu(prompt);
+        }
 
         if (!answered) {
             this.reportStall(prompt);
         }
 
         return answered;
+    }
+
+    takeTurnStep(window) {
+        if (window !== this.turnWindow) {
+            this.turnWindow = window;
+            this.triedActions.clear();
+        }
+
+        const step = this.turnPolicy.chooseTurnStep(window, this.triedActions);
+        if (step.type === 'action') {
+            // an action that fizzles (no target, a warning) is not tried again this turn
+            this.triedActions.add(BotTurnPolicy.actionKey(step.action));
+            return window.takeAction(this.player, step.action);
+        }
+
+        if (step.type === 'attack') {
+            return window.attackWith(this.player, step.target, step.attackers);
+        }
+
+        return this.game.menuButton(this.player.name, 'done', window.uuid);
     }
 
     answerMenu(prompt) {

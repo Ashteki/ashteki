@@ -1,4 +1,3 @@
-const BotTurn = require('../BotTurn');
 const ChimeraTurn = require('../ChimeraTurn');
 const DragonbornTurn = require('../DragonbornTurn');
 const Phase = require('../phase');
@@ -15,13 +14,12 @@ class PlayerTurnsPhase extends Phase {
         this.game.beginTurn();
         this.game.activePlayer.beginTurn();
 
-        if (this.game.activePlayer.isDummy) {
+        // a bot takes its turn in the same action window as a human, answered by its BotController
+        if (this.game.activePlayer.isDummy && !this.game.activePlayer.isBot) {
             if (this.game.isChimera) {
                 this.queueStep(new ChimeraTurn(this.game));
             } else if (this.game.isDragonborn) {
                 this.queueStep(new DragonbornTurn(this.game));
-            } else if (this.game.isBot) {
-                this.queueStep(new BotTurn(this.game));
             }
         } else {
             this.queueStep(new ActionWindow(this.game));
