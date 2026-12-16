@@ -3,6 +3,7 @@ const BotController = require('./BotController');
 const BotDefenceStrategy = require('./BotDefenceStrategy');
 const BotDicePromptStrategy = require('./BotDicePromptStrategy');
 const BotFFStrategy = require('./BotFFStrategy');
+const BotReactionPolicy = require('./BotReactionPolicy');
 const BotTargetCardStrategy = require('./BotTargetCardStrategy');
 const DummyPlayer = require('./DummyPlayer');
 const { getProfile } = require('./BotProfile');
@@ -16,6 +17,22 @@ class BotPlayer extends DummyPlayer {
         this.targetCardStrategy = new BotTargetCardStrategy(this);
         this.defenderStrategy = new BotDefenceStrategy(this, game);
         this.botController = new BotController(game, this);
+        this.reactionPolicy = new BotReactionPolicy(this);
+    }
+
+    /**
+     * @param {Object[]} choices - the reactions and interrupts an ability window offers the bot
+     * @returns {Object|null} the one to use, or null to pass
+     */
+    chooseTriggeredAbility(choices) {
+        return this.reactionPolicy.choose(choices);
+    }
+
+    /**
+     * @returns {Object[]} the dice to pay a dice cost with
+     */
+    chooseCostDice(diceReq, context) {
+        return this.reactionPolicy.chooseCostDice(diceReq, context);
     }
 
     get confirmOneClick() {

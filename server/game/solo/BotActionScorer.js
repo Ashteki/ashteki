@@ -2,6 +2,7 @@ const logger = require('../../log');
 const { CardType } = require('../../constants');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
+const PreventDamageAction = require('../GameActions/PreventDamageAction');
 const BotChoicePolicy = require('./BotChoicePolicy');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
 
@@ -58,17 +59,45 @@ class BotActionScorer {
         }
     }
 
-    predict(action) {
+    /**
+     * What a triggered ability the bot may use (a reaction or interrupt, from a card in play or
+     * a reaction spell in hand) is worth, judged in the context of the event that triggered it.
+     * @param {Object} context - the TriggeredAbilityContext the ability window offers
+     * @returns {number} positive when the ability is worth using
+     */
+    scoreTriggered(context) {
+        try {
+            return this.predict(context.ability, context);
+        } catch (error) {
+            logger.warn(`Bot could not score ${context.source && context.source.name}: ${error}`);
+            return UnknownScore;
+        }
+    }
+
+    /**
+     * @param {Object} action - an action, or a triggered ability when context is given
+     * @param {Object} [context] - the triggered ability's context, with the event it answers
+     */
+    predict(action, context = null) {
         const before = BoardModel.fromPlayer(this.player);
+        if (context) {
+            applyPendingDamage(context.event, before);
+        }
+
         const after = before.clone();
         const result = { known: false, unknown: false, extra: 0 };
 
-        this.applyEffect(action, after, result);
+        if (context) {
+            this.applyAbility(action, after, result, context);
+        } else {
+            this.applyEffect(action, after, result);
+        }
+
         if (!result.known) {
             return UnknownScore;
         }
 
-        const cardCost = this.applyCosts(action, after);
+        const cardCost = this.applyCosts(action, after, context);
         const weights = this.weights();
         return (
             evaluate(after, weights) -
@@ -84,8 +113,8 @@ class BotActionScorer {
         return unitDice ? { ...Weights, unitDice } : Weights;
     }
 
-    applyCosts(action, model) {
-        const context = action.createContext(this.player);
+    applyCosts(action, model, context = null) {
+        context = context || action.createContext(this.player);
         const dice = (action.cost || [])
             .filter((cost) => typeof cost.getDiceReq === 'function')
             .reduce((sum, cost) => sum + diceCount(cost.getDiceReq(context)), 0);
@@ -155,14 +184,14 @@ class BotActionScorer {
         return this.player.archives.find((c) => c.id === summon.conjuration);
     }
 
-    applyAbility(ability, model, result) {
-        const context = ability.createContext(this.player);
+    applyAbility(ability, model, result, context = null) {
+        context = context || ability.createContext(this.player);
         // a 'then' effect follows, which the model does not follow: a first step that only
         // costs (destroying the bot's own unit, say) may pay for it
         result.followedBy = !!(ability.properties && ability.properties.then);
         for (const gameAction of ability.gameAction || []) {
             readProperties(gameAction, context);
-            this.applyPlayerAction(gameAction, model, result);
+            this.applyPlayerAction(gameAction, model, result, context);
         }
 
         for (const target of ability.targets || []) {
@@ -170,7 +199,12 @@ class BotActionScorer {
         }
     }
 
-    applyPlayerAction(gameAction, model, result) {
+    applyPlayerAction(gameAction, model, result, context) {
+        if (gameAction instanceof PreventDamageAction) {
+            this.applyPreventDamage(gameAction, model, result);
+            return;
+        }
+
         if (gameAction.name === 'summon') {
             const conjuration = this.conjuration(gameAction);
             if (conjuration && !this.player.isBattlefieldFull()) {
@@ -190,6 +224,26 @@ class BotActionScorer {
         result.unknown = true;
     }
 
+    // damage about to be applied (the event an interrupt answers, already counted by
+    // applyPendingDamage) is taken off again
+    applyPreventDamage(gameAction, model, result) {
+        const event = gameAction.event;
+        const found = event && event.name === 'onDamageApplied' && model.find(event.card);
+        if (!found || typeof event.amount !== 'number') {
+            result.unknown = true;
+            return;
+        }
+
+        const amount = gameAction.amount === 'all' ? event.amount : gameAction.amount;
+        if (typeof amount !== 'number') {
+            result.unknown = true;
+            return;
+        }
+
+        heal(found, Math.min(amount, event.amount));
+        result.known = true;
+    }
+
     applyTarget(target, context, model, result) {
         const gameActions = [].concat(target.properties.gameAction || []);
         // a target with no card selector chooses a player, a die or an option
@@ -198,7 +252,9 @@ class BotActionScorer {
             return;
         }
 
-        const legal = target.selector.getAllLegalTargets(context);
+        const legal = target.properties.autoTarget
+            ? [].concat(target.properties.autoTarget(context) || [])
+            : target.selector.getAllLegalTargets(context);
         const ranked = this.policy.rankTargets(gameActions, legal, context, target.name);
         const best = ranked[0];
         if (!best || best.score < 0) {
@@ -287,6 +343,18 @@ function readProperties(gameAction, context) {
         gameAction.update(context);
     } catch (error) {
         logger.warn(`Bot could not read the properties of ${gameAction.name}: ${error}`);
+    }
+}
+
+// an interrupt to damage being applied is judged against the board with that damage on it
+function applyPendingDamage(event, model) {
+    if (!event || event.name !== 'onDamageApplied' || !(event.amount > 0)) {
+        return;
+    }
+
+    const found = model.find(event.card);
+    if (found) {
+        dealDamage(found, event.amount);
     }
 }
 

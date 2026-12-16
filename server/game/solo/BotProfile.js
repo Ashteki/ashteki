@@ -22,7 +22,11 @@ const Profiles = {
         // never meditate
         meditateForDice: false,
         // play whatever can be paid for, in the order cards come (hand, spellboard, units)
-        scoredActions: false
+        scoredActions: false,
+        // use the first reaction or interrupt offered, whatever it does
+        scoredReactions: false,
+        // pay costs with whatever dice match first, even those a reaction spell in hand needs
+        reserveReactionDice: false
     },
     default: {
         name: 'default',
@@ -41,7 +45,14 @@ const Profiles = {
         // take the best first, and skip those not worth their costs
         scoredActions: true,
         // what each die it took to bring a unit into play adds to the unit's value
-        unitDiceValue: 0
+        unitDiceValue: 0,
+        // score each reaction or interrupt offered (BotActionScorer), use the best if it is worth
+        // its costs, otherwise pass; with reserveReactionDice, against the bot without both
+        // (December 2026): 51% over 560 precon games (54% in close matchups), 50% over 1200
+        // Adventuring Party games (51%)
+        scoredReactions: true,
+        // pay other costs without the dice a reaction spell in hand needs, when possible
+        reserveReactionDice: true
     },
     // experiment: a unit is also worth the dice it took to bring into play (its play cost, or
     // its summon cost), so removing a unit that cost three dice with one die scores higher.
@@ -58,7 +69,9 @@ const Profiles = {
         pbGuardTrades: false,
         meditateForDice: true,
         scoredActions: true,
-        unitDiceValue: 1
+        unitDiceValue: 1,
+        scoredReactions: true,
+        reserveReactionDice: true
     },
     // experiment: the phoenixborn also guards units that would trade, if they are worth keeping.
     // Against the trade-based attack it then had (December 2026): 52% over 1200 Adventuring Party
@@ -73,7 +86,9 @@ const Profiles = {
         dicePowers: true,
         pbGuardTrades: true,
         meditateForDice: true,
-        scoredActions: true
+        scoredActions: true,
+        scoredReactions: true,
+        reserveReactionDice: true
     }
 };
 
