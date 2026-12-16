@@ -166,5 +166,8 @@ export default function callAPIMiddleware({ dispatch, getState }) {
                 success: true
             })
         );
+
+        // dispatching an API action resolves to the response when it succeeds, else undefined
+        return response;
     };
 }

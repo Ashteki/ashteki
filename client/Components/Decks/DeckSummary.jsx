@@ -56,16 +56,6 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
             .catch((err) => toast.error(`Could not copy deck url: ${err}`));
     };
 
-    const onFFClick = (cardId) => {
-        if (editMode) {
-            const card = deck.cards.find((c) => c.id === cardId);
-            if (card) {
-                card.ff = !card.ff;
-                // udpate state & save etc
-            }
-        }
-    };
-
     const combinedCards = deck.cards.concat(deck.conjurations);
     const cardCount = deck.cards.reduce((agg, val) => (agg += val.count), 0);
     return (
@@ -96,7 +86,7 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                 <div className='deck-header-buttons'>
                     <div className='total-box'>{cardCount}</div>
                     {deck && <DeckStatus deck={deck} status={deck.status} />}
-                    {deck && (
+                    {!editMode && (
                         <Dropdown title='edit' className='deck-edit-dd'>
                             <Dropdown.Toggle
                                 variant='primary'
@@ -182,11 +172,7 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                         <CardListImg deckCards={deck.conjurations} />
                     </>
                 ) : (
-                    <CardListText
-                        deckCards={combinedCards}
-                        highlight={magicHover}
-                        onFFClick={onFFClick}
-                    />
+                    <CardListText deckCards={combinedCards} highlight={magicHover} />
                 )}
             </div>
             <div className='deck-card-group deck-notes'>{deck.notes}</div>

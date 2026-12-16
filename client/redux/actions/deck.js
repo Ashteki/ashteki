@@ -58,25 +58,6 @@ export function selectDeck(deck) {
     };
 }
 
-export function addDeck() {
-    return {
-        type: 'ADD_DECK'
-    };
-}
-
-export function addChimeraDeck() {
-    return {
-        type: 'ADD_CHIMERA_DECK'
-    };
-}
-
-export function updateDeck(deck) {
-    return {
-        type: 'UPDATE_DECK',
-        deck: deck
-    };
-}
-
 export function duplicateDeck(deck) {
     const newDeck = Object.assign({}, deck);
     newDeck._id = null;

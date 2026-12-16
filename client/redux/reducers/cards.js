@@ -1,4 +1,5 @@
 import { Decks } from '../types';
+import { hydrateDeck } from '../../Components/Decks/deckBuilder.mjs';
 
 function selectDeck(state, deck) {
     // if (state.decks && state.decks.length !== 0) {
@@ -10,116 +11,11 @@ function selectDeck(state, deck) {
     return state;
 }
 
+// Hydrates the decks in place: the deck lists rely on it
 function processDecks(decks, state) {
     for (let deck of decks) {
-        if (!state.cards || Object.values(state.cards).length === 0) {
-            deck.status = {};
-
-            continue;
-        }
-
-        deck.phoenixborn = deck.phoenixborn.map((card) => ({
-            count: card.count,
-            card: Object.assign({}, state.cards[card.id]),
-            id: card.id,
-            conjurations: card.conjurations
-        }));
-        let hasPhoenixborn = deck.phoenixborn.length === 1;
-
-        deck.behaviour = deck.behaviour?.map((card) => ({
-            count: card.count,
-            card: Object.assign({}, state.cards[card.id]),
-            id: card.id,
-            conjurations: card.conjurations
-        }));
-
-        deck.ultimate = deck.ultimate?.map((card) => ({
-            count: card.count,
-            card: Object.assign({}, state.cards[card.id]),
-            id: card.id,
-            conjurations: card.conjurations
-        }));
-
-        deck.cards = deck.cards.map((card) => {
-            const c = Object.assign({}, state.cards[card.id]);
-            return {
-                count: card.count,
-                card: c,
-                id: card.id,
-                conjurations: c.conjurations,
-                phoenixborn: c.phoenixborn,
-                ff: card.ff,
-                imageStub: card.imageStub,
-                blood: card.blood
-            };
-        });
-
-        deck.conjurations = deck.conjurations.map((card) => ({
-            count: card.count,
-            card: Object.assign({}, state.cards[card.id]),
-            id: card.id
-        }));
-        let hasConjurations = checkConjurations(deck);
-        const legalCardCount = deck.mode === 'chimera' ? 18 : 30;
-        const numDice = deck.mode === 'chimera' ? 5 : 10;
-        let expectedDice = numDice === deck.dicepool.reduce((acc, d) => acc + d.count, 0);
-
-        const countUniques = deck.cards
-            .filter((c) => c.card.phoenixborn)
-            .reduce((agg, b) => agg + b.count, 0);
-        const validUniques =
-            // none for other pbs
-            deck.cards.filter(
-                (c) => c.card.phoenixborn && c.card.phoenixborn !== deck.phoenixborn[0].card.name
-            ).length === 0 &&
-            // max 3 uniques unless in onecollection format when all are allowed
-            (countUniques <= 3 || deck.format === 'onecollection');
-        let uniques = !hasPhoenixborn || validUniques;
-
-        let cardCount = deck.cards.reduce((acc, card) => acc + card.count, 0);
-        const maxThree = !deck.cards.some((c) => c.count > 3);
-        let aspectCheck = true;
-        if (deck.mode === 'chimera') {
-            const oneCount = deck.cards
-                .filter((c) => c.card.blood === 1)
-                .reduce((acc, c) => acc + c.count, 0);
-            const twoCount = deck.cards
-                .filter((c) => c.card.blood === 2)
-                .reduce((acc, c) => acc + c.count, 0);
-            aspectCheck = oneCount === 9 && twoCount === 9;
-        }
-        const legalToPlay =
-            hasPhoenixborn &&
-            cardCount === legalCardCount &&
-            hasConjurations &&
-            maxThree &&
-            aspectCheck &&
-            expectedDice &&
-            uniques;
-
-        deck.status = {
-            basicRules: hasPhoenixborn && cardCount === legalCardCount,
-            cardCount: cardCount,
-            legalCardCount: legalCardCount,
-            phoenixbornCount: deck.phoenixborn.length,
-            maxThree: maxThree,
-            legalToPlay: legalToPlay,
-            hasConjurations: hasConjurations,
-            uniques: uniques,
-            tenDice: expectedDice,
-            aspectCheck: aspectCheck
-        };
+        Object.assign(deck, hydrateDeck(deck, state.cards));
     }
-}
-
-function checkConjurations(deck) {
-    let cons = deck.cards
-        .concat(deck.phoenixborn)
-        .filter((c) => !!c.card.conjurations)
-        .reduce((acc, c) => acc.concat(c.card.conjurations), [])
-        .map((c) => c.stub);
-    let result = cons.reduce((a, stub) => a && deck.conjurations.some((c) => c.id === stub), true);
-    return result;
 }
 
 export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, action) {
@@ -401,67 +297,6 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
                 selectedDeck: action.deck,
                 deckSaved: false
             });
-
-            if (newState.selectedDeck) {
-                processDecks([newState.selectedDeck], state);
-            }
-
-            return newState;
-        case 'ADD_DECK':
-            var aradel = state.cards['aradel-summergaard'];
-            var newDeck = {
-                name: 'New Deck',
-                cards: [],
-                conjurations: [],
-                phoenixborn: [aradel],
-                dicepool: []
-            };
-
-            newState = Object.assign({}, state, {
-                selectedDeck: newDeck,
-                deckSaved: false
-            });
-
-            processDecks([newState.selectedDeck], state);
-
-            return newState;
-        case 'ADD_CHIMERA_DECK':
-            var corpse = state.cards['corpse-of-viros'];
-            var newChimeraDeck = {
-                name: 'New Deck',
-                cards: [],
-                conjurations: [],
-                phoenixborn: [corpse],
-                dicepool: [{ magic: 'rage', count: 5 }],
-                mode: 'chimera'
-            };
-
-            newState = Object.assign({}, state, {
-                selectedDeck: newChimeraDeck,
-                deckSaved: false
-            });
-
-            processDecks([newState.selectedDeck], state);
-            return newState;
-        case 'UPDATE_DECK':
-            newState = Object.assign({}, state, {
-                selectedDeck: action.deck,
-                deckSaved: false
-            });
-
-            if (newState.selectedDeck) {
-                processDecks([newState.selectedDeck], state);
-            }
-
-            return newState;
-        case 'SET_CARD_FIRST_FIVE':
-            newState = Object.assign({}, state, {
-                selectedDeck: action.deck,
-                deckSaved: false
-            });
-
-            var card = newState.selectedDeck.cards.find((c) => c.id === action.card.id);
-            card.ff = !card.ff;
 
             if (newState.selectedDeck) {
                 processDecks([newState.selectedDeck], state);

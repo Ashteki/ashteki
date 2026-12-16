@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import Zoomable from './Zoomable';
 import { groupDeckCards } from './groupDeckCards.mjs';
 
-const CardListText = ({ deckCards, highlight, onFFClick }) => {
+const CardListText = ({ deckCards, highlight }) => {
     const usesHighlightMagic = (card) => {
         return card.card.dice?.includes(highlight) || card.card.altDice?.includes(highlight);
     };

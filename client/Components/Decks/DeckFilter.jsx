@@ -2,9 +2,8 @@ import { faHeart, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import React from 'react';
 import { Button, Col, Form, Row } from 'react-bootstrap';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import { addChimeraDeck, addDeck } from '../../redux/actions';
 
 const DeckFilter = ({
     onNameChange,
@@ -15,7 +14,6 @@ const DeckFilter = ({
     onPageSizeChange
 }) => {
     const allCards = useSelector((state) => state.cards.cards);
-    const dispatch = useDispatch();
     const navigate = useNavigate();
     let phoenixbornCards = [];
     const pbType = mode === 'chimera' ? 'Chimera' : 'Phoenixborn';
@@ -28,10 +26,8 @@ const DeckFilter = ({
 
     const handleAddClick = () => {
         if (mode === 'chimera') {
-            dispatch(addChimeraDeck());
             navigate('/decks/add?chimera=true');
         } else {
-            dispatch(addDeck());
             navigate('/decks/add');
         }
     };

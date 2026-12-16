@@ -1,0 +1,360 @@
+// Pure functions for building and checking decks. No React or Redux here, so the client
+// tests can load this module directly.
+//
+// A deck comes in two shapes:
+// - stored: what the server sends and saves. Each card list holds { id, count, ff }.
+// - hydrated: each entry also has `card`, the card data for that id, and the deck has a
+//   `status` saying whether it is legal. The deck lists and the deck summary show this shape.
+
+export const conjurationTypes = ['Conjuration', 'Conjured Alteration Spell', 'Conjured Aspect'];
+const leaderTypes = ['Phoenixborn', 'Chimera'];
+
+const magicAliases = {
+    art: 'artifice',
+    artifice: 'artifice',
+    ast: 'astral',
+    astral: 'astral',
+    cer: 'ceremonial',
+    ceremonial: 'ceremonial',
+    cha: 'charm',
+    charm: 'charm',
+    div: 'divine',
+    divine: 'divine',
+    ill: 'illusion',
+    illusion: 'illusion',
+    nat: 'natural',
+    nature: 'natural',
+    natural: 'natural',
+    sym: 'sympathy',
+    sympathy: 'sympathy',
+    tim: 'time',
+    time: 'time',
+    rage: 'rage'
+};
+
+/**
+ * A new, empty deck in the stored shape.
+ * @param {boolean} isChimera
+ */
+export function newDeck(isChimera) {
+    if (isChimera) {
+        return {
+            name: 'New Deck',
+            phoenixborn: [{ id: 'corpse-of-viros', count: 1 }],
+            cards: [],
+            conjurations: [],
+            dicepool: [{ magic: 'rage', count: 5 }],
+            notes: '',
+            mode: 'chimera'
+        };
+    }
+
+    return {
+        name: 'New Deck',
+        phoenixborn: [{ id: 'aradel-summergaard', count: 1 }],
+        cards: [],
+        conjurations: [],
+        dicepool: [],
+        notes: ''
+    };
+}
+
+/** Whether a card goes in the main card list (not a Phoenixborn, conjuration and so on). */
+export function isDeckCard(card) {
+    return (
+        !conjurationTypes.includes(card.type) &&
+        !leaderTypes.includes(card.type) &&
+        card.type !== 'Behaviour' &&
+        !card.stub.endsWith('-ultimate')
+    );
+}
+
+/**
+ * Splits text into lines that start with a count, such as "3 Charm" or "2x Molten Gold".
+ * Lines that don't start with a number are ignored.
+ */
+function parseCountedLines(text) {
+    const lines = [];
+    for (const rawLine of (text || '').split('\n')) {
+        const match = /^(\d+)x?\s*(.*)$/.exec(rawLine.trim());
+        if (match) {
+            lines.push({ count: parseInt(match[1]), rest: match[2].trim() });
+        }
+    }
+
+    return lines;
+}
+
+/**
+ * Finds a card by stub or exact name, ignoring case, or else by part of its name if only one
+ * card matches.
+ * @param {string} searchText
+ * @param {object[]} cardPool the cards to search
+ */
+export function findCard(searchText, cardPool) {
+    const search = searchText.toLowerCase();
+    const exactMatch = cardPool.find(
+        (card) => card.stub === searchText || card.name.toLowerCase() === search
+    );
+    if (exactMatch) {
+        return exactMatch;
+    }
+
+    const matches = cardPool.filter((card) => card.name.toLowerCase().includes(search));
+
+    return matches.length === 1 ? matches[0] : null;
+}
+
+/**
+ * Reads a card list such as "3 Molten Gold\n1 Hammer Knight ff" into stored card entries.
+ * A name followed by " ff" is in the first five. Unknown names, and cards that don't go in the
+ * main list, are left out: this runs on every keystroke, so a part-typed name can match the
+ * wrong card for a moment.
+ * @param {string} text
+ * @param {object[]} cardPool the cards a name can match
+ * @returns {{ id: string, count: number, ff: boolean }[]}
+ */
+export function parseCardList(text, cardPool) {
+    const entries = [];
+
+    for (const { count, rest } of parseCountedLines(text)) {
+        let name = rest;
+        let ff = false;
+        if (name.endsWith(' ff')) {
+            ff = true;
+            name = name.slice(0, -3).trim();
+        }
+
+        const card = name && findCard(name, cardPool);
+        if (!card || !isDeckCard(card)) {
+            continue;
+        }
+
+        const existing = entries.find((e) => e.id === card.stub);
+        if (existing) {
+            existing.count += count;
+            existing.ff = existing.ff || ff;
+        } else {
+            entries.push({ id: card.stub, count, ff });
+        }
+    }
+
+    return entries;
+}
+
+/**
+ * The text for a card list, one "count name" line per entry.
+ * @param {{ id: string, count: number, ff?: boolean }[]} entries
+ * @param {Object<string, object>} cardsById
+ */
+export function formatCardList(entries, cardsById) {
+    return (entries || [])
+        .map((e) => `${e.count} ${cardsById[e.id]?.name ?? e.id}${e.ff ? ' ff' : ''}\n`)
+        .join('');
+}
+
+/**
+ * The text line that adds a card, for the card lookup box.
+ */
+export function cardListLine(count, card) {
+    return `${count} ${card.name}\n`;
+}
+
+/**
+ * Appends a line to a list, starting a new line first if the text doesn't end with one.
+ */
+export function appendLine(text, line) {
+    if (!text || text.endsWith('\n')) {
+        return (text || '') + line;
+    }
+
+    return text + '\n' + line;
+}
+
+/**
+ * Reads a dice list such as "5 charm\n5 nat" into a dice pool. Counts for the same magic are
+ * added together, and unknown magic is left out.
+ * @param {string} text
+ * @param {boolean} allowRage rage dice are only for chimera decks
+ */
+export function parseDiceList(text, allowRage = false) {
+    const dicepool = [];
+
+    for (const { count, rest } of parseCountedLines(text)) {
+        const magic = magicAliases[rest.toLowerCase()];
+        if (!magic || (magic === 'rage' && !allowRage)) {
+            continue;
+        }
+
+        const existing = dicepool.find((d) => d.magic === magic);
+        if (existing) {
+            existing.count += count;
+        } else {
+            dicepool.push({ magic, count });
+        }
+    }
+
+    return dicepool;
+}
+
+export function formatDiceList(dicepool) {
+    return (dicepool || []).map((d) => `${d.count} ${d.magic}\n`).join('');
+}
+
+/**
+ * The conjurations a deck needs: those of its Phoenixborn and cards, and of those conjurations
+ * in turn, each with the number of copies the card data gives.
+ * @param {string[]} ids the Phoenixborn and card ids
+ * @param {Object<string, object>} cardsById
+ */
+export function deriveConjurations(ids, cardsById) {
+    const conjurations = [];
+    const visit = (id) => {
+        for (const conj of cardsById[id]?.conjurations || []) {
+            const conjCard = cardsById[conj.stub];
+            if (!conjCard || conjurations.some((c) => c.id === conj.stub)) {
+                continue;
+            }
+
+            conjurations.push({ id: conj.stub, count: conjCard.copies || 1 });
+            visit(conj.stub);
+        }
+    };
+    ids.forEach(visit);
+
+    return conjurations;
+}
+
+/**
+ * Builds a deck in the stored shape from what the deck editor holds. Conjurations, and a
+ * chimera's behaviour and ultimate cards, follow from the Phoenixborn and cards.
+ * @param {object} base the deck being edited: fields the editor doesn't change are kept
+ * @param {{ name: string, phoenixborn: string, cards: object[], dicepool: object[], notes: string }} draft
+ * @param {Object<string, object>} cardsById
+ */
+export function buildDeck(base, draft, cardsById) {
+    const leader = cardsById[draft.phoenixborn];
+    const deck = {
+        ...base,
+        name: draft.name,
+        phoenixborn: [{ id: draft.phoenixborn, count: 1 }],
+        cards: draft.cards,
+        conjurations: deriveConjurations(
+            [draft.phoenixborn, ...draft.cards.map((c) => c.id)],
+            cardsById
+        ),
+        dicepool: draft.dicepool,
+        notes: draft.notes
+    };
+    delete deck.status;
+
+    if (leader?.type === 'Chimera') {
+        const single = (id) => (id && cardsById[id] ? [{ id, count: 1 }] : []);
+        deck.behaviour = single(leader.behaviourCard);
+        deck.ultimate = single(leader.ultimateCard);
+    }
+
+    return deck;
+}
+
+function hydrateEntries(entries, cardsById, extra = () => ({})) {
+    return entries?.map((entry) => {
+        const card = Object.assign({}, cardsById[entry.id]);
+        return { count: entry.count, card, id: entry.id, ...extra(entry, card) };
+    });
+}
+
+/**
+ * Returns the deck with each entry's card data added, and its status. Works on a deck that is
+ * already hydrated too. Without card data the status is empty.
+ * @param {object} deck
+ * @param {Object<string, object>} cardsById
+ */
+export function hydrateDeck(deck, cardsById) {
+    if (!cardsById || Object.keys(cardsById).length === 0) {
+        return { ...deck, status: {} };
+    }
+
+    const hydrated = {
+        ...deck,
+        phoenixborn: hydrateEntries(deck.phoenixborn, cardsById, (e) => ({
+            conjurations: e.conjurations
+        })),
+        behaviour: hydrateEntries(deck.behaviour, cardsById, (e) => ({
+            conjurations: e.conjurations
+        })),
+        ultimate: hydrateEntries(deck.ultimate, cardsById, (e) => ({
+            conjurations: e.conjurations
+        })),
+        cards: hydrateEntries(deck.cards, cardsById, (e, card) => ({
+            conjurations: card.conjurations,
+            phoenixborn: card.phoenixborn,
+            ff: e.ff,
+            imageStub: e.imageStub,
+            blood: e.blood
+        })),
+        conjurations: hydrateEntries(deck.conjurations, cardsById)
+    };
+    hydrated.status = validateDeck(hydrated);
+
+    return hydrated;
+}
+
+function hasConjurations(deck) {
+    return deck.cards
+        .concat(deck.phoenixborn)
+        .flatMap((c) => c.card.conjurations || [])
+        .every((conj) => deck.conjurations.some((c) => c.id === conj.stub));
+}
+
+const sumCounts = (entries) => entries.reduce((acc, e) => acc + e.count, 0);
+
+/**
+ * Whether a hydrated deck is legal to play, and which rules it breaks.
+ */
+export function validateDeck(deck) {
+    const isChimera = deck.mode === 'chimera';
+    const hasPhoenixborn = deck.phoenixborn.length === 1;
+    const legalCardCount = isChimera ? 18 : 30;
+    const numDice = isChimera ? 5 : 10;
+    const tenDice = numDice === sumCounts(deck.dicepool || []);
+
+    const pbName = deck.phoenixborn[0]?.card.name;
+    const uniqueCards = deck.cards.filter((c) => c.card.phoenixborn);
+    const validUniques =
+        // none for other Phoenixborn
+        uniqueCards.every((c) => c.card.phoenixborn === pbName) &&
+        // at most 3, except in the one collection format, where all are allowed
+        (sumCounts(uniqueCards) <= 3 || deck.format === 'onecollection');
+    const uniques = !hasPhoenixborn || validUniques;
+
+    const cardCount = sumCounts(deck.cards);
+    const maxThree = !deck.cards.some((c) => c.count > 3);
+    let aspectCheck = true;
+    if (isChimera) {
+        const bloodCount = (blood) => sumCounts(deck.cards.filter((c) => c.card.blood === blood));
+        aspectCheck = bloodCount(1) === 9 && bloodCount(2) === 9;
+    }
+
+    const conjurationsOk = hasConjurations(deck);
+
+    return {
+        basicRules: hasPhoenixborn && cardCount === legalCardCount,
+        cardCount,
+        legalCardCount,
+        phoenixbornCount: deck.phoenixborn.length,
+        maxThree,
+        legalToPlay:
+            hasPhoenixborn &&
+            cardCount === legalCardCount &&
+            conjurationsOk &&
+            maxThree &&
+            aspectCheck &&
+            tenDice &&
+            uniques,
+        hasConjurations: conjurationsOk,
+        uniques,
+        tenDice,
+        aspectCheck
+    };
+}
