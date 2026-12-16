@@ -71,7 +71,7 @@ class SoloDefenceStrategy {
             textResult: ''
         };
 
-        this.makeGuardDecision(decision);
+        this.makeGuardDecision(decision, attack);
 
         this.game.queueSimpleStep(() => {
             let guardText = 'No guard';
@@ -126,7 +126,7 @@ class SoloDefenceStrategy {
         });
     }
 
-    makeGuardDecision(decision) {}
+    makeGuardDecision(decision, attack) {}
 }
 
 module.exports = SoloDefenceStrategy;

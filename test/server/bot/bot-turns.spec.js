@@ -24,9 +24,9 @@ describe('Bot turns', function () {
         };
 
     describe('with nothing to play and a unit that can attack', function () {
-        beforeEach(setup({ inPlay: ['iron-worker'], hand: [] }));
+        beforeEach(setup({ inPlay: ['iron-worker'], hand: [], botProfile: 'baseline' }));
 
-        it('attacks the phoenixborn, and player 1 is asked to block', function () {
+        it('attacks the phoenixborn with the baseline profile, and player 1 is asked to block', function () {
             this.player1.endTurn();
             expect(this.ironWorker.isAttacker).toBe(true);
             expect(this.player1).toHavePrompt('Choose a blocker');

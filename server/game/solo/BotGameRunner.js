@@ -43,7 +43,11 @@ class BotGameRunner {
         return result;
     }
 
-    createGame(id) {
+    /**
+     * @param {Object} [profiles] - BotProfile names by player name, e.g. { bot1: 'baseline' };
+     *   a bot not named uses the default profile
+     */
+    createGame(id, profiles = {}) {
         const user = (username) =>
             Settings.getUserWithDefaultsSet({
                 username,
@@ -53,7 +57,8 @@ class BotGameRunner {
             id,
             user: user(username),
             isDummy: true,
-            isBot: true
+            isBot: true,
+            botProfile: profiles[username]
         });
 
         const errors = [];
@@ -129,12 +134,13 @@ class BotGameRunner {
      * Plays one game to its end, or until it stalls or reaches a limit. bot1 plays deck1.
      * @param {Object} [options]
      * @param {'bot1'|'bot2'} [options.firstPlayer] - who goes first; at random if not given
+     * @param {Object} [options.profiles] - BotProfile names by player name; see createGame
      * @returns {{outcome: 'won'|'stalled'|'round-limit'|'prompt-limit'|'error', winner: string|null,
      *   firstPlayer: string, rounds: number, prompts: number, stalls: string[], errors: string[],
      *   chat: string[]}}
      */
     playGame(deck1, deck2, id = 'bot-game', options = {}) {
-        const { game, errors } = this.createGame(id);
+        const { game, errors } = this.createGame(id, options.profiles);
         game.selectDeck('bot1', this.expandDeck(deck1));
         game.selectDeck('bot2', this.expandDeck(deck2));
         // a solo game's human goes first; with two bots there is none, so the runner chooses

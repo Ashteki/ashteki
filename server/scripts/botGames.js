@@ -13,6 +13,16 @@
  * With --round-robin or --matchups each pair is played --repeat times (default 1, or the file's
  * "repeat") with each deck going first, so 2 x repeat games a pair.
  *
+ * Which bots (profiles from server/game/solo/BotProfile.js):
+ *   --bot1 default        the profile of the bot playing deck1 (default: default)
+ *   --bot2 default        the profile of the bot playing deck2
+ * When the two differ, every game is played twice with the same seed, swapping the profiles,
+ * so each profile plays each deck from each seat; the summary then adds wins by profile, overall
+ * and in close matchups (those whose decks won between 30% and 70% of their games in this run:
+ * a lopsided matchup goes to the stronger deck whichever bot plays it, so says little).
+ *   node server/scripts/botGames.js --matchups server/scripts/botMatchups.json --seed 1 \
+ *       --quiet --bot1 baseline --bot2 default
+ *
  * Other options:
  *   --group reborn        a precon group name from PreconDataLoader (reborn, aparty, dualduel, ...)
  *   --rounds 30           a game still going after this many rounds is a draw (round-limit)
@@ -30,6 +40,7 @@ const path = require('path');
 
 const BotGameRunner = require('../game/solo/BotGameRunner');
 const BotMatchups = require('../game/solo/BotMatchups');
+const { getProfile } = require('../game/solo/BotProfile');
 const { loadCards } = require('../services/CardDataLoader');
 const { loadPrecons } = require('../services/PreconDataLoader');
 
@@ -45,6 +56,8 @@ function parseArgs(argv) {
         matchups: null,
         log: null,
         summary: null,
+        bot1: 'default',
+        bot2: 'default',
         'round-robin': false,
         quiet: false
     };
@@ -62,6 +75,8 @@ function parseArgs(argv) {
         }
     }
 
+    getProfile(args.bot1);
+    getProfile(args.bot2);
     return args;
 }
 
@@ -120,6 +135,52 @@ function printSummary(results) {
     }
 
     const { decks, matchups } = BotMatchups.summarise(results);
+    const matchupKey = (r) => [r.decks.bot1, r.decks.bot2].sort().join(' vs ');
+    const isClose = (r) => {
+        const t = matchups.get(matchupKey(r));
+        return t.won >= 0.3 * t.played && t.won <= 0.7 * t.played;
+    };
+
+    const profiles = new Map();
+    for (const result of results) {
+        for (const seat of ['bot1', 'bot2']) {
+            const name = result.profiles[seat];
+            const tally = profiles.get(name) || {
+                played: 0,
+                won: 0,
+                first: 0,
+                wonFirst: 0,
+                close: 0,
+                wonClose: 0
+            };
+            const won = result.winner === seat ? 1 : 0;
+            tally.played++;
+            tally.won += won;
+            if (result.firstPlayer === seat) {
+                tally.first++;
+                tally.wonFirst += won;
+            }
+
+            if (isClose(result)) {
+                tally.close++;
+                tally.wonClose += won;
+            }
+
+            profiles.set(name, tally);
+        }
+    }
+
+    if (profiles.size > 1) {
+        console.log('\nWins by profile:');
+        profiles.forEach((t, name) =>
+            console.log(
+                `  ${percent(t.won, t.played).padStart(4)}  ${name} (${t.won}/${t.played}; ` +
+                    `${t.wonFirst}/${t.first} going first; ` +
+                    `${percent(t.wonClose, t.close)} in close matchups, ${t.wonClose}/${t.close})`
+            )
+        );
+    }
+
     console.log('\nWins by deck:');
     [...decks.entries()]
         .sort((a, b) => b[1].won / b[1].played - a[1].won / a[1].played)
@@ -157,6 +218,7 @@ function printSummary(results) {
     return {
         games: results.length,
         outcomes: Object.fromEntries(countBy(results.map((r) => r.outcome))),
+        profiles: Object.fromEntries(profiles),
         decks: Object.fromEntries(decks),
         matchups: Object.fromEntries(matchups)
     };
@@ -177,22 +239,34 @@ function main() {
         fs.mkdirSync(args.log, { recursive: true });
     }
 
+    const seats = [{ bot1: args.bot1, bot2: args.bot2 }];
+    if (args.bot1 !== args.bot2) {
+        seats.push({ bot1: args.bot2, bot2: args.bot1 });
+    }
+
+    const plays = games.flatMap((game, index) =>
+        seats.map((profiles) => Object.assign({ game: index + 1, profiles }, game))
+    );
+
     const runner = new BotGameRunner({ cards: loadCards(), maxRounds: args.rounds });
     const results = [];
-    games.forEach(({ deck1, deck2, firstPlayer }, index) => {
+    plays.forEach(({ game, deck1, deck2, firstPlayer, profiles }, index) => {
         const n = index + 1;
-        // seeded per game, so a game plays out the same whatever the games before it did
-        seed(n);
+        // seeded per planned game, so a game plays out the same whatever the games before it
+        // did, and both profile orders start from the same shuffles
+        seed(game);
         const started = Date.now();
-        const result = runner.playGame(deck1, deck2, `bot-game-${n}`, { firstPlayer });
+        const result = runner.playGame(deck1, deck2, `bot-game-${n}`, { firstPlayer, profiles });
         result.decks = { bot1: deck1.name, bot2: deck2.name };
+        result.profiles = profiles;
         result.ms = Date.now() - started;
         results.push(result);
 
         if (!args.quiet) {
             const winner = result.winner ? result.decks[result.winner] : '-';
             console.log(
-                `${n}/${games.length}. ${deck1.name} vs ${deck2.name} ` +
+                `${n}/${plays.length}. ${deck1.name} (${profiles.bot1}) vs ` +
+                    `${deck2.name} (${profiles.bot2}) ` +
                     `(${result.decks[result.firstPlayer]} first): ${result.outcome}, ` +
                     `winner ${winner}, ${result.rounds} rounds, ${result.ms} ms`
             );

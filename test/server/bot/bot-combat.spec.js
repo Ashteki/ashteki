@@ -1,0 +1,215 @@
+const { blockScore, fight, unitValue } = require('../../../server/game/solo/BotCombat');
+const { getProfile } = require('../../../server/game/solo/BotProfile');
+
+describe('BotCombat', function () {
+    const unit = (attack, life, damage = 0) => ({ attack, life, damage });
+
+    it('counts wounds against life', function () {
+        expect(fight(unit(2, 2), unit(1, 3, 1))).toEqual({
+            attackerDies: false,
+            defenderDies: true
+        });
+        expect(unitValue(unit(2, 3, 1))).toBe(4);
+    });
+
+    it('lets an exhausted unit take its damage without striking back', function () {
+        expect(fight(unit(3, 1), unit(3, 3), false).attackerDies).toBe(false);
+        expect(fight(unit(3, 1), unit(3, 3), true).attackerDies).toBe(true);
+    });
+
+    it('scores a block that survives above a trade, and a trade above a chump block', function () {
+        const attacker = unit(2, 2);
+        const survives = blockScore(attacker, unit(1, 3));
+        const trade = blockScore(attacker, unit(2, 2));
+        const chump = blockScore(attacker, unit(0, 1));
+        expect(survives).toBeGreaterThan(trade);
+        expect(trade).toBeGreaterThan(chump);
+        expect(chump).toBeLessThan(0);
+    });
+});
+
+describe('BotProfile', function () {
+    it('turns smart defence on by default, and smart attack on only when aggressive', function () {
+        expect(getProfile('baseline').smartDefence).toBe(false);
+        expect(getProfile().smartDefence).toBe(true);
+        expect(getProfile().smartAttack).toBe(false);
+        expect(getProfile('aggressive').smartAttack).toBe(true);
+    });
+
+    it('names the known profiles when given an unknown one', function () {
+        expect(() => getProfile('clever')).toThrowError(/baseline, default/);
+    });
+});
+
+describe('Bot attacks with the aggressive profile', function () {
+    const setup = (player1InPlay, botOptions) =>
+        function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: player1InPlay,
+                    dicepool: ['natural', 'natural', 'charm', 'charm'],
+                    spellboard: []
+                },
+                player2: Object.assign(
+                    {
+                        dummy: true,
+                        bot: true,
+                        phoenixborn: 'saria-guideman',
+                        spellboard: [],
+                        hand: [],
+                        dicepool: ['illusion', 'illusion', 'charm', 'charm'],
+                        botProfile: 'aggressive'
+                    },
+                    botOptions
+                )
+            });
+        };
+
+    describe('when a unit can kill a unit and survive', function () {
+        beforeEach(setup(['mist-spirit'], { inPlay: ['iron-worker'] }));
+
+        it('attacks that unit', function () {
+            this.player1.endTurn();
+            expect(this.ironWorker.isAttacker).toBe(true);
+            expect(this.game.attackState.target).toBe(this.mistSpirit);
+        });
+    });
+
+    describe('when every attack would lose its unit', function () {
+        beforeEach(setup(['iron-worker'], { inPlay: ['mist-spirit'] }));
+
+        it('does not attack', function () {
+            this.player1.endTurn();
+            expect(this.mistSpirit.exhausted).toBe(false);
+            expect(this.player1).toHavePrompt('Select dice to keep');
+        });
+    });
+
+    describe('with the baseline profile, when every attack would lose its unit', function () {
+        beforeEach(setup(['iron-worker'], { inPlay: ['mist-spirit'], botProfile: 'baseline' }));
+
+        it('attacks the phoenixborn anyway', function () {
+            this.player1.endTurn();
+            expect(this.mistSpirit.isAttacker).toBe(true);
+            expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+        });
+    });
+
+    describe('with more units than the opponent has blockers', function () {
+        beforeEach(setup(['iron-worker'], { inPlay: ['mist-spirit', 'mist-spirit'] }));
+
+        it('attacks the phoenixborn with every unit, though each could be blocked', function () {
+            this.player1.endTurn();
+            const attackers = this.player2.player.unitsInPlay;
+            expect(attackers.every((u) => u.isAttacker)).toBe(true);
+            expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+        });
+    });
+
+    describe('when enough damage would get past the blockers to win', function () {
+        beforeEach(setup(['iron-worker'], { inPlay: ['iron-worker', 'iron-worker'] }));
+
+        it('attacks the phoenixborn with every unit', function () {
+            this.aradelSummergaard.tokens.damage = 14;
+            this.player1.endTurn();
+            const attackers = this.player2.player.unitsInPlay;
+            expect(attackers.every((u) => u.isAttacker)).toBe(true);
+            expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+        });
+    });
+});
+
+describe('Bot defence choices', function () {
+    const setup = (player1InPlay, botInPlay, botProfile) =>
+        function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: player1InPlay,
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    botProfile,
+                    phoenixborn: 'saria-guideman',
+                    inPlay: botInPlay,
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                }
+            });
+        };
+
+    const attackPhoenixborn = function (attacker) {
+        this.player1.clickAttack(this.sariaGuideman);
+        this.player1.clickCard(attacker);
+        this.player1.clickPrompt('Done');
+    };
+
+    describe('against a phoenixborn attack, with a unit that would win the fight', function () {
+        beforeEach(setup(['mist-spirit'], ['iron-worker']));
+
+        it('blocks with it', function () {
+            attackPhoenixborn.call(this, this.mistSpirit);
+            expect(this.mistSpirit.location).toBe('archives');
+            expect(this.sariaGuideman.damage).toBe(0);
+        });
+    });
+
+    describe('with the baseline profile, against a phoenixborn attack', function () {
+        beforeEach(setup(['mist-spirit'], ['iron-worker'], 'baseline'));
+
+        it('does not block with a unit that cannot guard', function () {
+            attackPhoenixborn.call(this, this.mistSpirit);
+            expect(this.sariaGuideman.damage).toBe(1);
+        });
+    });
+
+    describe('against a phoenixborn attack, with only a unit that would die', function () {
+        beforeEach(setup(['hammer-knight'], ['anchornaut']));
+
+        it('takes the damage while the phoenixborn can', function () {
+            attackPhoenixborn.call(this, this.hammerKnight);
+            expect(this.anchornaut.location).toBe('play area');
+            expect(this.sariaGuideman.damage).toBe(3);
+        });
+
+        it('blocks with it when the damage would destroy the phoenixborn', function () {
+            this.sariaGuideman.tokens.damage = 18;
+            attackPhoenixborn.call(this, this.hammerKnight);
+            this.player1.clickPrompt('Done'); // no Aftershock
+            expect(this.anchornaut.location).toBe('discard');
+            expect(this.sariaGuideman.damage).toBe(18);
+        });
+    });
+
+    describe('when a unit that would be destroyed is attacked', function () {
+        beforeEach(setup(['iron-worker'], ['mist-spirit']));
+
+        it('guards it with the phoenixborn', function () {
+            this.player1.clickAttack(this.mistSpirit);
+            this.player1.clickCard(this.ironWorker);
+            expect(this.player1).toHavePrompt('Opponent WILL guard!');
+            this.player1.clickPrompt('Ok');
+            expect(this.mistSpirit.location).toBe('play area');
+            expect(this.sariaGuideman.damage).toBe(2);
+        });
+    });
+
+    describe('when a unit that would survive is attacked', function () {
+        beforeEach(setup(['mist-spirit'], ['iron-worker']));
+
+        it('does not guard it', function () {
+            this.player1.clickAttack(this.ironWorker);
+            this.player1.clickCard(this.mistSpirit);
+            expect(this.player1).toHavePrompt('No guard');
+            this.player1.clickPrompt('Ok');
+            expect(this.sariaGuideman.damage).toBe(0);
+            expect(this.ironWorker.damage).toBe(1);
+        });
+    });
+});

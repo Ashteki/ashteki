@@ -123,4 +123,46 @@ describe('Meteor', function () {
             expect(this.player1).toHavePromptTitle('Meteor'); // choose AoE order
         });
     });
+
+    describe('copied by Copycat', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    phoenixborn: 'odette-diamondcrest',
+                    inPlay: ['hammer-knight'],
+                    dicepool: ['divine', 'divine', 'divine', 'charm'],
+                    hand: ['meteor']
+                },
+                player2: {
+                    phoenixborn: 'victoria-glassfire',
+                    inPlay: ['iron-rhino'],
+                    hand: ['copycat'],
+                    dicepool: ['illusion', 'illusion', 'charm', 'charm']
+                }
+            });
+
+            this.player1.dicepool[0].level = 'class';
+            this.player1.dicepool[1].level = 'class';
+            this.player1.dicepool[2].level = 'class';
+        });
+
+        it('deals 1 damage to all units, and no more as the copy pays no dice', function () {
+            spyOn(this.game, 'reportError');
+            this.player1.clickCard(this.meteor);
+            this.player1.clickPrompt('Play this action');
+            this.player1.clickPrompt('Done');
+            this.player1.clickCard(this.hammerKnight);
+            this.player1.clickCard(this.ironRhino);
+
+            this.player2.clickCard(this.copycat);
+            this.player2.clickDie(0);
+            this.player2.clickCard(this.hammerKnight);
+            this.player2.clickCard(this.ironRhino);
+
+            expect(this.game.reportError).not.toHaveBeenCalled();
+            expect(this.hammerKnight.damage).toBe(2);
+            expect(this.ironRhino.damage).toBe(2);
+            expect(this.player1).toHaveDefaultPrompt();
+        });
+    });
 });

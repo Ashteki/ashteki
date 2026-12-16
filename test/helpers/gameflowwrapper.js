@@ -61,6 +61,7 @@ class GameFlowWrapper {
             details.players[1].isChimera = options.mode === 'chimera';
             details.players[1].isDragonborn = options.mode === 'dragonborn';
             details.players[1].isBot = options.mode === 'bot';
+            details.players[1].botProfile = options.player2.botProfile;
         }
 
         this.game = new Game(details, {

@@ -158,7 +158,14 @@ class Game extends EventEmitter {
             return new DragonbornPlayer(player.id, player.user, isOwner, this, clockDetails);
         }
         if (player.isBot) {
-            return new BotPlayer(player.id, player.user, isOwner, this, clockDetails);
+            return new BotPlayer(
+                player.id,
+                player.user,
+                isOwner,
+                this,
+                clockDetails,
+                player.botProfile
+            );
         }
 
         return new Player(player.id, player.user, isOwner, this, clockDetails);

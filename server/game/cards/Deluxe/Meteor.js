@@ -17,7 +17,8 @@ class Meteor extends Card {
                 })
             },
             then: (context) => {
-                let diceCost = context.event.context.costs.returnDice;
+                // a copy (Copycat) has no play event and pays no dice
+                const diceCost = (context.event && context.event.context.costs.returnDice) || [];
                 const numLions = diceCost.filter((d) => d.level === Level.Power).length;
                 if (numLions > 0) {
                     return {
