@@ -17,6 +17,8 @@ const Profiles = {
         phoenixbornAbilities: false,
         // never use dice powers
         dicePowers: false,
+        // never use the illusion dice power (with dicePowers on, the bot uses the natural one)
+        illusionPower: false,
         // the phoenixborn guards units that would lose their fight, whatever they are worth
         pbGuardTrades: false,
         // never meditate
@@ -52,6 +54,24 @@ const Profiles = {
         // Adventuring Party games (51%)
         scoredReactions: true,
         // pay other costs without the dice a reaction spell in hand needs, when possible
+        reserveReactionDice: true
+    },
+    // experiment: the illusion dice power lowers the opposing dice that switch off the most
+    // expected harm from the opponent's reactions (BotDiceLowering), when the die is spare
+    illusion: {
+        name: 'illusion',
+        smartDefence: true,
+        chumpBlocks: true,
+        plannedAttack: true,
+        smartTargets: true,
+        phoenixbornAbilities: true,
+        dicePowers: true,
+        illusionPower: true,
+        pbGuardTrades: false,
+        meditateForDice: true,
+        scoredActions: true,
+        unitDiceValue: 0,
+        scoredReactions: true,
         reserveReactionDice: true
     },
     // experiment: a unit is also worth the dice it took to bring into play (its play cost, or

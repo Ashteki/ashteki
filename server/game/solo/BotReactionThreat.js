@@ -42,9 +42,19 @@ class BotReactionThreat {
         }
 
         const pool = dice || opponent.dice;
-        return [...this.inPlayThreats(), ...this.spellThreats()].filter((threat) =>
-            Dice.canMatch(pool, threat.diceReq)
-        );
+        return this.allThreats().filter((threat) => Dice.canMatch(pool, threat.diceReq));
+    }
+
+    /**
+     * Every threat, whether the opponent's dice can pay for it or not: filter them with
+     * Dice.canMatch to judge several dice pools without working the threats out again.
+     */
+    allThreats() {
+        if (!this.opponent) {
+            return [];
+        }
+
+        return [...this.inPlayThreats(), ...this.spellThreats()];
     }
 
     /**

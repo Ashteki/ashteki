@@ -61,10 +61,16 @@ class BotPlayer extends DummyPlayer {
             .filter((action) => this.hasSomethingToTarget(action));
     }
 
-    // the dice whose powers the bot uses (natural only, so far: 1 damage to a unit)
+    // the dice whose powers the bot uses: natural (1 damage to a unit) and, with illusionPower,
+    // illusion (lower up to 2 opposing dice)
     powerDice() {
+        const magics = [Magic.Natural];
+        if (this.profile.illusionPower) {
+            magics.push(Magic.Illusion);
+        }
+
         return this.dice.filter(
-            (die) => die.magic === Magic.Natural && die.level === Level.Power && !die.exhausted
+            (die) => magics.includes(die.magic) && die.level === Level.Power && !die.exhausted
         );
     }
 

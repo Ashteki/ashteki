@@ -1,9 +1,16 @@
+const { Magic } = require('../../constants');
+const Dice = require('../dice');
+const Die = require('../Die');
 const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
 const { remainingLife } = require('./BotCombat');
 const BotAttackPlanner = require('./BotAttackPlanner');
+const BotDiceLowering = require('./BotDiceLowering');
 const BotMeditation = require('./BotMeditation');
-const Die = require('../Die');
+
+// the expected reaction harm (BotDiceLowering) the illusion power must switch off to be used:
+// a quarter of a reaction's harm, so a reaction spell at least 1 in 4 likely to be in hand
+const IllusionMinValue = 1;
 
 /**
  * Chooses the bot's next step in its turn's action window: use a card, attack, or end the turn.
@@ -14,6 +21,7 @@ class BotTurnPolicy {
         this.brain = brain;
         this.meditation = new BotMeditation(player);
         this.scorer = new BotActionScorer(player);
+        this.lowering = new BotDiceLowering(player);
     }
 
     /**
@@ -126,6 +134,10 @@ class BotTurnPolicy {
      * first.
      */
     weightDicePower(action) {
+        if (action.card.magic === Magic.Illusion) {
+            return this.weightIllusionPower(action);
+        }
+
         const context = action.createContext(this.player);
         const kills = this.player.opponent.unitsInPlay.some(
             (unit) =>
@@ -134,6 +146,50 @@ class BotTurnPolicy {
                 remainingLife(unit) <= 1
         );
         return kills ? 0.9 : 0;
+    }
+
+    /**
+     * The illusion dice power is worth using when the opposing dice it lowers switch off more
+     * expected harm from the opponent's reactions than the die is worth to the bot. Like the
+     * natural power, it comes after the cards the bot wants to play, and it is not used when the
+     * die would pay for one of them or for a reaction spell the bot holds.
+     */
+    weightIllusionPower(action) {
+        const die = action.card;
+        if (!this.isSpare(die)) {
+            return 0;
+        }
+
+        const target = action.targets[0];
+        const context = action.createContext(this.player);
+        const candidates = this.player.opponent.dice.filter((d) =>
+            target.selector.canTarget(d, context)
+        );
+        const plan = this.lowering.plan(candidates, target.properties.numDice || 1);
+        return plan.value >= IllusionMinValue ? 0.85 : 0;
+    }
+
+    /**
+     * Whether the bot can spend this die without losing a play: each card action it could
+     * afford (ignoring whether its main action is used) can still be paid without it, and it is
+     * not kept back for a reaction spell.
+     */
+    isSpare(die) {
+        if (this.player.reactionPolicy.reactionDice().includes(die)) {
+            return false;
+        }
+
+        const others = this.player.dice.filter((d) => d !== die);
+        return this.player
+            .getAllActions({ ignoreActionCost: true })
+            .filter((action) => !(action.card instanceof Die))
+            .every((action) => {
+                const context = action.createContext(this.player);
+                const diceReq = (action.cost || [])
+                    .filter((cost) => typeof cost.getDiceReq === 'function')
+                    .flatMap((cost) => cost.getDiceReq(context));
+                return diceReq.length === 0 || Dice.canMatch(others, diceReq);
+            });
     }
 
     static actionKey(action) {
