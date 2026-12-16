@@ -126,17 +126,22 @@ class BotGameRunner {
     }
 
     /**
-     * Plays one game to its end, or until it stalls or reaches a limit.
+     * Plays one game to its end, or until it stalls or reaches a limit. bot1 plays deck1.
+     * @param {Object} [options]
+     * @param {'bot1'|'bot2'} [options.firstPlayer] - who goes first; at random if not given
      * @returns {{outcome: 'won'|'stalled'|'round-limit'|'prompt-limit'|'error', winner: string|null,
-     *   rounds: number, prompts: number, stalls: string[], errors: string[], chat: string[]}}
+     *   firstPlayer: string, rounds: number, prompts: number, stalls: string[], errors: string[],
+     *   chat: string[]}}
      */
-    playGame(deck1, deck2, id = 'bot-game') {
+    playGame(deck1, deck2, id = 'bot-game', options = {}) {
         const { game, errors } = this.createGame(id);
         game.selectDeck('bot1', this.expandDeck(deck1));
         game.selectDeck('bot2', this.expandDeck(deck2));
-        // a solo game's human goes first; with two bots there is none, so pick one at random
+        // a solo game's human goes first; with two bots there is none, so the runner chooses
         const players = game.getPlayers();
-        game.gameFirstPlayer = players[Math.floor(Math.random() * players.length)];
+        game.gameFirstPlayer = options.firstPlayer
+            ? game.getPlayerByName(options.firstPlayer)
+            : players[Math.floor(Math.random() * players.length)];
 
         let outcome;
         try {

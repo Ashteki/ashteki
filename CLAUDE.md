@@ -16,7 +16,7 @@ npm run game                  # a game node (node server/gamenode); needed to ac
 npm run build                 # vite build -> dist/
 npm run release               # deploy: server/scripts/release.js checks https://ashteki.com/api/status and asks first if games are running or waiting (or the check fails), then pushes master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing). Deploying ends games in progress. `npm run release -- --yes` skips the question
 node server/scripts/user/makeSuperuser <username>
-node server/scripts/botGames.js --games 100 --group reborn --log <dir>   # bot-vs-bot games between random precons of a group: outcomes, stalls, errors
+node server/scripts/botGames.js --matchups server/scripts/botMatchups.json --seed 1 --quiet   # bot benchmark: fixed precon pairs from both seats; wins by deck and matchup, stalls, errors. See the script's header for random games, --round-robin, --log and --summary
 ```
 
 Running locally needs MongoDB and Redis (docker-compose.yml provides both). A second database, `leaguedb` (or `LEAGUEDB_URL`), holds the league pairings that `server/services/LeagueService.js` reads; in production it's the league bot's MongoDB Atlas database, so for local work point it at a local copy. Put config overrides in `config/local.json5`; `config/default.json5` holds the defaults and `config/custom-environment-variables.json5` maps environment variables. CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`, `npm test`. `.node-version` pins Node 22 for the Render-hosted services (the server needs 22.12+ to `require()` the ESM-only `jsondiffpatch`).

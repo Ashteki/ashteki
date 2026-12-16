@@ -1,0 +1,14 @@
+{
+    "description": "Benchmark for the bot: the first eight precons (core set and first expansions), every pair, each deck going first in half the games. Run with: node server/scripts/botGames.js --matchups server/scripts/botMatchups.json --seed 1 --quiet",
+    "decks": [
+        "The Iron Men",
+        "The Snakes in Silver",
+        "The Mist Guardian",
+        "The Cloudsea Siren",
+        "The Bloodwoods Queen",
+        "The Shadows of Viros",
+        "The Frostdale Giants",
+        "The Children of Blackcloud"
+    ],
+    "repeat": 5
+}

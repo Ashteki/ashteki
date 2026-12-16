@@ -23,6 +23,17 @@ describe('Bot game runner', function () {
         }
     });
 
+    it('lets the caller choose who goes first', function () {
+        const result = this.runner.playGame(
+            this.deck('The Iron Men'),
+            this.deck('The Mist Guardian'),
+            'first-player',
+            { firstPlayer: 'bot2' }
+        );
+
+        expect(result.firstPlayer).toBe('bot2');
+    });
+
     it('refuses a deck with a card it does not know', function () {
         const deck = Object.assign({}, this.deck('The Scholar of Ruin'), {
             cards: [{ id: 'no-such-card', count: 1 }]
