@@ -3,6 +3,7 @@ const ChosenDrawPrompt = require('../gamesteps/chosendrawprompt');
 const EndGamePrompt = require('../gamesteps/EndGamePrompt');
 const GameWonPrompt = require('../gamesteps/GameWonPrompt');
 const ManualModePrompt = require('../gamesteps/ManualModePrompt');
+const MeditatePrompt = require('../gamesteps/MeditatePrompt');
 const RematchPrompt = require('../gamesteps/RematchPrompt');
 const ActionWindow = require('../gamesteps/main/actionwindow');
 const SelectCardPrompt = require('../gamesteps/selectcardprompt');
@@ -31,6 +32,8 @@ class BotController {
         this.stalls = [];
         this.turnWindow = null;
         this.triedActions = new Set();
+        // the dice the bot's current meditation still has to turn to their power side
+        this.meditationDice = [];
     }
 
     /**
@@ -78,6 +81,8 @@ class BotController {
             answered = this.answerWithButton(prompt, button);
         } else if (prompt instanceof SelectCardPrompt) {
             answered = this.answerCardSelect(prompt);
+        } else if (prompt instanceof MeditatePrompt) {
+            answered = this.answerMeditate(prompt);
         } else {
             // any other prompt is answered from its buttons
             answered = this.answerMenu(prompt);
@@ -107,7 +112,42 @@ class BotController {
             return window.attackWith(this.player, step.target, step.attackers);
         }
 
+        if (step.type === 'meditate') {
+            this.meditationDice = [...step.dice];
+            return this.game.menuButton(this.player.name, 'meditate', window.uuid);
+        }
+
         return this.game.menuButton(this.player.name, 'done', window.uuid);
+    }
+
+    /**
+     * Meditates the top card of the deck for each planned die, turning the die to its power
+     * side (the side a die takes when first clicked), then stops.
+     */
+    answerMeditate(prompt) {
+        const name = this.player.name;
+        const die = this.meditationDice[0];
+        if (!die) {
+            return this.game.menuButton(name, 'done', prompt.uuid);
+        }
+
+        if (!prompt.cardSelected) {
+            return this.game.menuButton(name, 'top', prompt.uuid) || this.stopMeditating(prompt);
+        }
+
+        if (!prompt.diceSelected) {
+            this.game.dieClicked(name, die.uuid);
+            return prompt.diceSelected || this.stopMeditating(prompt);
+        }
+
+        this.meditationDice.shift();
+        return this.game.menuButton(name, 'set', prompt.uuid);
+    }
+
+    stopMeditating(prompt) {
+        this.meditationDice = [];
+        this.game.menuButton(this.player.name, 'clear', prompt.uuid);
+        return this.game.menuButton(this.player.name, 'done', prompt.uuid);
     }
 
     buttons(prompt) {

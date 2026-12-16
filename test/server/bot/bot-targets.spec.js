@@ -122,4 +122,36 @@ describe('Bot targets', function () {
             expect(this.ironWorker.attack).toBe(4);
         });
     });
+
+    describe('Empower, focused, with no unit worth taking tokens from', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['hammer-knight'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'saria-guideman',
+                    inPlay: ['iron-worker'],
+                    spellboard: ['empower', 'empower'],
+                    hand: [],
+                    // no charm die, so no Heart's Pull
+                    dicepool: ['natural', 'natural', 'sympathy', 'sympathy']
+                }
+            });
+            this.player2.dicepool.forEach((d) => (d.level = 'class'));
+        });
+
+        it('casts it, and skips the optional choice without an error', function () {
+            spyOn(this.game, 'reportError');
+            this.player1.endTurn();
+            expect(this.game.reportError).not.toHaveBeenCalled();
+            expect(this.ironWorker.tokens.status).toBe(1);
+        });
+    });
 });

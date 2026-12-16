@@ -1,0 +1,72 @@
+describe('Bot meditation', function () {
+    const setup = (botProfile, deckSize = 10) =>
+        function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    botProfile,
+                    // no charm die, so no Heart's Pull
+                    phoenixborn: 'saria-guideman',
+                    inPlay: [],
+                    spellboard: [],
+                    hand: ['frost-fang'],
+                    deck: Array(deckSize).fill('anchornaut'),
+                    dicepool: ['natural', 'natural', 'illusion', 'illusion']
+                }
+            });
+            // Frost Fang needs two natural class dice
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
+        };
+
+    describe('with meditateForDice, a card it cannot pay for', function () {
+        beforeEach(setup('default'));
+
+        it('meditates two cards from the top of its deck for the dice, then plays it', function () {
+            this.player1.endTurn();
+            expect(this.frostFang.location).toBe('play area');
+            expect(this.player2.discard.length).toBe(2);
+            expect(this.player2.deck.length).toBe(8);
+            expect(this.player2.player.actions.side).toBe(0);
+            expect(this.player1).toHaveDefaultPrompt();
+        });
+    });
+
+    describe('with meditateForDice, and a die left selected by an earlier prompt', function () {
+        beforeEach(setup('default'));
+
+        it('meditates without an error', function () {
+            this.player2.player.setSelectedDice([this.player2.dicepool[3]]);
+            spyOn(this.game, 'reportError');
+            this.player1.endTurn();
+            expect(this.game.reportError).not.toHaveBeenCalled();
+            expect(this.frostFang.location).toBe('play area');
+        });
+    });
+
+    describe('with meditateForDice, and few cards left in its deck', function () {
+        beforeEach(setup('default', 5));
+
+        it('does not meditate', function () {
+            this.player1.endTurn();
+            expect(this.frostFang.location).toBe('hand');
+            expect(this.player2.deck.length).toBe(5);
+        });
+    });
+
+    describe('without meditateForDice', function () {
+        beforeEach(setup('baseline'));
+
+        it('does not meditate', function () {
+            this.player1.endTurn();
+            expect(this.frostFang.location).toBe('hand');
+            expect(this.player2.discard.length).toBe(0);
+        });
+    });
+});

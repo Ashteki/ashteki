@@ -35,7 +35,8 @@ class DiceCost {
 
         let chosenDice = [];
         if (context.player.isBot) {
-            chosenDice = Dice.matchDice(context.player.dice, this.getDiceReq(context));
+            // a bot takes the first option of an either/or cost rather than be asked
+            chosenDice = Dice.matchDice(context.player.dice, this.getDiceReq(context), true);
         } else {
             chosenDice = Dice.matchDice(context.player.dice, nonBasics);
         }

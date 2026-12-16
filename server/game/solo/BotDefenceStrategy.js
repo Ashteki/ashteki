@@ -1,11 +1,14 @@
 const { Level } = require('../../constants');
 const AbilityDsl = require('../abilitydsl');
 const Dice = require('../dice');
-const { blockScore, remainingLife } = require('./BotCombat');
+const { blockScore, fight, remainingLife, unitValue } = require('./BotCombat');
 const SoloDefenceStrategy = require('./SoloDefenceStrategy');
 
 // the phoenixborn guards a unit only if it keeps at least this much life afterwards
 const PbGuardMargin = 5;
+// with pbGuardTrades, the phoenixborn guards only units worth at least this (attack + life left),
+// keeping its one guard a round for a unit that matters
+const PbGuardMinValue = 4;
 
 class BotDefenceStrategy extends SoloDefenceStrategy {
     get smart() {
@@ -142,7 +145,9 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
     }
 
     /**
-     * The phoenixborn guards a unit that would lose its fight, if it can spare the life.
+     * The phoenixborn guards a unit that would lose its fight, if it can spare the life. With
+     * pbGuardTrades it also guards a unit that would trade, but only one worth keeping: its life
+     * is a resource, spent to keep units that can still get value.
      */
     shouldPbGuard(attack) {
         const battle = attack.battles[0];
@@ -151,8 +156,19 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
             return false;
         }
 
-        const unguarded = blockScore(battle.attacker, battle.target, !battle.target.exhausted);
-        return unguarded < 0 && remainingLife(pb) - battle.attacker.attack >= PbGuardMargin;
+        if (remainingLife(pb) - battle.attacker.attack < PbGuardMargin) {
+            return false;
+        }
+
+        const strikesBack = !battle.target.exhausted;
+        if (this.player.profile.pbGuardTrades) {
+            return (
+                fight(battle.attacker, battle.target, strikesBack).defenderDies &&
+                unitValue(battle.target) >= PbGuardMinValue
+            );
+        }
+
+        return blockScore(battle.attacker, battle.target, strikesBack) < 0;
     }
 }
 

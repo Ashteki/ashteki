@@ -26,6 +26,12 @@ describe('BotCombat', function () {
         expect(trade).toBeGreaterThan(chump);
         expect(chump).toBeLessThan(0);
     });
+
+    it('counts armor against the damage of each blow', function () {
+        const armored = Object.assign(unit(3, 3), { armor: 1 });
+        expect(fight(unit(3, 3), armored)).toEqual({ attackerDies: true, defenderDies: false });
+        expect(fight(armored, unit(3, 3))).toEqual({ attackerDies: false, defenderDies: true });
+    });
 });
 
 describe('BotProfile', function () {
@@ -198,6 +204,41 @@ describe('Bot defence choices', function () {
             this.player1.clickPrompt('Ok');
             expect(this.mistSpirit.location).toBe('play area');
             expect(this.sariaGuideman.damage).toBe(2);
+        });
+    });
+
+    describe('when a unit is attacked by an armored unit it cannot get through', function () {
+        beforeEach(setup(['celestial-knight'], ['cerasaurus-mount']));
+
+        it('guards it with the phoenixborn rather than lose it for nothing', function () {
+            this.player1.clickAttack(this.cerasaurusMount);
+            this.player1.clickCard(this.celestialKnight);
+            expect(this.player1).toHavePrompt('Opponent WILL guard!');
+            this.player1.clickPrompt('Ok');
+            expect(this.cerasaurusMount.location).toBe('play area');
+        });
+    });
+
+    describe('with pbGuardTrades, when a unit that would trade is attacked', function () {
+        beforeEach(setup(['iron-worker'], ['iron-worker'], 'guardTrades'));
+
+        it('guards it with the phoenixborn', function () {
+            const botWorker = this.player2.player.unitsInPlay[0];
+            this.player1.clickAttack(botWorker);
+            this.player1.clickCard(this.player1.player.unitsInPlay[0]);
+            expect(this.player1).toHavePrompt('Opponent WILL guard!');
+            this.player1.clickPrompt('Ok');
+            expect(botWorker.location).toBe('play area');
+        });
+    });
+
+    describe('with pbGuardTrades, when a cheap unit that would be destroyed is attacked', function () {
+        beforeEach(setup(['iron-worker'], ['mist-spirit'], 'guardTrades'));
+
+        it('keeps the guard for a unit worth more', function () {
+            this.player1.clickAttack(this.mistSpirit);
+            this.player1.clickCard(this.ironWorker);
+            expect(this.player1).toHavePrompt('No guard');
         });
     });
 

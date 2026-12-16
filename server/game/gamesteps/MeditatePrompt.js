@@ -31,6 +31,8 @@ class MeditatePrompt extends UiPrompt {
         this.levelState = {};
         this.prevDie = {};
         this.choosingPlayer.clearSelectedCards();
+        // a die left selected by an earlier prompt would look like this meditation's die
+        this.choosingPlayer.clearSelectedDice();
     }
 
     get cardSelected() {

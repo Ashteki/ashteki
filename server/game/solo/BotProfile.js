@@ -12,14 +12,32 @@ const Profiles = {
         // choose ability targets at random
         smartTargets: false,
         // never use the phoenixborn's abilities
-        phoenixbornAbilities: false
+        phoenixbornAbilities: false,
+        // the phoenixborn guards units that would lose their fight, whatever they are worth
+        pbGuardTrades: false,
+        // never meditate
+        meditateForDice: false
     },
     default: {
         name: 'default',
         smartDefence: true,
         smartAttack: false,
         smartTargets: true,
-        phoenixbornAbilities: true
+        phoenixbornAbilities: true,
+        pbGuardTrades: false,
+        meditateForDice: true
+    },
+    // experiment: the phoenixborn also guards units that would trade, if they are worth keeping.
+    // On top of aggressive, as only its attacks give the other bot units to guard. Against
+    // aggressive (December 2026): 52% over 1200 Adventuring Party games, 50% over 560 precon games
+    guardTrades: {
+        name: 'guardTrades',
+        smartDefence: true,
+        smartAttack: true,
+        smartTargets: true,
+        phoenixbornAbilities: true,
+        pbGuardTrades: true,
+        meditateForDice: true
     },
     // trade-based attacks: still behind default in the benchmark (48% over 1200 Adventuring Party
     // games, December 2026), so the attack choice needs more work before it is switched on
@@ -28,7 +46,9 @@ const Profiles = {
         smartDefence: true,
         smartAttack: true,
         smartTargets: true,
-        phoenixbornAbilities: true
+        phoenixbornAbilities: true,
+        pbGuardTrades: false,
+        meditateForDice: true
     }
 };
 

@@ -1,5 +1,6 @@
-// Rough combat estimates for bot decisions. They use attack, life and wounds only, and ignore
-// card abilities (armour, triggered effects), so they are a guide, not a forecast.
+// Rough combat estimates for bot decisions. They use attack, life, wounds and armor only, and
+// ignore other card abilities (damage prevention, triggered effects), so they are a guide, not a
+// forecast.
 
 function remainingLife(card) {
     return Math.max(0, card.life - card.damage);
@@ -22,9 +23,14 @@ function unitValue(card) {
  */
 function fight(attacker, defender, strikesBack = true) {
     return {
-        attackerDies: strikesBack && defender.attack >= remainingLife(attacker),
-        defenderDies: attacker.attack >= remainingLife(defender)
+        attackerDies: strikesBack && damageDealt(defender, attacker) >= remainingLife(attacker),
+        defenderDies: damageDealt(attacker, defender) >= remainingLife(defender)
     };
+}
+
+// a unit's armor prevents that much of each blow
+function damageDealt(source, card) {
+    return Math.max(0, source.attack - (card.armor || 0));
 }
 
 /**

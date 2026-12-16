@@ -1,6 +1,7 @@
 const DefenceRules = require('../DefenceRules');
 const BotBrain = require('./BotBrain');
 const { fight, remainingLife, unitValue } = require('./BotCombat');
+const BotMeditation = require('./BotMeditation');
 
 /**
  * Chooses the bot's next step in its turn's action window: use a card, attack, or end the turn.
@@ -9,12 +10,13 @@ class BotTurnPolicy {
     constructor(player, brain = new BotBrain()) {
         this.player = player;
         this.brain = brain;
+        this.meditation = new BotMeditation(player);
     }
 
     /**
      * @param {Object} window - the ActionWindow
      * @param {Set<string>} tried - keys (see actionKey) of the actions already tried this turn
-     * @returns {{type: 'action', action: Object}|{type: 'attack', target: Object, attackers: Object[]}|{type: 'end'}}
+     * @returns {{type: 'action', action: Object}|{type: 'meditate', dice: Object[]}|{type: 'attack', target: Object, attackers: Object[]}|{type: 'end'}}
      */
     chooseTurnStep(window, tried) {
         if (this.player.anyEffect('mustAttack') && window.canAttack()) {
@@ -29,6 +31,11 @@ class BotTurnPolicy {
             return { type: 'action', action };
         }
 
+        const meditation = this.chooseMeditation(tried);
+        if (meditation) {
+            return { type: 'meditate', dice: meditation.dice };
+        }
+
         if (window.canAttack()) {
             const attack = this.chooseAttack();
             if (attack) {
@@ -40,10 +47,31 @@ class BotTurnPolicy {
     }
 
     chooseAction(tried) {
+        return this.wantedActions(this.player.getAllActions(), tried)[0] || null;
+    }
+
+    /**
+     * A meditation that pays for an action the bot wants but cannot afford with its dice as
+     * they are (profile setting meditateForDice).
+     */
+    chooseMeditation(tried) {
+        if (!(this.player.profile && this.player.profile.meditateForDice)) {
+            return null;
+        }
+
+        const wanted = this.wantedActions(
+            this.player.getAllActions({ ignoreDiceCost: true }),
+            tried
+        );
+        return this.meditation.plan(wanted);
+    }
+
+    /**
+     * The actions worth taking, best first.
+     */
+    wantedActions(actions, tried) {
         const params = {
-            legalActions: this.player
-                .getAllActions()
-                .filter((a) => !tried.has(BotTurnPolicy.actionKey(a))),
+            legalActions: actions.filter((a) => !tried.has(BotTurnPolicy.actionKey(a))),
             allActions: this.player.getAllActions({
                 ignoreDiceCost: true,
                 ignoreActionCost: true
@@ -53,10 +81,7 @@ class BotTurnPolicy {
 
         this.brain.weightActions(params);
 
-        const best = params.legalActions
-            .filter((a) => a.weight > 0)
-            .sort((a, b) => b.weight - a.weight);
-        return best[0] || null;
+        return params.legalActions.filter((a) => a.weight > 0).sort((a, b) => b.weight - a.weight);
     }
 
     /**
