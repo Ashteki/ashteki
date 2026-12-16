@@ -21,11 +21,19 @@ describe('Ethias Hollowbrook Erase ability', function () {
                 player2: {
                     phoenixborn: 'coal-roarkwin',
                     inPlay: ['hammer-knight', 'anchornaut'],
-                    spellboard: [],
+                    spellboard: ['summon-iron-rhino'],
                     hand: ['anchornaut'],
                     dicepool: ['natural', 'natural']
                 }
             });
+        });
+
+        it("cannot remove the opponent's ready spells", function () {
+            this.player1.useCardAbility(this.ethiasHollowbrook, 'Erase');
+            this.player1.clickDie(0);
+            expect(this.player1).toBeAbleToSelect(this.abundance);
+            expect(this.player1).toBeAbleToSelect(this.summonGilder);
+            expect(this.player1).not.toBeAbleToSelect(this.summonIronRhino);
         });
 
         it('remove a ready spell from the game then deal 2 damage to a unit and 1 damage to their pb ', function () {

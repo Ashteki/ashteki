@@ -14,6 +14,7 @@ class EthiasHollowbrook extends Card {
             target: {
                 activePromptTitle: 'Choose a ready spell to remove from the game',
                 cardType: CardType.ReadySpell,
+                controller: 'self',
                 location: 'spellboard',
                 gameAction: ability.actions.purge()
             },
