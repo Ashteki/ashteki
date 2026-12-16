@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import './LeaguePairings.scss';
 import './MyPairings.scss';
 
-import { useDispatch, useSelector } from 'react-redux';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { getAllPairings, sendSocketMessage } from '../../redux/actions';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
@@ -10,10 +10,13 @@ import dayjs from 'dayjs';
 
 const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
     const dispatch = useDispatch();
-    const { allPairings, user } = useSelector((state) => ({
-        allPairings: state.lobby.allPairings,
-        user: state.account.user
-    }));
+    const { allPairings, user } = useSelector(
+        (state) => ({
+            allPairings: state.lobby.allPairings,
+            user: state.account.user
+        }),
+        shallowEqual
+    );
 
     useEffect(() => {
         dispatch(getAllPairings());

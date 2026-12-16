@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { shallowEqual, useSelector, useDispatch } from 'react-redux';
 import { Form, Col, Button, Table, Row } from 'react-bootstrap';
 import { Formik } from 'formik';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -18,10 +18,13 @@ import './BlockList.scss';
 import { UserAction } from '../../redux/types';
 
 const BlockList = () => {
-    const { user, token } = useSelector((state) => ({
-        user: state.account.user,
-        token: state.account.token
-    }));
+    const { user, token } = useSelector(
+        (state) => ({
+            user: state.account.user,
+            token: state.account.token
+        }),
+        shallowEqual
+    );
     const dispatch = useDispatch();
     // const blockList = useSelector((state) => state.user.blockList);
     const addState = useSelector((state) => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navbar, Nav, NavDropdown, NavbarBrand } from 'react-bootstrap';
-import { useSelector } from 'react-redux';
+import { shallowEqual, useSelector } from 'react-redux';
 
 import Link from './Link';
 import { RightMenu, ProfileMenu, LeftMenu } from '../../menus';
@@ -32,13 +32,17 @@ const Navigation = (props) => {
             lobbyResponse: state.lobby.responseTime,
             lobbySocketConnected: state.lobby.connected,
             lobbySocketConnecting: state.lobby.connecting
-        })
+        }),
+        shallowEqual
     );
-    const { gameConnected, gameConnecting, gameResponse } = useSelector((state) => ({
-        gameConnected: state.games.connected,
-        gameConnecting: state.games.connecting,
-        gameResponse: state.games.responseTime
-    }));
+    const { gameConnected, gameConnecting, gameResponse } = useSelector(
+        (state) => ({
+            gameConnected: state.games.connected,
+            gameConnecting: state.games.connecting,
+            gameResponse: state.games.responseTime
+        }),
+        shallowEqual
+    );
 
     /**
      * @param {MenuItem} menuItem The menu item

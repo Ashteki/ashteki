@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { shallowEqual, useSelector, useDispatch } from 'react-redux';
 import { Col, Row } from 'react-bootstrap';
 // import Pagination from 'react-bootstrap-4-pagination';
 import DeckList from '../Components/Decks/DeckList';
@@ -17,10 +17,13 @@ import DeckGrid from '../Components/Decks/DeckGrid';
 
 const ChimeraPage = ({ onDeckSelected, tab = 0 }) => {
     const dispatch = useDispatch();
-    const { myChimeraDecks, chimeraDecks } = useSelector((state) => ({
-        myChimeraDecks: state.cards.myChimeraDecks,
-        chimeraDecks: state.cards.chimeraDecks
-    }));
+    const { myChimeraDecks, chimeraDecks } = useSelector(
+        (state) => ({
+            myChimeraDecks: state.cards.myChimeraDecks,
+            chimeraDecks: state.cards.chimeraDecks
+        }),
+        shallowEqual
+    );
 
     const apiState = useSelector((state) => {
         const retState = state.api[Decks.DeleteDeck];
@@ -49,11 +52,14 @@ const ChimeraPage = ({ onDeckSelected, tab = 0 }) => {
     const [showFaves, setShowFaves] = useState(false);
     const [pageNumber, setPageNumber] = useState(1);
 
-    const { numDecks, selectedDeck, deckReload } = useSelector((state) => ({
-        numDecks: state.cards.numDecks,
-        selectedDeck: state.cards.selectedDeck,
-        deckReload: state.cards.deckReload
-    }));
+    const { numDecks, selectedDeck, deckReload } = useSelector(
+        (state) => ({
+            numDecks: state.cards.numDecks,
+            selectedDeck: state.cards.selectedDeck,
+            deckReload: state.cards.deckReload
+        }),
+        shallowEqual
+    );
 
     useEffect(() => {
         const filter = [

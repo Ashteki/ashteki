@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Button } from 'react-bootstrap';
 import DeckList from '../Decks/DeckList.jsx';
 import { Tab, Tabs, TabList, TabPanel } from 'react-tabs';
 import 'react-tabs/style/react-tabs.css';
 import './SelectDeckModal.scss';
-import { useDispatch, useSelector } from 'react-redux';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { loadDecks, loadMyChimeraDecks } from '../../redux/actions/deck.js';
 import DeckFilter from '../Decks/DeckFilter.jsx';
 import debounce from 'lodash.debounce';
@@ -22,6 +22,22 @@ const SelectDeckModal = ({
     const showRestricted = user?.permissions.canVerifyDecks;
     const isSolo = ['standard', 'survival'].includes(gameFormat);
 
+    const allDecks = useSelector(
+        (state) => ({
+            myDecks: state.cards.decks,
+            myChimeraDecks: state.cards.myChimeraDecks,
+            standaloneDecks: state.cards.standaloneDecks,
+            adventuringPartyDecks: state.cards.adventuringPartyDecks,
+            firstAdventureDecks: state.cards.firstAdventureDecks,
+            chimeraDecks: state.cards.chimeraDecks,
+            pveDecks: state.cards.pveDecks,
+            dualDuelDecks: state.cards.dualDuelDecks,
+            oneCollectionDecks: state.cards.oneCollectionDecks,
+            ascendancyDecks: state.cards.ascendancyDecks,
+            dragonbornDecks: state.cards.dragonbornDecks
+        }),
+        shallowEqual
+    );
     const {
         myDecks,
         myChimeraDecks,
@@ -34,23 +50,15 @@ const SelectDeckModal = ({
         oneCollectionDecks,
         ascendancyDecks,
         dragonbornDecks
-    } = useSelector((state) => {
+    } = useMemo(() => {
         // restricted precons (unreleased, withdrawn or held back) are only for deck verifiers
         const available = (decks) => decks?.filter((d) => showRestricted || !d.restricted);
-        return {
-            myDecks: state.cards.decks,
-            myChimeraDecks: state.cards.myChimeraDecks,
-            standaloneDecks: available(state.cards.standaloneDecks),
-            adventuringPartyDecks: available(state.cards.adventuringPartyDecks),
-            firstAdventureDecks: available(state.cards.firstAdventureDecks),
-            chimeraDecks: available(state.cards.chimeraDecks),
-            pveDecks: available(state.cards.pveDecks),
-            dualDuelDecks: available(state.cards.dualDuelDecks),
-            oneCollectionDecks: available(state.cards.oneCollectionDecks),
-            ascendancyDecks: available(state.cards.ascendancyDecks),
-            dragonbornDecks: available(state.cards.dragonbornDecks)
-        };
-    });
+        const precons = {};
+        for (const [key, decks] of Object.entries(allDecks)) {
+            precons[key] = key === 'myDecks' || key === 'myChimeraDecks' ? decks : available(decks);
+        }
+        return precons;
+    }, [allDecks, showRestricted]);
     const [pbFilter, setPbFilter] = useState('');
     const [nameFilter, setNameFilter] = useState('');
     const [showFaves, setShowFaves] = useState(false);

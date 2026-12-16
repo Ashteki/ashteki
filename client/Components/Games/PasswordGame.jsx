@@ -1,5 +1,5 @@
 import React from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { shallowEqual, useSelector, useDispatch } from 'react-redux';
 
 import AlertPanel from '../Site/AlertPanel';
 import Panel from '../Site/Panel';
@@ -9,11 +9,14 @@ import { Button } from 'react-bootstrap';
 import { cancelPasswordJoin, sendSocketMessage } from '../../redux/actions';
 
 const PasswordGame = () => {
-    const { passwordError, passwordJoinType, passwordGame } = useSelector((state) => ({
-        passwordError: state.lobby.passwordError,
-        passwordGame: state.lobby.passwordGame,
-        passwordJoinType: state.lobby.passwordJoinType
-    }));
+    const { passwordError, passwordJoinType, passwordGame } = useSelector(
+        (state) => ({
+            passwordError: state.lobby.passwordError,
+            passwordGame: state.lobby.passwordGame,
+            passwordJoinType: state.lobby.passwordJoinType
+        }),
+        shallowEqual
+    );
     const [password, setPassword] = useState('');
     const dispatch = useDispatch();
 

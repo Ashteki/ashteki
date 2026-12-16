@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { shallowEqual, useSelector, useDispatch } from 'react-redux';
 import { Button, Form } from 'react-bootstrap';
 
 import Messages from '../GameBoard/Messages';
@@ -31,11 +31,14 @@ function showNotification(notification) {
 const PendingGame = () => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const user = useSelector((state) => state.account.user);
-    const { connecting, gameError, gameHost } = useSelector((state) => ({
-        connecting: state.games.connecting,
-        gameError: state.games.gameError,
-        gameHost: state.games.gameHost
-    }));
+    const { connecting, gameError, gameHost } = useSelector(
+        (state) => ({
+            connecting: state.games.connecting,
+            gameError: state.games.gameError,
+            gameHost: state.games.gameHost
+        }),
+        shallowEqual
+    );
     // const newGameType = useSelector((state) => state.lobby.newGameType);
     const notification = useRef();
     const [waiting, setWaiting] = useState(false);

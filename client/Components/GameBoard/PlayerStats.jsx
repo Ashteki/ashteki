@@ -19,7 +19,7 @@ import Clock from './Clock';
 import LifeRemaining from './LifeRemaining';
 import './PlayerStats.scss';
 import CardPileLink from './CardPileLink';
-import { useDispatch, useSelector } from 'react-redux';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { sendGameMessage } from '../../redux/actions';
 import Droppable from './Droppable';
 import ConcedeLeave from './ConcedeLeave';
@@ -165,11 +165,14 @@ const PlayerStats = ({
     const isReplay = currentGame?.isReplay;
     const user = useSelector((state) => state.account.user);
     const isSpectating = !currentGame?.players[user?.username];
-    const { gameConnected, gameConnecting, gameResponse } = useSelector((state) => ({
-        gameConnected: state.games.connected,
-        gameConnecting: state.games.connecting,
-        gameResponse: state.games.responseTime
-    }));
+    const { gameConnected, gameConnecting, gameResponse } = useSelector(
+        (state) => ({
+            gameConnected: state.games.connected,
+            gameConnecting: state.games.connecting,
+            gameResponse: state.games.responseTime
+        }),
+        shallowEqual
+    );
 
     const showServerStatus = leftMode && side === 'top' && !isReplay;
     const barRef = useRef(null);

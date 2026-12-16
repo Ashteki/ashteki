@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { shallowEqual, useSelector, useDispatch } from 'react-redux';
 import { Col, Row } from 'react-bootstrap';
 
 import NewGame from './NewGame';
@@ -33,12 +33,15 @@ const GameLobby = ({ gameId }) => {
         filterDefaults[filter.name] = true;
     }
 
-    const { games, newGame, currentGame, passwordGame } = useSelector((state) => ({
-        games: state.lobby.games,
-        newGame: state.lobby.newGame,
-        currentGame: state.lobby.currentGame,
-        passwordGame: state.lobby.passwordGame
-    }));
+    const { games, newGame, currentGame, passwordGame } = useSelector(
+        (state) => ({
+            games: state.lobby.games,
+            newGame: state.lobby.newGame,
+            currentGame: state.lobby.currentGame,
+            passwordGame: state.lobby.passwordGame
+        }),
+        shallowEqual
+    );
     const user = useSelector((state) => state.account.user);
     const showBot = user?.permissions?.playtester;
     const [currentFilter, setCurrentFilter] = useState(filterDefaults);

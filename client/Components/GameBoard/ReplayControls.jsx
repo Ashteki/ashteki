@@ -13,7 +13,7 @@ import {
     faPause,
     faPlay
 } from '@fortawesome/free-solid-svg-icons';
-import { useDispatch, useSelector } from 'react-redux';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import {
     replayRoundBack,
     replayRoundForward,
@@ -73,12 +73,15 @@ const ReplayControls = () => {
         'battle-resolved': 'Battle Resolved',
         end: 'Game End'
     };
-    const { stepIndex, stepTag, round, turn } = useSelector((state) => ({
-        stepIndex: state.lobby.stepIndex,
-        stepTag: state.lobby.stepTag,
-        round: state.lobby.currentGame.round,
-        turn: state.lobby.currentGame.activePlayerTurn
-    }));
+    const { stepIndex, stepTag, round, turn } = useSelector(
+        (state) => ({
+            stepIndex: state.lobby.stepIndex,
+            stepTag: state.lobby.stepTag,
+            round: state.lobby.currentGame.round,
+            turn: state.lobby.currentGame.activePlayerTurn
+        }),
+        shallowEqual
+    );
 
     const title = tagToTitle[stepTag] || stepTag;
 

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import AlertPanel from '../Components/Site/AlertPanel';
 import { useNavigate } from 'react-router-dom';
 
@@ -8,11 +8,14 @@ import { logout } from '../redux/actions';
 const Logout = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
-    const { apiMessage, apiSuccess, loggedOut } = useSelector((state) => ({
-        apiMessage: state.api.LOGOUT_ACCOUNT ? state.api.LOGOUT_ACCOUNT.message : undefined,
-        apiSuccess: state.api.LOGOUT_ACCOUNT ? state.api.LOGOUT_ACCOUNT.success : undefined,
-        loggedOut: state.account.loggedOut
-    }));
+    const { apiMessage, apiSuccess, loggedOut } = useSelector(
+        (state) => ({
+            apiMessage: state.api.LOGOUT_ACCOUNT ? state.api.LOGOUT_ACCOUNT.message : undefined,
+            apiSuccess: state.api.LOGOUT_ACCOUNT ? state.api.LOGOUT_ACCOUNT.success : undefined,
+            loggedOut: state.account.loggedOut
+        }),
+        shallowEqual
+    );
 
     useEffect(() => {
         dispatch(logout());

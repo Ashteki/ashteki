@@ -57,6 +57,7 @@ const placeholderPlayer = {
 // it with the chat button: that choice is kept on this device.
 const CHAT_OPEN_KEY = 'gameChatOpen';
 const WIDE_SCREEN = 1200;
+const NO_OPTION_SETTINGS = {};
 
 const isWideScreen = () => window.innerWidth >= WIDE_SCREEN;
 const chatOpenAtWidth = (wide) => wide && localStorage.getItem(CHAT_OPEN_KEY) !== 'false';
@@ -84,7 +85,8 @@ const GameBoard = () => {
     const zoomSticky = useSelector((state) => state.zoom.sticky);
 
     const cards = useSelector((state) => state.cards.cards);
-    const optionSettings = useSelector((state) => state.account.user.settings.optionSettings || {});
+    const optionSettings =
+        useSelector((state) => state.account.user.settings.optionSettings) || NO_OPTION_SETTINGS;
     const noCardZoom = optionSettings.noCardZoom;
     const authUser = useSelector((state) => state.auth.user);
     const user = useSelector((state) => state.account.user);

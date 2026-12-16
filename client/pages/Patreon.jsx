@@ -6,12 +6,14 @@ import * as actions from '../redux/actions';
 import AlertPanel from '../Components/Site/AlertPanel';
 import ApiStatus from '../Components/Site/ApiStatus';
 
+const NO_API_STATE = {};
+
 function Patreon({ code }) {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
     const accountLinked = useSelector((s) => s.account.accountLinked);
-    const apiState = useSelector((s) => s.api.ACCOUNT_LINK_REQUEST || {});
+    const apiState = useSelector((s) => s.api.ACCOUNT_LINK_REQUEST) || NO_API_STATE;
     const [successMessage, setSuccessMessage] = useState('');
 
     useEffect(() => {

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
+import { shallowEqual, useSelector, useDispatch } from 'react-redux';
 import { Col, Row } from 'react-bootstrap';
 import DeckList from '../Components/Decks/DeckList';
 import ViewDeck from '../Components/Decks/ViewDeck';
@@ -34,16 +34,19 @@ const DecksComponent = () => {
         setTabIndex(0);
     };
     const showRestricted = useSelector((state) => state.account.user?.permissions?.canVerifyDecks);
-    const allDecks = useSelector((state) => ({
-        myDecks: state.cards.decks,
-        standaloneDecks: state.cards.standaloneDecks,
-        adventuringPartyDecks: state.cards.adventuringPartyDecks,
-        firstAdventureDecks: state.cards.firstAdventureDecks,
-        pveDecks: state.cards.pveDecks,
-        dualDuelDecks: state.cards.dualDuelDecks,
-        oneCollectionDecks: state.cards.oneCollectionDecks,
-        ascendancyDecks: state.cards.ascendancyDecks
-    }));
+    const allDecks = useSelector(
+        (state) => ({
+            myDecks: state.cards.decks,
+            standaloneDecks: state.cards.standaloneDecks,
+            adventuringPartyDecks: state.cards.adventuringPartyDecks,
+            firstAdventureDecks: state.cards.firstAdventureDecks,
+            pveDecks: state.cards.pveDecks,
+            dualDuelDecks: state.cards.dualDuelDecks,
+            oneCollectionDecks: state.cards.oneCollectionDecks,
+            ascendancyDecks: state.cards.ascendancyDecks
+        }),
+        shallowEqual
+    );
     const myDecks = allDecks.myDecks;
     // restricted precons (unreleased, withdrawn or held back) are only for deck verifiers.
     // Memoised: standaloneDecks is an effect dependency below, so it must keep its identity.
@@ -65,11 +68,14 @@ const DecksComponent = () => {
     const [pageNumber, setPageNumber] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    const { numDecks, selectedDeck, deckReload } = useSelector((state) => ({
-        numDecks: state.cards.numDecks,
-        selectedDeck: state.cards.selectedDeck,
-        deckReload: state.cards.deckReload
-    }));
+    const { numDecks, selectedDeck, deckReload } = useSelector(
+        (state) => ({
+            numDecks: state.cards.numDecks,
+            selectedDeck: state.cards.selectedDeck,
+            deckReload: state.cards.deckReload
+        }),
+        shallowEqual
+    );
 
     useEffect(() => {
         const filter = [

@@ -2,7 +2,7 @@ import { faLock } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import React from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { selectDeck } from '../../redux/actions';
 import { PatreonStatus } from '../../types';
 import DeckDice from './DeckDice';
@@ -12,9 +12,12 @@ const DeckGrid = ({ decks, onDeckSelected, showWinRate }) => {
     const user = useSelector((state) => state.account.user);
     const allowPremium = user?.patreon === PatreonStatus.Pledged || user?.permissions?.isSupporter;
 
-    const { selectedDeck } = useSelector((state) => ({
-        selectedDeck: state.cards.selectedDeck
-    }));
+    const { selectedDeck } = useSelector(
+        (state) => ({
+            selectedDeck: state.cards.selectedDeck
+        }),
+        shallowEqual
+    );
 
     const dispatch = useDispatch();
 
