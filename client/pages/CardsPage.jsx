@@ -1,21 +1,49 @@
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+    faBolt,
+    faBookOpen,
+    faRecycle,
+    faShieldHalved,
+    faUsers,
+    faWandMagicSparkles
+} from '@fortawesome/free-solid-svg-icons';
+import { faClone } from '@fortawesome/free-regular-svg-icons';
 import './CardsPage.scss';
+import '../Components/GameBoard/Die.scss';
 import CardGallery from '../Components/Profile/CardGallery';
 import { Form, ToggleButton, ToggleButtonGroup } from 'react-bootstrap';
+import { cardTypeFilters, filterCards, magicFilters } from '../cardFilter.mjs';
+
+// The icons ashes.live uses for card types, with free stand-ins for its Font Awesome Pro ones
+// (fa-sparkles and fa-book-spells)
+const cardTypeIcons = {
+    Ally: faUsers,
+    'Action Spell': faWandMagicSparkles,
+    'Reaction Spell': faBolt,
+    'Alteration Spell': faClone,
+    'Ready Spell': faBookOpen,
+    Conjuration: faRecycle,
+    Phoenixborn: faShieldHalved
+};
+
+const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const CardsPage = () => {
     const allCards = useSelector((state) => state.cards.cards);
     const [deckType, setDeckType] = useState('player');
     const [searchText, setSearchText] = useState('');
-    const cardList = Object.values(allCards).filter(
-        (c) =>
-            !c.restricted &&
-            (c.deckType || 'player') === deckType &&
-            !c.stub.includes('ultimate') &&
-            !c.stub.includes('behaviour') &&
-            (!searchText || c.name.toLowerCase().includes(searchText.toLowerCase()))
-    );
+    const [magics, setMagics] = useState([]);
+    const [types, setTypes] = useState([]);
+    // Chimera and Dragonborn cards have no dice and their own card types
+    const showFilters = deckType === 'player';
+    const cardList = filterCards(Object.values(allCards), {
+        deckType,
+        searchText,
+        magics: showFilters ? magics : [],
+        types: showFilters ? types : []
+    });
 
     return (
         <div className='full-height'>
@@ -61,6 +89,61 @@ const CardsPage = () => {
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
                     />
+                    {showFilters && (
+                        <>
+                            <ToggleButtonGroup
+                                type='checkbox'
+                                value={types}
+                                onChange={setTypes}
+                                aria-label='Card type'
+                            >
+                                {cardTypeFilters.map((f) => (
+                                    <ToggleButton
+                                        key={f.value}
+                                        id={`type-${f.value}`}
+                                        value={f.value}
+                                        className='mini def icon-filter'
+                                        title={f.label}
+                                    >
+                                        <FontAwesomeIcon icon={cardTypeIcons[f.value]} />
+                                        <span className='visually-hidden'>{f.label}</span>
+                                    </ToggleButton>
+                                ))}
+                            </ToggleButtonGroup>
+                            <ToggleButtonGroup
+                                type='checkbox'
+                                value={magics}
+                                onChange={setMagics}
+                                aria-label='Magic'
+                                className='magic-filter'
+                            >
+                                {magicFilters.map((magic) => (
+                                    <ToggleButton
+                                        key={magic}
+                                        id={`magic-${magic}`}
+                                        value={magic}
+                                        className='mini def icon-filter'
+                                        title={capitalise(magic)}
+                                    >
+                                        <span
+                                            className={`die-filter ${
+                                                magic === 'basic' ? 'any' : magic
+                                            }`}
+                                        >
+                                            <span
+                                                className={
+                                                    magic === 'basic'
+                                                        ? 'phg-basic-magic'
+                                                        : `phg-${magic}-power`
+                                                }
+                                            />
+                                        </span>
+                                        <span className='visually-hidden'>{capitalise(magic)}</span>
+                                    </ToggleButton>
+                                ))}
+                            </ToggleButtonGroup>
+                        </>
+                    )}
                 </div>
                 <div className='card-browser'>
                     <CardGallery cards={cardList} />

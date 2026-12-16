@@ -36,12 +36,73 @@
 
     input {
         width: unset;
+
+        // Phones: the whole line, like the magic filter
+        @media (max-width: 576px) {
+            width: 100%;
+        }
     }
 
     .mini {
         &.active {
             background-color: #2a55b7 !important;
             border-color: #2a55b7 !important;
+        }
+    }
+
+    // Icon filters: pale grey so the dark type icons and the coloured dice read clearly,
+    // and blue when selected, like the deck type buttons
+    .icon-filter {
+        --bs-btn-bg: #e3e6ea;
+        --bs-btn-color: #2b3036;
+        --bs-btn-border-color: #b4bbc3;
+        --bs-btn-hover-bg: #f5f6f8;
+        --bs-btn-hover-color: #000;
+        --bs-btn-hover-border-color: #b4bbc3;
+        --bs-btn-active-bg: #2a55b7;
+        --bs-btn-active-color: #fff;
+        --bs-btn-active-border-color: #1d3f8c;
+        --bs-btn-padding-x: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 42px;
+        height: 38px;
+        font-size: 1.1rem;
+    }
+
+    // A magic shown as its coloured die face, as on the game board (Die.scss)
+    .die-filter {
+        display: inline-block;
+        width: 26px;
+        height: 26px;
+        line-height: 26px;
+        font-size: 1rem;
+        border-radius: 4px;
+        text-align: center;
+        box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+
+        [class^='phg-']::before {
+            padding-right: 0;
+        }
+    }
+
+    // Phones: the ten magics share the full width, so they fit on one line
+    @media (max-width: 576px) {
+        .magic-filter {
+            width: 100%;
+
+            .icon-filter {
+                --bs-btn-padding-x: 0;
+                flex: 1 1 0;
+                min-width: 0;
+            }
+
+            .die-filter {
+                width: 24px;
+                height: 24px;
+                line-height: 24px;
+            }
         }
     }
 }
