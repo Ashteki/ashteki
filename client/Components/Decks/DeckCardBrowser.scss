@@ -1,0 +1,122 @@
+@import '../../styles/variables';
+
+.deck-card-browser {
+    margin-top: 8px;
+
+    .deck-card-browser-cards {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: 8px;
+        margin-top: 8px;
+
+        // Beside the deck preview: scroll the cards, not the page, so the preview stays in view
+        @media (min-width: 992px) {
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+    }
+
+    .no-cards {
+        padding: 8px 0;
+    }
+
+    .browser-card {
+        position: relative;
+
+        .img-card {
+            display: block;
+            height: $keyteki-card-lg-height;
+            width: $keyteki-card-lg-width;
+            border-radius: 4px;
+        }
+
+        &.full .img-card {
+            opacity: 0.45;
+        }
+
+        &.chosen .img-card {
+            box-shadow: 0 0 0 3px #2a55b7;
+        }
+    }
+
+    .browser-card-image {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: none;
+
+        &:disabled {
+            cursor: default;
+        }
+    }
+
+    .browser-card-zoom,
+    .browser-card-count {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        border-radius: 4px;
+    }
+
+    .browser-card-zoom {
+        top: 2px;
+        right: 2px;
+        justify-content: center;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: 0;
+        font-size: 0.8rem;
+    }
+
+    .browser-card-count {
+        bottom: 2px;
+        right: 2px;
+        gap: 6px;
+        padding: 0 6px;
+        height: 26px;
+        font-weight: bold;
+
+        button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            padding: 0;
+            border: 0;
+            border-radius: 3px;
+            background: #c0392b;
+            color: #fff;
+            font-size: 0.7rem;
+        }
+    }
+}
+
+// Phones held upright: three cards across, as on the cards page
+@media (orientation: portrait) and (max-width: 576px) {
+    .deck-card-browser {
+        .browser-card {
+            width: calc((100% - 16px) / 3);
+
+            .img-card {
+                width: 100%;
+                height: auto;
+                aspect-ratio: 65 / 91;
+            }
+        }
+
+        .browser-card-image {
+            width: 100%;
+        }
+    }
+}
+
+.card-zoom-modal {
+    .img-fluid {
+        width: 100%;
+    }
+}

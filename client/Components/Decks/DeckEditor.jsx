@@ -1,14 +1,15 @@
 import React, { useMemo, useReducer, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Form, Col, Row } from 'react-bootstrap';
+import { Form, Col, Row, ToggleButton, ToggleButtonGroup } from 'react-bootstrap';
 import { Typeahead } from 'react-bootstrap-typeahead';
 import TextArea from '../Form/TextArea.jsx';
 import DeckHeader from './DeckHeader';
 import DeckSummary from './DeckSummary';
+import DeckCardBrowser from './DeckCardBrowser.jsx';
+import { emptyFilter } from '../Cards/CardFilters.jsx';
 import {
-    appendLine,
     buildDeck,
-    cardListLine,
+    changeCardCount,
     formatCardList,
     formatDiceList,
     hydrateDeck,
@@ -32,8 +33,16 @@ function draftReducer(draft, action) {
     switch (action.type) {
         case 'set':
             return { ...draft, [action.field]: action.value };
-        case 'addLine':
-            return { ...draft, cardsText: appendLine(draft.cardsText, action.line) };
+        case 'changeCount':
+            return {
+                ...draft,
+                cardsText: changeCardCount(
+                    draft.cardsText,
+                    action.card,
+                    action.change,
+                    action.cardPool
+                )
+            };
         default:
             return draft;
     }
@@ -41,7 +50,8 @@ function draftReducer(draft, action) {
 
 /**
  * Edits a deck and shows it as it stands. The text boxes are what the user edits: the deck is
- * worked out from them on each render, and saved in the stored shape.
+ * worked out from them on each render, and saved in the stored shape. In browse mode the card
+ * text box is swapped for a card browser, whose clicks change the text.
  * @param {object} props
  * @param {object} props.deck the deck to edit, in the stored shape (or hydrated)
  * @param {boolean} props.isChimera
@@ -57,6 +67,10 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
     const [draft, dispatch] = useReducer(draftReducer, undefined, () => initDraft(deck, cardsById));
     const [numberToAdd, setNumberToAdd] = useState('1');
     const [cardToAdd, setCardToAdd] = useState(null);
+    const [browsing, setBrowsing] = useState(false);
+    const [browseFilter, setBrowseFilter] = useState(() =>
+        emptyFilter(isChimera ? 'chimera' : 'player')
+    );
 
     // The cards this kind of deck can use, leaving out restricted cards for most users
     const cardPool = useMemo(
@@ -76,6 +90,14 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
         [cardPool, isChimera]
     );
     const lookupCards = useMemo(() => cardPool.filter(isDeckCard), [cardPool]);
+    const cardEntries = useMemo(
+        () => parseCardList(draft.cardsText, cardPool),
+        [draft.cardsText, cardPool]
+    );
+    const cardCounts = useMemo(
+        () => Object.fromEntries(cardEntries.map((e) => [e.id, e.count])),
+        [cardEntries]
+    );
 
     const deckToSave = useMemo(
         () =>
@@ -84,19 +106,20 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                 {
                     name: draft.name,
                     phoenixborn: draft.phoenixborn,
-                    cards: parseCardList(draft.cardsText, cardPool),
+                    cards: cardEntries,
                     // a chimera's dice are fixed
                     dicepool: isChimera ? deck.dicepool : parseDiceList(draft.diceText),
                     notes: draft.notes
                 },
                 cardsById
             ),
-        [deck, draft, cardPool, cardsById, isChimera]
+        [deck, draft, cardEntries, cardsById, isChimera]
     );
     const deckToShow = useMemo(() => hydrateDeck(deckToSave, cardsById), [deckToSave, cardsById]);
 
     const setField = (field) => (event) =>
         dispatch({ type: 'set', field, value: event.target.value });
+    const changeCount = (card, change) => dispatch({ type: 'changeCount', card, change, cardPool });
 
     function onAddCard(event) {
         event.preventDefault();
@@ -106,7 +129,7 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
             return;
         }
 
-        dispatch({ type: 'addLine', line: cardListLine(count, cardToAdd) });
+        changeCount(cardToAdd, count);
         typeaheadRef.current.clear();
         setCardToAdd(null);
     }
@@ -158,46 +181,93 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                     </Form.Control>
                                 </Col>
                             </Form.Group>
-                            <h4>
-                                You can type card names and quantities into the box below, or add
-                                them using this lookup box.
-                            </h4>
+                            <ToggleButtonGroup
+                                name='card-mode'
+                                type='radio'
+                                value={browsing ? 'browse' : 'text'}
+                                className='card-mode'
+                            >
+                                <ToggleButton
+                                    id='card-mode-text'
+                                    value='text'
+                                    onChange={() => setBrowsing(false)}
+                                    className='mini def'
+                                >
+                                    Type cards
+                                </ToggleButton>
+                                <ToggleButton
+                                    id='card-mode-browse'
+                                    value='browse'
+                                    onChange={() => setBrowsing(true)}
+                                    className='mini def'
+                                >
+                                    Browse cards
+                                </ToggleButton>
+                            </ToggleButtonGroup>
+                            {browsing ? (
+                                <DeckCardBrowser
+                                    cardPool={cardPool}
+                                    filter={browseFilter}
+                                    onFilterChange={setBrowseFilter}
+                                    counts={cardCounts}
+                                    leaderId={draft.phoenixborn}
+                                    onAdd={(card) => changeCount(card, 1)}
+                                    onRemove={(card) => changeCount(card, -1)}
+                                    onChooseLeader={(card) =>
+                                        dispatch({
+                                            type: 'set',
+                                            field: 'phoenixborn',
+                                            value: card.stub
+                                        })
+                                    }
+                                />
+                            ) : (
+                                <>
+                                    <h4>
+                                        You can type card names and quantities into the box below,
+                                        or add them using this lookup box.
+                                    </h4>
 
-                            <Form.Group as={Row} controlId='cardLookup'>
-                                <Form.Label column sm='3'>
-                                    Card
-                                </Form.Label>
-                                <Col sm='4'>
-                                    <Typeahead
-                                        options={lookupCards}
-                                        onChange={(selected) => setCardToAdd(selected[0])}
-                                        labelKey={'name'}
-                                        ref={typeaheadRef}
-                                        id='cardtypeahead'
+                                    <Form.Group as={Row} controlId='cardLookup'>
+                                        <Form.Label column sm='3'>
+                                            Card
+                                        </Form.Label>
+                                        <Col sm='4'>
+                                            <Typeahead
+                                                options={lookupCards}
+                                                onChange={(selected) => setCardToAdd(selected[0])}
+                                                labelKey={'name'}
+                                                ref={typeaheadRef}
+                                                id='cardtypeahead'
+                                            />
+                                        </Col>
+                                        <Form.Label column sm='1'>
+                                            Count
+                                        </Form.Label>
+                                        <Col sm='2'>
+                                            <Form.Control
+                                                as='input'
+                                                value={numberToAdd}
+                                                onChange={(e) => setNumberToAdd(e.target.value)}
+                                            />
+                                        </Col>
+                                        <Col sm='2'>
+                                            <button
+                                                className='btn btn-primary def'
+                                                onClick={onAddCard}
+                                            >
+                                                Add
+                                            </button>
+                                        </Col>
+                                    </Form.Group>
+                                    <TextArea
+                                        label='Cards'
+                                        rows='10'
+                                        value={draft.cardsText}
+                                        onChange={setField('cardsText')}
                                     />
-                                </Col>
-                                <Form.Label column sm='1'>
-                                    Count
-                                </Form.Label>
-                                <Col sm='2'>
-                                    <Form.Control
-                                        as='input'
-                                        value={numberToAdd}
-                                        onChange={(e) => setNumberToAdd(e.target.value)}
-                                    />
-                                </Col>
-                                <Col sm='2'>
-                                    <button className='btn btn-primary def' onClick={onAddCard}>
-                                        Add
-                                    </button>
-                                </Col>
-                            </Form.Group>
-                            <TextArea
-                                label='Cards'
-                                rows='10'
-                                value={draft.cardsText}
-                                onChange={setField('cardsText')}
-                            />
+                                </>
+                            )}
                             <h4>
                                 Enter dice quantities into the box below, one per line e.g. 3 Charm
                             </h4>

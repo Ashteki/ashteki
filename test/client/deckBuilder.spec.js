@@ -104,6 +104,43 @@ describe('deckBuilder', function () {
         expect(db.appendLine('1 A', '1 B\n')).toBe('1 A\n1 B\n');
     });
 
+    describe('changeCardCount', function () {
+        const moltenGold = cardsById['molten-gold'];
+
+        it('appends a line for a card the list does not have', function () {
+            expect(db.changeCardCount('', moltenGold, 1, pool)).toBe('1 Molten Gold\n');
+            expect(db.changeCardCount('1 Summon Mist Spirit', moltenGold, 1, pool)).toBe(
+                '1 Summon Mist Spirit\n1 Molten Gold\n'
+            );
+        });
+
+        it("raises the count on the card's first line, keeping the other lines", function () {
+            const text = '1 Summon Mist Spirit\n2x molten gold ff\n1 Molten Gold\n';
+
+            expect(db.changeCardCount(text, moltenGold, 1, pool)).toBe(
+                '1 Summon Mist Spirit\n3 molten gold ff\n1 Molten Gold\n'
+            );
+        });
+
+        it('lowers the counts from the last line up, dropping lines that reach 0', function () {
+            const text = '2 Molten Gold ff\n1 Summon Mist Spirit\n1 Molten Gold\n';
+
+            expect(db.changeCardCount(text, moltenGold, -1, pool)).toBe(
+                '2 Molten Gold ff\n1 Summon Mist Spirit\n'
+            );
+            expect(db.changeCardCount(text, moltenGold, -2, pool)).toBe(
+                '1 Molten Gold ff\n1 Summon Mist Spirit\n'
+            );
+            expect(db.changeCardCount(text, moltenGold, -5, pool)).toBe('1 Summon Mist Spirit\n');
+        });
+
+        it('leaves the text alone when removing a card it does not have', function () {
+            expect(db.changeCardCount('1 Summon Mist Spirit\n', moltenGold, -1, pool)).toBe(
+                '1 Summon Mist Spirit\n'
+            );
+        });
+    });
+
     describe('parseDiceList', function () {
         it('reads magic names and short forms, adding up repeats', function () {
             expect(db.parseDiceList('3 Charm\n2x nat\n2 cha\n3 nature')).toEqual([

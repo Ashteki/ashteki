@@ -7,7 +7,10 @@
 //   `status` saying whether it is legal. The deck lists and the deck summary show this shape.
 
 export const conjurationTypes = ['Conjuration', 'Conjured Alteration Spell', 'Conjured Aspect'];
-const leaderTypes = ['Phoenixborn', 'Chimera'];
+export const leaderTypes = ['Phoenixborn', 'Chimera'];
+
+// The most copies of one card a deck can have
+export const maxCopies = 3;
 
 const magicAliases = {
     art: 'artifice',
@@ -106,6 +109,35 @@ export function findCard(searchText, cardPool) {
 }
 
 /**
+ * Reads one line of a card list, such as "3 Molten Gold" or "1 Hammer Knight ff". Returns null
+ * for a line without a count, or whose name isn't a card that goes in the main list.
+ * @param {string} rawLine
+ * @param {object[]} cardPool the cards a name can match
+ * @returns {{ count: number, rest: string, card: object, ff: boolean } | null}
+ */
+function parseCardLine(rawLine, cardPool) {
+    const match = /^(\d+)x?\s*(.*)$/.exec(rawLine.trim());
+    if (!match) {
+        return null;
+    }
+
+    const rest = match[2].trim();
+    let name = rest;
+    let ff = false;
+    if (name.endsWith(' ff')) {
+        ff = true;
+        name = name.slice(0, -3).trim();
+    }
+
+    const card = name && findCard(name, cardPool);
+    if (!card || !isDeckCard(card)) {
+        return null;
+    }
+
+    return { count: parseInt(match[1]), rest, card, ff };
+}
+
+/**
  * Reads a card list such as "3 Molten Gold\n1 Hammer Knight ff" into stored card entries.
  * A name followed by " ff" is in the first five. Unknown names, and cards that don't go in the
  * main list, are left out: this runs on every keystroke, so a part-typed name can match the
@@ -117,29 +149,70 @@ export function findCard(searchText, cardPool) {
 export function parseCardList(text, cardPool) {
     const entries = [];
 
-    for (const { count, rest } of parseCountedLines(text)) {
-        let name = rest;
-        let ff = false;
-        if (name.endsWith(' ff')) {
-            ff = true;
-            name = name.slice(0, -3).trim();
-        }
-
-        const card = name && findCard(name, cardPool);
-        if (!card || !isDeckCard(card)) {
+    for (const rawLine of (text || '').split('\n')) {
+        const line = parseCardLine(rawLine, cardPool);
+        if (!line) {
             continue;
         }
 
-        const existing = entries.find((e) => e.id === card.stub);
+        const existing = entries.find((e) => e.id === line.card.stub);
         if (existing) {
-            existing.count += count;
-            existing.ff = existing.ff || ff;
+            existing.count += line.count;
+            existing.ff = existing.ff || line.ff;
         } else {
-            entries.push({ id: card.stub, count, ff });
+            entries.push({ id: line.card.stub, count: line.count, ff: line.ff });
         }
     }
 
     return entries;
+}
+
+/**
+ * Changes how many copies of a card a card list has, keeping the rest of the text as it is.
+ * Adding raises the count on the card's first line, or appends a line if it has none.
+ * Removing lowers the counts from its last line up, and drops lines that reach 0.
+ * @param {string} text
+ * @param {object} card the card to add or remove
+ * @param {number} change how many copies to add, or (negative) to remove
+ * @param {object[]} cardPool the cards a name can match
+ */
+export function changeCardCount(text, card, change, cardPool) {
+    const lines = (text || '').split('\n');
+    const cardLines = [];
+    lines.forEach((rawLine, index) => {
+        const line = parseCardLine(rawLine, cardPool);
+        if (line?.card.stub === card.stub) {
+            cardLines.push({ index, ...line });
+        }
+    });
+
+    if (change > 0) {
+        if (cardLines.length === 0) {
+            return appendLine(text, cardListLine(change, card));
+        }
+
+        const first = cardLines[0];
+        lines[first.index] = `${first.count + change} ${first.rest}`;
+        return lines.join('\n');
+    }
+
+    let toRemove = -change;
+    const dropped = new Set();
+    for (const line of cardLines.reverse()) {
+        if (toRemove <= 0) {
+            break;
+        }
+
+        const removed = Math.min(toRemove, line.count);
+        toRemove -= removed;
+        if (removed === line.count) {
+            dropped.add(line.index);
+        } else {
+            lines[line.index] = `${line.count - removed} ${line.rest}`;
+        }
+    }
+
+    return lines.filter((_, index) => !dropped.has(index)).join('\n');
 }
 
 /**
@@ -329,7 +402,7 @@ export function validateDeck(deck) {
     const uniques = !hasPhoenixborn || validUniques;
 
     const cardCount = sumCounts(deck.cards);
-    const maxThree = !deck.cards.some((c) => c.count > 3);
+    const maxThree = !deck.cards.some((c) => c.count > maxCopies);
     let aspectCheck = true;
     if (isChimera) {
         const bloodCount = (blood) => sumCounts(deck.cards.filter((c) => c.card.blood === blood));

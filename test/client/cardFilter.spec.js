@@ -42,6 +42,13 @@ describe('cardFilter', function () {
         expect(names({ deckType: 'chimera' })).toEqual(['Rampage']);
     });
 
+    it('shows restricted cards when asked to', function () {
+        expect(names({ includeRestricted: true, types: ['Ally'] })).toEqual([
+            'Hammer Knight',
+            'Secret'
+        ]);
+    });
+
     it('shows cards with any of the selected magics', function () {
         expect(names({ magics: ['natural'] })).toEqual(['Molten Gold', 'Hammer Knight']);
         expect(names({ magics: ['charm', 'basic'] })).toEqual([

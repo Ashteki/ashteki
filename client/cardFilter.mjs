@@ -1,4 +1,4 @@
-// Filters for the card browser (CardsPage). Dependency-free so test/client can load it.
+// Filters for the card browsers (CardsPage and the deck editor's browse mode). Dependency-free so test/client can load it.
 
 // The magics a card's dice can show, in the order the filter shows them
 export const magicFilters = [
@@ -31,13 +31,14 @@ export const cardTypeFilters = [
 
 /**
  * The cards to show. Within the magic and type filters a card matches any selected value;
- * an empty selection doesn't filter.
+ * an empty selection doesn't filter. Restricted cards are left out unless includeRestricted.
  * @param {object[]} cards card data, as in state.cards.cards
- * @param {{ deckType?: string, searchText?: string, magics?: string[], types?: string[] }} filter
+ * @param {{ deckType?: string, searchText?: string, magics?: string[], types?: string[],
+ *     includeRestricted?: boolean }} filter
  */
 export function filterCards(
     cards,
-    { deckType = 'player', searchText = '', magics = [], types = [] }
+    { deckType = 'player', searchText = '', magics = [], types = [], includeRestricted = false }
 ) {
     const search = searchText.trim().toLowerCase();
     const cardTypes = new Set(
@@ -46,7 +47,7 @@ export function filterCards(
 
     return cards.filter(
         (c) =>
-            !c.restricted &&
+            (includeRestricted || !c.restricted) &&
             (c.deckType || 'player') === deckType &&
             !c.stub.includes('ultimate') &&
             !c.stub.includes('behaviour') &&
