@@ -927,7 +927,7 @@ class Game extends EventEmitter {
      */
     promptForSelect(player, properties) {
         let choosingPlayer = player;
-        if (choosingPlayer.isDummy) {
+        if (choosingPlayer.isDummy && !choosingPlayer.isBot) {
             choosingPlayer = choosingPlayer.opponent;
             properties.promptTitle = 'CHIMERA CHOICE';
             properties.style = 'danger';
@@ -937,7 +937,7 @@ class Game extends EventEmitter {
 
     promptForDieSelect(player, properties) {
         let choosingPlayer = player;
-        if (choosingPlayer.isDummy) {
+        if (choosingPlayer.isDummy && !choosingPlayer.isBot) {
             choosingPlayer = choosingPlayer.opponent;
             properties.promptTitle = 'CHIMERA CHOICE';
             properties.style = 'danger';
@@ -1701,6 +1701,34 @@ class Game extends EventEmitter {
 
     continue() {
         this.pipeline.continue();
+        this.answerBotPrompts();
+    }
+
+    /**
+     * When the pipeline stops on a prompt for a bot, the bot answers it and the pipeline
+     * goes on, until it waits on a human (or a bot cannot answer).
+     */
+    answerBotPrompts() {
+        const bots = this.getPlayers().filter((p) => p.botController);
+        if (bots.length === 0 || this.answeringBotPrompts) {
+            return;
+        }
+
+        this.answeringBotPrompts = true;
+        try {
+            // a guard against a prompt that keeps coming back
+            for (let i = 0; i < 200; i++) {
+                if (!bots.some((bot) => bot.botController.answerPrompt())) {
+                    return;
+                }
+
+                this.pipeline.continue();
+            }
+
+            logger.warn(`Bots answered 200 prompts in a row in game ${this.id}; stopping`);
+        } finally {
+            this.answeringBotPrompts = false;
+        }
     }
 
     logMeditation(player) {

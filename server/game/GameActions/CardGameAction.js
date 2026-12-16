@@ -60,6 +60,8 @@ class CardGameAction extends GameAction {
                 player: context.player,
                 context: context,
                 selector: selector,
+                // lets a bot tell whether the effect helps or harms the cards it picks
+                originAction: this,
                 onSelect: (player, cards) => {
                     this.setTarget(cards);
                     if (this.promptForSelect.message) {

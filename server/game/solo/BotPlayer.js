@@ -1,3 +1,4 @@
+const BotController = require('./BotController');
 const BotDefenceStrategy = require('./BotDefenceStrategy');
 const BotDicePromptStrategy = require('./BotDicePromptStrategy');
 const BotFFStrategy = require('./BotFFStrategy');
@@ -11,6 +12,7 @@ class BotPlayer extends DummyPlayer {
         this.dicePromptStrategy = new BotDicePromptStrategy(this);
         this.targetCardStrategy = new BotTargetCardStrategy(this);
         this.defenderStrategy = new BotDefenceStrategy(this, game);
+        this.botController = new BotController(game, this);
     }
 
     get confirmOneClick() {

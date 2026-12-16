@@ -75,7 +75,7 @@ class ChooseGameAction extends GameAction {
             handlers
         };
         let choosingPlayer = this.player || context.player;
-        if (choosingPlayer.isDummy) {
+        if (choosingPlayer.isDummy && !choosingPlayer.isBot) {
             choosingPlayer = choosingPlayer.opponent;
             properties.promptTitle = 'CHIMERA CHOICE';
             properties.style = 'danger';
