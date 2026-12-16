@@ -148,7 +148,30 @@ describe('cards reducer', function () {
         expect(state.selectedDeck._id).toBe('d');
     });
 
-    it('clears the user deck lists when a deck is saved', function () {
+    it('moves a saved deck to the top of its list and selects it', function () {
+        const state = apply(withCards, decksReceived([storedDeck('a'), storedDeck('b')]), {
+            type: 'DECK_SAVED',
+            response: { deck: storedDeck('b', { name: 'Renamed' }) }
+        });
+
+        expect(state.decks.map((d) => d._id)).toEqual(['b', 'a']);
+        expect(state.decks[0].name).toBe('Renamed');
+        expect(state.selectedDeck.name).toBe('Renamed');
+        expect(state.selectedDeck.status.cardCount).toBe(3);
+    });
+
+    it('adds a new saved chimera deck to the chimera list', function () {
+        const state = apply(withCards, decksReceived([storedDeck('a')]), {
+            type: 'DECK_SAVED',
+            response: { deck: storedDeck('c', { mode: 'chimera' }) }
+        });
+
+        expect(state.myChimeraDecks.map((d) => d._id)).toEqual(['c']);
+        expect(state.decks.map((d) => d._id)).toEqual(['a']);
+        expect(state.selectedDeck._id).toBe('c');
+    });
+
+    it('clears the user deck lists when a save returns no deck', function () {
         const state = apply(withCards, decksReceived([storedDeck('a')]), {
             type: 'DECK_SAVED',
             response: {}

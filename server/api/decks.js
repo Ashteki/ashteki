@@ -347,7 +347,7 @@ module.exports.init = function (server) {
 
             let data = Object.assign({ id: req.params.id }, req.body);
 
-            deckService.update(data);
+            await deckService.update(data);
 
             res.send({ success: true, message: 'Saved' });
         })
@@ -467,9 +467,10 @@ module.exports.init = function (server) {
 
             let data = Object.assign({ id: req.params.id }, req.body);
 
-            deckService.update(data);
+            await deckService.update(data);
+            const saved = await deckService.getById(req.params.id);
 
-            res.send({ success: true, message: 'Saved' });
+            res.send({ success: true, message: 'Saved', deck: saved });
         })
     );
 

@@ -87,10 +87,19 @@ const cardsSlice = createSlice({
                 state[list].unshift(deck);
                 state.selectedDeck = deck;
             })
-            .addCase(Decks.DeckSaved, (state) => {
-                // the deck pages load the lists again
-                state.decks = [];
-                state.myChimeraDecks = [];
+            .addCase(Decks.DeckSaved, (state, action) => {
+                // the deck pages load the lists again; until then the saved deck goes to the top
+                // of its list and is selected, so the old version isn't shown in the meantime
+                if (!action.response.deck) {
+                    state.decks = [];
+                    state.myChimeraDecks = [];
+                    return;
+                }
+
+                const deck = hydrateDeck(action.response.deck, cardData(state));
+                const list = deck.mode === 'chimera' ? 'myChimeraDecks' : 'decks';
+                state[list] = [deck, ...state[list].filter((d) => d._id !== deck._id)];
+                state.selectedDeck = deck;
             })
             .addCase(Decks.DeckImported, (state, action) => {
                 const deck = hydrateDeck(action.response.deck, cardData(state));
