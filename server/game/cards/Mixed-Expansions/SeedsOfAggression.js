@@ -16,15 +16,17 @@ class SeedsOfAggression extends Card {
                     cardType: BattlefieldTypes,
                     controller: 'opponent',
                     gameAction: [
+                        // either unit can be missing: copied by Copycat with no unit of
+                        // the copier's own to choose
                         ability.actions.dealDamage((context) => ({
                             target: context.targets.theirs,
-                            amount: context.targets.myUnit.attack,
+                            amount: context.targets.myUnit ? context.targets.myUnit.attack : 0,
                             sourceType: 'unit',
                             damageSource: context.targets.myUnit
                         })),
                         ability.actions.dealDamage((context) => ({
                             target: context.targets.myUnit,
-                            amount: context.targets.theirs.attack,
+                            amount: context.targets.theirs ? context.targets.theirs.attack : 0,
                             sourceType: 'unit',
                             damageSource: context.targets.theirs
                         }))

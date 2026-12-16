@@ -54,3 +54,34 @@ describe('Seeds of Aggression', function () {
         expect(this.mistSpirit.location).toBe('archives');
     });
 });
+
+describe('Seeds of Aggression copied by Copycat when the copier has no units left', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: ['false-demon'],
+                dicepool: ['charm', 'charm', 'divine'],
+                hand: ['seeds-of-aggression']
+            },
+            player2: {
+                phoenixborn: 'coal-roarkwin',
+                inPlay: ['hollow'],
+                hand: ['copycat'],
+                dicepool: ['charm', 'natural', 'natural', 'illusion', 'charm', 'charm']
+            }
+        });
+    });
+
+    it('resolves without a unit of their own', function () {
+        this.player1.play(this.seedsOfAggression);
+        this.player1.clickCard(this.falseDemon);
+        this.player1.clickCard(this.hollow);
+        expect(this.hollow.location).toBe('discard');
+
+        this.player2.clickCard(this.copycat);
+        this.player2.clickDie(0);
+
+        expect(this.player1).toHaveDefaultPrompt();
+    });
+});
