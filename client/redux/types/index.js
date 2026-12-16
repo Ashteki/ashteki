@@ -11,6 +11,8 @@ export const Api = Object.freeze({
 });
 
 export const Decks = Object.freeze({
+    RequestDeck: 'REQUEST_DECK',
+    DeckReceived: 'RECEIVE_DECK',
     SaveDeck: 'SAVE_DECK',
     DeckSaved: 'DECK_SAVED',
     DeleteDeck: 'DELETE_DECK',

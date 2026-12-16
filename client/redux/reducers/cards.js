@@ -109,7 +109,6 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
             console.log('decks processed');
 
             newState = Object.assign({}, state, {
-                singleDeck: false,
                 numDecks: action.response.numDecks,
                 decks: action.response.decks
             });
@@ -121,7 +120,6 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
         case 'CHIMERA_DECKS_RECEIVED':
             processDecks(action.response.decks, state);
             newState = Object.assign({}, state, {
-                singleDeck: false,
                 numDecks: action.response.numDecks,
                 myChimeraDecks: action.response.decks
             });
@@ -256,46 +254,9 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
             });
 
             return newState;
-        case 'REQUEST_DECK':
-            return Object.assign({}, state, {
-                deckSaved: false,
-                deckDeleted: false
-            });
-        case Decks.RequestDecks:
-            newState = Object.assign({}, state, {
-                deckSaved: false,
-                deckDeleted: false
-            });
-
-            return newState;
-        case 'REQUEST_CHIMERA_DECKS':
-            newState = Object.assign({}, state, {
-                deckSaved: false,
-                deckDeleted: false
-            });
-
-            return newState;
-        case 'RECEIVE_DECK':
-            newState = Object.assign({}, state, {
-                singleDeck: true,
-                deckSaved: false
-            });
-
-            if (!newState.decks.some((deck) => deck._id === action.response.deck._id)) {
-                newState.decks.push(processDecks([action.response.deck], state));
-            }
-
-            var selected = newState.decks.find((deck) => {
-                return deck._id === action.response.deck._id;
-            });
-
-            newState = selectDeck(newState, selected);
-
-            return newState;
         case 'SELECT_DECK':
             newState = Object.assign({}, state, {
-                selectedDeck: action.deck,
-                deckSaved: false
+                selectedDeck: action.deck
             });
 
             if (newState.selectedDeck) {
@@ -310,7 +271,6 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
                 myChimDecks.unshift(action.response.deck);
                 newState = Object.assign({}, state, {
                     selectedDeck: action.response.deck,
-                    deckSaved: true,
                     myChimeraDecks: myChimDecks
                 });
                 processDecks(newState.myChimeraDecks, state);
@@ -318,36 +278,16 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
                 var myDecks = [action.response.deck, ...state.decks];
                 newState = Object.assign({}, state, {
                     selectedDeck: action.response.deck,
-                    deckSaved: true,
                     decks: myDecks
                 });
                 processDecks(newState.decks, state);
             }
 
             return newState;
-        case 'SAVE_DECK':
-            newState = Object.assign({}, state, {
-                deckSaved: false
-            });
-
-            return newState;
         case 'DECK_SAVED':
             newState = Object.assign({}, state, {
-                deckSaved: true,
                 decks: [],
                 myChimeraDecks: []
-            });
-
-            return newState;
-        case Decks.ImportDeck:
-            newState = Object.assign({}, state, {
-                deckSaved: false
-            });
-
-            return newState;
-        case Decks.LinkDeck:
-            newState = Object.assign({}, state, {
-                deckSaved: false
             });
 
             return newState;
@@ -355,7 +295,6 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
             decks = state.decks;
             decks.unshift(action.response.deck);
             newState = Object.assign({}, state, {
-                deckSaved: true,
                 selectedDeck: action.response.deck,
                 decks: decks
             });
@@ -365,9 +304,7 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
             return newState;
 
         case Decks.DeckLinked:
-            newState = Object.assign({}, state, {
-                deckSaved: false
-            });
+            newState = Object.assign({}, state, {});
 
             var patched = newState.decks.find((deck) => {
                 return deck._id === action.response.deckId;
@@ -384,9 +321,7 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
             return newState;
 
         case 'DECK_DELETED':
-            newState = Object.assign({}, state, {
-                deckDeleted: true
-            });
+            newState = Object.assign({}, state, {});
 
             var chimeraDeleted = !!state.myChimeraDecks.find(
                 (d) => d._id === action.response.deckId
@@ -405,11 +340,6 @@ export default function (state = { decks: [], myChimeraDecks: [], cards: {} }, a
             }
 
             return newState;
-        case 'CLEAR_DECK_STATUS':
-            return Object.assign({}, state, {
-                deckDeleted: false,
-                deckSaved: false
-            });
         case 'DECK_FAVED':
             newState = Object.assign({}, state, {});
 

@@ -35,19 +35,14 @@ export function loadMyChimeraDecks(options = {}) {
     };
 }
 
+/**
+ * Fetches one of the user's decks. The deck isn't kept in the store: dispatching this resolves
+ * to the response, with the deck as `deck`, or to undefined if it can't be loaded.
+ */
 export function loadDeck(deckId) {
     return {
-        types: ['REQUEST_DECK', 'RECEIVE_DECK'],
-        shouldCallAPI: (state) => {
-            let ret =
-                state.cards.decks.length === 0 ||
-                !state.cards.decks.some((deck) => {
-                    return deck._id === deckId;
-                });
-
-            return ret;
-        },
-        APIParams: { url: `/api/decks/${deckId}`, cache: false }
+        types: [Decks.RequestDeck, Decks.DeckReceived],
+        APIParams: { url: `/api/decks/${encodeURIComponent(deckId)}`, cache: false }
     };
 }
 
@@ -192,12 +187,6 @@ function formatCards(cards) {
     return cards.map((card) => {
         return { id: card.id, count: card.count || 1, ff: card.ff };
     });
-}
-
-export function clearDeckStatus() {
-    return {
-        type: 'CLEAR_DECK_STATUS'
-    };
 }
 
 export function loadStandaloneDecks() {

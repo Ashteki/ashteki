@@ -30,7 +30,7 @@ const ViewDeck = ({ deck, editMode, allowEdit, onDuplicate }) => {
         }
     };
     const handleEditClick = () => {
-        navigate('/decks/edit');
+        navigate(`/decks/edit?deckId=${encodeURIComponent(deck._id)}`);
     };
     const handleDuplicateClick = () => {
         dispatch(duplicateDeck(deck));
