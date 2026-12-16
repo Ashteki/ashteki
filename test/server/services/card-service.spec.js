@@ -17,7 +17,14 @@ describe('AshesCardService', function () {
         writePack(this.directory, 'core.json', {
             results: [
                 { name: 'Aradel Summergaard', stub: 'aradel-summergaard', type: 'Phoenixborn' },
-                { name: 'Hammer Knight', stub: 'hammer-knight', type: 'Ally', pack_code: 'core' },
+                {
+                    name: 'Hammer Knight',
+                    stub: 'hammer-knight',
+                    type: 'Ally',
+                    pack_code: 'core',
+                    magicCost: { 'natural:class': 1, basic: 1 },
+                    effectMagicCost: { 'charm:class': 1 }
+                },
                 { name: 'Held Back', stub: 'held-back', type: 'Ally', restricted: true }
             ]
         });
@@ -75,6 +82,13 @@ describe('AshesCardService', function () {
         expect(cards['hammer-knight'].name).toBe('Hammer Knight (core)');
         expect(cards['hammer-knight-chimera'].name).toBe('Hammer Knight (chm)');
         expect(cards['aradel-summergaard'].name).toBe('Aradel Summergaard');
+    });
+
+    it("gives each card's magic costs, for the deck editor's dice", async function () {
+        const cards = await this.service.getAllCards({ shortForm: true });
+
+        expect(cards['hammer-knight'].magicCost).toEqual({ 'natural:class': 1, basic: 1 });
+        expect(cards['hammer-knight'].effectMagicCost).toEqual({ 'charm:class': 1 });
     });
 
     it('restricts cards in a pack before its release date', async function () {

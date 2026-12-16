@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Modal } from 'react-bootstrap';
+import { Modal, ToggleButton } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faMagnifyingGlassPlus, faMinus } from '@fortawesome/free-solid-svg-icons';
+import { faSquareCheck } from '@fortawesome/free-regular-svg-icons';
 import CardImage from '../GameBoard/CardImage';
 import CardFilters, { activeFilter } from '../Cards/CardFilters.jsx';
 import { filterCards } from '../../cardFilter.mjs';
@@ -13,7 +14,8 @@ import './DeckCardBrowser.scss';
  * adds a copy to the deck, or for a Phoenixborn or Chimera makes it the deck's.
  * @param {object} props
  * @param {object[]} props.cardPool the cards this deck can use
- * @param {object} props.filter the filter, kept by the editor so it lasts between modes
+ * @param {object} props.filter the filter, kept by the editor so it lasts between modes; as
+ *     well as the cards page's filter, inDeck shows only the cards in the deck
  * @param {function(object): void} props.onFilterChange
  * @param {Object<string, number>} props.counts copies of each card in the deck, by stub
  * @param {string} props.leaderId the deck's Phoenixborn or Chimera
@@ -33,13 +35,17 @@ function DeckCardBrowser({
 }) {
     const [zoomedCard, setZoomedCard] = useState(null);
 
-    const cards = useMemo(
-        () =>
-            filterCards(cardPool, { ...activeFilter(filter), includeRestricted: true }).filter(
-                (card) => isDeckCard(card) || leaderTypes.includes(card.type)
-            ),
-        [cardPool, filter]
-    );
+    const cards = useMemo(() => {
+        // a Phoenixborn or Chimera is in the deck if it's the deck's
+        const inDeck = (card) =>
+            leaderTypes.includes(card.type) ? card.stub === leaderId : !!counts[card.stub];
+
+        return filterCards(cardPool, { ...activeFilter(filter), includeRestricted: true }).filter(
+            (card) =>
+                (isDeckCard(card) || leaderTypes.includes(card.type)) &&
+                (!filter.inDeck || inDeck(card))
+        );
+    }, [cardPool, filter, counts, leaderId]);
 
     return (
         <div className='deck-card-browser'>
@@ -48,6 +54,22 @@ function DeckCardBrowser({
                 onChange={onFilterChange}
                 // conjurations come with the cards that conjure them
                 leaveOutTypes={['Conjuration']}
+                afterTypes={
+                    <ToggleButton
+                        id='in-deck'
+                        type='checkbox'
+                        value='in-deck'
+                        checked={!!filter.inDeck}
+                        onChange={(e) =>
+                            onFilterChange({ ...filter, inDeck: e.currentTarget.checked })
+                        }
+                        className='mini def icon-filter'
+                        title='Only cards in the deck'
+                    >
+                        <FontAwesomeIcon icon={faSquareCheck} />
+                        <span className='visually-hidden'>Only cards in the deck</span>
+                    </ToggleButton>
+                }
             />
             <div className='deck-card-browser-cards'>
                 {cards.length === 0 && <div className='no-cards'>No cards match.</div>}

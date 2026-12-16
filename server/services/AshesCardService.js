@@ -72,6 +72,9 @@ class AshesCardService {
                             deckType: card.deckType,
                             dice: card.dice,
                             altDice: card.altDice,
+                            // the deck editor adds the dice a card needs
+                            magicCost: card.magicCost,
+                            effectMagicCost: card.effectMagicCost,
                             behaviourCard: card.behaviorCard,
                             ultimateCard: card.ultimateCard,
                             blood: card.blood,

@@ -14,6 +14,7 @@ const DeckDice = ({ deck, onDieClick, onDieHover, size, slotCount = 10 }) => {
                     for (let i = 0; i < diceCount.count; i++) {
                         diceToRender.push(
                             <DieIcon
+                                key={`${diceCount.magic}-${i}`}
                                 die={{ magic: diceCount.magic, level: 'power' }}
                                 onClick={() => onDieClick && onDieClick({ magic: diceCount.magic })}
                                 onMouseOver={() =>
@@ -26,7 +27,7 @@ const DeckDice = ({ deck, onDieClick, onDieHover, size, slotCount = 10 }) => {
                 });
         }
         for (let i = diceToRender.length; i < slotCount; i++) {
-            diceToRender.push(<DieSlot />);
+            diceToRender.push(<DieSlot key={`slot-${i}`} />);
         }
         return diceToRender;
     };

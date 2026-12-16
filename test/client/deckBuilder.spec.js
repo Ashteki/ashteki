@@ -173,6 +173,104 @@ describe('deckBuilder', function () {
         expect(db.deriveConjurations(['summon-mist-spirit'], cardsById)).toEqual([]);
     });
 
+    describe('cardDiceNeeds', function () {
+        it('counts class and power dice of each magic, leaving out basic', function () {
+            const card = {
+                magicCost: {
+                    'ceremonial:power': 1,
+                    'ceremonial:class': 1,
+                    'natural:class': 1,
+                    basic: 1
+                }
+            };
+
+            expect(db.cardDiceNeeds(card)).toEqual({ ceremonial: 2, natural: 1 });
+        });
+
+        it('leaves out parallel costs', function () {
+            const card = { magicCost: { 'ceremonial:power / sympathy:power': 1, basic: 1 } };
+
+            expect(db.cardDiceNeeds(card)).toEqual({});
+        });
+
+        it('takes the larger of the cost and the effect cost for each magic', function () {
+            const card = {
+                magicCost: { 'natural:class': 1 },
+                effectMagicCost: { 'natural:power': 2, 'time:class': 1 }
+            };
+
+            expect(db.cardDiceNeeds(card)).toEqual({ natural: 2, time: 1 });
+        });
+
+        it('needs nothing for a card with no magic cost', function () {
+            expect(db.cardDiceNeeds({ cost: ['[[main]]'] })).toEqual({});
+        });
+    });
+
+    describe('changeDiceCount', function () {
+        const pool = [
+            { magic: 'charm', count: 5 },
+            { magic: 'natural', count: 3 }
+        ];
+
+        it('adds dice of a magic, new or already in the pool', function () {
+            expect(db.changeDiceCount(pool, 'natural', 1)).toEqual([
+                { magic: 'charm', count: 5 },
+                { magic: 'natural', count: 4 }
+            ]);
+            expect(db.changeDiceCount(pool, 'time', 1)).toEqual([
+                ...pool,
+                { magic: 'time', count: 1 }
+            ]);
+        });
+
+        it('adds no more dice than there is room for', function () {
+            expect(db.changeDiceCount(pool, 'time', 5)).toEqual([
+                ...pool,
+                { magic: 'time', count: 2 }
+            ]);
+
+            const full = [{ magic: 'charm', count: 10 }];
+            expect(db.changeDiceCount(full, 'time', 1)).toBe(full);
+        });
+
+        it('takes dice away, dropping a magic that reaches 0', function () {
+            expect(db.changeDiceCount(pool, 'charm', -1)).toEqual([
+                { magic: 'charm', count: 4 },
+                { magic: 'natural', count: 3 }
+            ]);
+            expect(db.changeDiceCount(pool, 'natural', -5)).toEqual([{ magic: 'charm', count: 5 }]);
+            expect(db.changeDiceCount(pool, 'time', -1)).toBe(pool);
+        });
+    });
+
+    describe('addCardDice', function () {
+        const card = { magicCost: { 'charm:class': 2, 'time:power': 1, basic: 1 } };
+
+        it('adds the dice the card needs that the pool lacks', function () {
+            expect(db.addCardDice([{ magic: 'charm', count: 1 }], card)).toEqual([
+                { magic: 'charm', count: 2 },
+                { magic: 'time', count: 1 }
+            ]);
+        });
+
+        it('adds nothing the pool already has', function () {
+            const pool = [
+                { magic: 'charm', count: 3 },
+                { magic: 'time', count: 1 }
+            ];
+
+            expect(db.addCardDice(pool, card)).toBe(pool);
+        });
+
+        it('stops when the pool is full', function () {
+            expect(db.addCardDice([{ magic: 'natural', count: 9 }], card)).toEqual([
+                { magic: 'natural', count: 9 },
+                { magic: 'charm', count: 1 }
+            ]);
+        });
+    });
+
     describe('buildDeck', function () {
         const draft = (fields) => ({
             name: 'Deck',

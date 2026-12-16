@@ -6,10 +6,13 @@ import TextArea from '../Form/TextArea.jsx';
 import DeckHeader from './DeckHeader';
 import DeckSummary from './DeckSummary';
 import DeckCardBrowser from './DeckCardBrowser.jsx';
+import DiceSelector from './DiceSelector.jsx';
 import { emptyFilter } from '../Cards/CardFilters.jsx';
 import {
+    addCardDice,
     buildDeck,
     changeCardCount,
+    changeDiceCount,
     formatCardList,
     formatDiceList,
     hydrateDeck,
@@ -33,14 +36,26 @@ function draftReducer(draft, action) {
     switch (action.type) {
         case 'set':
             return { ...draft, [action.field]: action.value };
-        case 'changeCount':
+        case 'changeCount': {
+            const cardsText = changeCardCount(
+                draft.cardsText,
+                action.card,
+                action.change,
+                action.cardPool
+            );
+            // in browse mode, an added card brings the dice it needs, if there's room for them
+            const diceText =
+                action.addDice && cardsText !== draft.cardsText
+                    ? formatDiceList(addCardDice(parseDiceList(draft.diceText), action.card))
+                    : draft.diceText;
+
+            return { ...draft, cardsText, diceText };
+        }
+        case 'changeDice':
             return {
                 ...draft,
-                cardsText: changeCardCount(
-                    draft.cardsText,
-                    action.card,
-                    action.change,
-                    action.cardPool
+                diceText: formatDiceList(
+                    changeDiceCount(parseDiceList(draft.diceText), action.magic, action.change)
                 )
             };
         default:
@@ -50,8 +65,8 @@ function draftReducer(draft, action) {
 
 /**
  * Edits a deck and shows it as it stands. The text boxes are what the user edits: the deck is
- * worked out from them on each render, and saved in the stored shape. In browse mode the card
- * text box is swapped for a card browser, whose clicks change the text.
+ * worked out from them on each render, and saved in the stored shape. Instead of the text boxes
+ * the user can show a card browser or a dice selector, which change the text.
  * @param {object} props
  * @param {object} props.deck the deck to edit, in the stored shape (or hydrated)
  * @param {boolean} props.isChimera
@@ -67,7 +82,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
     const [draft, dispatch] = useReducer(draftReducer, undefined, () => initDraft(deck, cardsById));
     const [numberToAdd, setNumberToAdd] = useState('1');
     const [cardToAdd, setCardToAdd] = useState(null);
-    const [browsing, setBrowsing] = useState(false);
+    // 'text', 'browse' (the card browser) or 'dice' (the dice selector)
+    const [mode, setMode] = useState('text');
     const [browseFilter, setBrowseFilter] = useState(() =>
         emptyFilter(isChimera ? 'chimera' : 'player')
     );
@@ -89,6 +105,12 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                 .sort((a, b) => (a.name < b.name ? -1 : 1)),
         [cardPool, isChimera]
     );
+    const modes = [
+        { value: 'text', label: 'Text entry' },
+        { value: 'browse', label: 'Browse cards' },
+        // a chimera's dice are fixed
+        ...(isChimera ? [] : [{ value: 'dice', label: 'Dice' }])
+    ];
     const lookupCards = useMemo(() => cardPool.filter(isDeckCard), [cardPool]);
     const cardEntries = useMemo(
         () => parseCardList(draft.cardsText, cardPool),
@@ -119,7 +141,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
 
     const setField = (field) => (event) =>
         dispatch({ type: 'set', field, value: event.target.value });
-    const changeCount = (card, change) => dispatch({ type: 'changeCount', card, change, cardPool });
+    const changeCount = (card, change, addDice = false) =>
+        dispatch({ type: 'changeCount', card, change, cardPool, addDice });
 
     function onAddCard(event) {
         event.preventDefault();
@@ -184,34 +207,29 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                             <ToggleButtonGroup
                                 name='card-mode'
                                 type='radio'
-                                value={browsing ? 'browse' : 'text'}
+                                value={mode}
                                 className='card-mode'
                             >
-                                <ToggleButton
-                                    id='card-mode-text'
-                                    value='text'
-                                    onChange={() => setBrowsing(false)}
-                                    className='mini def'
-                                >
-                                    Type cards
-                                </ToggleButton>
-                                <ToggleButton
-                                    id='card-mode-browse'
-                                    value='browse'
-                                    onChange={() => setBrowsing(true)}
-                                    className='mini def'
-                                >
-                                    Browse cards
-                                </ToggleButton>
+                                {modes.map((m) => (
+                                    <ToggleButton
+                                        key={m.value}
+                                        id={`card-mode-${m.value}`}
+                                        value={m.value}
+                                        onChange={() => setMode(m.value)}
+                                        className='mini def'
+                                    >
+                                        {m.label}
+                                    </ToggleButton>
+                                ))}
                             </ToggleButtonGroup>
-                            {browsing ? (
+                            {mode === 'browse' && (
                                 <DeckCardBrowser
                                     cardPool={cardPool}
                                     filter={browseFilter}
                                     onFilterChange={setBrowseFilter}
                                     counts={cardCounts}
                                     leaderId={draft.phoenixborn}
-                                    onAdd={(card) => changeCount(card, 1)}
+                                    onAdd={(card) => changeCount(card, 1, !isChimera)}
                                     onRemove={(card) => changeCount(card, -1)}
                                     onChooseLeader={(card) =>
                                         dispatch({
@@ -221,7 +239,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                         })
                                     }
                                 />
-                            ) : (
+                            )}
+                            {mode === 'text' && (
                                 <>
                                     <h4>
                                         You can type card names and quantities into the box below,
@@ -268,16 +287,33 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                     />
                                 </>
                             )}
-                            <h4>
-                                Enter dice quantities into the box below, one per line e.g. 3 Charm
-                            </h4>
-                            <TextArea
-                                label='Dice'
-                                rows={isChimera ? 2 : 4}
-                                value={isChimera ? formatDiceList(deck.dicepool) : draft.diceText}
-                                onChange={setField('diceText')}
-                                disabled={isChimera}
-                            />
+                            {mode === 'dice' && (
+                                <DiceSelector
+                                    dicepool={deckToSave.dicepool}
+                                    onChange={(magic, change) =>
+                                        dispatch({ type: 'changeDice', magic, change })
+                                    }
+                                />
+                            )}
+                            {mode === 'text' && (
+                                <>
+                                    <h4>
+                                        Enter dice quantities into the box below, one per line e.g.
+                                        3 Charm
+                                    </h4>
+                                    <TextArea
+                                        label='Dice'
+                                        rows={isChimera ? 2 : 4}
+                                        value={
+                                            isChimera
+                                                ? formatDiceList(deck.dicepool)
+                                                : draft.diceText
+                                        }
+                                        onChange={setField('diceText')}
+                                        disabled={isChimera}
+                                    />
+                                </>
+                            )}
                             <TextArea
                                 label='Notes'
                                 rows='4'

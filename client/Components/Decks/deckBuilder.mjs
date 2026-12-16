@@ -274,6 +274,91 @@ export function formatDiceList(dicepool) {
     return (dicepool || []).map((d) => `${d.count} ${d.magic}\n`).join('');
 }
 
+// The magics a player deck's dice can have, and how many dice it has
+export const playerMagics = [
+    'ceremonial',
+    'charm',
+    'divine',
+    'illusion',
+    'natural',
+    'sympathy',
+    'time',
+    'artifice',
+    'astral'
+];
+export const playerDiceCount = 10;
+
+/**
+ * The dice of each magic a card needs: for its cost and for its effect cost (such as a ready
+ * spell's), whichever needs more. Basic magic and parallel costs ("charm or time") need no
+ * particular dice, so they're left out.
+ * @param {object} card card data
+ * @returns {Object<string, number>} dice needed by magic
+ */
+export function cardDiceNeeds(card) {
+    const needs = {};
+    for (const cost of [card.magicCost, card.effectMagicCost]) {
+        const costNeeds = {};
+        for (const [key, count] of Object.entries(cost || {})) {
+            // a key is "natural:class", "natural:power", "basic", or "a / b" for a parallel cost
+            const magic = key.split(':')[0];
+            if (key.includes('/') || !playerMagics.includes(magic)) {
+                continue;
+            }
+
+            costNeeds[magic] = (costNeeds[magic] || 0) + count;
+        }
+
+        for (const [magic, count] of Object.entries(costNeeds)) {
+            needs[magic] = Math.max(needs[magic] || 0, count);
+        }
+    }
+
+    return needs;
+}
+
+/**
+ * Changes the number of dice of a magic in a dice pool, keeping it between 0 and the dice a
+ * deck has room for.
+ * @param {{ magic: string, count: number }[]} dicepool
+ * @param {string} magic
+ * @param {number} change dice to add, or (negative) to take away
+ * @returns {{ magic: string, count: number }[]} a new dice pool, or the same one if unchanged
+ */
+export function changeDiceCount(dicepool, magic, change) {
+    const current = dicepool.find((d) => d.magic === magic)?.count || 0;
+    const room = playerDiceCount - sumCounts(dicepool);
+    const count = Math.max(0, Math.min(current + change, current + room));
+    if (count === current) {
+        return dicepool;
+    }
+
+    if (current === 0) {
+        return [...dicepool, { magic, count }];
+    }
+
+    return dicepool
+        .map((d) => (d.magic === magic ? { magic, count } : d))
+        .filter((d) => d.count > 0);
+}
+
+/**
+ * Adds the dice a card needs that a dice pool doesn't have, as far as there is room.
+ * @param {{ magic: string, count: number }[]} dicepool
+ * @param {object} card card data
+ */
+export function addCardDice(dicepool, card) {
+    let pool = dicepool;
+    for (const [magic, need] of Object.entries(cardDiceNeeds(card))) {
+        const have = pool.find((d) => d.magic === magic)?.count || 0;
+        if (need > have) {
+            pool = changeDiceCount(pool, magic, need - have);
+        }
+    }
+
+    return pool;
+}
+
 /**
  * The conjurations a deck needs: those of its Phoenixborn and cards, and of those conjurations
  * in turn, each with the number of copies the card data gives.

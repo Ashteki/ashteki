@@ -42,8 +42,9 @@ const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
  * @param {function(object): void} props.onChange called with the new filter
  * @param {boolean} [props.chooseDeckType] show the player / chimera / dragonborn buttons
  * @param {string[]} [props.leaveOutTypes] card type filters not to offer
+ * @param {React.ReactNode} [props.afterTypes] more filters, shown after the card type buttons
  */
-function CardFilters({ filter, onChange, chooseDeckType, leaveOutTypes = [] }) {
+function CardFilters({ filter, onChange, chooseDeckType, leaveOutTypes = [], afterTypes }) {
     const set = (field) => (value) => onChange({ ...filter, [field]: value });
     const typeFilters = cardTypeFilters.filter((f) => !leaveOutTypes.includes(f.value));
 
@@ -72,6 +73,7 @@ function CardFilters({ filter, onChange, chooseDeckType, leaveOutTypes = [] }) {
                 value={filter.searchText}
                 onChange={(e) => set('searchText')(e.target.value)}
             />
+            {filter.deckType !== 'player' && afterTypes}
             {filter.deckType === 'player' && (
                 <>
                     <ToggleButtonGroup
@@ -93,6 +95,7 @@ function CardFilters({ filter, onChange, chooseDeckType, leaveOutTypes = [] }) {
                             </ToggleButton>
                         ))}
                     </ToggleButtonGroup>
+                    {afterTypes}
                     <ToggleButtonGroup
                         type='checkbox'
                         value={filter.magics}

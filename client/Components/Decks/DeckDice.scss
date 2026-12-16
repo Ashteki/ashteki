@@ -1,5 +1,4 @@
-// .deck-dice {
-//     display: flex;
-//     justify-content: center;
-//     margin-bottom: 5px;
-// }
+.deck-dice .die {
+    // a slot has no text to sit on its baseline, so line the dice up by their tops
+    vertical-align: top;
+}
