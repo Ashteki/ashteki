@@ -8,7 +8,7 @@ const DeckDice = ({ deck, onDieClick, onDieHover, size, slotCount = 10 }) => {
     const getDiceToRender = () => {
         const diceToRender = [];
         if (deck.dicepool) {
-            deck.dicepool
+            [...deck.dicepool]
                 .sort((a, b) => (a.magic < b.magic ? -1 : 1))
                 .forEach((diceCount) => {
                     for (let i = 0; i < diceCount.count; i++) {

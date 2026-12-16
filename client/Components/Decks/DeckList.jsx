@@ -36,7 +36,7 @@ const DeckList = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection })
                     <FontAwesomeIcon icon={faLink} title='This deck contains chained cards' />
                 ) : null;
                 const dice = d.mode !== 'chimera' && <DeckDice deck={d} />;
-                const isSelected = selectedDeck === d;
+                const isSelected = selectedDeck?._id === d._id;
                 const cardClasses = classNames('decklist-card', 'card', {
                     'selected-deck': isSelected,
                     invalid: d.status && !d.status.legalToPlay

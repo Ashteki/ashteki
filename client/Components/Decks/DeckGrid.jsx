@@ -38,7 +38,7 @@ const DeckGrid = ({ decks, onDeckSelected, showWinRate }) => {
                         slotCount={['chimera', 'dragonborn'].includes(d.mode) ? 5 : 10}
                     />
                 );
-                const isSelected = selectedDeck === d;
+                const isSelected = selectedDeck?._id === d._id;
                 const cardClasses = classNames('deckgrid-card', {
                     'selected-deck': isSelected
                 });

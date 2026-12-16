@@ -80,8 +80,8 @@ const GameBoard = () => {
     const [boardElement, setBoardElement] = useState(null);
     const boardSpace = useElementSize(boardElement, cardSizeSetting === AUTO_CARD_SIZE);
     const fittedCardSize = useRef('normal');
-    const cardToZoom = useSelector((state) => state.cards.zoomCard);
-    const zoomSticky = useSelector((state) => state.cards.zoomSticky);
+    const cardToZoom = useSelector((state) => state.zoom.card);
+    const zoomSticky = useSelector((state) => state.zoom.sticky);
 
     const cards = useSelector((state) => state.cards.cards);
     const optionSettings = useSelector((state) => state.account.user.settings.optionSettings || {});
@@ -631,7 +631,7 @@ const GameBoard = () => {
                         onMouseOver={onMouseOver}
                         onMouseOut={onMouseOut}
                         onTimerExpired={onTimerExpired}
-                    // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
+                        // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
                     />
                 )}
 

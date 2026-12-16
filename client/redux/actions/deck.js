@@ -189,100 +189,12 @@ function formatCards(cards) {
     });
 }
 
-export function loadStandaloneDecks() {
-    return {
-        types: ['LOAD_STANDALONE_DECKS', 'STANDALONE_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/standalone-decks',
-            type: 'GET'
-        }
-    };
-}
-
 export function loadAllPreconsDecks() {
     return {
         types: ['LOAD_PRECON_DECKS', 'PRECON_DECKS_LOADED'],
         shouldCallAPI: () => true,
         APIParams: {
             url: '/api/precon-decks',
-            type: 'GET'
-        }
-    };
-}
-
-export function loadAdventuringPartyDecks() {
-    return {
-        types: ['LOAD_ADVENTURINGPARTY_DECKS', 'ADVENTURINGPARTY_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/adventuringparty-decks',
-            type: 'GET'
-        }
-    };
-}
-
-export function loadFirstAdventureDecks() {
-    return {
-        types: ['LOAD_FIRSTADVENTURE_DECKS', 'FIRSTADVENTURE_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/firstadventure-decks',
-            type: 'GET'
-        }
-    };
-}
-
-export function loadPveDecks() {
-    return {
-        types: ['LOAD_PVE_DECKS', 'PVE_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/pve-decks',
-            type: 'GET'
-        }
-    };
-}
-
-export function loadChimeraDecks() {
-    return {
-        types: ['LOAD_CHIMERA_DECKS', 'CHIMERA_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/chimera-decks',
-            type: 'GET'
-        }
-    };
-}
-
-export function loadDualDuelDecks() {
-    return {
-        types: ['LOAD_DUALDUEL_DECKS', 'DUALDUEL_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/dualduel-decks',
-            type: 'GET'
-        }
-    };
-}
-
-export function loadOneCollectionDecks() {
-    return {
-        types: ['LOAD_ONECOLLECTION_DECKS', 'ONECOLLECTION_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/onecollection-decks',
-            type: 'GET'
-        }
-    };
-}
-
-export function loadAscendancyDecks() {
-    return {
-        types: ['LOAD_ASCENDANCY_DECKS', 'ASCENDANCY_DECKS_LOADED'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: '/api/ascendancy-decks',
             type: 'GET'
         }
     };
