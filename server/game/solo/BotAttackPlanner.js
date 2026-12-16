@@ -1,0 +1,183 @@
+const DefenceRules = require('../DefenceRules');
+const { fight, remainingLife, unitValue } = require('./BotCombat');
+
+/**
+ * Scores the attacks the bot could make and picks the best, or none. An attack's score weighs
+ * the damage it should deal to the opponent's phoenixborn against the value of the units won
+ * and lost, assuming the opponent defends as players do: blocking when the fight is worth it,
+ * and chump blocking with any unit worth less than the damage it stops.
+ *
+ * Killing a unit also scores what it would add to the bot's next phoenixborn attack, so the
+ * bot clears a chump blocker this turn to make the big swing next turn.
+ */
+class BotAttackPlanner {
+    /**
+     * @param {Object} player - the attacking bot
+     * @param {Object} [weights]
+     * @param {number} [weights.pbDamage] - what one damage to the phoenixborn is worth, in unit
+     *   value (attack + life left)
+     * @param {number} [weights.nextTurn] - the share of next turn's extra damage counted now
+     */
+    constructor(player, weights = {}) {
+        this.player = player;
+        this.pbDamageWeight = weights.pbDamage || 1;
+        this.nextTurnWeight = weights.nextTurn || 0.5;
+        this.rules = new DefenceRules();
+    }
+
+    /**
+     * @returns {{type: 'attack', target: Object, attackers: Object[], score: number}|null}
+     */
+    chooseAttack() {
+        const attackers = this.player.unitsInPlay.filter((u) => u.canAttack() && u.attack > 0);
+        if (attackers.length === 0) {
+            return null;
+        }
+
+        // unit attacks first, so they win ties: they make the phoenixborn guard or lose a unit
+        const options = [...this.unitAttacks(attackers), ...this.pbAttacks(attackers)];
+        const best = options.sort((a, b) => b.score - a.score)[0];
+        return best && best.score > 0 ? best : null;
+    }
+
+    get opponent() {
+        return this.player.opponent;
+    }
+
+    blockers() {
+        return this.opponent.unitsInPlay.filter((u) => !u.exhausted);
+    }
+
+    pbAttacks(attackers) {
+        const pb = this.opponent.phoenixborn;
+        const blockers = this.blockers();
+        // every set of attackers, up to 6 of them (64 sets)
+        const pool = [...attackers].sort((a, b) => b.attack - a.attack).slice(0, 6);
+        const options = [];
+        for (let mask = 1; mask < 1 << pool.length; mask++) {
+            const chosen = pool.filter((_, i) => mask & (1 << i));
+            const result = this.simulatePbAttack(chosen, blockers);
+            const damage = Math.min(result.damage, remainingLife(pb));
+            const lethal = result.damage >= remainingLife(pb);
+            const score =
+                (lethal ? 1000 : 0) +
+                damage * this.pbDamageWeight +
+                result.killed -
+                result.lost +
+                this.clearingValue(result.killedUnits);
+            options.push({ type: 'attack', target: pb, attackers: chosen, score });
+        }
+
+        return options;
+    }
+
+    /**
+     * How the defender is expected to block a phoenixborn attack: the biggest attackers first,
+     * each with the blocker that does best against it, if the fight is worth it or the blocker
+     * is worth less than the damage it stops.
+     */
+    simulatePbAttack(attackers, blockers) {
+        const free = [...blockers];
+        const result = { damage: 0, killed: 0, lost: 0, killedUnits: [] };
+        for (const attacker of [...attackers].sort((a, b) => b.attack - a.attack)) {
+            const options = free
+                .filter((b) => this.rules.blockTest(b, attacker))
+                .map((b) => ({ blocker: b, fight: fight(attacker, b) }))
+                .filter(
+                    ({ blocker, fight }) =>
+                        !fight.defenderDies ||
+                        fight.attackerDies ||
+                        unitValue(blocker) < attacker.attack
+                );
+            if (options.length === 0) {
+                result.damage += attacker.attack;
+                continue;
+            }
+
+            // the blocker that survives, then the one that trades, then the cheapest chump
+            const rank = ({ blocker, fight }) =>
+                (!fight.defenderDies ? 2000 : 0) +
+                (fight.attackerDies ? 1000 : 0) -
+                unitValue(blocker);
+            const { blocker, fight: outcome } = options.sort((a, b) => rank(b) - rank(a))[0];
+            free.splice(free.indexOf(blocker), 1);
+            if (outcome.attackerDies) {
+                result.lost += unitValue(attacker);
+            }
+
+            if (outcome.defenderDies) {
+                result.killed += unitValue(blocker);
+                result.killedUnits.push(blocker);
+            }
+        }
+
+        return result;
+    }
+
+    unitAttacks(attackers) {
+        const targets = this.opponent.unitsInPlay.filter(
+            (t) => !t.anyEffect('cannotBeAttackTarget')
+        );
+        const options = [];
+        for (const attacker of attackers) {
+            for (const target of targets) {
+                options.push({
+                    type: 'attack',
+                    target,
+                    attackers: [attacker],
+                    score: this.scoreUnitAttack(attacker, target)
+                });
+            }
+        }
+
+        return options;
+    }
+
+    /**
+     * A unit attack, if the defender lets it happen or guards with its phoenixborn (as it does
+     * for a unit that would die without killing the attacker). Unit guards are not worked out.
+     */
+    scoreUnitAttack(attacker, target) {
+        const outcome = fight(attacker, target, !target.exhausted);
+        const pb = this.opponent.phoenixborn;
+        const pbGuards =
+            outcome.defenderDies &&
+            !outcome.attackerDies &&
+            pb.canGuard(attacker) &&
+            remainingLife(pb) > attacker.attack;
+        if (pbGuards) {
+            return attacker.attack * this.pbDamageWeight;
+        }
+
+        let score = 0;
+        if (outcome.defenderDies) {
+            score += unitValue(target) + this.clearingValue([target]);
+        }
+
+        if (outcome.attackerDies) {
+            score -= unitValue(attacker);
+        }
+
+        return score;
+    }
+
+    /**
+     * What removing these units adds to the bot's phoenixborn attack next turn, discounted.
+     */
+    clearingValue(removed) {
+        if (removed.length === 0) {
+            return 0;
+        }
+
+        const attackers = this.player.unitsInPlay.filter((u) => u.attack > 0);
+        const blockers = this.opponent.unitsInPlay;
+        const now = this.simulatePbAttack(attackers, blockers).damage;
+        const after = this.simulatePbAttack(
+            attackers,
+            blockers.filter((b) => !removed.includes(b))
+        ).damage;
+        return Math.max(0, after - now) * this.pbDamageWeight * this.nextTurnWeight;
+    }
+}
+
+module.exports = BotAttackPlanner;

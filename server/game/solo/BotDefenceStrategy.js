@@ -52,8 +52,9 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
     }
 
     /**
-     * Blocks where the fight is worth it, biggest attackers first; then, if the damage left
-     * would kill the phoenixborn, blocks whatever it can.
+     * Blocks where the fight is worth it, biggest attackers first; with chumpBlocks, then blocks
+     * with any unit worth less than the damage it stops; then, if the damage left would kill the
+     * phoenixborn, blocks whatever it can.
      */
     allocatePbBlockers(defenders, battles, attack) {
         const free = [...defenders];
@@ -61,7 +62,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
             battles
                 .filter((b) => b.attacker && !b.guard)
                 .sort((a, b) => b.attacker.attack - a.attacker.attack);
-        const block = (battle, minScore) => {
+        const block = (battle, minScore, worthBlocking = () => true) => {
             // an unseen attacker can be blocked only once every other attacker is
             if (battle.attacker.anyEffect('unseen') && !attack.checkUnseen()) {
                 return;
@@ -70,7 +71,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
             const best = this.bestDefender(free, battle.attacker, (d) =>
                 this.defenceRules.blockTest(d, battle.attacker)
             );
-            if (best && best.score > minScore) {
+            if (best && best.score > minScore && worthBlocking(best.card, battle.attacker)) {
                 attack.setBlockerForAttacker(best.card, battle.attacker);
                 free.splice(free.indexOf(best.card), 1);
             }
@@ -80,6 +81,16 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
         const ordered = () =>
             open().sort((a, b) => a.attacker.anyEffect('unseen') - b.attacker.anyEffect('unseen'));
         ordered().forEach((battle) => block(battle, 0));
+
+        if (this.player.profile.chumpBlocks) {
+            ordered().forEach((battle) =>
+                block(
+                    battle,
+                    -Infinity,
+                    (blocker, attacker) => unitValue(blocker) < attacker.attack
+                )
+            );
+        }
 
         for (const battle of ordered()) {
             const incoming = open().reduce((sum, b) => sum + b.attacker.attack, 0);

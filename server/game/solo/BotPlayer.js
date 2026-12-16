@@ -1,3 +1,4 @@
+const { Level, Magic } = require('../../constants');
 const BotController = require('./BotController');
 const BotDefenceStrategy = require('./BotDefenceStrategy');
 const BotDicePromptStrategy = require('./BotDicePromptStrategy');
@@ -35,9 +36,19 @@ class BotPlayer extends DummyPlayer {
             usableCards.push(this.phoenixborn);
         }
 
-        return usableCards
+        const usable = this.profile.dicePowers
+            ? [...usableCards, ...this.powerDice()]
+            : usableCards;
+        return usable
             .reduce((agg, card) => agg.concat(card.getLegalActions(this, ignoredRequirements)), [])
             .filter((action) => this.hasSomethingToTarget(action));
+    }
+
+    // the dice whose powers the bot uses (natural only, so far: 1 damage to a unit)
+    powerDice() {
+        return this.dice.filter(
+            (die) => die.magic === Magic.Natural && die.level === Level.Power && !die.exhausted
+        );
     }
 
     // A printed action can always be used, even with nothing to target (it then does

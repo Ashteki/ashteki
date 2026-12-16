@@ -35,11 +35,11 @@ describe('BotCombat', function () {
 });
 
 describe('BotProfile', function () {
-    it('turns smart defence on by default, and smart attack on only when aggressive', function () {
+    it('turns smart defence and the planned attack on by default, not in baseline', function () {
         expect(getProfile('baseline').smartDefence).toBe(false);
         expect(getProfile().smartDefence).toBe(true);
-        expect(getProfile().smartAttack).toBe(false);
-        expect(getProfile('aggressive').smartAttack).toBe(true);
+        expect(getProfile().plannedAttack).toBe(true);
+        expect(getProfile('baseline').plannedAttack).toBe(false);
     });
 
     it('names the known profiles when given an unknown one', function () {
@@ -47,7 +47,7 @@ describe('BotProfile', function () {
     });
 });
 
-describe('Bot attacks with the aggressive profile', function () {
+describe('Bot attacks with the default profile', function () {
     const setup = (player1InPlay, botOptions) =>
         function () {
             this.setupTest({
@@ -66,9 +66,9 @@ describe('Bot attacks with the aggressive profile', function () {
                         phoenixborn: 'saria-guideman',
                         spellboard: [],
                         hand: [],
-                        // no charm die, so no Heart's Pull
-                        dicepool: ['illusion', 'illusion', 'natural', 'natural'],
-                        botProfile: 'aggressive'
+                        // no charm die, so no Heart's Pull; no natural die, so no dice power
+                        dicepool: ['illusion', 'illusion', 'illusion', 'illusion'],
+                        botProfile: 'default'
                     },
                     botOptions
                 )
@@ -105,14 +105,13 @@ describe('Bot attacks with the aggressive profile', function () {
         });
     });
 
-    describe('with more units than the opponent has blockers', function () {
+    describe('when only 1 damage would get past a blocker that destroys an attacker', function () {
         beforeEach(setup(['iron-worker'], { inPlay: ['mist-spirit', 'mist-spirit'] }));
 
-        it('attacks the phoenixborn with every unit, though each could be blocked', function () {
+        it('does not attack', function () {
             this.player1.endTurn();
-            const attackers = this.player2.player.unitsInPlay;
-            expect(attackers.every((u) => u.isAttacker)).toBe(true);
-            expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+            expect(this.player2.player.unitsInPlay.some((u) => u.exhausted)).toBe(false);
+            expect(this.player1).toHavePrompt('Select dice to keep');
         });
     });
 
@@ -176,14 +175,25 @@ describe('Bot defence choices', function () {
         });
     });
 
-    describe('against a phoenixborn attack, with only a unit that would die', function () {
-        beforeEach(setup(['hammer-knight'], ['anchornaut']));
-
-        it('takes the damage while the phoenixborn can', function () {
+    describe('with chumpBlocks, against a phoenixborn attack', function () {
+        it('chump blocks with a unit worth less than the damage it stops', function () {
+            setup(['hammer-knight'], ['anchornaut'], 'default').call(this);
             attackPhoenixborn.call(this, this.hammerKnight);
-            expect(this.anchornaut.location).toBe('play area');
+            this.player1.clickPrompt('Done'); // no Aftershock
+            expect(this.anchornaut.location).toBe('discard');
+            expect(this.sariaGuideman.damage).toBe(0);
+        });
+
+        it('does not chump block with a unit worth more than the damage', function () {
+            setup(['hammer-knight'], ['iron-worker'], 'default').call(this);
+            attackPhoenixborn.call(this, this.hammerKnight);
+            expect(this.ironWorker.location).toBe('play area');
             expect(this.sariaGuideman.damage).toBe(3);
         });
+    });
+
+    describe('against a phoenixborn attack, with only a unit that would die', function () {
+        beforeEach(setup(['hammer-knight'], ['anchornaut']));
 
         it('blocks with it when the damage would destroy the phoenixborn', function () {
             this.sariaGuideman.tokens.damage = 18;

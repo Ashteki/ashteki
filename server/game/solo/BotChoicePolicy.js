@@ -88,14 +88,35 @@ class BotChoicePolicy {
         const fixedEffect = actions.some((a) => a.name === 'applyLastingEffect')
             ? null
             : this.getEffect(actions, context);
+        const damage = this.damageAmount(actions);
         return cards
             .map((card) => {
                 const effect =
                     fixedEffect ||
                     this.getEffect(actions, this.contextFor(context, targetName, card));
-                return { card, score: this.scoreCard(card, effect, removedTokens) };
+                let score = this.scoreCard(card, effect, removedTokens);
+                if (score > 0 && damage && this.destroys(damage, card)) {
+                    // damage that destroys a unit beats more damage on a bigger one
+                    score += 20;
+                }
+
+                return { card, score };
             })
             .sort((a, b) => b.score - a.score);
+    }
+
+    // the damage a dealDamage action (named 'damage') deals, when it is a fixed number
+    damageAmount(actions) {
+        const deal = actions.find((a) => a.name === 'damage');
+        return deal && typeof deal.amount === 'number' ? deal.amount : 0;
+    }
+
+    destroys(damage, card) {
+        if (card.life === undefined || card.damage === undefined) {
+            return false;
+        }
+
+        return damage - (card.armor || 0) >= card.life - card.damage;
     }
 
     contextFor(context, targetName, card) {

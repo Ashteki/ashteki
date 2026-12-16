@@ -7,12 +7,16 @@ const Profiles = {
         name: 'baseline',
         // block and guard only as the Chimera does: units with guard abilities, PB guard on a roll
         smartDefence: false,
+        // block only when the fight is worth it, or the damage would be lethal
+        chumpBlocks: false,
         // attack the phoenixborn with one unit, the leftmost that can attack
-        smartAttack: false,
+        plannedAttack: false,
         // choose ability targets at random
         smartTargets: false,
         // never use the phoenixborn's abilities
         phoenixbornAbilities: false,
+        // never use dice powers
+        dicePowers: false,
         // the phoenixborn guards units that would lose their fight, whatever they are worth
         pbGuardTrades: false,
         // never meditate
@@ -21,33 +25,29 @@ const Profiles = {
     default: {
         name: 'default',
         smartDefence: true,
-        smartAttack: false,
+        // also chump block with a unit worth less than the damage it stops
+        chumpBlocks: true,
+        // score every attack (BotAttackPlanner) and make the best, if any is worth it
+        plannedAttack: true,
         smartTargets: true,
         phoenixbornAbilities: true,
+        // the natural power: 1 damage that destroys an opposing unit
+        dicePowers: true,
         pbGuardTrades: false,
         meditateForDice: true
     },
     // experiment: the phoenixborn also guards units that would trade, if they are worth keeping.
-    // On top of aggressive, as only its attacks give the other bot units to guard. Against
-    // aggressive (December 2026): 52% over 1200 Adventuring Party games, 50% over 560 precon games
+    // Against the trade-based attack it then had (December 2026): 52% over 1200 Adventuring Party
+    // games, 50% over 560 precon games
     guardTrades: {
         name: 'guardTrades',
         smartDefence: true,
-        smartAttack: true,
+        chumpBlocks: true,
+        plannedAttack: true,
         smartTargets: true,
         phoenixbornAbilities: true,
+        dicePowers: true,
         pbGuardTrades: true,
-        meditateForDice: true
-    },
-    // trade-based attacks: still behind default in the benchmark (48% over 1200 Adventuring Party
-    // games, December 2026), so the attack choice needs more work before it is switched on
-    aggressive: {
-        name: 'aggressive',
-        smartDefence: true,
-        smartAttack: true,
-        smartTargets: true,
-        phoenixbornAbilities: true,
-        pbGuardTrades: false,
         meditateForDice: true
     }
 };

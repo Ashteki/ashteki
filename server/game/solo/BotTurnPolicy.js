@@ -1,7 +1,8 @@
-const DefenceRules = require('../DefenceRules');
 const BotBrain = require('./BotBrain');
-const { fight, remainingLife, unitValue } = require('./BotCombat');
+const { remainingLife } = require('./BotCombat');
+const BotAttackPlanner = require('./BotAttackPlanner');
 const BotMeditation = require('./BotMeditation');
+const Die = require('../Die');
 
 /**
  * Chooses the bot's next step in its turn's action window: use a card, attack, or end the turn.
@@ -80,6 +81,9 @@ class BotTurnPolicy {
         };
 
         this.brain.weightActions(params);
+        params.legalActions
+            .filter((a) => a.card instanceof Die)
+            .forEach((a) => (a.weight = this.weightDicePower(a)));
 
         return params.legalActions.filter((a) => a.weight > 0).sort((a, b) => b.weight - a.weight);
     }
@@ -89,10 +93,13 @@ class BotTurnPolicy {
      */
     chooseAttack(forced = false) {
         const profile = this.player.profile;
-        if (profile && profile.smartAttack) {
-            const attack = this.chooseSmartAttack();
+        if (profile && profile.plannedAttack) {
+            const planner = new BotAttackPlanner(this.player, { pbDamage: profile.pbDamageWeight });
+            const attack = planner.chooseAttack();
             if (attack || !forced) {
-                return attack;
+                return (
+                    attack && { type: 'attack', target: attack.target, attackers: attack.attackers }
+                );
             }
         }
 
@@ -105,88 +112,19 @@ class BotTurnPolicy {
     }
 
     /**
-     * In order: an attack that should kill the phoenixborn; a unit attack that kills a unit
-     * and survives; the phoenixborn with every attacker no blocker could destroy and survive;
-     * a unit attack that trades up; the phoenixborn with everything, if there are more attackers
-     * than blockers. Otherwise no attack.
+     * A natural dice power is worth using when its 1 damage destroys an opposing unit, such as
+     * a chump blocker in the way of an attack; below a card's weight, so cards are paid for
+     * first.
      */
-    chooseSmartAttack() {
-        const attackers = this.player.unitsInPlay.filter((u) => u.canAttack());
-        if (attackers.length === 0) {
-            return null;
-        }
-
-        const opponent = this.player.opponent;
-        const pb = opponent.phoenixborn;
-        const rules = new DefenceRules();
-        const blockers = opponent.unitsInPlay.filter((u) => !u.exhausted);
-
-        // each blocker stops one attacker, the biggest first
-        const attacks = attackers.map((a) => a.attack).sort((a, b) => b - a);
-        const unblocked = attacks.slice(blockers.length).reduce((sum, a) => sum + a, 0);
-        if (unblocked >= remainingLife(pb)) {
-            return { type: 'attack', target: pb, attackers };
-        }
-
-        const unitAttacks = this.rateUnitAttacks(attackers, opponent, rules);
-        const freeKill = unitAttacks.find((u) => !u.attackerDies);
-        if (freeKill) {
-            return this.unitAttack(freeKill);
-        }
-
-        // an attacker is safe unless a blocker could destroy it and survive
-        const safe = attackers.filter(
-            (a) =>
-                a.attack > 0 &&
-                !blockers.some((b) => {
-                    const result = fight(a, b);
-                    return rules.blockTest(b, a) && result.attackerDies && !result.defenderDies;
-                })
+    weightDicePower(action) {
+        const context = action.createContext(this.player);
+        const kills = this.player.opponent.unitsInPlay.some(
+            (unit) =>
+                action.targets.some((target) => target.selector.canTarget(unit, context)) &&
+                (unit.armor || 0) < 1 &&
+                remainingLife(unit) <= 1
         );
-        if (safe.length > 0) {
-            return { type: 'attack', target: pb, attackers: safe };
-        }
-
-        const trade = unitAttacks.find((u) => u.value > 0);
-        if (trade) {
-            return this.unitAttack(trade);
-        }
-
-        // more attackers than blockers: some damage gets through
-        if (attackers.length > blockers.length) {
-            return { type: 'attack', target: pb, attackers };
-        }
-
-        return null;
-    }
-
-    /**
-     * Unit attacks that kill their target, best first. One that a guard could turn into a loss
-     * is left out.
-     */
-    rateUnitAttacks(attackers, opponent, rules) {
-        const targets = opponent.unitsInPlay.filter((t) => !t.anyEffect('cannotBeAttackTarget'));
-        const rated = [];
-        for (const attacker of targets.length > 0 ? attackers : []) {
-            for (const target of targets) {
-                const result = fight(attacker, target, !target.exhausted);
-                const guardKills = opponent.unitsInPlay.some(
-                    (g) => rules.guardTest(g, target, attacker) && fight(attacker, g).attackerDies
-                );
-                if (!result.defenderDies || guardKills) {
-                    continue;
-                }
-
-                const value = unitValue(target) - (result.attackerDies ? unitValue(attacker) : 0);
-                rated.push({ attacker, target, attackerDies: result.attackerDies, value });
-            }
-        }
-
-        return rated.sort((a, b) => b.value - a.value);
-    }
-
-    unitAttack({ attacker, target }) {
-        return { type: 'attack', target, attackers: [attacker] };
+        return kills ? 0.9 : 0;
     }
 
     static actionKey(action) {
