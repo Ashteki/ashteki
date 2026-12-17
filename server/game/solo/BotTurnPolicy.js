@@ -4,6 +4,7 @@ const Die = require('../Die');
 const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
 const { remainingLife, unitValue } = require('./BotCombat');
+const { diceCost } = require('./BotEvaluation');
 const BotAttackPlanner = require('./BotAttackPlanner');
 const BotDiceLowering = require('./BotDiceLowering');
 const BotMeditation = require('./BotMeditation');
@@ -20,6 +21,9 @@ const ReadyDieValue = 0.4;
 // what a charm, divine or astral die on a unit, or a card drawn by the sympathy power, is
 // worth: one attack, one damage prevented, one card
 const DiePowerEffect = 1;
+// with the removalRisk profile setting: a unit that took at least this many dice to bring into
+// play is valuable, a target for the opponent's cheaper removal
+const ValuableUnitDice = 3;
 // keep this many cards in the deck before drawing more with the sympathy power
 const DrawReserve = 8;
 
@@ -102,7 +106,31 @@ class BotTurnPolicy {
         }
 
         const attack = this.chooseAttack();
-        return attack && attack.score * weight >= action.weight ? attack : null;
+        if (!attack) {
+            return null;
+        }
+
+        return attack.score * weight + this.removalRisk(attack) >= action.weight ? attack : null;
+    }
+
+    /**
+     * With the removalRisk profile setting: what waiting to attack risks, as players attack
+     * sooner with valuable units so that the opponent's cheaper removal cannot take them before
+     * their value is realised: that share of the value of the attack's most valuable unit, if it
+     * took ValuableUnitDice or more dice. Cheap units, as in a swarm, add nothing.
+     */
+    removalRisk(attack) {
+        const risk = this.player.profile && this.player.profile.removalRisk;
+        if (!risk || attack.score <= 0) {
+            return 0;
+        }
+
+        const valuable = attack.attackers.filter((unit) => diceCost(unit) >= ValuableUnitDice);
+        if (valuable.length === 0) {
+            return 0;
+        }
+
+        return risk * Math.max(...valuable.map((unit) => unitValue(unit)));
     }
 
     chooseAction(tried) {

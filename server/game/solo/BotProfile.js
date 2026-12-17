@@ -55,6 +55,12 @@ const Profiles = {
         // matchups), 50% over 600 Ascendancy games; a margin of 1 scored 57% and 51%, 5 scored
         // 55% and 50%
         meditateForRound: 3,
+        // a summon spell set out is worth its uses over the rounds likely left, a conjuration's
+        // abilities count as an ally's do, and using a spellboard ability that exhausts its card
+        // adds expiringUse (default 1), as that use is lost if not taken this round
+        // (BotActionScorer). Against off (December 2026): 51% over 1200 Adventuring Party games
+        // and 51% over 600 Ascendancy games; agreement with players 38% to 42%
+        summonUses: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -162,12 +168,16 @@ const Experiments = {
     // affordable action needs, and the natural power before its cards when the die is spare
     // (BotTurnPolicy.weightSpareDicePower)
     dicePowersMore: { moreDicePowers: true },
-    // a summon spell set out is worth its uses over the rounds likely left, a conjuration's
-    // abilities count as an ally's do, and using a spellboard ability that exhausts its card is
-    // worth a little more, as that use is lost if not taken this round (BotActionScorer)
-    summonUses: { summonUses: true },
-    // the same without the bonus for a use that expires (expiringUse, default 1)
-    summonUsesOnly: { summonUses: true, expiringUse: 0 }
+    // ready spells valued as before summonUses: a flat amount, more in round 1
+    summonFlat: { summonUses: false },
+    // summonUses without the bonus for a use that expires
+    noExpiringUse: { expiringUse: 0 },
+    // the bot attacks sooner with a valuable unit (3 or more dice), so the opponent's cheaper
+    // removal cannot take it before its value is realised: a share of its value is added to the
+    // attack when it competes with a card play (BotTurnPolicy.removalRisk). Against default
+    // (December 2026): 50% on both benchmarks, and 50% and 51% at a share of 1; bot opponents
+    // may not use removal as players do, so it may matter more against people
+    attackValuable: { removalRisk: 0.25 }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {

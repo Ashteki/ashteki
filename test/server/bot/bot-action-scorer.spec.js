@@ -95,7 +95,8 @@ describe('Bot action scorer', function () {
             player2: {
                 dummy: true,
                 bot: true,
-                botProfile: 'default',
+                // the flat ready spell values; summonUses is tested below
+                botProfile: 'summonFlat',
                 phoenixborn: 'xander-heartsblood',
                 inPlay: ['anchornaut'],
                 spellboard: ['summon-frostback-bear'],
@@ -148,10 +149,10 @@ describe('Bot action scorer', function () {
         expect(this.scoreOf(this.rootArmor)).toBeGreaterThan(0);
     });
 
-    describe('with summonUses', function () {
+    describe('with summonUses (default)', function () {
         beforeEach(function () {
             this.defaultSummon = this.scoreOf(this.summonFrostbackBear);
-            this.bot.profile = getProfile('summonUses');
+            this.bot.profile = getProfile('default');
             const abilities = this.frostbackBear.abilities;
             this.bearAbilities = Math.min(
                 2,

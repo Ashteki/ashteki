@@ -17,7 +17,9 @@ describe('Bot Action Spells', function () {
                     inPlay: ['iron-worker'],
                     spellboard: [],
                     dicepool: ['illusion', 'illusion', 'charm', 'charm'],
-                    hand: ['steady-gaze', 'summon-false-demon']
+                    hand: ['steady-gaze', 'summon-false-demon'],
+                    // both copies of the conjuration, as in a deck: a summon spell is worth its uses
+                    archives: ['false-demon', 'false-demon']
                 }
             });
         });

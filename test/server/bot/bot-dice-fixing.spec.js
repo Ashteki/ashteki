@@ -17,7 +17,9 @@ describe('Bot Dice Fixing', function () {
                     inPlay: ['iron-worker'],
                     spellboard: [],
                     dicepool: ['illusion', 'illusion', 'charm', 'charm'],
-                    hand: ['shifting-mist', 'summon-false-demon']
+                    hand: ['shifting-mist', 'summon-false-demon'],
+                    // both copies of the conjuration, as in a deck: a summon spell is worth its uses
+                    archives: ['false-demon', 'false-demon']
                 }
             });
         });

@@ -18,8 +18,8 @@ describe('Bot Round 1 action choice order', function () {
                     spellboard: [],
                     dicepool: ['illusion', 'illusion', 'charm', 'charm'],
                     hand: ['iron-worker', 'summon-false-demon', 'flute-mage'],
-                    // a summon spell is worth what it can summon
-                    archives: ['false-demon']
+                    // a summon spell is worth its uses, one for each copy of the conjuration
+                    archives: ['false-demon', 'false-demon']
                 }
             });
         });
