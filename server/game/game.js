@@ -38,6 +38,7 @@ const FirstPlayerSelection = require('./gamesteps/setup/FirstPlayerSelection');
 const SuddenDeathDiscardPrompt = require('./gamesteps/SuddenDeathDiscardPrompt');
 const ManualModePrompt = require('./gamesteps/ManualModePrompt');
 const logger = require('../log');
+const { version } = require('../version');
 const DummyPlayer = require('./solo/DummyPlayer');
 const PlayableObject = require('./PlayableObject');
 const EndGamePrompt = require('./gamesteps/EndGamePrompt');
@@ -59,6 +60,7 @@ class Game extends EventEmitter {
         this.isChimera = details.newGameType === 'chimera';
         this.isDragonborn = details.newGameType === 'dragonborn';
         this.isBot = details.newGameType === 'bot';
+        this.newGameType = details.newGameType;
         if ((this.solo && this.isChimera) || this.isDragonborn) {
             this.soloLevel = details.soloLevel;
             this.soloStage = details.soloStage;
@@ -1830,6 +1832,11 @@ class Game extends EventEmitter {
             if (player.disconnectedAt) {
                 p.disconnectedAt = player.disconnectedAt;
             }
+            if (player.botController) {
+                // to compare bot profiles in games against people (GET /api/bot/games)
+                p.botProfile = player.profile.name;
+                p.botStalls = player.botController.stalls;
+            }
             return p;
         });
 
@@ -1840,7 +1847,10 @@ class Game extends EventEmitter {
             gamePrivate: this.gamePrivate,
             gameFormat: this.gameFormat,
             gameType: this.gameType,
+            newGameType: this.newGameType,
             players: players,
+            firstPlayer: this.gameFirstPlayer ? this.gameFirstPlayer.name : undefined,
+            version,
             startedAt: this.startedAt,
             finishedAt: this.finishedAt,
             round: this.round,

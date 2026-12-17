@@ -82,17 +82,23 @@ class PendingGame {
 
     getSaveState() {
         let players = Object.values(this.getPlayers()).map((player) => {
-            return {
+            const saved = {
                 deck: player.deck.phoenixborn[0].card.name,
                 name: player.name,
                 turn: player.turn,
                 wins: player.wins
             };
+            if (player.botProfile) {
+                saved.botProfile = player.botProfile;
+            }
+
+            return saved;
         });
 
         return {
             id: this.id,
             gameFormat: this.gameFormat,
+            newGameType: this.newGameType,
             gamePrivate: this.gamePrivate,
             gameId: this.id,
             gameType: this.gameType,

@@ -13,6 +13,7 @@ const ConfigService = require('./services/ConfigService');
 const User = require('./models/User');
 const { sortBy } = require('./Array');
 const DummyUser = require('./models/DummyUser.js');
+const { chooseProfile } = require('./game/solo/BotProfile');
 const CampaignDeckValidator = require('./CampaignDeckValidator.js');
 
 class Lobby {
@@ -497,6 +498,12 @@ class Lobby {
 
             const dummy = new DummyUser(dummyUsername);
             game.addPlayer(0, dummy);
+            if (game.newGameType === 'bot') {
+                // the game node's bot plays it; the game's record keeps it
+                game.players[dummyUsername].botProfile = chooseProfile(
+                    this.configService.getValue('botProfiles')
+                );
+            }
             if (['chimera', 'dragonborn'].includes(game.newGameType)) {
                 // pre-load deck
                 await this.selectDeck(game, dummy, true, -1, 0, game.gameFormat);

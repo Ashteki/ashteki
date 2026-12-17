@@ -26,12 +26,30 @@ class GameService {
             finishedAt: new Date(game.finishedAt),
             auditReport: game.auditReport,
             chat: game.chat,
-            saveReplay: game.saveReplay
+            saveReplay: game.saveReplay,
+            round: game.round,
+            firstPlayer: game.firstPlayer,
+            version: game.version
         };
         return this.games.update({ gameId: game.gameId }, { $set: properties }).catch((err) => {
             logger.error('Unable to update game', err);
             throw new Error('Unable to update game');
         });
+    }
+
+    /**
+     * The games a player (by name) played that started after `from`, without their chat.
+     */
+    findByPlayerName(name, from) {
+        return this.games
+            .find(
+                { 'players.name': name, startedAt: { $gt: from } },
+                { sort: { startedAt: -1 }, projection: { chat: 0 } }
+            )
+            .catch((err) => {
+                logger.error('Unable to get games of', name, err);
+                throw new Error('Unable to get games');
+            });
     }
 
     getAllGames(from, to) {

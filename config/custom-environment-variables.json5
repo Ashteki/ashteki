@@ -4,6 +4,10 @@
     redisUrl: 'REDIS_URL',
     domain: 'DOMAIN',
     https: 'false',
+    botProfiles: {
+        __name: 'BOT_PROFILES',
+        __format: 'json'
+    },
 
     storage: {
         connectionString: 'AZURE_STORAGE_CONNECTION_STRING',

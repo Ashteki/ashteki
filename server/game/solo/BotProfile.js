@@ -231,4 +231,28 @@ function getProfile(name = 'default') {
     return profile;
 }
 
-module.exports = { getProfile, profileNames: Object.keys(Profiles) };
+/**
+ * Chooses the profile of a lobby bot, at random by weight, so profiles can be compared in
+ * games against people (config botProfiles; the games record the profile each bot played).
+ * Names that are not profiles, and weights that are not positive, are left out.
+ * @param {Object} [weights] - weights by profile name, e.g. { default: 3, pbFlat: 1 }
+ * @param {Function} [random] - returns a number in [0, 1)
+ * @returns {string} the profile's name; 'default' when no weight is usable
+ */
+function chooseProfile(weights, random = Math.random) {
+    const usable = Object.entries(weights || {}).filter(
+        ([name, weight]) => Profiles[name] && typeof weight === 'number' && weight > 0
+    );
+    const total = usable.reduce((sum, [, weight]) => sum + weight, 0);
+    let pick = random() * total;
+    for (const [name, weight] of usable) {
+        pick -= weight;
+        if (pick < 0) {
+            return name;
+        }
+    }
+
+    return usable.length > 0 ? usable[usable.length - 1][0] : 'default';
+}
+
+module.exports = { getProfile, chooseProfile, profileNames: Object.keys(Profiles) };

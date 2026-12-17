@@ -5,6 +5,11 @@
     secret: 'somethingverysecret',
     redisUrl: 'redis://redis/',
     minLobbyChatTime: 0, // The time (in seconds) an account has to be registered before it can chat in the lobby
+    // The profiles lobby bots play, chosen at random by weight for each game, e.g.
+    // { default: 1, pbFlat: 1 } to compare pbFlat with default against people (see
+    // server/game/solo/BotProfile.js). The games record the profile; GET /api/bot/games reports
+    // them. Set in production with the BOT_PROFILES environment variable, as JSON
+    botProfiles: { default: 1 },
     /*
      * Other global configurations used, but not specified, include:
      *  - sentryDsn (for production only) - DON'T USE THIS, use process.env.SENTRY_DSN
