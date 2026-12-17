@@ -50,3 +50,41 @@ describe('Bot Choice', function () {
         });
     });
 });
+
+describe('Bot answering a status token prompt', function () {
+    beforeEach(function () {
+        this.setupTest({
+            mode: 'bot',
+            allowSetup: true,
+            player1: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: ['hammer-knight', 'holy-knight'],
+                dicepool: ['natural', 'natural', 'charm', 'charm'],
+                spellboard: []
+            },
+            player2: {
+                dummy: true,
+                bot: true,
+                phoenixborn: 'rin-northfell',
+                inPlay: ['spear-master', 'iron-worker'],
+                spellboard: [],
+                dicepool: ['illusion', 'illusion', 'illusion', 'illusion']
+            }
+        });
+        this.spearMaster.tokens.status = 2;
+        this.ironWorker.tokens.status = 1;
+        // they cannot block, so the bot attacks the phoenixborn with both units
+        this.hammerKnight.exhaust();
+        this.holyKnight.exhaust();
+    });
+
+    it("spends Spear Master's own tokens on Spear Volley, one for each opposing unit", function () {
+        this.player1.endTurn();
+        expect(this.spearMaster.isAttacker || this.spearMaster.exhausted).toBe(true);
+        expect(this.spearMaster.status).toBe(0);
+        expect(this.ironWorker.status).toBe(1);
+        expect(this.hammerKnight.damage).toBe(1);
+        expect(this.holyKnight.damage).toBe(1);
+        expect(this.player2.player.botController.stalls).toEqual([]);
+    });
+});

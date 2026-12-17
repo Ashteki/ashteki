@@ -36,6 +36,23 @@ describe('Ember Heart', function () {
             expect(this.emberHeart.upgrades.length).toBe(1);
         });
 
+        it('may take up nothing', function () {
+            this.player1.clickCard(this.rinNorthfell);
+            this.player1.clickPrompt('ice buff');
+            this.player1.clickCard(this.ironWorker);
+            this.ironWorker.tokens.exhaustion = 1; // fudge for test
+
+            this.player1.play(this.emberHeart);
+            this.player1.clickDie(0);
+            this.player1.clickDone();
+            expect(this.player1).toHavePrompt('Choose an alteration spell to take up');
+            this.player1.clickDone();
+
+            expect(this.emberHeart.location).toBe('play area');
+            expect(this.ironWorker.upgrades.length).toBe(1);
+            expect(this.player1).toHaveDefaultPrompt();
+        });
+
         it('target unit must be exhausted', function () {
             this.player1.clickCard(this.rinNorthfell);
             this.player1.clickPrompt('ice buff');

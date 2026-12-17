@@ -1,5 +1,6 @@
 const logger = require('../../log');
 const ChosenDrawPrompt = require('../gamesteps/chosendrawprompt');
+const CollectTokenPrompt = require('../gamesteps/CollectTokenPrompt');
 const EndGamePrompt = require('../gamesteps/EndGamePrompt');
 const GameWonPrompt = require('../gamesteps/GameWonPrompt');
 const ManualModePrompt = require('../gamesteps/ManualModePrompt');
@@ -83,6 +84,8 @@ class BotController {
             answered = this.answerCardSelect(prompt);
         } else if (prompt instanceof MeditatePrompt) {
             answered = this.answerMeditate(prompt);
+        } else if (prompt instanceof CollectTokenPrompt) {
+            answered = this.answerCollectTokens(prompt);
         } else {
             // any other prompt is answered from its buttons
             answered = this.answerMenu(prompt);
@@ -197,6 +200,24 @@ class BotController {
             }
         }
 
+        return prompt.isComplete();
+    }
+
+    /**
+     * Chooses the status tokens to spend (Spear Master's Spear Volley: 1 damage to a different
+     * opposing unit for each): the source's own, which come back each round, up to one for
+     * each opposing unit; other units keep theirs for their own abilities. Then done. Its
+     * buttons are not offered to the policy: Reset is always accepted, so would never end it.
+     */
+    answerCollectTokens(prompt) {
+        const source = prompt.context.source;
+        const wanted = Math.min(source.status || 0, this.player.opponent.unitsInPlay.length);
+        const legal = prompt.selector.getAllLegalTargets(prompt.context);
+        for (let i = 0; i < wanted && legal.includes(source); i++) {
+            this.game.cardClicked(this.player.name, source.uuid);
+        }
+
+        this.game.menuButton(this.player.name, 'done', prompt.uuid);
         return prompt.isComplete();
     }
 

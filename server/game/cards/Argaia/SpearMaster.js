@@ -35,18 +35,26 @@ class SpearMaster extends Card {
                 cardType: BattlefieldTypes,
                 cardCondition: (card) => card.status > 0 && card.controller === this.controller
             }),
-            then: (context) => ({
-                alwaysTriggers: true,
-                condition: (context) => context.priorContext.tokenCount > 0,
-                ...this.getTargettedAbilityChain(ability, context.tokenCount, {
-                    cardCondition: (c) => !this.targetCards?.includes(c),
-                    onSelectCallback: (player, card) => {
-                        this.targetCards.push(card);
-                        return true;
-                    }
-                })
-            })
+            then: (context) => {
+                // each volley's targets are kept apart, not those of earlier volleys
+                this.targetCards = [];
+                return this.volley(ability, context);
+            }
         });
+    }
+
+    volley(ability, context) {
+        return {
+            alwaysTriggers: true,
+            condition: (context) => context.priorContext.tokenCount > 0,
+            ...this.getTargettedAbilityChain(ability, context.tokenCount, {
+                cardCondition: (c) => !this.targetCards?.includes(c),
+                onSelectCallback: (player, card) => {
+                    this.targetCards.push(card);
+                    return true;
+                }
+            })
+        };
     }
 }
 

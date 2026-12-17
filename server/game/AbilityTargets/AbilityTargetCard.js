@@ -134,7 +134,16 @@ class AbilityTargetCard extends AbilityTarget {
         }
 
         if (player.isBot) {
-            return player.targetCardStrategy.execute(this, context);
+            const result = player.targetCardStrategy.execute(this, context);
+            // as each card chosen through the prompt is (Spear Master keeps its volley's
+            // targets apart this way)
+            if (this.onSelectCallback) {
+                for (const card of [].concat(context.targets[this.name] || [])) {
+                    this.onSelectCallback(player, card);
+                }
+            }
+
+            return result;
         }
 
         let otherProperties = _.omit(this.properties, 'cardCondition', 'player');

@@ -79,6 +79,21 @@ describe('Spear Master', function () {
             expect(this.player1).toHaveWaitingPrompt(); // resolving attack action
         });
 
+        it('a later volley can target a unit an earlier one hit', function () {
+            // as if an earlier round's volley had hit Hammer Knight
+            this.spearMaster.targetCards = [this.hammerKnight];
+            this.spearMaster.tokens.status = 2;
+
+            this.player1.clickAttack(this.anchornaut);
+            this.player1.clickCard(this.spearMaster);
+            this.player1.clickCard(this.spearMaster);
+            this.player1.clickDone();
+
+            expect(this.player1).toBeAbleToSelect(this.hammerKnight);
+            this.player1.clickCard(this.hammerKnight);
+            expect(this.hammerKnight.damage).toBe(1);
+        });
+
         it('spear volley reset', function () {
             this.spearMaster.tokens.status = 2;
             this.ironWorker.tokens.status = 1;

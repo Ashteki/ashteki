@@ -5,7 +5,9 @@ class EmberHeart extends Card {
     setupCardAbilities(ability) {
         this.entersPlay({
             effect: 'take up {1} from {2}',
-            effectArgs: (context) => [context.target, context.target.parent],
+            // the target is optional: a player may take up nothing
+            effectArgs: (context) =>
+                context.target ? [context.target, context.target.parent] : ['nothing', 'its units'],
             target: {
                 optional: true,
                 activePromptTitle: 'Choose an alteration spell to take up',
