@@ -5,7 +5,7 @@ import CardListText from './CardListText';
 import CardListImg from './CardListImg';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faImage, faList } from '@fortawesome/free-solid-svg-icons';
-import { faCopy, faPen, faTrashCan } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPen, faShareNodes, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 
 import DeckStatus from './DeckStatus';
 import { ashesDbShareUrl, ashesLiveShareUrl } from '../../util';
@@ -13,12 +13,14 @@ import { useDispatch } from 'react-redux';
 import { resyncDeck } from '../../redux/actions';
 import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
+import ShareDeckModal from './ShareDeckModal';
 
 const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magicHover }) => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
     const [showCardPictures, setShowCardPictures] = useState(false);
+    const [showShare, setShowShare] = useState(false);
 
     if (!deck) return null;
 
@@ -60,6 +62,7 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
     const cardCount = deck.cards.reduce((agg, val) => (agg += val.count), 0);
     return (
         <Col className='deck-summary'>
+            {showShare && <ShareDeckModal deck={deck} onClose={() => setShowShare(false)} />}
             <div className='deck-cards-header'>
                 <ToggleButtonGroup name='radio' value={showCardPictures}>
                     <ToggleButton
@@ -109,6 +112,17 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                                 {!deck.precon_id && (
                                     <Dropdown.Item href='#' onClick={handleDeleteClick}>
                                         <FontAwesomeIcon icon={faTrashCan} /> Delete
+                                    </Dropdown.Item>
+                                )}
+                                {allowEdit && !deck.precon_id && (
+                                    <Dropdown.Item
+                                        href='#'
+                                        onClick={(event) => {
+                                            event.preventDefault();
+                                            setShowShare(true);
+                                        }}
+                                    >
+                                        <FontAwesomeIcon icon={faShareNodes} /> Share
                                     </Dropdown.Item>
                                 )}
                                 {!deck.ashesLiveUuid && (

@@ -5,12 +5,140 @@ const AshesDeckService = require('../services/AshesDeckService.js');
 const { wrapAsync } = require('../util.js');
 const logger = require('../log.js');
 const AshesGameService = require('../services/AshesGameService');
+const AshesCardService = require('../services/AshesCardService.js');
+const SharedDeckService = require('../services/SharedDeckService.js');
 const configService = new ConfigService();
 
-const deckService = new AshesDeckService(configService);
+const defaultDeckService = new AshesDeckService(configService);
 const gameService = new AshesGameService(configService);
 
-module.exports.init = function (server) {
+// options.deckService, options.sharedDeckService and options.cardService are for tests
+module.exports.init = function (server, options = {}) {
+    const deckService = options.deckService || defaultDeckService;
+    const sharedDeckService = options.sharedDeckService || new SharedDeckService(configService);
+    const cardService = options.cardService || new AshesCardService(configService);
+
+    // The names of the deck's cards that aren't released (or are restricted by hand)
+    async function restrictedCardNames(deck) {
+        const cards = (await cardService.getAllCards()) || {};
+        const entries = [
+            ...(deck.phoenixborn || []),
+            ...(deck.cards || []),
+            ...(deck.conjurations || []),
+            ...(deck.ultimate || []),
+            ...(deck.behaviour || [])
+        ];
+
+        return entries
+            .map((entry) => cards[entry.id])
+            .filter((card) => card && card.restricted)
+            .map((card) => card.name);
+    }
+
+    // The user's own deck, or else sends the error response and returns undefined
+    async function getOwnDeck(req, res) {
+        const deck = await deckService.getById(req.params.id);
+
+        if (!deck) {
+            res.status(404).send({ success: false, message: 'No such deck' });
+            return;
+        }
+
+        if (deck.username !== req.user.username) {
+            res.status(401).send({ success: false, message: 'Unauthorized' });
+            return;
+        }
+
+        return deck;
+    }
+
+    const shareSummary = (share) => ({ shareId: share.shareId, shared: share.shared });
+
+    // Shares a snapshot of one of the user's decks, or gives the latest one if the deck is the same
+    server.post(
+        '/api/decks/:id/share',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const deck = await getOwnDeck(req, res);
+            if (!deck) {
+                return;
+            }
+
+            const restricted = await restrictedCardNames(deck);
+            if (restricted.length > 0) {
+                return res.send({
+                    success: false,
+                    message:
+                        'This deck has cards that are not released yet, so it cannot be shared: ' +
+                        restricted.join(', ')
+                });
+            }
+
+            const share = await sharedDeckService.share(deck);
+            res.send({ success: true, deckId: String(deck._id), share: shareSummary(share) });
+        })
+    );
+
+    // The snapshots shared from one of the user's decks, newest first
+    server.get(
+        '/api/decks/:id/shares',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const deck = await getOwnDeck(req, res);
+            if (!deck) {
+                return;
+            }
+
+            const shares = await sharedDeckService.findByDeckId(deck._id);
+            res.send({ success: true, deckId: String(deck._id), shares: shares.map(shareSummary) });
+        })
+    );
+
+    // A shared deck, for anyone with the link: no login needed
+    server.get(
+        '/api/shared-decks/:shareId',
+        wrapAsync(async function (req, res) {
+            const notFound = () =>
+                res.status(404).send({ success: false, message: 'No such shared deck' });
+            if (typeof req.params.shareId !== 'string') {
+                return notFound();
+            }
+
+            const share = await sharedDeckService.getByShareId(req.params.shareId);
+            if (!share || (await restrictedCardNames(share)).length > 0) {
+                return notFound();
+            }
+
+            const deck = SharedDeckService.listOf(share);
+            Object.assign(deck, {
+                shareId: share.shareId,
+                username: share.username,
+                shared: share.shared
+            });
+            res.send({ success: true, deck: deck });
+        })
+    );
+
+    // Stops sharing a snapshot: its link no longer works
+    server.delete(
+        '/api/shared-decks/:shareId',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await sharedDeckService.getByShareId(req.params.shareId);
+
+            if (!share) {
+                return res.status(404).send({ success: false, message: 'No such shared deck' });
+            }
+
+            if (share.username !== req.user.username) {
+                return res.status(401).send({ success: false, message: 'Unauthorized' });
+            }
+
+            await sharedDeckService.delete(share.shareId);
+            res.send({ success: true, deckId: share.deckId, shareId: share.shareId });
+        })
+    );
+
     server.get(
         '/api/standalone-decks',
         wrapAsync(async function (req, res) {

@@ -199,3 +199,44 @@ export function loadAllPreconsDecks() {
         }
     };
 }
+
+// Sharing: a share is a snapshot of the deck's list, shown to anyone with its link. These actions
+// aren't kept in the store: dispatching one resolves to the response, or undefined if it failed.
+
+// Shares a snapshot of one of the user's decks (or gets the latest, if the deck hasn't changed)
+export function shareDeck(deck) {
+    return {
+        types: [Decks.ShareDeck, Decks.DeckShared],
+        APIParams: { url: `/api/decks/${encodeURIComponent(deck._id)}/share`, type: 'POST' }
+    };
+}
+
+// The snapshots shared from one of the user's decks, newest first
+export function loadDeckShares(deck) {
+    return {
+        types: [Decks.RequestDeckShares, Decks.DeckSharesReceived],
+        APIParams: { url: `/api/decks/${encodeURIComponent(deck._id)}/shares`, cache: false }
+    };
+}
+
+// Stops sharing a snapshot
+export function deleteDeckShare(shareId) {
+    return {
+        types: [Decks.DeleteDeckShare, Decks.DeckShareDeleted],
+        APIParams: { url: `/api/shared-decks/${encodeURIComponent(shareId)}`, type: 'DELETE' }
+    };
+}
+
+// A shared deck, which anyone can see
+export function loadSharedDeck(shareId) {
+    return {
+        types: [Decks.RequestSharedDeck, Decks.SharedDeckReceived],
+        skipAuth: true,
+        APIParams: { url: `/api/shared-decks/${encodeURIComponent(shareId)}`, cache: false }
+    };
+}
+
+// The address of a shared deck's page
+export function sharedDeckUrl(shareId) {
+    return `${window.location.origin}/decks/shared?id=${encodeURIComponent(shareId)}`;
+}

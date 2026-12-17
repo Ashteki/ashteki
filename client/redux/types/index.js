@@ -26,7 +26,15 @@ export const Decks = Object.freeze({
     FaveDeck: 'FAVE_DECK',
     DeckFaved: 'DECK_FAVED',
     LinkDeck: 'LINK_DECK',
-    DeckLinked: 'DECK_LINKED'
+    DeckLinked: 'DECK_LINKED',
+    ShareDeck: 'SHARE_DECK',
+    DeckShared: 'DECK_SHARED',
+    RequestDeckShares: 'REQUEST_DECK_SHARES',
+    DeckSharesReceived: 'DECK_SHARES_RECEIVED',
+    DeleteDeckShare: 'DELETE_DECK_SHARE',
+    DeckShareDeleted: 'DECK_SHARE_DELETED',
+    RequestSharedDeck: 'REQUEST_SHARED_DECK',
+    SharedDeckReceived: 'SHARED_DECK_RECEIVED'
 });
 
 export const UserAction = Object.freeze({

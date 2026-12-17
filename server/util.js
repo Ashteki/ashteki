@@ -23,7 +23,7 @@ async function httpRequest(url, options = {}) {
 
 function wrapAsync(fn) {
     return function (req, res, next) {
-        fn(req, res, next).catch((error) => {
+        return fn(req, res, next).catch((error) => {
             return next(error);
         });
     };
