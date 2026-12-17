@@ -118,6 +118,43 @@ describe('Bot attacks with plannedAttack', function () {
         });
     });
 
+    describe('when a blocker would survive without killing the attacker', function () {
+        // Silver Snake (0/4 with no status tokens) can block Iron Worker (2/2) and take the 2
+        // damage. Blocking stops 2 damage, but costs the snake 2 life and its exhaustion
+        describe('with the default profile', function () {
+            beforeEach(setup(['silver-snake'], ['iron-worker']));
+
+            it('expects the block, and does not attack', function () {
+                this.player1.endTurn();
+                expect(this.game.attackState).toBeFalsy();
+                expect(this.ironWorker.exhausted).toBe(false);
+            });
+        });
+
+        describe('with blockCost', function () {
+            beforeEach(setup(['silver-snake'], ['iron-worker'], 'blockCost'));
+
+            it('expects no block, and attacks the phoenixborn', function () {
+                this.player1.endTurn();
+                expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+            });
+        });
+
+        describe('with blockCost, when the attack would be lethal', function () {
+            beforeEach(setup(['silver-snake'], ['iron-worker'], 'blockCost'));
+
+            it('expects the block, and counts what blocking costs the snake', function () {
+                const BotAttackPlanner = require('../../../server/game/solo/BotAttackPlanner');
+                this.aradelSummergaard.tokens.damage = this.aradelSummergaard.life - 2;
+                const planner = new BotAttackPlanner(this.player2.player, { blockCost: true });
+                const result = planner.simulatePbAttack([this.ironWorker], [this.silverSnake]);
+                expect(result.damage).toBe(0);
+                // 2 damage taken, and a quarter of the 2 value it has left, for its exhaustion
+                expect(result.harmed).toBeCloseTo(2.5);
+            });
+        });
+    });
+
     describe('with an ally it could play instead', function () {
         const setupWithAlly = (botProfile) =>
             setup([], ['hammer-knight', 'iron-worker'], botProfile, ['blackcloud-ninja']);
@@ -141,5 +178,59 @@ describe('Bot attacks with plannedAttack', function () {
                 expect(this.blackcloudNinja.location).toBe('hand');
             });
         });
+    });
+});
+
+describe('BotAttackPlanner with pbDamageByLife', function () {
+    const BotAttackPlanner = require('../../../server/game/solo/BotAttackPlanner');
+    const { lifeValue } = require('../../../server/game/solo/BotEvaluation');
+    const { remainingLife } = require('../../../server/game/solo/BotCombat');
+
+    beforeEach(function () {
+        this.setupTest({
+            mode: 'bot',
+            allowSetup: true,
+            player1: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: [],
+                dicepool: ['natural', 'natural', 'charm', 'charm'],
+                spellboard: []
+            },
+            player2: {
+                dummy: true,
+                bot: true,
+                phoenixborn: 'saria-guideman',
+                inPlay: ['hammer-knight'],
+                spellboard: [],
+                dicepool: ['illusion', 'illusion', 'illusion', 'illusion']
+            }
+        });
+        this.bot = this.player2.player;
+        this.pbScore = (weights) =>
+            new BotAttackPlanner(this.bot, weights)
+                .pbAttacks([this.hammerKnight])
+                .find((a) => a.target === this.aradelSummergaard).score;
+    });
+
+    it('scores each damage as 1 without it', function () {
+        this.aradelSummergaard.tokens.damage = 10;
+        expect(this.pbScore({})).toBe(3);
+    });
+
+    it('scores damage by the life points it takes', function () {
+        this.aradelSummergaard.tokens.damage = 10;
+        const life = remainingLife(this.aradelSummergaard);
+        expect(this.pbScore({ pbDamageByLife: true })).toBeCloseTo(
+            lifeValue(life) - lifeValue(life - 3)
+        );
+    });
+
+    it('scores the same damage higher when the phoenixborn is lower', function () {
+        this.aradelSummergaard.tokens.damage = 4;
+        const high = this.pbScore({ pbDamageByLife: true });
+        this.aradelSummergaard.tokens.damage = 12;
+        const low = this.pbScore({ pbDamageByLife: true });
+        expect(high).toBeGreaterThan(3);
+        expect(low).toBeGreaterThan(high);
     });
 });

@@ -190,6 +190,16 @@ const Experiments = {
     // Ascendancy games; agreement with the players where they attacked the phoenixborn 20% to
     // 33% (1.5: 28%, 3: 39%), overall unchanged
     pbDamage2: { pbDamageWeight: 2 },
+    // the attack planner values phoenixborn damage by the life points it takes, as the board
+    // evaluation does (lifeValue: 1 + 4/n for the nth point from the bottom), so attacks and
+    // actions are on one scale and an attack on a phoenixborn low on life scores more
+    pbLife: { pbDamageByLife: true },
+    // in the attack planner's simulation the defender blocks only when the block gains more than
+    // it costs (a surviving blocker's damage and exhaustion count), so the bot attacks past a
+    // blocker players would not exhaust to stop a little damage
+    blockCost: { blockCost: true },
+    // both
+    pbLifeBlockCost: { pbDamageByLife: true, blockCost: true },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
     areaFlat: { areaEffects: false }
 };

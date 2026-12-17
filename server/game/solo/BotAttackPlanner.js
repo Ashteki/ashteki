@@ -1,5 +1,6 @@
 const DefenceRules = require('../DefenceRules');
-const { fight, remainingLife, unitValue } = require('./BotCombat');
+const { damageDealt, fight, remainingLife, unitValue } = require('./BotCombat');
+const { lifeValue, Weights } = require('./BotEvaluation');
 
 /**
  * Scores the attacks the bot could make and picks the best, or none. An attack's score weighs
@@ -18,12 +19,20 @@ class BotAttackPlanner {
      *   value (attack + life left)
      * @param {number} [weights.nextTurn] - the share of next turn's extra damage counted now
      * @param {number} [weights.unitAbility] - what each ability adds to a unit's value
+     * @param {boolean} [weights.pbDamageByLife] - value phoenixborn damage by the life points
+     *   it takes, as the board evaluation does (BotEvaluation lifeValue), so attacks are on one
+     *   scale with the actions: the last points of life are worth the most
+     * @param {boolean} [weights.blockCost] - the defender blocks a phoenixborn attack only when
+     *   the block gains more than it costs, counting the damage a surviving blocker takes and
+     *   its exhaustion (BotEvaluation exhaustedUnit), and that cost counts for the attack
      */
     constructor(player, weights = {}) {
         this.player = player;
         this.pbDamageWeight = weights.pbDamage || 1;
         this.nextTurnWeight = weights.nextTurn || 0.5;
         this.unitAbilityWeight = weights.unitAbility || 0;
+        this.pbDamageByLife = !!weights.pbDamageByLife;
+        this.blockCost = !!weights.blockCost;
         this.rules = new DefenceRules();
     }
 
@@ -67,8 +76,9 @@ class BotAttackPlanner {
             const lethal = result.damage >= remainingLife(pb);
             const score =
                 (lethal ? 1000 : 0) +
-                damage * this.pbDamageWeight +
-                result.killed -
+                this.pbDamageValue(damage) +
+                result.killed +
+                result.harmed -
                 result.lost +
                 this.clearingValue(result.killedUnits);
             options.push({ type: 'attack', target: pb, attackers: chosen, score });
@@ -84,8 +94,13 @@ class BotAttackPlanner {
      */
     simulatePbAttack(attackers, blockers) {
         const free = [...blockers];
-        const result = { damage: 0, killed: 0, lost: 0, killedUnits: [] };
+        const result = { damage: 0, killed: 0, harmed: 0, lost: 0, killedUnits: [] };
         for (const attacker of [...attackers].sort((a, b) => b.attack - a.attack)) {
+            if (this.blockCost) {
+                this.simulateCostedBlock(attacker, free, result);
+                continue;
+            }
+
             const options = free
                 .filter((b) => this.rules.blockTest(b, attacker))
                 .map((b) => ({ blocker: b, fight: fight(attacker, b) }))
@@ -120,6 +135,56 @@ class BotAttackPlanner {
         return result;
     }
 
+    /**
+     * With blockCost: the defender blocks this attacker with the blocker that gains it the most,
+     * if any gains more than it costs, as players let an attack through rather than exhaust a
+     * unit to stop a little damage.
+     */
+    simulateCostedBlock(attacker, free, result) {
+        const lethal = result.damage + attacker.attack >= remainingLife(this.opponent.phoenixborn);
+        const stopped = this.pbDamageValue(attacker.attack, result.damage) + (lethal ? 1000 : 0);
+        const best = free
+            .filter((b) => this.rules.blockTest(b, attacker))
+            .map((blocker) => {
+                const outcome = fight(attacker, blocker);
+                const cost = this.blockCostOf(attacker, blocker, outcome);
+                const won = outcome.attackerDies ? this.value(attacker) : 0;
+                return { blocker, outcome, cost, gain: stopped + won - cost };
+            })
+            .sort((a, b) => b.gain - a.gain)[0];
+        if (!best || best.gain <= 0) {
+            result.damage += attacker.attack;
+            return;
+        }
+
+        free.splice(free.indexOf(best.blocker), 1);
+        if (best.outcome.attackerDies) {
+            result.lost += this.value(attacker);
+        }
+
+        if (best.outcome.defenderDies) {
+            result.killed += this.value(best.blocker);
+            result.killedUnits.push(best.blocker);
+        } else {
+            result.harmed += best.cost;
+        }
+    }
+
+    /**
+     * What blocking costs the defender, in unit value: the blocker if it dies, otherwise the
+     * life it loses and the share of its value an exhausted unit gives up for the round.
+     */
+    blockCostOf(attacker, blocker, outcome) {
+        const value = this.value(blocker);
+        if (outcome.defenderDies) {
+            return value;
+        }
+
+        const taken = damageDealt(attacker, blocker);
+        const exhausts = blocker.exhaustsOnCounter ? blocker.exhaustsOnCounter() : true;
+        return taken + (exhausts ? (value - taken) * (1 - Weights.exhaustedUnit) : 0);
+    }
+
     unitAttacks(attackers) {
         const targets = this.opponent.unitsInPlay.filter(
             (t) => !t.anyEffect('cannotBeAttackTarget')
@@ -152,7 +217,7 @@ class BotAttackPlanner {
             pb.canGuard(attacker) &&
             remainingLife(pb) > attacker.attack;
         if (pbGuards) {
-            return attacker.attack * this.pbDamageWeight;
+            return this.pbDamageValue(attacker.attack);
         }
 
         let score = 0;
@@ -182,7 +247,27 @@ class BotAttackPlanner {
             attackers,
             blockers.filter((b) => !removed.includes(b))
         ).damage;
-        return Math.max(0, after - now) * this.pbDamageWeight * this.nextTurnWeight;
+        return this.pbDamageValue(Math.max(0, after - now), now) * this.nextTurnWeight;
+    }
+
+    /**
+     * What dealing this much damage to the opponent's phoenixborn is worth, after `already`
+     * damage dealt first: by the damage, or with pbDamageByLife by the life points it takes.
+     */
+    pbDamageValue(damage, already = 0) {
+        if (!this.pbDamageByLife) {
+            return damage * this.pbDamageWeight;
+        }
+
+        const life = remainingLife(this.opponent.phoenixborn) - already;
+        if (life <= 0 || damage <= 0) {
+            return 0;
+        }
+
+        // the points from life down to what is left; lethal damage takes them all
+        const left = Math.max(0, life - damage);
+        const taken = lifeValue(life) - (left > 0 ? lifeValue(left) : 0);
+        return taken * this.pbDamageWeight;
     }
 }
 

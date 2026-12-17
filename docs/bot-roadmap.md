@@ -26,7 +26,7 @@ Why most experiments score 49 to 52%: the bot looks one action ahead, and much o
 
 ## Next
 
-**Current: converting battlefield advantage to phoenixborn damage.** See the section below.
+**Current: converting battlefield advantage to phoenixborn damage.** See the section below: pbLifeBlockCost awaits a decision.
 
 1. **Value what the dice buy** (the user's B, 2026-12-17). summonUses is the first step. Still to score: dice-changing cards (Accelerate, Magic Syphon, Rose Gardener), readying exhausted spells (Gates Thrown Open).
 2. **Attack and action on one scale.** The attack score (BotAttackPlanner's unit values) and the action score (change to BotEvaluation) are different measures, compared through `attackWeight`.
@@ -61,10 +61,21 @@ Why most experiments score 49 to 52%: the bot looks one action ahead, and much o
 
 **Experiment pbDamage2** (each phoenixborn damage worth 2 in the planner): agreement where players attacked the phoenixborn 20% to 33% (1.5: 28%, 3: 39%), overall unchanged at 41 to 42%; against default 50% over 1200 Adventuring Party games, 49% over 600 Ascendancy games. Like other experiments, the bot-against-bot benchmark cannot tell: both sides convert alike, so the gap shows only against players.
 
+**Experiments pbLife and blockCost** (2026-12-17). pbLife values phoenixborn damage in the planner by the evaluation's `lifeValue` (1 + 4/n for the nth point from the bottom), so attacks and actions are on one scale and the same damage is worth more as the phoenixborn gets low. blockCost changes the planner's block simulation: the defender blocks only when the block gains more than it costs, on the evaluation's scale (the damage stopped and the attacker if it dies, against the blocker if it dies, or else the damage it takes and the quarter of its value an exhausted unit gives up), always blocking a lethal attack; what a surviving block costs the defender counts for the attack. pbLifeBlockCost has both.
+
+| Profile | Agreement where players attacked the phoenixborn | Overall | Differs from default | Adventuring Party | Ascendancy |
+| --- | --- | --- | --- | --- | --- |
+| default | 20% | 42% | | | |
+| pbLife | 27% | 42% | 46 positions | 49% (1200) | 49% (600) |
+| blockCost | 24% | 42% | 13 positions | not run | not run |
+| pbLifeBlockCost | 35% | 42% | 73 positions | 48% (762, cut short) | 51% (600) |
+
+Neither is on in default yet. Old Salt (2/2) attacking past Shade Prowler (2/3), from the first look, is still expected to be blocked: the block kills the attacker for 2 damage, so players' choice there is not explained by its cost.
+
 Next steps to try:
 
-1. Value phoenixborn damage in the planner by the evaluation's `lifeValue` (one scale with the actions: Next, item 2), and judge it by agreement rather than the benchmark.
-2. In the planner's block simulation, count what blocking costs the defender (the blocker exhausts and cannot attack this round), so attacks into blockers that players would not block score above 0.
+1. Decide on pbLifeBlockCost: it moves the bot towards the players where they attacked the phoenixborn without a measurable cost against bots.
+2. Count the attackers' own exhaustion against an attack (the evaluation counts an exhausted unit at 0.75), so attacks and actions are fully on one scale.
 3. A benchmark the gap can show in: the bot against a fixed opponent that plays like the players (the replays' choices), or a profile that converts, measured by damage per board lead rather than wins.
 
 ## Reactions plan
@@ -115,6 +126,7 @@ Benchmark results are the experiment's wins against the default of the time. Bef
 
 | Date | Change | Result |
 | --- | --- | --- |
+| 2026-12-17 | Experiments pbLife (`pbDamageByLife`: phoenixborn damage in the attack planner valued by the evaluation's `lifeValue`), blockCost (the planner's defender blocks only when the block gains more than it costs, a surviving blocker's damage and exhaustion counted) and pbLifeBlockCost (both). See Converting battlefield advantage | pbLife 49% / 49%, phoenixborn-attack agreement 20% to 27%; blockCost 24%; pbLifeBlockCost 48% (762 games) / 51%, 35%. Overall agreement 42% throughout |
 | 2026-12-17 | areaEffects on in default (the user's choice); experiment areaFlat keeps the flat score | 2210 specs |
 | 2026-12-17 | Experiment areaEffects: the scorer reads area effects (`orderedAoE` over `autoTarget`: Mist Typhoon, Nature's Wrath, Meteor, Judgment, Cataclysm), applying the effect to every card hit, its own units included, and follows the `then` chain around one (100 Blades, Rapture, Hurricane, Smoke Bomb; Mist Typhoon's draw). Before, they scored a flat 1 whatever they hit, so Molten Gold on a 2/2 beat Mist Typhoon killing two units. Not read: a `then` built by a function (Meteor's extra damage), Earthquake's 1 to the other units, Fork Lightning (two chosen targets) | 51% / 51%; agreement 42% kind, 30% exact (default 29%); the two differ at 41 of 1578 positions. 2210 specs |
 | 2026-12-17 | Converting battlefield advantage, first look (see that section): measures of board lead against damage, blocks and guards, and why the bot did not attack where players attacked the phoenixborn. Experiment pbDamage2 (phoenixborn damage worth 2 in the attack planner). Bug fixed (3e2788a0c): the bot set one card, or none, for a multi-card target, crashing Rally the Troops (and Soulfire, Vengeance) | pbDamage2 50% / 49%; phoenixborn-attack agreement 20% to 33%. Bot games on the replays' decks now finish without errors. 2204 specs |

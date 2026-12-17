@@ -209,6 +209,8 @@ class BotTurnPolicy {
         if (profile && profile.plannedAttack) {
             const planner = new BotAttackPlanner(this.player, {
                 pbDamage: profile.pbDamageWeight,
+                pbDamageByLife: profile.pbDamageByLife,
+                blockCost: profile.blockCost,
                 unitAbility: profile.unitAbilityValue
             });
             const attack = planner.chooseAttack();

@@ -113,4 +113,4 @@ function blockScore(attacker, defender, strikesBack = true) {
     return -unitValue(defender);
 }
 
-module.exports = { abilityCount, remainingLife, unitValue, fight, blockScore };
+module.exports = { abilityCount, remainingLife, unitValue, fight, blockScore, damageDealt };
