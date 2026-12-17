@@ -1143,6 +1143,23 @@ class Lobby {
         });
     }
 
+    // the user for a player or spectator named in a game a node reports: the solo opponents
+    // (Chimera, Dragonborn, bot) have no account, and an account may have gone since the game began
+    async syncedUser(username) {
+        if (
+            [
+                DummyUser.CHIMERA_USERNAME,
+                DummyUser.DRAGONBORN_USERNAME,
+                DummyUser.BOT_USERNAME
+            ].includes(username)
+        ) {
+            return new DummyUser(username);
+        }
+
+        const userData = await this.userService.getUserByUsername(username);
+        return new User(userData || { _id: username, username: username });
+    }
+
     async onNodeReconnected(nodeName, games) {
         for (let game of Object.values(games)) {
             let owner = game.players[game.owner];
@@ -1152,8 +1169,7 @@ class Lobby {
                 continue;
             }
 
-            const ownerUser = await this.userService.getUserByUsername(game.owner);
-            let syncGame = new PendingGame(new User(ownerUser), {
+            let syncGame = new PendingGame(await this.syncedUser(game.owner), {
                 allowSpectators: game.allowSpectators,
                 name: game.name
             });
@@ -1171,24 +1187,20 @@ class Lobby {
             syncGame.solo = game.solo;
 
             for (let player of Object.values(game.players)) {
-                const playerUser = await this.userService.getUserByUsername(player.name);
-
                 syncGame.players[player.name] = {
                     id: player.id,
                     name: player.name,
                     owner: game.owner === player.name,
                     deck: player.deck,
-                    user: player.name === 'Chimera' ? new DummyUser() : new User(playerUser)
+                    user: await this.syncedUser(player.name)
                 };
             }
 
             for (let player of Object.values(game.spectators)) {
-                const spectatorUser = await this.userService.getUserByUsername(player.name);
-
                 syncGame.spectators[player.name] = {
                     id: player.id,
                     name: player.name,
-                    user: new User(spectatorUser)
+                    user: await this.syncedUser(player.name)
                 };
             }
 
