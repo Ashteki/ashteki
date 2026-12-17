@@ -61,6 +61,12 @@ const Profiles = {
         // (BotActionScorer). Against off (December 2026): 51% over 1200 Adventuring Party games
         // and 51% over 600 Ascendancy games; agreement with players 38% to 42%
         summonUses: true,
+        // the action scorer reads area effects (orderedAoE: Mist Typhoon, Nature's Wrath, 100
+        // Blades), applying each to every unit it hits, the bot's own included, and follows the
+        // 'then' steps around them (100 Blades' phoenixborn damage, Mist Typhoon's draw).
+        // Against off (December 2026): 51% over 1200 Adventuring Party games and 51% over 600
+        // Ascendancy games; exact agreement with players 29% to 30%
+        areaEffects: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -183,7 +189,9 @@ const Experiments = {
     // Against default (December 2026): 50% over 1200 Adventuring Party games, 49% over 600
     // Ascendancy games; agreement with the players where they attacked the phoenixborn 20% to
     // 33% (1.5: 28%, 3: 39%), overall unchanged
-    pbDamage2: { pbDamageWeight: 2 }
+    pbDamage2: { pbDamageWeight: 2 },
+    // area effects scored as before areaEffects: a flat 1, whatever they would hit
+    areaFlat: { areaEffects: false }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {

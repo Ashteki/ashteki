@@ -128,6 +128,10 @@ class BotActionScorer {
         return !!(this.player.profile && this.player.profile.summonUses);
     }
 
+    areaEffects() {
+        return !!(this.player.profile && this.player.profile.areaEffects);
+    }
+
     weights() {
         const profile = this.player.profile || {};
         const unitDice = profile.unitDiceValue;
@@ -251,9 +255,17 @@ class BotActionScorer {
 
     applyAbility(ability, model, result, context = null) {
         context = context || ability.createContext(this.player);
+        const then = ability.properties && ability.properties.then;
+        // with areaEffects, the chain of 'then' steps after an area effect, or holding one, is
+        // followed
+        const ownArea = (ability.targets || []).some((t) => isAreaTarget(t.properties));
+        const steps = this.areaEffects() ? areaThenSteps(then, ownArea) : [];
         // a 'then' effect follows, which the model does not follow: a first step that only
         // costs (destroying the bot's own unit, say) may pay for it
-        result.followedBy = !!(ability.properties && ability.properties.then);
+        result.followedBy = !!then && steps.length === 0;
+        // when the steps are followed, a first step that costs is counted as the choice the
+        // policy would make
+        result.payFirst = steps.length > 0;
         for (const gameAction of ability.gameAction || []) {
             readProperties(gameAction, context);
             this.applyPlayerAction(gameAction, model, result, context);
@@ -262,6 +274,68 @@ class BotActionScorer {
         for (const target of ability.targets || []) {
             this.applyTarget(target, context, model, result);
         }
+
+        for (const step of steps) {
+            this.applyThenStep(step, context, model, result);
+        }
+    }
+
+    /**
+     * A step of a 'then' chain: its game actions on players (a draw), and its targets. Only an
+     * area effect's target can be read here, as the step's other targets have not been built
+     * into ability targets with their selectors.
+     */
+    applyThenStep(step, context, model, result) {
+        for (const gameAction of [].concat(step.gameAction || [])) {
+            readProperties(gameAction, context);
+            this.applyPlayerAction(gameAction, model, result, context);
+        }
+
+        const targets = step.target ? [step.target] : Object.values(step.targets || {});
+        for (const target of targets) {
+            if (!this.applyAreaTarget(target, context, model, result)) {
+                result.unknown = true;
+            }
+        }
+    }
+
+    /**
+     * An area effect (orderedAoE on the cards autoTarget gives): its game action applied to
+     * each card, as it resolves on each in turn. Units it hits on the bot's own side count
+     * against it.
+     * @param {Object} properties - the target's properties
+     * @returns {boolean} false when the target is not an area effect
+     */
+    applyAreaTarget(properties, context, model, result) {
+        if (!isAreaTarget(properties)) {
+            return false;
+        }
+
+        const area = [].concat(properties.gameAction).find((a) => a.name === 'OrderedAoE');
+        let cards;
+        try {
+            cards = [].concat(properties.autoTarget(context) || []);
+        } catch (error) {
+            // a later step's targets may depend on the step before (Earthquake)
+            result.unknown = true;
+            return true;
+        }
+
+        readProperties(area, context);
+        const inner = area.gameAction;
+        if (!inner) {
+            result.unknown = true;
+            return true;
+        }
+
+        for (const card of cards) {
+            readProperties(inner, context);
+            this.applyCardAction(inner, card, context, model, result);
+        }
+
+        // nothing to hit: the effect is known to do nothing
+        result.known = true;
+        return true;
     }
 
     applyPlayerAction(gameAction, model, result, context) {
@@ -321,12 +395,18 @@ class BotActionScorer {
             return;
         }
 
+        if (this.areaEffects() && this.applyAreaTarget(target.properties, context, model, result)) {
+            return;
+        }
+
         const legal = target.properties.autoTarget
             ? [].concat(target.properties.autoTarget(context) || [])
             : target.selector.getAllLegalTargets(context);
         const ranked = this.policy.rankTargets(gameActions, legal, context, target.name);
         const best = ranked[0];
-        if (!best || best.score < 0) {
+        // a cost the following steps pay for counts as the policy's choice, the least harmful
+        const paid = best && best.score < 0 && result.payFirst;
+        if (!paid && (!best || best.score < 0)) {
             if (result.followedBy && best) {
                 result.unknown = true;
                 return;
@@ -400,6 +480,35 @@ class BotActionScorer {
         unit.attack = Math.max(0, unit.attack + (attack || 0));
         unit.life += life || 0;
     }
+}
+
+/**
+ * The steps of a 'then' chain (objects only: a step built by a function depends on how the
+ * step before resolved), when one of them is an area effect; otherwise none, and the chain
+ * is left unread.
+ */
+function areaThenSteps(then, afterArea) {
+    const steps = [];
+    while (then && typeof then === 'object') {
+        steps.push(then);
+        then = then.then;
+    }
+
+    const area =
+        afterArea ||
+        steps.some((step) =>
+            [step.target, ...Object.values(step.targets || {})].some(isAreaTarget)
+        );
+    return area ? steps : [];
+}
+
+// a target that applies its game action to every card autoTarget gives, one after another
+function isAreaTarget(properties) {
+    return (
+        !!properties &&
+        typeof properties.autoTarget === 'function' &&
+        [].concat(properties.gameAction || []).some((a) => a.name === 'OrderedAoE')
+    );
 }
 
 /**
