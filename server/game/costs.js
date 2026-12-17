@@ -15,6 +15,8 @@ const Costs = {
     chosenAction: () => new ChosenActionCost(),
     reaction: () => new ActionCost({ type: 'reaction' }),
     exhaust: () => ({
+        // the bot reads this: an ability that exhausts its card can be used once a round
+        isExhaust: true,
         canPay: () => true, // cards can be overexhausted (>1 tokens)
         payEvent: (context) => context.game.actions.exhaust().getEvent(context.source, context)
     }),

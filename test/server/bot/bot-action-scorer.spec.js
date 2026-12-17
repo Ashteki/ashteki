@@ -1,4 +1,5 @@
 const BotActionScorer = require('../../../server/game/solo/BotActionScorer');
+const { getProfile } = require('../../../server/game/solo/BotProfile');
 const {
     BoardModel,
     evaluate,
@@ -145,6 +146,53 @@ describe('Bot action scorer', function () {
 
     it("scores an alteration by its printed changes to the unit's stats", function () {
         expect(this.scoreOf(this.rootArmor)).toBeGreaterThan(0);
+    });
+
+    describe('with summonUses', function () {
+        beforeEach(function () {
+            this.defaultSummon = this.scoreOf(this.summonFrostbackBear);
+            this.bot.profile = getProfile('summonUses');
+            const abilities = this.frostbackBear.abilities;
+            this.bearAbilities = Math.min(
+                2,
+                abilities.actions.length +
+                    abilities.reactions.length +
+                    abilities.persistentEffects.length
+            );
+            // frostback bear (2/3) and its abilities, for the 2 dice the summon costs
+            this.perUse = 5 + this.bearAbilities - 2 * Weights.readyDie;
+        });
+
+        it("counts the conjuration's abilities and that the use is lost if not taken", function () {
+            expect(this.scoreOf(this.summonFrostbackBear)).toBeCloseTo(
+                this.defaultSummon + this.bearAbilities + 1,
+                5
+            );
+        });
+
+        it('values a summon spell by its uses over the rounds left, one per copy', function () {
+            // one bear in archives: one use, half counted
+            expect(this.scorer.summonUsesValue(this.summonFrostbackBear)).toBeCloseTo(
+                this.perUse * 0.5,
+                5
+            );
+            this.bot.moveCard(this.frostbackBear, 'purged');
+            expect(this.scorer.summonUsesValue(this.summonFrostbackBear)).toBe(0);
+        });
+
+        it('counts fewer uses later in the game', function () {
+            this.game.round = 4;
+            this.bot.archives.push(...this.bot.archives.map((c) => c));
+            expect(this.scorer.summonUsesValue(this.summonFrostbackBear)).toBeCloseTo(
+                this.perUse * 0.5,
+                5
+            );
+            this.game.round = 1;
+            expect(this.scorer.summonUsesValue(this.summonFrostbackBear)).toBeCloseTo(
+                this.perUse * 2 * 0.5,
+                5
+            );
+        });
     });
 });
 

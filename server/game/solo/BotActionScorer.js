@@ -30,6 +30,16 @@ const MaxAllyAbilities = 2;
 // what playing a card from hand costs, as a card: the hand refills each round, so a card kept
 // mostly takes the place of one drawn
 const CardPlayed = 0.25;
+// with the summonUses profile setting: how many rounds a game is expected to last (bot and
+// player games both average under 4), so a ready spell set out in round r has
+// ExpectedRounds - r + 1 rounds of uses left, at least 1
+const ExpectedRounds = 4;
+// the share of those future uses counted now: dice and main actions are shared with other
+// plays, and the game may end sooner
+const FutureUseShare = 0.5;
+// what using a spellboard ability that exhausts its card adds: a use not taken this round is
+// lost, while a card kept in hand can still be played next round
+const ExpiringUse = 1;
 
 const RemovingActions = [
     'chosenDestroy',
@@ -99,6 +109,11 @@ class BotActionScorer {
         }
 
         const cardCost = this.applyCosts(action, after, context);
+        if (!context && this.summonUses() && expires(action)) {
+            const bonus = this.player.profile.expiringUse;
+            result.extra += typeof bonus === 'number' ? bonus : ExpiringUse;
+        }
+
         const weights = this.weights();
         return (
             evaluate(after, weights) -
@@ -107,6 +122,10 @@ class BotActionScorer {
             result.extra +
             (result.unknown ? UnknownScore : 0)
         );
+    }
+
+    summonUses() {
+        return !!(this.player.profile && this.player.profile.summonUses);
     }
 
     weights() {
@@ -163,10 +182,51 @@ class BotActionScorer {
         }
 
         model.me.spells.add(card.name);
+        if (this.summonUses()) {
+            result.extra += this.summonUsesValue(card);
+            return;
+        }
+
         result.extra += this.summonValue(card) * SummonSpellShare;
         if (this.player.game.round === 1) {
             result.extra += FirstRoundSpell;
         }
+    }
+
+    /**
+     * With summonUses: what a summon spell set out now is worth over the rounds likely left,
+     * each round's use worth its conjuration (attack, life and abilities) less the dice it
+     * costs, for as many rounds as there are copies of the conjuration in archives. A spell
+     * that summons nothing is worth what the board evaluation gives any ready spell.
+     */
+    summonUsesValue(card) {
+        const weights = this.weights();
+        const roundsLeft = Math.max(1, ExpectedRounds - this.player.game.round + 1);
+        let best = 0;
+        for (const ability of card.abilities.actions) {
+            for (const gameAction of ability.gameAction || []) {
+                if (gameAction.name !== 'summon') {
+                    continue;
+                }
+
+                const context = ability.createContext(this.player);
+                readProperties(gameAction, context);
+                const conjuration = this.conjuration(gameAction);
+                if (!conjuration) {
+                    continue;
+                }
+
+                const copies = this.player.archives.filter((c) => c.id === conjuration.id).length;
+                const perUse =
+                    modelUnitValue(newUnit(conjuration), weights) +
+                    allyAbilityValue(conjuration) -
+                    abilityDice(ability, context) * weights.readyDie;
+                const uses = Math.min(roundsLeft, copies);
+                best = Math.max(best, perUse * uses * FutureUseShare);
+            }
+        }
+
+        return best;
     }
 
     // the value of the best conjuration the card's abilities summon
@@ -214,6 +274,10 @@ class BotActionScorer {
             const conjuration = this.conjuration(gameAction);
             if (conjuration && !this.player.isBattlefieldFull()) {
                 model.me.units.push(newUnit(conjuration));
+                if (this.summonUses()) {
+                    // as an ally's abilities count when it is played
+                    result.extra += allyAbilityValue(conjuration);
+                }
             }
 
             result.known = true;
@@ -368,6 +432,23 @@ function allyAbilityValue(card) {
     const count =
         abilities.actions.length + abilities.reactions.length + abilities.persistentEffects.length;
     return Math.min(count, MaxAllyAbilities) * AllyAbilityValue;
+}
+
+// whether using the action exhausts a card on the spellboard: a use that is lost if not taken
+// this round
+function expires(action) {
+    return (
+        action.card &&
+        action.card.location === 'spellboard' &&
+        (action.cost || []).some((cost) => cost.isExhaust)
+    );
+}
+
+// the dice an ability's costs ask for
+function abilityDice(ability, context) {
+    return (ability.cost || [])
+        .filter((cost) => typeof cost.getDiceReq === 'function')
+        .reduce((sum, cost) => sum + diceCount(cost.getDiceReq(context)), 0);
 }
 
 function diceCount(diceReq) {

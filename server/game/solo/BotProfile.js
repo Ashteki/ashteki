@@ -161,7 +161,13 @@ const Experiments = {
     // the bot also uses the charm, divine, astral and sympathy dice powers, with a die no
     // affordable action needs, and the natural power before its cards when the die is spare
     // (BotTurnPolicy.weightSpareDicePower)
-    dicePowersMore: { moreDicePowers: true }
+    dicePowersMore: { moreDicePowers: true },
+    // a summon spell set out is worth its uses over the rounds likely left, a conjuration's
+    // abilities count as an ally's do, and using a spellboard ability that exhausts its card is
+    // worth a little more, as that use is lost if not taken this round (BotActionScorer)
+    summonUses: { summonUses: true },
+    // the same without the bonus for a use that expires (expiringUse, default 1)
+    summonUsesOnly: { summonUses: true, expiringUse: 0 }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {
