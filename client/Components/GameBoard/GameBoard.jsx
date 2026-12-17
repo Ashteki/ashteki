@@ -546,27 +546,6 @@ const GameBoard = () => {
     const opponentDiceRow = cardSize === 'small' || (cardSize === 'normal' && compactLayout);
     const ownDiceRow = spectating && compactLayout && opponentDiceRow;
 
-    const getOtherPlayerPrompt = (otherPlayer) => {
-        let otherPlayerPrompt = null;
-        if (currentGame.isBot) {
-            const otherState = otherPlayer.promptState;
-            otherState.style = 'warning';
-            otherPlayerPrompt = (
-                <div className='inset-pane'>
-                    <ActivePlayerPrompt
-                        cards={cards}
-                        promptState={otherState}
-                        onButtonClick={onCommand}
-                        onMouseOver={onMouseOver}
-                        onMouseOut={onMouseOut}
-                        onTimerExpired={onTimerExpired.bind(this)}
-                        phase={currentGame.currentPhase}
-                    />
-                </div>
-            );
-        }
-        return otherPlayerPrompt;
-    };
     return (
         <div className={boardClass}>
             {showModal && (
@@ -633,7 +612,7 @@ const GameBoard = () => {
                         onMouseOver={onMouseOver}
                         onMouseOut={onMouseOut}
                         onTimerExpired={onTimerExpired}
-                        // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
+                    // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
                     />
                 )}
 
@@ -708,7 +687,6 @@ const GameBoard = () => {
                     )}
                     {showChatLog && (
                         <div className='gamechat'>
-                            {getOtherPlayerPrompt(otherPlayer)}
                             <GameChat
                                 key='gamechat'
                                 messages={currentGame.messages}
