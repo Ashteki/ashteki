@@ -1,4 +1,5 @@
 import React from 'react';
+import { Col, Form, Row } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { playerDiceCount, playerMagics } from './deckBuilder.mjs';
@@ -9,6 +10,7 @@ const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
  * Chooses a player deck's dice: a die of each magic, with buttons to add and take away dice.
+ * A form row, labelled like the deck editor's other fields.
  * @param {object} props
  * @param {{ magic: string, count: number }[]} props.dicepool
  * @param {function(string, number): void} props.onChange called with a magic and the change
@@ -18,11 +20,11 @@ function DiceSelector({ dicepool, onChange }) {
     const full = total >= playerDiceCount;
 
     return (
-        <div className='dice-selector'>
-            <div className='dice-selector-total'>
-                Dice: {total} / {playerDiceCount}
-            </div>
-            <div className='dice-selector-magics'>
+        <Form.Group as={Row} className='dice-selector' role='group' aria-labelledby='dice-label'>
+            <Form.Label column sm='3' as='div' id='dice-label'>
+                Dice ({total}/{playerDiceCount})
+            </Form.Label>
+            <Col className='dice-selector-magics'>
                 {playerMagics.map((magic) => {
                     const count = dicepool.find((d) => d.magic === magic)?.count || 0;
                     const name = capitalise(magic);
@@ -56,8 +58,8 @@ function DiceSelector({ dicepool, onChange }) {
                         </div>
                     );
                 })}
-            </div>
-        </div>
+            </Col>
+        </Form.Group>
     );
 }
 

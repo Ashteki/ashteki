@@ -1,0 +1,147 @@
+@import '../../styles/variables';
+
+.first-five-selector {
+    .first-five-slots {
+        padding-top: 4px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .first-five-slot,
+    .first-five-card {
+        position: relative;
+        display: block;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+
+        .img-card {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 4px;
+        }
+    }
+
+    .first-five-slot {
+        width: $keyteki-card-width;
+        height: $keyteki-card-height;
+
+        &.empty {
+            border: 2px dashed rgba(255, 255, 255, 0.35);
+        }
+
+        // marked past the fifth: the game won't use it
+        &.extra .img-card {
+            opacity: 0.45;
+            box-shadow: 0 0 0 2px #c0392b;
+        }
+
+        .first-five-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            background: #c0392b;
+            color: #fff;
+            font-size: 0.7rem;
+        }
+
+        &:hover .first-five-remove,
+        &:focus-visible .first-five-remove {
+            display: flex;
+        }
+    }
+
+    .first-five-note {
+        margin-top: 4px;
+        font-size: 0.85rem;
+        opacity: 0.8;
+
+        &.warning {
+            color: #f0ad4e;
+            opacity: 1;
+        }
+    }
+
+    .first-five-cards {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        gap: 8px;
+        margin-top: 12px;
+
+        // Beside the deck preview: scroll the cards, not the page, so the preview stays in view
+        @media (min-width: 992px) {
+            max-height: 60vh;
+            overflow-y: auto;
+        }
+    }
+
+    .first-five-card {
+        width: $keyteki-card-lg-width;
+        height: $keyteki-card-lg-height;
+
+        &.chosen .img-card {
+            box-shadow: 0 0 0 3px #f5c542;
+        }
+
+        &:disabled {
+            cursor: default;
+
+            .img-card {
+                opacity: 0.45;
+            }
+        }
+
+        .first-five-star {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            font-size: 0.8rem;
+        }
+
+        &.chosen .first-five-star {
+            color: #f5c542;
+        }
+    }
+}
+
+// Phones held upright: five slots across, and three cards across as in the card browser
+@media (orientation: portrait) and (max-width: 576px) {
+    .first-five-selector {
+        .first-five-slot {
+            width: calc((100% - 4 * 6px) / 5);
+            height: auto;
+            aspect-ratio: 65 / 91;
+        }
+
+        .first-five-card {
+            width: calc((100% - 16px) / 3);
+            height: auto;
+            aspect-ratio: 65 / 91;
+        }
+    }
+}
+
+// no hover on a touch screen: always show how to take a card out
+@media (hover: none) {
+    .first-five-selector .first-five-slot .first-five-remove {
+        display: flex;
+    }
+}

@@ -7,6 +7,7 @@ import DeckHeader from './DeckHeader';
 import DeckSummary from './DeckSummary';
 import DeckCardBrowser from './DeckCardBrowser.jsx';
 import DiceSelector from './DiceSelector.jsx';
+import FirstFiveSelector from './FirstFiveSelector.jsx';
 import { emptyFilter } from '../Cards/CardFilters.jsx';
 import {
     addCardDice,
@@ -18,7 +19,8 @@ import {
     hydrateDeck,
     isDeckCard,
     parseCardList,
-    parseDiceList
+    parseDiceList,
+    setFirstFive
 } from './deckBuilder.mjs';
 import './DeckEditor.scss';
 
@@ -51,6 +53,16 @@ function draftReducer(draft, action) {
 
             return { ...draft, cardsText, diceText };
         }
+        case 'setFirstFive':
+            return {
+                ...draft,
+                cardsText: setFirstFive(
+                    draft.cardsText,
+                    action.card,
+                    action.inFirstFive,
+                    action.cardPool
+                )
+            };
         case 'changeDice':
             return {
                 ...draft,
@@ -82,7 +94,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
     const [draft, dispatch] = useReducer(draftReducer, undefined, () => initDraft(deck, cardsById));
     const [numberToAdd, setNumberToAdd] = useState('1');
     const [cardToAdd, setCardToAdd] = useState(null);
-    // 'text', 'browse' (the card browser) or 'dice' (the dice selector)
+    // 'text', 'browse' (the card browser), 'firstfive' (the first five selector) or 'dice'
+    // (the dice selector)
     const [mode, setMode] = useState('text');
     const [browseFilter, setBrowseFilter] = useState(() =>
         emptyFilter(isChimera ? 'chimera' : 'player')
@@ -108,8 +121,13 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
     const modes = [
         { value: 'text', label: 'Text entry' },
         { value: 'browse', label: 'Browse cards' },
-        // a chimera's dice are fixed
-        ...(isChimera ? [] : [{ value: 'dice', label: 'Dice' }])
+        // a chimera has no first five, and its dice are fixed
+        ...(isChimera
+            ? []
+            : [
+                  { value: 'firstfive', label: 'First five' },
+                  { value: 'dice', label: 'Dice' }
+              ])
     ];
     const lookupCards = useMemo(() => cardPool.filter(isDeckCard), [cardPool]);
     const cardEntries = useMemo(
@@ -143,6 +161,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
         dispatch({ type: 'set', field, value: event.target.value });
     const changeCount = (card, change, addDice = false) =>
         dispatch({ type: 'changeCount', card, change, cardPool, addDice });
+    const changeFirstFive = (card, inFirstFive) =>
+        dispatch({ type: 'setFirstFive', card, inFirstFive, cardPool });
 
     function onAddCard(event) {
         event.preventDefault();
@@ -245,6 +265,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                     <h4>
                                         You can type card names and quantities into the box below,
                                         or add them using this lookup box.
+                                        {!isChimera &&
+                                            ' Add ff after a name to put the card in your first five.'}
                                     </h4>
 
                                     <Form.Group as={Row} controlId='cardLookup'>
@@ -286,6 +308,12 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                         onChange={setField('cardsText')}
                                     />
                                 </>
+                            )}
+                            {mode === 'firstfive' && (
+                                <FirstFiveSelector
+                                    cards={deckToShow.cards}
+                                    onChange={changeFirstFive}
+                                />
                             )}
                             {mode === 'dice' && (
                                 <DiceSelector

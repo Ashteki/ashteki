@@ -12,6 +12,10 @@ export const leaderTypes = ['Phoenixborn', 'Chimera'];
 // The most copies of one card a deck can have
 export const maxCopies = 3;
 
+// The cards in a starting hand. A deck can name them, marked " ff" in its card list; the game
+// fills the rest of the hand at random, and uses only the first five marked if there are more.
+export const firstFiveSize = 5;
+
 const magicAliases = {
     art: 'artifice',
     artifice: 'artifice',
@@ -213,6 +217,42 @@ export function changeCardCount(text, card, change, cardPool) {
     }
 
     return lines.filter((_, index) => !dropped.has(index)).join('\n');
+}
+
+/**
+ * Puts a card in the first five, or takes it out, keeping the rest of the text as it is.
+ * Putting it in marks the card's first line with " ff", unless a line of it has one already.
+ * Taking it out removes the mark from all its lines. A card the list doesn't have is left out.
+ * @param {string} text
+ * @param {object} card
+ * @param {boolean} inFirstFive
+ * @param {object[]} cardPool the cards a name can match
+ */
+export function setFirstFive(text, card, inFirstFive, cardPool) {
+    const lines = (text || '').split('\n');
+    const cardLines = [];
+    lines.forEach((rawLine, index) => {
+        const line = parseCardLine(rawLine, cardPool);
+        if (line?.card.stub === card.stub) {
+            cardLines.push({ index, ...line });
+        }
+    });
+
+    if (inFirstFive) {
+        if (cardLines.length === 0 || cardLines.some((line) => line.ff)) {
+            return text;
+        }
+
+        const first = cardLines[0];
+        lines[first.index] = `${first.count} ${first.rest} ff`;
+        return lines.join('\n');
+    }
+
+    for (const line of cardLines.filter((line) => line.ff)) {
+        lines[line.index] = `${line.count} ${line.rest.slice(0, -3).trim()}`;
+    }
+
+    return lines.join('\n');
 }
 
 /**
@@ -495,8 +535,12 @@ export function validateDeck(deck) {
     }
 
     const conjurationsOk = hasConjurations(deck);
+    // a warning, not a rule: the game uses the first five marked
+    const firstFiveCount = deck.cards.filter((c) => c.ff).length;
 
     return {
+        firstFiveCount,
+        firstFive: firstFiveCount <= firstFiveSize,
         basicRules: hasPhoenixborn && cardCount === legalCardCount,
         cardCount,
         legalCardCount,

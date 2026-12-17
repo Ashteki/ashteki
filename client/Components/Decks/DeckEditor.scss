@@ -3,8 +3,11 @@
         margin-top: 3px !important;
     }
 
+    // centred across the editor
     .card-mode {
-        margin: 8px 0;
+        display: flex;
+        width: fit-content;
+        margin: 8px auto;
 
         .mini.active,
         .btn-check:checked + .mini {

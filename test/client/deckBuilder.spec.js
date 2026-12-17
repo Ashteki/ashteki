@@ -141,6 +141,46 @@ describe('deckBuilder', function () {
         });
     });
 
+    describe('setFirstFive', function () {
+        const moltenGold = cardsById['molten-gold'];
+
+        it("marks the card's first line, keeping the other lines", function () {
+            const text = '1 Summon Mist Spirit\n2x molten gold\n1 Molten Gold\n';
+
+            expect(db.setFirstFive(text, moltenGold, true, pool)).toBe(
+                '1 Summon Mist Spirit\n2 molten gold ff\n1 Molten Gold\n'
+            );
+        });
+
+        it('leaves a card that is already marked, or not in the list', function () {
+            const marked = '1 Molten Gold\n1 Molten Gold ff\n';
+
+            expect(db.setFirstFive(marked, moltenGold, true, pool)).toBe(marked);
+            expect(db.setFirstFive('1 Summon Mist Spirit', moltenGold, true, pool)).toBe(
+                '1 Summon Mist Spirit'
+            );
+        });
+
+        it("takes the mark off all the card's lines", function () {
+            const text = '2 Molten Gold ff\n1 Summon Mist Spirit ff\n1 molten gold ff\n';
+
+            expect(db.setFirstFive(text, moltenGold, false, pool)).toBe(
+                '2 Molten Gold\n1 Summon Mist Spirit ff\n1 molten gold\n'
+            );
+        });
+
+        it('gives text that parses with the card in or out of the first five', function () {
+            const marked = db.setFirstFive('3 Molten Gold\n', moltenGold, true, pool);
+
+            expect(db.parseCardList(marked, pool)).toEqual([
+                { id: 'molten-gold', count: 3, ff: true }
+            ]);
+            expect(
+                db.parseCardList(db.setFirstFive(marked, moltenGold, false, pool), pool)
+            ).toEqual([{ id: 'molten-gold', count: 3, ff: false }]);
+        });
+    });
+
     describe('parseDiceList', function () {
         it('reads magic names and short forms, adding up repeats', function () {
             expect(db.parseDiceList('3 Charm\n2x nat\n2 cha\n3 nature')).toEqual([
@@ -362,8 +402,20 @@ describe('deckBuilder', function () {
                 hasConjurations: true,
                 uniques: true,
                 tenDice: true,
-                aspectCheck: true
+                aspectCheck: true,
+                firstFiveCount: 1,
+                firstFive: true
             });
+        });
+
+        it('warns about more than five first five cards, but still passes the deck', function () {
+            const deck = fullDeck();
+            deck.cards.forEach((c) => (c.ff = true));
+            const status = db.hydrateDeck(deck, cardsById).status;
+
+            expect(status.firstFiveCount).toBe(10);
+            expect(status.firstFive).toBe(false);
+            expect(status.legalToPlay).toBe(true);
         });
 
         it('fails a deck missing a conjuration', function () {
