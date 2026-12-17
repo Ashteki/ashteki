@@ -210,6 +210,10 @@ const Experiments = {
     // evaluation counts an exhausted unit), and in a unit attack the same cost to a surviving
     // target, so attacks and actions are on one scale
     attackerExhaustion: { attackerExhaustion: true },
+    // attackerExhaustion, with the exhaustion counted only while it costs something this round:
+    // an attacker's while the opponent can still attack (it could have blocked), a target's
+    // while the opponent has not passed its main action
+    exhaustionBlocks: { attackerExhaustion: 'blocks' },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
     areaFlat: { areaEffects: false }
 };

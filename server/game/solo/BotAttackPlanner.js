@@ -25,10 +25,14 @@ class BotAttackPlanner {
      * @param {boolean} [weights.blockCost] - the defender blocks a phoenixborn attack only when
      *   the block gains more than it costs, counting the damage a surviving blocker takes and
      *   its exhaustion (BotEvaluation exhaustedUnit), and that cost counts for the attack
-     * @param {boolean} [weights.attackerExhaustion] - count what attacking costs the bot's own
-     *   units that survive it, as the board evaluation would: the damage a blocker or the unit
-     *   attacked deals back, and the share of the rest of its value an exhausted unit gives up;
-     *   and in a unit attack, the same cost to a target that survives
+     * @param {boolean|string} [weights.attackerExhaustion] - count what attacking costs the
+     *   bot's own units that survive it, as the board evaluation would: the damage a blocker or
+     *   the unit attacked deals back, and the share of the rest of its value an exhausted unit
+     *   gives up; and in a unit attack, the same cost to a target that survives. With 'blocks',
+     *   the exhaustion counts only while the side that loses the unit's use can still act on
+     *   it this round: an attacker's while the opponent can still attack (so it could have
+     *   blocked), a target's while the opponent has not passed its main action (so it could
+     *   have attacked with it). The damage always counts
      */
     constructor(player, weights = {}) {
         this.player = player;
@@ -37,7 +41,7 @@ class BotAttackPlanner {
         this.unitAbilityWeight = weights.unitAbility || 0;
         this.pbDamageByLife = !!weights.pbDamageByLife;
         this.blockCost = !!weights.blockCost;
-        this.attackerExhaustion = !!weights.attackerExhaustion;
+        this.attackerExhaustion = weights.attackerExhaustion || false;
         this.rules = new DefenceRules();
     }
 
@@ -209,7 +213,23 @@ class BotAttackPlanner {
         }
 
         const taken = defender ? damageDealt(defender, attacker) : 0;
+        if (this.attackerExhaustion === 'blocks' && !this.opponentCanAttack()) {
+            return taken;
+        }
+
         return taken + (this.value(attacker) - taken) * (1 - Weights.exhaustedUnit);
+    }
+
+    /**
+     * Whether the opponent can still attack this round: it has not passed its main action and
+     * has a ready unit that could attack. Its units are the ones an exhausted attacker would
+     * have blocked.
+     */
+    opponentCanAttack() {
+        return (
+            !this.opponent.passedMain &&
+            this.opponent.unitsInPlay.some((u) => !u.exhausted && u.attack > 0)
+        );
     }
 
     unitAttacks(attackers) {
@@ -254,9 +274,12 @@ class BotAttackPlanner {
         } else if (this.attackerExhaustion) {
             // a target that counters exhausts, as a blocker does; an exhausted one only takes
             // the damage
-            score += target.exhausted
-                ? damageDealt(attacker, target)
-                : this.blockCostOf(attacker, target, outcome);
+            const exhaustionCounts =
+                this.attackerExhaustion !== 'blocks' || !this.opponent.passedMain;
+            score +=
+                target.exhausted || !exhaustionCounts
+                    ? damageDealt(attacker, target)
+                    : this.blockCostOf(attacker, target, outcome);
         }
 
         if (outcome.attackerDies) {

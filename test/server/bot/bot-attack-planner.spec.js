@@ -311,3 +311,47 @@ describe('BotAttackPlanner with attackerExhaustion', function () {
         });
     });
 });
+
+describe("BotAttackPlanner with attackerExhaustion 'blocks'", function () {
+    const BotAttackPlanner = require('../../../server/game/solo/BotAttackPlanner');
+    const { unitValue } = require('../../../server/game/solo/BotCombat');
+
+    beforeEach(function () {
+        this.setupTest({
+            mode: 'bot',
+            allowSetup: true,
+            player1: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: ['iron-worker'],
+                dicepool: ['natural', 'natural', 'charm', 'charm'],
+                spellboard: []
+            },
+            player2: {
+                dummy: true,
+                bot: true,
+                phoenixborn: 'saria-guideman',
+                inPlay: ['hammer-knight'],
+                spellboard: [],
+                dicepool: ['illusion', 'illusion', 'illusion', 'illusion']
+            }
+        });
+        this.spent = () =>
+            new BotAttackPlanner(this.player2.player, {
+                attackerExhaustion: 'blocks'
+            }).simulatePbAttack([this.hammerKnight], []).spent;
+    });
+
+    it('counts the exhaustion while the opponent can still attack', function () {
+        expect(this.spent()).toBeCloseTo(unitValue(this.hammerKnight) / 4);
+    });
+
+    it('does not count it once the opponent has passed its main action', function () {
+        this.player1.player.passedMain = true;
+        expect(this.spent()).toBe(0);
+    });
+
+    it('does not count it when the opponent has no unit that could attack', function () {
+        this.ironWorker.exhaust();
+        expect(this.spent()).toBe(0);
+    });
+});
