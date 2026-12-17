@@ -79,7 +79,7 @@ const ShareDeckModal = ({ deck, onClose }) => {
                     changes you make to the deck afterwards don&apos;t change the link. Share again
                     after editing for a link to the new version. Your notes aren&apos;t shared.
                 </p>
-                <Button variant='primary' onClick={handleShare} disabled={busy}>
+                <Button variant='primary' className='def' onClick={handleShare} disabled={busy}>
                     Share and copy link
                 </Button>
                 {error && (
@@ -111,10 +111,12 @@ const ShareDeckModal = ({ deck, onClose }) => {
                                             variant='secondary'
                                             title='Copy link'
                                             onClick={() => copyLink(share.shareId)}
+                                            className='def'
                                         >
                                             <FontAwesomeIcon icon={faCopy} />
                                         </Button>{' '}
                                         <Button
+                                            className='def'
                                             size='sm'
                                             variant='danger'
                                             title='Stop sharing'
@@ -130,7 +132,7 @@ const ShareDeckModal = ({ deck, onClose }) => {
                 )}
             </Modal.Body>
             <Modal.Footer>
-                <Button variant='secondary' onClick={onClose}>
+                <Button variant='secondary' onClick={onClose} className='def'>
                     Close
                 </Button>
             </Modal.Footer>
