@@ -50,6 +50,7 @@ const RemovingActions = [
     'returnToDeck',
     'returnToHand'
 ];
+const DestroyingActions = ['chosenDestroy', 'destroy'];
 
 class BotActionScorer {
     constructor(player, policy = new BotChoicePolicy(player)) {
@@ -444,6 +445,10 @@ class BotActionScorer {
             dealDamage(found, Math.max(0, amount - armor));
         } else if (RemovingActions.includes(name) && found.unit) {
             found.side.units.splice(found.side.units.indexOf(found.unit), 1);
+            if (DestroyingActions.includes(name)) {
+                // destroyed, not just removed: death triggers answer it
+                found.side.destroyed.push(found.unit);
+            }
         } else if (name === 'exhaust' && found.unit) {
             found.unit.exhausted = true;
         } else if (['ready', 'unexhaust'].includes(name) && found.unit) {

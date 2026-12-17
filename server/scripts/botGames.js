@@ -10,7 +10,11 @@
  *   --matchups <file>     the pairs in a matchup file:
  *                         { "decks": [names or precon_ids] } for every pair of those decks, or
  *                         { "pairs": [[deck, deck], ...] }, and optionally "repeat"
- * With --round-robin or --matchups each pair is played --repeat times (default 1, or the file's
+ *   --replay-deck P13     the deck a player (by pseudonym) played in their latest replay in
+ *                         data/replays, against every deck of --group (or the first --decks),
+ *                         both seats, --repeat times. To compare a profile made for that deck
+ *                         (jessaBurn for P13) with default, look at that deck's wins by profile
+ * With --round-robin, --matchups or --replay-deck each pair is played --repeat times (default 1, or the file's
  * "repeat") with each deck going first, so 2 x repeat games a pair.
  *
  * Which bots (profiles from server/game/solo/BotProfile.js):
@@ -30,7 +34,8 @@
  *
  * Other options:
  *   --group aparty        a precon group name from PreconDataLoader (aparty, ascendancy, dualduel,
- *                         ...; default aparty)
+ *                         ...; default aparty), or replays: the decks people played in the
+ *                         replays in data/replays (each player's latest for each phoenixborn)
  *   --decks 6             only the first that many decks of --group, in file order
  *   --rounds 30           a game still going after this many rounds is a draw (round-limit)
  *   --seed <n>            seed Math.random, so the same command plays the same games (each game
@@ -51,6 +56,7 @@ const path = require('path');
 
 const BotGameRunner = require('../game/solo/BotGameRunner');
 const BotMatchups = require('../game/solo/BotMatchups');
+const ReplayFile = require('../game/solo/ReplayFile');
 const { getProfile } = require('../game/solo/BotProfile');
 const { loadCards } = require('../services/CardDataLoader');
 const { loadPrecons } = require('../services/PreconDataLoader');
@@ -66,6 +72,7 @@ function parseArgs(argv) {
         repeat: null,
         seed: null,
         matchups: null,
+        'replay-deck': null,
         log: null,
         summary: null,
         bot1: 'default',
@@ -111,11 +118,23 @@ function percent(won, played) {
 /**
  * The games to play, as { deck1, deck2, firstPlayer } (firstPlayer undefined means random).
  */
-function planGames(args) {
+async function planGames(args) {
     const precons = loadPrecons().filter((d) => !d.mode);
-    const group = precons
-        .filter((d) => d.groupName === args.group)
-        .slice(0, args.decks || undefined);
+    const group = (
+        args.group === 'replays'
+            ? await replayDecks()
+            : precons.filter((d) => d.groupName === args.group)
+    ).slice(0, args.decks || undefined);
+
+    if (args['replay-deck']) {
+        const deck = (await replayDecks()).find((d) => d.player === args['replay-deck']);
+        if (!deck) {
+            throw new Error(`No replay in data/replays has a player ${args['replay-deck']}`);
+        }
+
+        const pairs = group.filter((d) => d.player !== deck.player).map((other) => [deck, other]);
+        return BotMatchups.schedule(pairs, args.repeat || 1);
+    }
 
     if (args.matchups) {
         const file = JSON.parse(fs.readFileSync(args.matchups, 'utf8'));
@@ -135,6 +154,32 @@ function planGames(args) {
 
     const pick = () => group[Math.floor(Math.random() * group.length)];
     return Array.from({ length: args.games }, () => ({ deck1: pick(), deck2: pick() }));
+}
+
+/**
+ * The decks people played in the replays in data/replays, as precons: each player's latest
+ * deck (by file time) for each phoenixborn, named for the phoenixborn and the player's
+ * pseudonym, with the pseudonym as `player`.
+ */
+async function replayDecks() {
+    const dir = path.join(__dirname, '../../data/replays');
+    const pseudonyms = new ReplayFile.Pseudonyms(path.join(dir, 'pseudonyms.json'));
+    const files = ReplayFile.replayFiles(dir).sort(
+        (a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs
+    );
+    const decks = new Map();
+    for (const file of files) {
+        const replay = await ReplayFile.readReplayFile(file, pseudonyms);
+        for (const [player, deck] of Object.entries(ReplayFile.decks(replay))) {
+            const phoenixborn = deck.name.replace(/ \(.*$/, '');
+            const name = `${phoenixborn} (${player})`;
+            if (!decks.has(name)) {
+                decks.set(name, { ...deck, name, player });
+            }
+        }
+    }
+
+    return [...decks.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function printSummary(results) {
@@ -205,6 +250,28 @@ function printSummary(results) {
             console.log(`  ${percent(t.won, t.played).padStart(4)}  ${name} (${t.won}/${t.played})`)
         );
 
+    const byDeckProfile = new Map();
+    if (profiles.size > 1) {
+        for (const result of results) {
+            for (const seat of ['bot1', 'bot2']) {
+                const key = `${result.decks[seat]} as ${result.profiles[seat]}`;
+                const t = byDeckProfile.get(key) || { played: 0, won: 0 };
+                t.played++;
+                t.won += result.winner === seat ? 1 : 0;
+                byDeckProfile.set(key, t);
+            }
+        }
+
+        console.log('\nWins by deck and profile:');
+        [...byDeckProfile.entries()]
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .forEach(([key, t]) =>
+                console.log(
+                    `  ${percent(t.won, t.played).padStart(4)}  ${key} (${t.won}/${t.played})`
+                )
+            );
+    }
+
     if ([...matchups.values()].some((t) => t.played > 1)) {
         console.log('\nMatchups (wins for the first-named deck):');
         [...matchups.entries()]
@@ -237,11 +304,12 @@ function printSummary(results) {
         outcomes: Object.fromEntries(countBy(results.map((r) => r.outcome))),
         profiles: Object.fromEntries(profiles),
         decks: Object.fromEntries(decks),
+        deckProfiles: Object.fromEntries(byDeckProfile),
         matchups: Object.fromEntries(matchups)
     };
 }
 
-function main() {
+async function main() {
     const args = parseArgs(process.argv.slice(2));
     // the engine's dice, shuffles and random choices all use Math.random
     const seed = (n) => {
@@ -251,7 +319,7 @@ function main() {
     };
 
     seed(0);
-    const games = planGames(args);
+    const games = await planGames(args);
     if (args.log) {
         fs.mkdirSync(args.log, { recursive: true });
     }
@@ -333,4 +401,7 @@ function main() {
     }
 }
 
-main();
+main().catch((error) => {
+    console.error(error);
+    process.exit(1);
+});

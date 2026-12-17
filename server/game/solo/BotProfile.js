@@ -1,6 +1,6 @@
 // How a bot plays: which of its decision rules are on. 'baseline' keeps the first version's
 // behaviour, so changes can be measured against it (server/scripts/botGames.js --bot1/--bot2).
-// Phase 3 will add per-deck profiles here.
+// Profiles for one deck's plan, such as jessaBurn, are experiments too.
 
 const Profiles = {
     baseline: {
@@ -215,7 +215,13 @@ const Experiments = {
     // while the opponent has not passed its main action
     exhaustionBlocks: { attackerExhaustion: 'blocks' },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
-    areaFlat: { areaEffects: false }
+    areaFlat: { areaEffects: false },
+    // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
+    // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
+    // attack planner and the defence count what the bot's death triggers would do when a unit
+    // dies (BotDeathTriggers), so it trades, chump blocks and destroys its own units for
+    // damage. With other decks it plays as default
+    jessaBurn: { deathTriggers: true }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {

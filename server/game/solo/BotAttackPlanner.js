@@ -1,6 +1,7 @@
 const DefenceRules = require('../DefenceRules');
 const { damageDealt, fight, remainingLife, unitValue } = require('./BotCombat');
-const { lifeValue, Weights } = require('./BotEvaluation');
+const BotDeathTriggers = require('./BotDeathTriggers');
+const { evaluationScale, lifeValue, Weights } = require('./BotEvaluation');
 
 /**
  * Scores the attacks the bot could make and picks the best, or none. An attack's score weighs
@@ -43,6 +44,8 @@ class BotAttackPlanner {
         this.blockCost = !!weights.blockCost;
         this.attackerExhaustion = weights.attackerExhaustion || false;
         this.rules = new DefenceRules();
+        // with the deathTriggers profile setting: what units dying in an attack gives the bot
+        this.triggers = BotDeathTriggers.forPlayer(player);
     }
 
     /**
@@ -90,7 +93,8 @@ class BotAttackPlanner {
                 result.harmed -
                 result.lost -
                 result.spent +
-                this.clearingValue(result.killedUnits);
+                this.clearingValue(result.killedUnits) +
+                this.deathValue(result.killedUnits, damage);
             options.push({ type: 'attack', target: pb, attackers: chosen, score });
         }
 
@@ -288,7 +292,27 @@ class BotAttackPlanner {
             score -= this.attackerCost(attacker, target.exhausted ? null : target);
         }
 
-        return score;
+        return score + this.deathValue(outcome.defenderDies ? [target] : []);
+    }
+
+    /**
+     * With the deathTriggers profile setting: what the bot's death triggers (BotDeathTriggers)
+     * make of the opposing units an attack kills (Jessa Na Ni's ability), after `pbDamage`
+     * dealt to the opponent's phoenixborn. The bot's own attackers dying are not counted: in
+     * play-outs from P13's positions (December 2026), counting them had the bot throw its
+     * units into attacks for the burn, and it lost 25 positions it won with default, and won 5
+     * it lost (z -3.7)
+     */
+    deathValue(killed, pbDamage = 0) {
+        if (!this.triggers || killed.length === 0) {
+            return 0;
+        }
+
+        return this.triggers.value(
+            { opponent: killed },
+            remainingLife(this.opponent.phoenixborn) - pbDamage,
+            evaluationScale()
+        );
     }
 
     /**

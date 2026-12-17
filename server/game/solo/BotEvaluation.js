@@ -1,4 +1,5 @@
 const { abilityCount, remainingLife } = require('./BotCombat');
+const BotDeathTriggers = require('./BotDeathTriggers');
 
 // A rough judgement of the board, for scoring the bot's actions: what one side has, minus what
 // the other has. It reads a simple model of the board (BoardModel), so the action scorer can
@@ -136,7 +137,9 @@ class BoardModel {
     static fromPlayer(player) {
         return new BoardModel({
             me: BoardModel.side(player),
-            opponent: player.opponent ? BoardModel.side(player.opponent) : BoardModel.emptySide()
+            opponent: player.opponent ? BoardModel.side(player.opponent) : BoardModel.emptySide(),
+            // with the deathTriggers profile setting, what units dying gives `me`
+            triggers: BotDeathTriggers.forPlayer(player)
         });
     }
 
@@ -156,26 +159,42 @@ class BoardModel {
             })),
             hand: player.hand.length,
             dice: player.dice.filter((d) => !d.exhausted).length,
-            spells: new Set(player.spellboard.map((c) => c.name))
+            spells: new Set(player.spellboard.map((c) => c.name)),
+            // units the model has destroyed (taken off by a destroy action), for death triggers
+            destroyed: []
         };
     }
 
     static emptySide() {
-        return { pbLife: 1, pb: null, units: [], hand: 0, dice: 0, spells: new Set() };
+        return {
+            pbLife: 1,
+            pb: null,
+            units: [],
+            hand: 0,
+            dice: 0,
+            spells: new Set(),
+            destroyed: []
+        };
     }
 
     constructor(sides) {
         this.me = sides.me;
         this.opponent = sides.opponent;
+        this.triggers = sides.triggers || null;
     }
 
     clone() {
         const copySide = (side) => ({
             ...side,
             units: side.units.map((u) => ({ ...u })),
-            spells: new Set(side.spells)
+            spells: new Set(side.spells),
+            destroyed: [...side.destroyed]
         });
-        return new BoardModel({ me: copySide(this.me), opponent: copySide(this.opponent) });
+        return new BoardModel({
+            me: copySide(this.me),
+            opponent: copySide(this.opponent),
+            triggers: this.triggers
+        });
     }
 
     /**
@@ -201,7 +220,49 @@ class BoardModel {
  * How good the board is for `model.me`: positive is good.
  */
 function evaluate(model, weights = Weights) {
-    return sideValue(model.me, weights) - sideValue(model.opponent, weights);
+    return (
+        sideValue(model.me, weights) -
+        sideValue(model.opponent, weights) +
+        deathTriggerValue(model, weights)
+    );
+}
+
+/**
+ * What the units destroyed in the model (taken off, or with damage up to their life) give
+ * `me` through its death triggers (BotDeathTriggers), when it counts them.
+ */
+function deathTriggerValue(model, weights = Weights) {
+    if (!model.triggers) {
+        return 0;
+    }
+
+    const dead = (side) => [...side.destroyed, ...side.units.filter((u) => u.damage >= u.life)];
+    return model.triggers.value(
+        { own: dead(model.me), opponent: dead(model.opponent) },
+        model.opponent.pbLife,
+        evaluationScale(weights)
+    );
+}
+
+/**
+ * The parts of the evaluation BotDeathTriggers values its effects with.
+ */
+function evaluationScale(weights = Weights) {
+    return {
+        lifeValue,
+        readyDie: weights.readyDie,
+        unitValue: (card) =>
+            modelUnitValue(
+                {
+                    attack: card.attack || 0,
+                    life: card.life || 0,
+                    damage: 0,
+                    dice: diceCost(card),
+                    abilities: abilityCount(card)
+                },
+                weights
+            )
+    };
 }
 
 function sideValue(side, weights) {
@@ -217,6 +278,7 @@ function sideValue(side, weights) {
 module.exports = {
     BoardModel,
     evaluate,
+    evaluationScale,
     lifeValue,
     modelUnitValue,
     diceCost,

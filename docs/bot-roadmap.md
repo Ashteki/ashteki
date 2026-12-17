@@ -28,7 +28,7 @@ Why most experiments score 49 to 52%: the bot looks one action ahead, and much o
 
 ## Next
 
-**Current: converting battlefield advantage to phoenixborn damage.** See the section below.
+**Current: converting battlefield advantage to phoenixborn damage.** See the section below. To test soon: priorities by life totals and strike wide (its next steps 2 and 3), and the damage-threat model for sequencing units (Player advice).
 
 1. **Value what the dice buy** (the user's B, 2026-12-17). summonUses is the first step. Still to score: dice-changing cards (Accelerate, Magic Syphon, Rose Gardener), readying exhausted spells (Gates Thrown Open).
 2. **Attack and action on one scale.** The attack score (BotAttackPlanner's unit values) and the action score (change to BotEvaluation) are different measures, compared through `attackWeight`.
@@ -81,6 +81,8 @@ pbLifeBlockCost's two settings went into default (the user's choice, 2026-12-17)
 Next steps to try:
 
 1. A benchmark the gap can show in: built as play-outs (Measuring a change, above). First result (2026-12-17), default against attackFlat over 1065 positions: 50% to 50%, results differing at 131 (62 gains, 69 losses, z -0.6); no difference where the seat leads the board by 5 or more (10 gains, 15 losses). Only at the 68 positions where the player played an action spell does attackFlat do better (1 gain, 12 losses, z -3.1): worth a look, though with some 20 groups one may reach that by chance. Still to try: damage per board lead as the measure, rather than wins; an opponent that plays like the players.
+2. **Priorities by life totals** (from [Combat Mastery 1](https://wiki.ashes.live/books/articles/page/combat-mastery-1-tips-to-improve-your-decision-making-in-ashes-reborn), a player's article, 2024). The bot picks an attacking priority and a defending priority, which can differ. By default it fights for the battlefield: unit attacks, guarding the biggest damage swing. Once the opponent is low, it attacks the phoenixborn. Once the bot is low, it protects its own phoenixborn. pbLife covers attacking in part, with a smooth curve rather than a switch. Defending has nothing like it: the test is to block and guard big attacks freely while the bot's own life is high (players block 61% of the time, bots 46%) and less once it is low. Measure by agreement on attacks, blocks and guards.
+3. **Strike wide** (same article): when the bot has more ready attackers than the opponent has unexhausted units, at least one gets through, so it attacks the phoenixborn with all of them. That is a simpler trigger than the block simulation. Check it against the 95 positions where players attacked the phoenixborn.
 
 ## Reactions plan
 
@@ -107,6 +109,7 @@ Each rule becomes a profile setting, measured against the default.
 - **Meditating costs little; spend all your dice each round** (built: meditateForRound). Passing first is strong only when you have spent more dice than your opponent and they have no main actions left.
 - **Frog up.** A natural die on its power side is always useful, for its 1 damage to a unit.
 - **Attack sooner with valuable units** (user), before cheap removal takes them (experiment attackValuable, no gain against bots, which may not use removal as players do). Cheap swarms are exposed to area damage (Mist Typhoon, 100 Blades, Nature's Wrath): not built; needs a model of the opponent's area damage, like `BotReactionThreat`. The bot's own area cards are scored by what they hit (areaEffects, on in default).
+- **Sequence units around the opponent's damage** (from [Combat Mastery 2](https://wiki.ashes.live/books/articles/page/combat-mastery-2-tips-to-improve-your-decision-making-in-ashes-reborn), to test soon). Before summoning, count the damage the opponent can deal now: direct damage such as Water Blast and spells ready on their spellboard (Summon Gilder), and the attacks they have next turn. Then don't put out a unit whose life matches that damage, play cheap units first so they absorb the removal (Salamander Monk, Ritualist), attack with a unit before removal reaches it, and pass rather than give them a good trade. Built like `BotReactionThreat`, a damage-threat model would let the scorer discount a summon by its chance of dying before it acts. The same model would cover area damage (above) and is what attackValuable needs against bots. A guard cancels only one trade a round, so a summon that relies on guarding is weak against several attackers.
 - **Removal** often needs its condition set up first: Fester after a frog ping, Farewell with X matching the unit's life (the bot pays X with one die). A phoenixborn with a small battlefield clears its own exhausted units (Self Sacrifice, Fear). The bot does neither: it scores one action at a time.
 - **No mulligans; the prepare-phase discard is rarely worth it** (meditate the card instead), except for decks that bring a card type back from the discard pile.
 
@@ -120,6 +123,26 @@ Each rule becomes a profile setting, measured against the default.
 
 The bot plays every deck as a battlefield deck. In the replays (`winPlans.js`, from the chat log): 18 battlefield wins, 3 burn, 6 mixed, none by fatigue. Burn comes from a few cards, mostly triggered by units dying (Jessa Na Ni's ability, Final Cry, Chant of Revenge, Sympathy Pain, Fire Archer; for Astrea Frost Bite, Mark of the Goddess, Eternity Flame), so a burn deck trades units to deal damage. P13 (Jessa Na Ni, the burn specialist) won 5 of 6, 64% of their damage as burn; P09 played Jessa too, 93% burn, and lost both games to battlefield. A deck's plan can be read from its own list; the opponent's only from what it has played (except in precon formats). Facing burn, pressure early; facing mill, avoid drawing extra cards.
 
+## Deck specialists
+
+A profile for one deck: the engine stays the same, and the profile turns on what that deck's plan needs. The first is `jessaBurn`, for P13's Jessa Na Ni burn deck (the same list in all 6 replays: Final Cry, Chant of Revenge, Summon Sleeping Widows, Sympathy Pain, Fear, Meteor, Fire Archer). Its setting `deathTriggers` counts what the bot's units dying would set off (`BotDeathTriggers`: Jessa's ability for any unit, Final Cry and Sleeping Widows for its own, Chant of Revenge's token for its own allies). Each is counted only while it can be used now (its location, its limit, the ready dice, one reaction spell a round). The board evaluation adds it for units the model destroys, and the defence adds it to each fight, so the bot chump blocks and trades for burn. The attack planner counts only the opposing units an attack kills (Jessa's ability). With other decks the profile plays as default.
+
+Measuring: `botGames.js --replay-deck P13 --group replays` plays the deck against every other deck in the replays from both seats, and with two profiles prints wins by deck and profile. `replayPlayouts.js --player P13 --bot jessaBurn --versus default` plays on from Brancus's own turn starts.
+
+First results (2026-12-17):
+
+- **Ceiling:** the deck wins about 90% for either profile against default bots playing the players' decks, and 88% against the first Adventuring Party set. Bot opponents give little room for a difference to show.
+- **Own attackers dying:** counting them in the attack planner hurt (z -3.7 in play-outs). The bot threw units into attacks for the burn and lost the board, mostly where it was behind by 5 or more. Left out.
+- **As built:** neutral. Play-outs z +0.3 on two seeds (45 gains, 41 losses over 2880 pairs). Games against the replay decks: 504 against 503 of 560.
+
+Next steps for it:
+
+1. **Fear:** score its `then` chain (destroy your own unit, heal, discard theirs). Fear has 3 copies in the deck and now scores as unknown.
+2. **Sympathy Pain:** value taking phoenixborn damage while it is in hand and payable. That pulls against chump blocking, so measure them together.
+3. **Meteor's extra damage:** a `then` built by a function, not read.
+4. **A stronger opponent:** to see more than ±1%. Candidates: the decks this one loses to (Tristan P15, Jessa P09, Rin P05), a mirror, or an opponent profile that plays like the players.
+5. **Lobby:** choose the profile by the bot's deck, once a profile shows a gain.
+
 ## Ashes Game Story
 
 [Ashes Game Story](https://schmendrix.github.io/Ashes-game-story/) ([source](https://github.com/schmendrix/Ashes-game-story)) charts a game from its chat log or replay: health, dice advantage (ready dice), battlefield value (dice cost of units, with hand-set values for conjurations, Blood Puppet and Weeping Spirit -1, Spark +1, Fade Away and Playtime -1), their sum as material, and state labels from who leads on dice and battlefield ("Unrealized Advantage": dice lead, even board; "Committed Advantage": board lead, even dice). Taken: the evaluation gaps (Next, item 7), and material as a replay measure (the board-lead measure under Converting battlefield advantage).
@@ -130,6 +153,7 @@ Benchmark results are the experiment's wins against the default of the time. Bef
 
 | Date | Change | Result |
 | --- | --- | --- |
+| 2026-12-17 | Deck specialist `jessaBurn` (see Deck specialists): `BotDeathTriggers` and the `deathTriggers` setting in the evaluation, defence and attack planner (kills only); `botGames.js --replay-deck` and `--group replays`, wins by deck and profile | Neutral: play-outs from P13's positions z +0.3 (two seeds), 504 / 503 of 560 games against the replay decks; counting own attackers' deaths z -3.7, left out. 2266 specs |
 | 2026-12-17 | Recording games against people: config `botProfiles` (`BOT_PROFILES`) chooses each lobby bot's profile by weight; game records keep the bot's profile, stalls, first player, round and version; `GET /api/bot/games` summarises them (`BotLiveResults`) | Framework only: every bot still plays default |
 | 2026-12-17 | Play-outs from the replays' positions: `ReplayPlayout`, `replayPlayouts.js` (`BotGameRunner.runToEnd`; `ReplayPosition` takes a profile per seat). Fixed on the way (69b5cf881): bots looped on Spear Master's token prompt (Reset forever), a bot's volley could hit one unit twice, Spear Volley never cleared its targets between rounds, Ember Heart crashed when a player took up nothing | default against attackFlat 50% / 50% over 1065 positions (z -0.6) |
 | 2026-12-17 | Experiment exhaustionBlocks: attackerExhaustion's exhaustion counted only while the opponent can still attack (or, for a target, has not passed) | Phoenixborn-attack agreement 35% to 29%. Not benchmarked, not on |

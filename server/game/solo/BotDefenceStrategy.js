@@ -2,6 +2,8 @@ const { Level } = require('../../constants');
 const AbilityDsl = require('../abilitydsl');
 const Dice = require('../dice');
 const { blockScore, fight, remainingLife, unitValue } = require('./BotCombat');
+const BotDeathTriggers = require('./BotDeathTriggers');
+const { evaluationScale } = require('./BotEvaluation');
 const SoloDefenceStrategy = require('./SoloDefenceStrategy');
 
 // the phoenixborn guards a unit only if it keeps at least this much life afterwards
@@ -44,6 +46,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
             return super.allocateBlockers(defenders, battlesToGuard, attack);
         }
 
+        this.startDeaths();
         if (attack.isPBAttack) {
             this.allocatePbBlockers(defenders, battlesToGuard, attack);
         } else {
@@ -74,6 +77,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
             if (best && best.score > minScore && worthBlocking(best.card, battle.attacker)) {
                 attack.setBlockerForAttacker(best.card, battle.attacker);
                 free.splice(free.indexOf(best.card), 1);
+                this.planDeaths(battle.attacker, best.card);
             }
         };
 
@@ -88,7 +92,9 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
                     battle,
                     -Infinity,
                     (blocker, attacker) =>
-                        unitValue(blocker, this.player.profile.unitAbilityValue) < attacker.attack
+                        unitValue(blocker, this.player.profile.unitAbilityValue) -
+                            this.deathValue(attacker, blocker) <
+                        attacker.attack
                 )
             );
         }
@@ -115,7 +121,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
                 const best = this.bestDefender(free, battle.attacker, (d) =>
                     this.defenceRules.guardTest(d, battle.target, battle.attacker)
                 );
-                const unguarded = blockScore(
+                const unguarded = this.fightScore(
                     battle.attacker,
                     battle.target,
                     !battle.target.exhausted
@@ -123,6 +129,9 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
                 if (best && best.score > unguarded) {
                     attack.setGuard(best.card, battle);
                     free.splice(free.indexOf(best.card), 1);
+                    this.planDeaths(battle.attacker, best.card);
+                } else {
+                    this.planDeaths(battle.attacker, battle.target, !battle.target.exhausted);
                 }
             });
     }
@@ -130,8 +139,64 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
     bestDefender(defenders, attacker, canDefend) {
         return defenders
             .filter(canDefend)
-            .map((card) => ({ card, score: blockScore(attacker, card) }))
+            .map((card) => ({ card, score: this.fightScore(attacker, card) }))
             .sort((a, b) => b.score - a.score)[0];
+    }
+
+    /**
+     * How a fight comes out for the bot (BotCombat blockScore), with what its death triggers
+     * make of the units that die (the deathTriggers profile setting).
+     */
+    fightScore(attacker, defender, strikesBack = true) {
+        return (
+            blockScore(attacker, defender, strikesBack) +
+            this.deathValue(attacker, defender, strikesBack)
+        );
+    }
+
+    // the deaths planned so far in this attack's defence, so each death trigger counts once
+    startDeaths() {
+        this.triggers = BotDeathTriggers.forPlayer(this.player);
+        this.plannedDeaths = { own: [], opponent: [] };
+    }
+
+    planDeaths(attacker, defender, strikesBack = true) {
+        if (!this.triggers) {
+            return;
+        }
+
+        const outcome = fight(attacker, defender, strikesBack);
+        if (outcome.defenderDies) {
+            this.plannedDeaths.own.push(defender);
+        }
+
+        if (outcome.attackerDies) {
+            this.plannedDeaths.opponent.push(attacker);
+        }
+    }
+
+    /**
+     * What the bot's death triggers (BotDeathTriggers) add when this fight's units die, beyond
+     * the deaths already planned in this defence.
+     */
+    deathValue(attacker, defender, strikesBack = true) {
+        if (!this.triggers) {
+            return 0;
+        }
+
+        const outcome = fight(attacker, defender, strikesBack);
+        if (!outcome.defenderDies && !outcome.attackerDies) {
+            return 0;
+        }
+
+        const planned = this.plannedDeaths;
+        const deaths = {
+            own: [...planned.own, ...(outcome.defenderDies ? [defender] : [])],
+            opponent: [...planned.opponent, ...(outcome.attackerDies ? [attacker] : [])]
+        };
+        const life = remainingLife(this.player.opponent.phoenixborn);
+        const scale = evaluationScale();
+        return this.triggers.value(deaths, life, scale) - this.triggers.value(planned, life, scale);
     }
 
     makeGuardDecision(decision, attack) {
@@ -173,6 +238,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
         }
 
         const strikesBack = !battle.target.exhausted;
+        this.startDeaths();
         if (this.player.profile.pbGuardTrades) {
             return (
                 fight(battle.attacker, battle.target, strikesBack).defenderDies &&
@@ -180,7 +246,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
             );
         }
 
-        return blockScore(battle.attacker, battle.target, strikesBack) < 0;
+        return this.fightScore(battle.attacker, battle.target, strikesBack) < 0;
     }
 }
 
