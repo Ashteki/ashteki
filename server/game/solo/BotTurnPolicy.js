@@ -42,6 +42,11 @@ class BotTurnPolicy {
         }
 
         const profile = this.player.profile || {};
+        const roundMeditation = this.chooseRoundMeditation(tried);
+        if (roundMeditation) {
+            return { type: 'meditate', dice: roundMeditation.dice };
+        }
+
         const action = this.chooseAction(tried);
         const attackFirst = this.attackBefore(action, window);
         if (attackFirst) {
@@ -113,6 +118,24 @@ class BotTurnPolicy {
             tried
         ).filter((a) => a.weight > minWeight);
         return this.meditation.plan(wanted);
+    }
+
+    /**
+     * With the meditateForRound profile setting (a margin, 0 for off), a meditation that lets
+     * the dice pay for more of the actions the bot wants, counted together (BotMeditation
+     * planForRound).
+     */
+    chooseRoundMeditation(tried) {
+        const margin = this.player.profile && this.player.profile.meditateForRound;
+        if (!margin) {
+            return null;
+        }
+
+        const wanted = this.wantedActions(
+            this.player.getAllActions({ ignoreDiceCost: true }),
+            tried
+        );
+        return this.meditation.planForRound(wanted, margin);
     }
 
     /**

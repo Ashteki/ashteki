@@ -48,6 +48,13 @@ const Profiles = {
         dicePowers: true,
         pbGuardTrades: false,
         meditateForDice: true,
+        // at the start of its turn, meditate when turning one or two dice to their power side
+        // lets its dice pay for more of the actions it wants, together, by more than this
+        // (BotMeditation.planForRound), as players do to set up the round's dice; 0 for off.
+        // Against off (December 2026): 58% over 1200 Adventuring Party games (73% in close
+        // matchups), 50% over 600 Ascendancy games; a margin of 1 scored 57% and 51%, 5 scored
+        // 55% and 50%
+        meditateForRound: 3,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -147,7 +154,10 @@ const Experiments = {
     // matchups), 50% over 600 Ascendancy games
     meditateMore: { meditateForBetter: true },
     // the bot attacks only once nothing else is worth doing, as default did before attackWeight
-    attackLate: { attackWeight: 0 }
+    attackLate: { attackWeight: 0 },
+    // the bot meditates only for an action it cannot pay for, as default did before
+    // meditateForRound
+    meditateLate: { meditateForRound: 0 }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {

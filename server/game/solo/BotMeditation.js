@@ -1,4 +1,6 @@
 const { Level } = require('../../constants');
+const Dice = require('../dice');
+const Die = require('../Die');
 
 // meditate from the top of the deck only while it holds at least this many cards, so the bot
 // does not bring on fatigue
@@ -41,6 +43,78 @@ class BotMeditation {
         return null;
     }
 
+    /**
+     * A meditation that lets the bot's dice pay for more of what it wants this round, counted
+     * together (profile setting meditateForRound): players meditate at the start of a turn to set
+     * up the round's dice, often when they can already pay for their next play.
+     * @param {Object[]} wanted - actions the bot would take this round, best first, with their
+     *   weights, whether or not its dice can pay for them now
+     * @param {number} margin - what the meditation must add to the actions paid for, as the side
+     *   action and the card meditated are worth something
+     * @returns {{dice: Object[], gain: number}|null}
+     */
+    planForRound(wanted, margin) {
+        const player = this.player;
+        if (!player.actions.side || player.deck.length < DeckReserve) {
+            return null;
+        }
+
+        const changeable = player.dice.filter((d) => !d.exhausted && d.level !== Level.Power);
+        const costs = wanted
+            .filter((action) => !(action.card instanceof Die))
+            .map((action) => ({ weight: action.weight, diceReq: diceReq(action, player) }))
+            .filter((c) => c.diceReq.length > 0);
+        if (costs.length === 0 || changeable.length === 0) {
+            return null;
+        }
+
+        const now = this.roundValue(costs);
+        let best = null;
+        const consider = (dice) => {
+            const gain = this.withPowerSides(dice, () => this.roundValue(costs)) - now;
+            if (gain > margin && (!best || gain > best.gain)) {
+                best = { dice, gain };
+            }
+        };
+
+        for (let i = 0; i < changeable.length; i++) {
+            consider([changeable[i]]);
+            for (let j = i + 1; j < changeable.length && MaxDice >= 2; j++) {
+                consider([changeable[i], changeable[j]]);
+            }
+        }
+
+        // the fewest dice that make the gain: a second die only when it adds to it
+        return best;
+    }
+
+    /**
+     * What the actions the ready dice can pay for, taken best first, are worth together.
+     */
+    roundValue(costs) {
+        let pool = this.player.dice.filter((d) => !d.exhausted);
+        let value = 0;
+        for (const { weight, diceReq } of costs) {
+            const matched = Dice.matchDice(pool, diceReq, true);
+            if (matched.length === Dice.getRequiredCount(diceReq)) {
+                pool = pool.filter((d) => !matched.includes(d));
+                value += weight;
+            }
+        }
+
+        return value;
+    }
+
+    withPowerSides(dice, fn) {
+        const levels = dice.map((d) => d.level);
+        dice.forEach((d) => (d.level = Level.Power));
+        try {
+            return fn();
+        } finally {
+            dice.forEach((d, i) => (d.level = levels[i]));
+        }
+    }
+
     diceFor(action, changeable) {
         for (const die of changeable) {
             if (this.payableWith(action, [die])) {
@@ -80,6 +154,14 @@ class BotMeditation {
             dice.forEach((d, i) => (d.level = levels[i]));
         }
     }
+}
+
+// the dice an action's costs ask for
+function diceReq(action, player) {
+    const context = action.createContext(player);
+    return (action.cost || [])
+        .filter((cost) => typeof cost.getDiceReq === 'function')
+        .flatMap((cost) => cost.getDiceReq(context));
 }
 
 module.exports = BotMeditation;

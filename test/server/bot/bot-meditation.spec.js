@@ -139,14 +139,25 @@ describe('Bot meditation', function () {
             });
         });
 
-        describe('without meditateForBetter', function () {
-            beforeEach(setupBetter('default'));
+        describe('without meditateForBetter or meditateForRound (meditateLate)', function () {
+            beforeEach(setupBetter('meditateLate'));
 
             it('plays the card it can pay for', function () {
                 this.player1.endTurn();
                 expect(this.anchornaut.location).toBe('play area');
                 expect(this.frostFang.location).toBe('hand');
                 expect(this.player2.discard.length).toBe(0);
+            });
+        });
+
+        describe('with meditateForRound (default)', function () {
+            beforeEach(setupBetter('default'));
+
+            it('meditates first so its dice pay for both, then plays the better', function () {
+                this.player1.endTurn();
+                expect(this.player2.discard.length).toBe(2);
+                expect(this.frostFang.location).toBe('play area');
+                expect(this.anchornaut.location).toBe('hand');
             });
         });
     });
