@@ -121,8 +121,8 @@ describe('Bot attacks with plannedAttack', function () {
     describe('when a blocker would survive without killing the attacker', function () {
         // Silver Snake (0/4 with no status tokens) can block Iron Worker (2/2) and take the 2
         // damage. Blocking stops 2 damage, but costs the snake 2 life and its exhaustion
-        describe('with the default profile', function () {
-            beforeEach(setup(['silver-snake'], ['iron-worker']));
+        describe('without blockCost (attackFlat)', function () {
+            beforeEach(setup(['silver-snake'], ['iron-worker'], 'attackFlat'));
 
             it('expects the block, and does not attack', function () {
                 this.player1.endTurn();
@@ -131,8 +131,8 @@ describe('Bot attacks with plannedAttack', function () {
             });
         });
 
-        describe('with blockCost', function () {
-            beforeEach(setup(['silver-snake'], ['iron-worker'], 'blockCost'));
+        describe('with blockCost (default)', function () {
+            beforeEach(setup(['silver-snake'], ['iron-worker']));
 
             it('expects no block, and attacks the phoenixborn', function () {
                 this.player1.endTurn();
@@ -141,7 +141,7 @@ describe('Bot attacks with plannedAttack', function () {
         });
 
         describe('with blockCost, when the attack would be lethal', function () {
-            beforeEach(setup(['silver-snake'], ['iron-worker'], 'blockCost'));
+            beforeEach(setup(['silver-snake'], ['iron-worker']));
 
             it('expects the block, and counts what blocking costs the snake', function () {
                 const BotAttackPlanner = require('../../../server/game/solo/BotAttackPlanner');

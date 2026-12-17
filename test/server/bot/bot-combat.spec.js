@@ -98,12 +98,28 @@ describe('Bot attacks with the default profile', function () {
         };
 
     describe('when a unit can kill a unit and survive', function () {
-        beforeEach(setup(['mist-spirit'], { inPlay: ['iron-worker'] }));
+        // attacking Mist Spirit makes Aradel guard; attacking Aradel makes Mist Spirit chump
+        // block, which kills it and clears the way for next turn
+        describe('without pbDamageByLife and blockCost (attackFlat)', function () {
+            beforeEach(
+                setup(['mist-spirit'], { inPlay: ['iron-worker'], botProfile: 'attackFlat' })
+            );
 
-        it('attacks that unit', function () {
-            this.player1.endTurn();
-            expect(this.ironWorker.isAttacker).toBe(true);
-            expect(this.game.attackState.target).toBe(this.mistSpirit);
+            it('attacks that unit', function () {
+                this.player1.endTurn();
+                expect(this.ironWorker.isAttacker).toBe(true);
+                expect(this.game.attackState.target).toBe(this.mistSpirit);
+            });
+        });
+
+        describe('with them', function () {
+            beforeEach(setup(['mist-spirit'], { inPlay: ['iron-worker'] }));
+
+            it('attacks the phoenixborn, expecting the chump block', function () {
+                this.player1.endTurn();
+                expect(this.ironWorker.isAttacker).toBe(true);
+                expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+            });
         });
     });
 
@@ -128,12 +144,31 @@ describe('Bot attacks with the default profile', function () {
     });
 
     describe('when only 1 damage would get past a blocker that destroys an attacker', function () {
-        beforeEach(setup(['iron-worker'], { inPlay: ['mist-spirit', 'mist-spirit'] }));
+        describe('without pbDamageByLife and blockCost (attackFlat)', function () {
+            beforeEach(
+                setup(['iron-worker'], {
+                    inPlay: ['mist-spirit', 'mist-spirit'],
+                    botProfile: 'attackFlat'
+                })
+            );
 
-        it('does not attack', function () {
-            this.player1.endTurn();
-            expect(this.player2.player.unitsInPlay.some((u) => u.exhausted)).toBe(false);
-            expect(this.player1).toHavePrompt('Select dice to keep');
+            it('does not attack', function () {
+                this.player1.endTurn();
+                expect(this.player2.player.unitsInPlay.some((u) => u.exhausted)).toBe(false);
+                expect(this.player1).toHavePrompt('Select dice to keep');
+            });
+        });
+
+        describe('with them', function () {
+            beforeEach(setup(['iron-worker'], { inPlay: ['mist-spirit', 'mist-spirit'] }));
+
+            // the block costs Iron Worker a wound and its exhaustion, which with the 1 damage
+            // outweighs the Mist Spirit lost
+            it('attacks the phoenixborn with both', function () {
+                this.player1.endTurn();
+                expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+                expect(this.player2.player.unitsInPlay.every((u) => u.isAttacker)).toBe(true);
+            });
         });
     });
 

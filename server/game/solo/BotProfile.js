@@ -67,6 +67,14 @@ const Profiles = {
         // Against off (December 2026): 51% over 1200 Adventuring Party games and 51% over 600
         // Ascendancy games; exact agreement with players 29% to 30%
         areaEffects: true,
+        // the attack planner values phoenixborn damage by the life points it takes, as the board
+        // evaluation does (lifeValue), and expects the defender to block only when the block
+        // gains more than it costs (a surviving blocker's damage and exhaustion count, and count
+        // for the attack). Against off (December 2026): 48% over 762 Adventuring Party games, 51%
+        // over 600 Ascendancy games; agreement with players where they attacked the phoenixborn
+        // 20% to 35%, overall unchanged at 42%
+        pbDamageByLife: true,
+        blockCost: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -185,21 +193,18 @@ const Experiments = {
     // may not use removal as players do, so it may matter more against people
     attackValuable: { removalRisk: 0.25 },
     // the attack planner counts each damage to the opponent's phoenixborn as 2 points of unit
-    // value, not 1, so an attack on the phoenixborn beats a summon of a unit of similar size.
+    // value, not 1 (with pbDamageByLife, twice its life value), so an attack on the phoenixborn beats a summon of a unit of similar size.
     // Against default (December 2026): 50% over 1200 Adventuring Party games, 49% over 600
     // Ascendancy games; agreement with the players where they attacked the phoenixborn 20% to
     // 33% (1.5: 28%, 3: 39%), overall unchanged
-    pbDamage2: { pbDamageWeight: 2 },
-    // the attack planner values phoenixborn damage by the life points it takes, as the board
-    // evaluation does (lifeValue: 1 + 4/n for the nth point from the bottom), so attacks and
-    // actions are on one scale and an attack on a phoenixborn low on life scores more
-    pbLife: { pbDamageByLife: true },
-    // in the attack planner's simulation the defender blocks only when the block gains more than
-    // it costs (a surviving blocker's damage and exhaustion count), so the bot attacks past a
-    // blocker players would not exhaust to stop a little damage
-    blockCost: { blockCost: true },
-    // both
-    pbLifeBlockCost: { pbDamageByLife: true, blockCost: true },
+    pbDamage2: { pbDamageWeight: 2, pbDamageByLife: false, blockCost: false },
+    // the attack planner as before pbDamageByLife and blockCost: each phoenixborn damage worth
+    // 1, and the defender blocking whenever its blocker survives, trades or is worth less than
+    // the damage
+    attackFlat: { pbDamageByLife: false, blockCost: false },
+    // only one of the two
+    pbFlat: { pbDamageByLife: false },
+    blocksFree: { blockCost: false },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
     areaFlat: { areaEffects: false }
 };

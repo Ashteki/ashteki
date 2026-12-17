@@ -26,7 +26,7 @@ Why most experiments score 49 to 52%: the bot looks one action ahead, and much o
 
 ## Next
 
-**Current: converting battlefield advantage to phoenixborn damage.** See the section below: pbLifeBlockCost awaits a decision.
+**Current: converting battlefield advantage to phoenixborn damage.** See the section below.
 
 1. **Value what the dice buy** (the user's B, 2026-12-17). summonUses is the first step. Still to score: dice-changing cards (Accelerate, Magic Syphon, Rose Gardener), readying exhausted spells (Gates Thrown Open).
 2. **Attack and action on one scale.** The attack score (BotAttackPlanner's unit values) and the action score (change to BotEvaluation) are different measures, compared through `attackWeight`.
@@ -70,13 +70,12 @@ Why most experiments score 49 to 52%: the bot looks one action ahead, and much o
 | blockCost | 24% | 42% | 13 positions | not run | not run |
 | pbLifeBlockCost | 35% | 42% | 73 positions | 48% (762, cut short) | 51% (600) |
 
-Neither is on in default yet. Old Salt (2/2) attacking past Shade Prowler (2/3), from the first look, is still expected to be blocked: the block kills the attacker for 2 damage, so players' choice there is not explained by its cost.
+pbLifeBlockCost's two settings went into default (the user's choice, 2026-12-17); attackFlat keeps the planner as it was, pbFlat and blocksFree turn off one each. Old Salt (2/2) attacking past Shade Prowler (2/3), from the first look, is still expected to be blocked: the block kills the attacker for 2 damage, so players' choice there is not explained by its cost.
 
 Next steps to try:
 
-1. Decide on pbLifeBlockCost: it moves the bot towards the players where they attacked the phoenixborn without a measurable cost against bots.
-2. Count the attackers' own exhaustion against an attack (the evaluation counts an exhausted unit at 0.75), so attacks and actions are fully on one scale.
-3. A benchmark the gap can show in: the bot against a fixed opponent that plays like the players (the replays' choices), or a profile that converts, measured by damage per board lead rather than wins.
+1. Count the attackers' own exhaustion against an attack (the evaluation counts an exhausted unit at 0.75), so attacks and actions are fully on one scale.
+2. A benchmark the gap can show in: the bot against a fixed opponent that plays like the players (the replays' choices), or a profile that converts, measured by damage per board lead rather than wins.
 
 ## Reactions plan
 
@@ -126,6 +125,7 @@ Benchmark results are the experiment's wins against the default of the time. Bef
 
 | Date | Change | Result |
 | --- | --- | --- |
+| 2026-12-17 | pbDamageByLife and blockCost on in default (the user's choice); experiments attackFlat (both off), pbFlat, blocksFree. Default now attacks the phoenixborn where it expects a chump block that clears the way, and where a block would cost the defender more than the attacker lost | Phoenixborn-attack agreement 35% |
 | 2026-12-17 | Experiments pbLife (`pbDamageByLife`: phoenixborn damage in the attack planner valued by the evaluation's `lifeValue`), blockCost (the planner's defender blocks only when the block gains more than it costs, a surviving blocker's damage and exhaustion counted) and pbLifeBlockCost (both). See Converting battlefield advantage | pbLife 49% / 49%, phoenixborn-attack agreement 20% to 27%; blockCost 24%; pbLifeBlockCost 48% (762 games) / 51%, 35%. Overall agreement 42% throughout |
 | 2026-12-17 | areaEffects on in default (the user's choice); experiment areaFlat keeps the flat score | 2210 specs |
 | 2026-12-17 | Experiment areaEffects: the scorer reads area effects (`orderedAoE` over `autoTarget`: Mist Typhoon, Nature's Wrath, Meteor, Judgment, Cataclysm), applying the effect to every card hit, its own units included, and follows the `then` chain around one (100 Blades, Rapture, Hurricane, Smoke Bomb; Mist Typhoon's draw). Before, they scored a flat 1 whatever they hit, so Molten Gold on a 2/2 beat Mist Typhoon killing two units. Not read: a `then` built by a function (Meteor's extra damage), Earthquake's 1 to the other units, Fork Lightning (two chosen targets) | 51% / 51%; agreement 42% kind, 30% exact (default 29%); the two differ at 41 of 1578 positions. 2210 specs |
