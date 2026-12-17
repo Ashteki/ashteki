@@ -31,6 +31,10 @@
         background-image: url('assets/img/tag-divine.png');
     }
 
+    &.ceremonial {
+        background-image: url('assets/img/tag-ceremonial.png');
+    }
+
     &.sympathy {
         background-image: url('assets/img/tag-sympathy.png');
     }
@@ -116,6 +120,8 @@
     display: inline-block;
     z-index: $layer-cards + 1;
     box-shadow: 1px 1px 2px #333;
+    background-color: rgb(0, 0, 0, 0.3);
+    color: #888;
 }
 
 .prompt-die {
