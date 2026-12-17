@@ -17,11 +17,13 @@ class BotAttackPlanner {
      * @param {number} [weights.pbDamage] - what one damage to the phoenixborn is worth, in unit
      *   value (attack + life left)
      * @param {number} [weights.nextTurn] - the share of next turn's extra damage counted now
+     * @param {number} [weights.unitAbility] - what each ability adds to a unit's value
      */
     constructor(player, weights = {}) {
         this.player = player;
         this.pbDamageWeight = weights.pbDamage || 1;
         this.nextTurnWeight = weights.nextTurn || 0.5;
+        this.unitAbilityWeight = weights.unitAbility || 0;
         this.rules = new DefenceRules();
     }
 
@@ -38,6 +40,10 @@ class BotAttackPlanner {
         const options = [...this.unitAttacks(attackers), ...this.pbAttacks(attackers)];
         const best = options.sort((a, b) => b.score - a.score)[0];
         return best && best.score > 0 ? best : null;
+    }
+
+    value(unit) {
+        return unitValue(unit, this.unitAbilityWeight);
     }
 
     get opponent() {
@@ -87,7 +93,7 @@ class BotAttackPlanner {
                     ({ blocker, fight }) =>
                         !fight.defenderDies ||
                         fight.attackerDies ||
-                        unitValue(blocker) < attacker.attack
+                        this.value(blocker) < attacker.attack
                 );
             if (options.length === 0) {
                 result.damage += attacker.attack;
@@ -98,15 +104,15 @@ class BotAttackPlanner {
             const rank = ({ blocker, fight }) =>
                 (!fight.defenderDies ? 2000 : 0) +
                 (fight.attackerDies ? 1000 : 0) -
-                unitValue(blocker);
+                this.value(blocker);
             const { blocker, fight: outcome } = options.sort((a, b) => rank(b) - rank(a))[0];
             free.splice(free.indexOf(blocker), 1);
             if (outcome.attackerDies) {
-                result.lost += unitValue(attacker);
+                result.lost += this.value(attacker);
             }
 
             if (outcome.defenderDies) {
-                result.killed += unitValue(blocker);
+                result.killed += this.value(blocker);
                 result.killedUnits.push(blocker);
             }
         }
@@ -151,11 +157,11 @@ class BotAttackPlanner {
 
         let score = 0;
         if (outcome.defenderDies) {
-            score += unitValue(target) + this.clearingValue([target]);
+            score += this.value(target) + this.clearingValue([target]);
         }
 
         if (outcome.attackerDies) {
-            score -= unitValue(attacker);
+            score -= this.value(attacker);
         }
 
         return score;

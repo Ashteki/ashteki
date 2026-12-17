@@ -11,6 +11,10 @@ const BotMeditation = require('./BotMeditation');
 // the expected reaction harm (BotDiceLowering) the illusion power must switch off to be used:
 // a quarter of a reaction's harm, so a reaction spell at least 1 in 4 likely to be in hand
 const IllusionMinValue = 1;
+// how much more than the best affordable action an action must score for the bot to meditate
+// for it instead (profile setting meditateForBetter): what the side action and the card
+// meditated are worth
+const MeditateMargin = 1;
 
 /**
  * Chooses the bot's next step in its turn's action window: use a card, attack, or end the turn.
@@ -37,7 +41,16 @@ class BotTurnPolicy {
             }
         }
 
+        const profile = this.player.profile || {};
         const action = this.chooseAction(tried);
+        if (action && profile.meditateForBetter) {
+            // meditating may pay for something better than the best the dice pay for now
+            const meditation = this.chooseMeditation(tried, action.weight + MeditateMargin);
+            if (meditation) {
+                return { type: 'meditate', dice: meditation.dice };
+            }
+        }
+
         if (action) {
             return { type: 'action', action };
         }
@@ -64,8 +77,10 @@ class BotTurnPolicy {
     /**
      * A meditation that pays for an action the bot wants but cannot afford with its dice as
      * they are (profile setting meditateForDice).
+     * @param {Set<string>} tried
+     * @param {number} [minWeight] - only for an action scoring above this
      */
-    chooseMeditation(tried) {
+    chooseMeditation(tried, minWeight = 0) {
         if (!(this.player.profile && this.player.profile.meditateForDice)) {
             return null;
         }
@@ -73,7 +88,7 @@ class BotTurnPolicy {
         const wanted = this.wantedActions(
             this.player.getAllActions({ ignoreDiceCost: true }),
             tried
-        );
+        ).filter((a) => a.weight > minWeight);
         return this.meditation.plan(wanted);
     }
 
@@ -111,7 +126,10 @@ class BotTurnPolicy {
     chooseAttack(forced = false) {
         const profile = this.player.profile;
         if (profile && profile.plannedAttack) {
-            const planner = new BotAttackPlanner(this.player, { pbDamage: profile.pbDamageWeight });
+            const planner = new BotAttackPlanner(this.player, {
+                pbDamage: profile.pbDamageWeight,
+                unitAbility: profile.unitAbilityValue
+            });
             const attack = planner.chooseAttack();
             if (attack || !forced) {
                 return (

@@ -564,10 +564,17 @@ class Card extends PlayableObject {
         );
     }
 
+    /**
+     * A forced reaction to this card entering play. `entersPlay` marks the ability, so the bot
+     * knows it is spent once the card is in play.
+     */
     entersPlay(properties) {
         return this.forcedReaction(
             Object.assign(
-                { when: { onCardEntersPlay: (event, context) => event.card === context.source } },
+                {
+                    when: { onCardEntersPlay: (event, context) => event.card === context.source },
+                    entersPlay: true
+                },
                 properties
             )
         );

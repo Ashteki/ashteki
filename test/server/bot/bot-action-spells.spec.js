@@ -63,4 +63,48 @@ describe('Bot Action Spells', function () {
             expect(this.steadyGaze.location).toBe('discard');
         });
     });
+
+    describe('an action spell with no target to choose', function () {
+        const setupKneel = (opposingUnits) =>
+            function () {
+                this.setupTest({
+                    mode: 'bot',
+                    allowSetup: true,
+                    player1: {
+                        phoenixborn: 'aradel-summergaard',
+                        inPlay: opposingUnits,
+                        dicepool: ['natural', 'natural', 'charm', 'charm']
+                    },
+                    player2: {
+                        dummy: true,
+                        bot: true,
+                        phoenixborn: 'saria-guideman',
+                        inPlay: [],
+                        spellboard: [],
+                        dicepool: ['divine', 'charm', 'charm', 'charm'],
+                        hand: ['kneel']
+                    }
+                });
+            };
+
+        describe('when it has something to act on', function () {
+            beforeEach(setupKneel(['hammer-knight', 'iron-worker']));
+
+            it('is played', function () {
+                this.player1.endTurn();
+                expect(this.kneel.location).toBe('discard');
+                expect(this.hammerKnight.exhausted).toBe(true);
+                expect(this.ironWorker.exhausted).toBe(true);
+            });
+        });
+
+        describe('when it has nothing to act on', function () {
+            beforeEach(setupKneel([]));
+
+            it('is not played', function () {
+                this.player1.endTurn();
+                expect(this.kneel.location).toBe('hand');
+            });
+        });
+    });
 });

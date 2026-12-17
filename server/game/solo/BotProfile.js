@@ -48,6 +48,9 @@ const Profiles = {
         scoredActions: true,
         // what each die it took to bring a unit into play adds to the unit's value
         unitDiceValue: 0,
+        // what each ability a unit has adds to its value, when attacking, blocking and scoring
+        // actions (BotCombat abilityCount); 0 counts attack and life only
+        unitAbilityValue: 0,
         // score each reaction or interrupt offered (BotActionScorer), use the best if it is worth
         // its costs, otherwise pass; with reserveReactionDice, against the bot without both
         // (December 2026): 51% over 560 precon games (54% in close matchups), 50% over 1200
@@ -93,6 +96,24 @@ const Profiles = {
         scoredReactions: true,
         reserveReactionDice: true
     },
+    // experiment: a unit is also worth 1 for each ability it has (its actions, reactions and
+    // persistent effects), so the bot prefers to kill, and keep, units that do something
+    unitAbilities: {
+        name: 'unitAbilities',
+        smartDefence: true,
+        chumpBlocks: true,
+        plannedAttack: true,
+        smartTargets: true,
+        phoenixbornAbilities: true,
+        dicePowers: true,
+        pbGuardTrades: false,
+        meditateForDice: true,
+        scoredActions: true,
+        unitDiceValue: 0,
+        unitAbilityValue: 1,
+        scoredReactions: true,
+        reserveReactionDice: true
+    },
     // experiment: the phoenixborn also guards units that would trade, if they are worth keeping.
     // Against the trade-based attack it then had (December 2026): 52% over 1200 Adventuring Party
     // games, 50% over 560 precon games
@@ -111,6 +132,20 @@ const Profiles = {
         reserveReactionDice: true
     }
 };
+
+// Experiments made from default with a few settings changed.
+const Experiments = {
+    // the bot meditates for an action it cannot pay for when that scores more than the best
+    // action it can pay for (by BotTurnPolicy's MeditateMargin), not only when it can pay for
+    // none
+    // (December 2026): 51% against default over 1200 Adventuring Party games (54% in close
+    // matchups), 50% over 600 Ascendancy games
+    meditateMore: { meditateForBetter: true }
+};
+
+for (const [name, settings] of Object.entries(Experiments)) {
+    Profiles[name] = { ...Profiles.default, ...settings, name };
+}
 
 function getProfile(name = 'default') {
     const profile = Profiles[name];

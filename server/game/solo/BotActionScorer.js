@@ -5,6 +5,7 @@ const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
 const BotChoicePolicy = require('./BotChoicePolicy');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
+const { abilityCount } = require('./BotCombat');
 
 // What an action the bot could take is worth: the change it should make to the board
 // evaluation (BotEvaluation), costs included. The scorer predicts the action's effect from the
@@ -109,8 +110,12 @@ class BotActionScorer {
     }
 
     weights() {
-        const unitDice = this.player.profile && this.player.profile.unitDiceValue;
-        return unitDice ? { ...Weights, unitDice } : Weights;
+        const profile = this.player.profile || {};
+        const unitDice = profile.unitDiceValue;
+        const unitAbility = profile.unitAbilityValue;
+        return unitDice || unitAbility
+            ? { ...Weights, unitDice: unitDice || 0, unitAbility: unitAbility || 0 }
+            : Weights;
     }
 
     applyCosts(action, model, context = null) {
@@ -380,7 +385,8 @@ function newUnit(card) {
         damage: 0,
         armor: card.armor || 0,
         exhausted: false,
-        dice: diceCost(card)
+        dice: diceCost(card),
+        abilities: abilityCount(card)
     };
 }
 

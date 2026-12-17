@@ -87,7 +87,8 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
                 block(
                     battle,
                     -Infinity,
-                    (blocker, attacker) => unitValue(blocker) < attacker.attack
+                    (blocker, attacker) =>
+                        unitValue(blocker, this.player.profile.unitAbilityValue) < attacker.attack
                 )
             );
         }
@@ -175,7 +176,7 @@ class BotDefenceStrategy extends SoloDefenceStrategy {
         if (this.player.profile.pbGuardTrades) {
             return (
                 fight(battle.attacker, battle.target, strikesBack).defenderDies &&
-                unitValue(battle.target) >= PbGuardMinValue
+                unitValue(battle.target, this.player.profile.unitAbilityValue) >= PbGuardMinValue
             );
         }
 

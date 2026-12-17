@@ -7,7 +7,7 @@
  * Which games (one of these; random is the default):
  *   --games 20            that many games between random decks of --group (mirror matches too)
  *   --round-robin         every pair of decks in --group
- *   --matchups <file>     the pairs in a matchup file, e.g. server/scripts/botMatchups.json:
+ *   --matchups <file>     the pairs in a matchup file:
  *                         { "decks": [names or precon_ids] } for every pair of those decks, or
  *                         { "pairs": [[deck, deck], ...] }, and optionally "repeat"
  * With --round-robin or --matchups each pair is played --repeat times (default 1, or the file's
@@ -20,17 +20,28 @@
  * so each profile plays each deck from each seat; the summary then adds wins by profile, overall
  * and in close matchups (those whose decks won between 30% and 70% of their games in this run:
  * a lopsided matchup goes to the stronger deck whichever bot plays it, so says little).
- *   node server/scripts/botGames.js --matchups server/scripts/botMatchups.json --seed 1 \
- *       --quiet --bot1 baseline --bot2 default
+ *   node server/scripts/botGames.js --round-robin --group aparty --seed 1 --quiet \
+ *       --bot1 baseline --bot2 default
+ * That is the full benchmark (the Adventuring Party decks, built to play each other: 300 pairs,
+ * 1200 games with two profiles, about 5 minutes). For a short test first, add --decks 6
+ * --repeat 5 (the first Adventuring Party set: 300 games, about a minute). --group ascendancy
+ * --repeat 10 (600 games, about 4 minutes) is the second benchmark. The early precons (reborn) are not used: many
+ * are not effective decks as they are.
  *
  * Other options:
- *   --group reborn        a precon group name from PreconDataLoader (reborn, aparty, dualduel, ...)
+ *   --group aparty        a precon group name from PreconDataLoader (aparty, ascendancy, dualduel,
+ *                         ...; default aparty)
+ *   --decks 6             only the first that many decks of --group, in file order
  *   --rounds 30           a game still going after this many rounds is a draw (round-limit)
  *   --seed <n>            seed Math.random, so the same command plays the same games (each game
  *                         is seeded with <n> + its number, so it does not depend on earlier games)
  *   --log <dir>           write each game's result and chat to <dir>/game-<n>.json
  *   --summary <file>      write the summary as JSON, to compare runs
  *   --quiet               no line per game
+ *   --max-minutes 10      stop starting games after this long (default 10) and print the summary
+ *                         of those played, marked as cut short; with two profiles, a game's
+ *                         second order is still played, so both profiles play the same games
+ * Every minute a progress line (games played of planned) goes to stderr, even with --quiet.
  */
 // card errors are often deep in the engine's step pipeline
 Error.stackTraceLimit = 40;
@@ -49,7 +60,8 @@ const Flags = ['round-robin', 'quiet'];
 function parseArgs(argv) {
     const args = {
         games: 20,
-        group: 'reborn',
+        group: 'aparty',
+        decks: null,
         rounds: 30,
         repeat: null,
         seed: null,
@@ -58,6 +70,7 @@ function parseArgs(argv) {
         summary: null,
         bot1: 'default',
         bot2: 'default',
+        'max-minutes': 10,
         'round-robin': false,
         quiet: false
     };
@@ -71,7 +84,9 @@ function parseArgs(argv) {
             args[key] = true;
         } else {
             const value = argv[++i];
-            args[key] = ['games', 'rounds', 'repeat', 'seed'].includes(key) ? Number(value) : value;
+            args[key] = ['games', 'rounds', 'repeat', 'seed', 'max-minutes', 'decks'].includes(key)
+                ? Number(value)
+                : value;
         }
     }
 
@@ -98,7 +113,9 @@ function percent(won, played) {
  */
 function planGames(args) {
     const precons = loadPrecons().filter((d) => !d.mode);
-    const group = precons.filter((d) => d.groupName === args.group);
+    const group = precons
+        .filter((d) => d.groupName === args.group)
+        .slice(0, args.decks || undefined);
 
     if (args.matchups) {
         const file = JSON.parse(fs.readFileSync(args.matchups, 'utf8'));
@@ -250,8 +267,24 @@ function main() {
 
     const runner = new BotGameRunner({ cards: loadCards(), maxRounds: args.rounds });
     const results = [];
-    plays.forEach(({ game, deck1, deck2, firstPlayer, profiles }, index) => {
+    const start = Date.now();
+    const limit = args['max-minutes'] * 60 * 1000;
+    let lastProgress = start;
+    let cutShort = false;
+    for (const [index, { game, deck1, deck2, firstPlayer, profiles }] of plays.entries()) {
         const n = index + 1;
+        // stop only between planned games, so each is played with every order of profiles
+        if (index % seats.length === 0 && Date.now() - start > limit) {
+            cutShort = true;
+            break;
+        }
+
+        if (Date.now() - lastProgress >= 60 * 1000) {
+            lastProgress = Date.now();
+            const minutes = ((lastProgress - start) / 60000).toFixed(1);
+            process.stderr.write(`${index}/${plays.length} games played in ${minutes} min\n`);
+        }
+
         // seeded per planned game, so a game plays out the same whatever the games before it
         // did, and both profile orders start from the same shuffles
         seed(game);
@@ -278,11 +311,25 @@ function main() {
                 JSON.stringify(result, null, 2)
             );
         }
-    });
+    }
+
+    if (cutShort) {
+        console.log(
+            `\nCUT SHORT: the ${args['max-minutes']}-minute limit (--max-minutes) was reached ` +
+                `after ${results.length} of ${plays.length} games`
+        );
+    }
 
     const summary = printSummary(results);
     if (args.summary) {
-        fs.writeFileSync(args.summary, JSON.stringify(Object.assign({ args }, summary), null, 2));
+        fs.writeFileSync(
+            args.summary,
+            JSON.stringify(
+                Object.assign({ args, planned: plays.length, cutShort }, summary),
+                null,
+                2
+            )
+        );
     }
 }
 

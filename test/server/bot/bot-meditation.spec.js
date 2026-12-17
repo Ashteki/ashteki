@@ -69,4 +69,85 @@ describe('Bot meditation', function () {
             expect(this.player2.discard.length).toBe(0);
         });
     });
+
+    describe('with meditateForDice, a ready spell it cannot pay for', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'saria-guideman',
+                    inPlay: [],
+                    spellboard: ['summon-frost-frog'],
+                    archives: ['frost-frog'],
+                    hand: [],
+                    deck: Array(10).fill('anchornaut'),
+                    dicepool: ['natural', 'illusion', 'illusion', 'illusion']
+                }
+            });
+            // the summon needs a natural power die
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
+        });
+
+        it('meditates a card for the die, then uses the spell', function () {
+            this.player1.endTurn();
+            expect(this.player2.discard.length).toBe(1);
+            expect(this.player2.inPlay.map((c) => c.id)).toContain('frost-frog');
+            expect(this.summonFrostFrog.exhausted).toBe(true);
+        });
+    });
+
+    describe('a card it can pay for, and a better one it cannot', function () {
+        const setupBetter = (botProfile) =>
+            function () {
+                this.setupTest({
+                    mode: 'bot',
+                    allowSetup: true,
+                    player1: {
+                        phoenixborn: 'aradel-summergaard',
+                        dicepool: ['natural', 'natural', 'charm', 'charm']
+                    },
+                    player2: {
+                        dummy: true,
+                        bot: true,
+                        botProfile,
+                        phoenixborn: 'saria-guideman',
+                        inPlay: [],
+                        spellboard: [],
+                        hand: ['frost-fang', 'anchornaut'],
+                        deck: Array(10).fill('anchornaut'),
+                        dicepool: ['natural', 'natural', 'illusion', 'illusion']
+                    }
+                });
+                // Frost Fang needs two natural class dice; Anchornaut needs one basic
+                this.player2.dicepool.forEach((d) => (d.level = 'basic'));
+            };
+
+        describe('with meditateForBetter', function () {
+            beforeEach(setupBetter('meditateMore'));
+
+            it('meditates for the better card and plays it first', function () {
+                this.player1.endTurn();
+                expect(this.frostFang.location).toBe('play area');
+                expect(this.player2.discard.length).toBe(2);
+            });
+        });
+
+        describe('without meditateForBetter', function () {
+            beforeEach(setupBetter('default'));
+
+            it('plays the card it can pay for', function () {
+                this.player1.endTurn();
+                expect(this.anchornaut.location).toBe('play area');
+                expect(this.frostFang.location).toBe('hand');
+                expect(this.player2.discard.length).toBe(0);
+            });
+        });
+    });
 });

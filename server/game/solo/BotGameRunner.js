@@ -1,4 +1,5 @@
 const Game = require('../game');
+const GameStateWriter = require('../../gamenode/GameStateWriter');
 const Settings = require('../../settings');
 
 const DeckZones = ['cards', 'conjurations', 'phoenixborn', 'ultimate', 'behaviour'];
@@ -46,8 +47,10 @@ class BotGameRunner {
     /**
      * @param {Object} [profiles] - BotProfile names by player name, e.g. { bot1: 'baseline' };
      *   a bot not named uses the default profile
+     * @param {Function} [onSnapshot] - called with { tag, state } wherever a live game saves a
+     *   replay snapshot (turn starts, abilities, attacks), the state as a replay holds it
      */
-    createGame(id, profiles = {}) {
+    createGame(id, profiles = {}, onSnapshot = null) {
         const user = (username) =>
             Settings.getUserWithDefaultsSet({
                 username,
@@ -65,7 +68,14 @@ class BotGameRunner {
         const router = {
             gameWon: () => true,
             playerLeft: () => true,
-            saveReplayState: () => true,
+            // copied, as a live game's snapshot is by being sent: the state shares objects
+            // (card tokens) with the game, which go on changing
+            saveReplayState: (game, tag) =>
+                onSnapshot &&
+                onSnapshot({
+                    tag,
+                    state: JSON.parse(JSON.stringify(new GameStateWriter(game).getStateForReplay()))
+                }),
             handleError: (game, error) => errors.push(error)
         };
 
@@ -76,6 +86,7 @@ class BotGameRunner {
                 owner: { username: 'bot1' },
                 solo: true,
                 newGameType: 'bot',
+                saveReplay: !!onSnapshot,
                 players: [player('1', 'bot1'), player('2', 'bot2')]
             },
             { router, cardData: this.cards }
@@ -135,12 +146,13 @@ class BotGameRunner {
      * @param {Object} [options]
      * @param {'bot1'|'bot2'} [options.firstPlayer] - who goes first; at random if not given
      * @param {Object} [options.profiles] - BotProfile names by player name; see createGame
+     * @param {Function} [options.onSnapshot] - receives replay snapshots; see createGame
      * @returns {{outcome: 'won'|'stalled'|'round-limit'|'prompt-limit'|'error', winner: string|null,
      *   firstPlayer: string, rounds: number, prompts: number, stalls: string[], errors: string[],
      *   chat: string[]}}
      */
     playGame(deck1, deck2, id = 'bot-game', options = {}) {
-        const { game, errors } = this.createGame(id, options.profiles);
+        const { game, errors } = this.createGame(id, options.profiles, options.onSnapshot);
         game.selectDeck('bot1', this.expandDeck(deck1));
         game.selectDeck('bot2', this.expandDeck(deck2));
         // a solo game's human goes first; with two bots there is none, so the runner chooses

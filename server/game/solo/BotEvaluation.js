@@ -1,4 +1,4 @@
-const { remainingLife } = require('./BotCombat');
+const { abilityCount, remainingLife } = require('./BotCombat');
 
 // A rough judgement of the board, for scoring the bot's actions: what one side has, minus what
 // the other has. It reads a simple model of the board (BoardModel), so the action scorer can
@@ -21,7 +21,10 @@ const Weights = {
     // each die it took to put a unit into play (its play cost, or its summon cost), on top of
     // its attack and life: what removing it sets its owner back. Profiles set this
     // (unitDiceValue); 0 leaves it out
-    unitDice: 0
+    unitDice: 0,
+    // each ability a unit has (BotCombat abilityCount). Profiles set this (unitAbilityValue); 0
+    // leaves it out
+    unitAbility: 0
 };
 
 const Defeat = -1000;
@@ -46,7 +49,10 @@ function modelUnitValue(unit, weights = Weights) {
     }
 
     return (
-        (unit.attack + life + (unit.dice || 0) * weights.unitDice) *
+        (unit.attack +
+            life +
+            (unit.dice || 0) * weights.unitDice +
+            (unit.abilities || 0) * (weights.unitAbility || 0)) *
         (unit.exhausted ? weights.exhaustedUnit : 1)
     );
 }
@@ -145,7 +151,8 @@ class BoardModel {
                 damage: card.damage || 0,
                 armor: card.armor || 0,
                 exhausted: !!card.exhausted,
-                dice: diceCost(card)
+                dice: diceCost(card),
+                abilities: abilityCount(card)
             })),
             hand: player.hand.length,
             dice: player.dice.filter((d) => !d.exhausted).length,

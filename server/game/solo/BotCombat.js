@@ -1,16 +1,75 @@
 // Rough combat estimates for bot decisions. They use attack, life, wounds and armor only, and
 // ignore other card abilities (damage prevention, triggered effects), so they are a guide, not a
-// forecast.
+// forecast. A unit's value can count how many abilities it has (abilityCount), but not what
+// they do.
 
 function remainingLife(card) {
     return Math.max(0, card.life - card.damage);
 }
 
 /**
- * What a card is worth on the battlefield, for comparing trades.
+ * How many abilities a unit has that it can still use in play: its actions, reactions and
+ * interrupts, persistent effects and keywords, counting those it has gained and none while it
+ * is blank. Drawbacks such as Fearful count too: this is a rough sign of what the card does
+ * beyond its attack and life.
+ *
+ * Each keyword the unit has (overkill, terrifying, ...) counts once, however it got it, and a
+ * persistent effect of its own that only adds keywords is not counted as well. Drowning, a
+ * drawback, is not counted. Left out: the abilities every unit is given to carry out keywords,
+ * armor and damage prevention (they do nothing until it has the keyword, armor is in the fight
+ * estimates, and an effect that prevents damage counts as the unit's own); abilities that
+ * trigger as the card enters play (entersPlay, such as Light Bringer's), which are spent by
+ * then; and abilities that only work from somewhere else, such as Swift Messenger's reaction
+ * from hand.
  */
-function unitValue(card) {
-    return card.attack + remainingLife(card);
+function abilityCount(card) {
+    if (typeof card.getReactions !== 'function') {
+        return 0;
+    }
+
+    const abilities = card.abilities || {};
+    const keywordAbilities = abilities.keywordReactions || [];
+    const keywordEffects = abilities.keywordPersistentEffects || [];
+    const inPlay = (ability) => {
+        const location = [].concat(ability.location || 'play area');
+        return location.includes('play area') || location.includes('any');
+    };
+    // the effects it has applied, while the card is in play
+    const onlyAddsKeywords = (effect) =>
+        (effect.ref || []).length > 0 &&
+        effect.ref.every((applied) => applied.effect && applied.effect.type === 'addKeyword');
+    // a keyword ability is also listed among the printed reactions
+    const reactions = card
+        .getReactions()
+        .filter(
+            (r) =>
+                !keywordAbilities.includes(r) &&
+                !(r.properties && r.properties.entersPlay) &&
+                inPlay(r)
+        );
+    const effects = card.persistentEffects.filter(
+        (e) => !keywordEffects.includes(e) && !onlyAddsKeywords(e) && inPlay(e)
+    );
+    return card.actions.filter(inPlay).length + reactions.length + effects.length + keywords(card);
+}
+
+// how many keywords a card has now, drawbacks aside
+function keywords(card) {
+    const names = new Set(
+        (card.getEffects ? card.getEffects('addKeyword') : []).flatMap((k) => Object.keys(k))
+    );
+    names.delete('drowning');
+    return [...names].filter((name) => card.getKeywordValue(name) > 0).length;
+}
+
+/**
+ * What a card is worth on the battlefield, for comparing trades.
+ * @param {number} [abilityWeight] - what each of its abilities adds (profile unitAbilityValue)
+ */
+function unitValue(card, abilityWeight = 0) {
+    return (
+        card.attack + remainingLife(card) + (abilityWeight ? abilityWeight * abilityCount(card) : 0)
+    );
 }
 
 /**
@@ -54,4 +113,4 @@ function blockScore(attacker, defender, strikesBack = true) {
     return -unitValue(defender);
 }
 
-module.exports = { remainingLife, unitValue, fight, blockScore };
+module.exports = { abilityCount, remainingLife, unitValue, fight, blockScore };

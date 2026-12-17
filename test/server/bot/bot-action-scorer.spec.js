@@ -67,6 +67,16 @@ describe('Bot board evaluation', function () {
             // hammer knight (3 dice) against iron worker (2: 1 ceremonial class, 1 basic)
             expect(weighted - unweighted).toBeCloseTo(3 - diceCost(this.ironWorker), 5);
         });
+
+        it('adds the abilities a unit has only when weighted', function () {
+            const model = BoardModel.fromPlayer(this.bot);
+            const unweighted = evaluate(model);
+            const weighted = evaluate(model, { ...Weights, unitAbility: 1 });
+            // hammer knight (Alert, Aftershock) against iron worker (its draw effect)
+            expect(model.me.units[0].abilities).toBe(2);
+            expect(model.opponent.units[0].abilities).toBe(1);
+            expect(weighted - unweighted).toBeCloseTo(1, 5);
+        });
     });
 });
 

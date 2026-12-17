@@ -2,7 +2,7 @@
     env: 'NODE_ENV',
     dbPath: 'DB_PATH',
     redisUrl: 'REDIS_URL',
-    domain: 'thecrucible.online',
+    domain: 'DOMAIN',
     https: 'false',
 
     storage: {

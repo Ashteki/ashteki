@@ -1,4 +1,9 @@
-const { blockScore, fight, unitValue } = require('../../../server/game/solo/BotCombat');
+const {
+    abilityCount,
+    blockScore,
+    fight,
+    unitValue
+} = require('../../../server/game/solo/BotCombat');
 const { getProfile } = require('../../../server/game/solo/BotProfile');
 
 describe('BotCombat', function () {
@@ -10,6 +15,23 @@ describe('BotCombat', function () {
             defenderDies: true
         });
         expect(unitValue(unit(2, 3, 1))).toBe(4);
+    });
+
+    it('adds the ability weight for each ability a unit has', function () {
+        const card = {
+            attack: 1,
+            life: 2,
+            damage: 0,
+            actions: [{}],
+            getReactions: () => [{}, {}],
+            persistentEffects: [{}]
+        };
+        expect(abilityCount(card)).toBe(4);
+        expect(unitValue(card)).toBe(3);
+        expect(unitValue(card, 0.5)).toBe(5);
+        // a plain model of a unit has no abilities to count
+        expect(abilityCount(unit(2, 3))).toBe(0);
+        expect(unitValue(unit(2, 3), 1)).toBe(5);
     });
 
     it('lets an exhausted unit take its damage without striking back', function () {
@@ -263,5 +285,45 @@ describe('Bot defence choices', function () {
             expect(this.sariaGuideman.damage).toBe(0);
             expect(this.ironWorker.damage).toBe(1);
         });
+    });
+});
+
+describe('BotCombat abilityCount', function () {
+    beforeEach(function () {
+        this.setupTest({
+            player1: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: ['mist-spirit', 'iron-rhino', 'light-bringer'],
+                dicepool: ['divine', 'illusion', 'charm', 'charm'],
+                spellboard: [],
+                hand: ['power-through']
+            },
+            player2: {
+                phoenixborn: 'coal-roarkwin',
+                inPlay: ['iron-worker'],
+                dicepool: ['natural', 'natural', 'charm', 'charm']
+            }
+        });
+    });
+
+    it('counts no keyword abilities for a unit without keywords', function () {
+        expect(abilityCount(this.mistSpirit)).toBe(0);
+    });
+
+    it('counts each printed keyword once, not the effect that adds it as well', function () {
+        // gigantic and overkill, from one persistent effect
+        expect(abilityCount(this.ironRhino)).toBe(2);
+    });
+
+    it('counts a keyword the unit gains', function () {
+        this.player1.clickCard(this.powerThrough);
+        this.player1.clickPrompt('Play this alteration');
+        this.player1.clickCard(this.mistSpirit);
+        expect(this.mistSpirit.getKeywordValue('overkill')).toBe(1);
+        expect(abilityCount(this.mistSpirit)).toBe(1);
+    });
+
+    it('does not count an ability that triggers as the unit enters play', function () {
+        expect(abilityCount(this.lightBringer)).toBe(0);
     });
 });
