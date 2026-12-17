@@ -8,6 +8,10 @@ const BotTargetCardStrategy = require('./BotTargetCardStrategy');
 const DummyPlayer = require('./DummyPlayer');
 const { getProfile } = require('./BotProfile');
 
+// the dice powers moreDicePowers adds; time and artifice depend on the cards they serve, and
+// ceremonial costs the phoenixborn a damage, so they are left out
+const MoreDicePowers = [Magic.Charm, Magic.Divine, Magic.Astral, Magic.Sympathy];
+
 class BotPlayer extends DummyPlayer {
     constructor(id, user, owner, game, clockdetails, profileName) {
         super(id, user, owner, game, clockdetails);
@@ -61,12 +65,17 @@ class BotPlayer extends DummyPlayer {
             .filter((action) => this.hasSomethingToTarget(action));
     }
 
-    // the dice whose powers the bot uses: natural (1 damage to a unit) and, with illusionPower,
-    // illusion (lower up to 2 opposing dice)
+    // the dice whose powers the bot uses: natural (1 damage to a unit); with illusionPower,
+    // illusion (lower up to 2 opposing dice); with moreDicePowers, charm, divine, astral and
+    // sympathy (BotTurnPolicy.weightDicePower)
     powerDice() {
         const magics = [Magic.Natural];
         if (this.profile.illusionPower) {
             magics.push(Magic.Illusion);
+        }
+
+        if (this.profile.moreDicePowers) {
+            magics.push(...MoreDicePowers);
         }
 
         return this.dice.filter(

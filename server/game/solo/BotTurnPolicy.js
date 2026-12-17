@@ -3,7 +3,7 @@ const Dice = require('../dice');
 const Die = require('../Die');
 const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
-const { remainingLife } = require('./BotCombat');
+const { remainingLife, unitValue } = require('./BotCombat');
 const BotAttackPlanner = require('./BotAttackPlanner');
 const BotDiceLowering = require('./BotDiceLowering');
 const BotMeditation = require('./BotMeditation');
@@ -15,6 +15,13 @@ const IllusionMinValue = 1;
 // for it instead (profile setting meditateForBetter): what the side action and the card
 // meditated are worth
 const MeditateMargin = 1;
+// what a die is worth ready in the pool (BotEvaluation's readyDie), which a die power spends
+const ReadyDieValue = 0.4;
+// what a charm, divine or astral die on a unit, or a card drawn by the sympathy power, is
+// worth: one attack, one damage prevented, one card
+const DiePowerEffect = 1;
+// keep this many cards in the deck before drawing more with the sympathy power
+const DrawReserve = 8;
 
 /**
  * Chooses the bot's next step in its turn's action window: use a card, attack, or end the turn.
@@ -207,6 +214,10 @@ class BotTurnPolicy {
             return this.weightIllusionPower(action);
         }
 
+        if (this.player.profile && this.player.profile.moreDicePowers) {
+            return this.weightSpareDicePower(action);
+        }
+
         const context = action.createContext(this.player);
         const kills = this.player.opponent.unitsInPlay.some(
             (unit) =>
@@ -215,6 +226,60 @@ class BotTurnPolicy {
                 remainingLife(unit) <= 1
         );
         return kills ? 0.9 : 0;
+    }
+
+    /**
+     * With moreDicePowers, a die power is used with a spare die (one no affordable action needs,
+     * isSpare): what its effect is worth, less the ready die it spends. The natural power is
+     * worth the unit it destroys, so a spare die clears a blocker before the bot attacks;
+     * with a die that is not spare it still comes after the cards, as without the setting.
+     */
+    weightSpareDicePower(action) {
+        const die = action.card;
+        const context = action.createContext(this.player);
+        const targets = (side) =>
+            side.unitsInPlay.filter((unit) =>
+                action.targets.some((target) => target.selector.canTarget(unit, context))
+            );
+        const spare = this.isSpare(die);
+        switch (die.magic) {
+            case Magic.Natural: {
+                const killed = targets(this.player.opponent).filter(
+                    (unit) => (unit.armor || 0) < 1 && remainingLife(unit) <= 1
+                );
+                if (killed.length === 0) {
+                    return 0;
+                }
+
+                if (!spare) {
+                    return 0.9;
+                }
+
+                return Math.max(...killed.map((unit) => unitValue(unit))) - ReadyDieValue;
+            }
+            case Magic.Charm:
+                return spare && targets(this.player.opponent).some((unit) => unit.attack > 0)
+                    ? DiePowerEffect - ReadyDieValue
+                    : 0;
+            case Magic.Divine:
+                return spare && targets(this.player).some((unit) => !unit.exhausted)
+                    ? DiePowerEffect - ReadyDieValue
+                    : 0;
+            case Magic.Astral:
+                return spare &&
+                    (targets(this.player).length > 0 ||
+                        action.targets.some((target) =>
+                            target.selector.canTarget(this.player.phoenixborn, context)
+                        ))
+                    ? DiePowerEffect - ReadyDieValue
+                    : 0;
+            case Magic.Sympathy:
+                return spare && this.player.deck.length >= DrawReserve
+                    ? DiePowerEffect - ReadyDieValue
+                    : 0;
+            default:
+                return 0;
+        }
     }
 
     /**

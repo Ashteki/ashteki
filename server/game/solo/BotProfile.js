@@ -157,7 +157,11 @@ const Experiments = {
     attackLate: { attackWeight: 0 },
     // the bot meditates only for an action it cannot pay for, as default did before
     // meditateForRound
-    meditateLate: { meditateForRound: 0 }
+    meditateLate: { meditateForRound: 0 },
+    // the bot also uses the charm, divine, astral and sympathy dice powers, with a die no
+    // affordable action needs, and the natural power before its cards when the die is spare
+    // (BotTurnPolicy.weightSpareDicePower)
+    dicePowersMore: { moreDicePowers: true }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {

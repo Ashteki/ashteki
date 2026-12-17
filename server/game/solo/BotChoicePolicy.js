@@ -1,4 +1,6 @@
 const logger = require('../../log');
+const { Magic } = require('../../constants');
+const Die = require('../Die');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
 // out what the options are; this class only ranks them.
@@ -192,11 +194,34 @@ class BotChoicePolicy {
             return this.classifyLastingEffect(action, context);
         }
 
+        const die = this.getAttachedDie(action, context);
+        if (die) {
+            // a charm die lowers the unit's attack; the others help it (divine +1 attack, astral
+            // prevents damage, artifice and the rest are there to be spent)
+            return die.magic === Magic.Charm ? 'harm' : 'help';
+        }
+
         if (['attach', 'attachConjuredAlteration'].includes(action.name) && context) {
             return this.classifyAlteration(this.getAttachedCard(action, context));
         }
 
         return 'neutral';
+    }
+
+    /**
+     * The die an attach action (AttachDieAction, also named attach) will attach: a die power's
+     * own die, or the die the action names.
+     */
+    getAttachedDie(action, context) {
+        if (action.name !== 'attach') {
+            return null;
+        }
+
+        if (action.upgradeDie instanceof Die) {
+            return action.upgradeDie;
+        }
+
+        return context && context.source instanceof Die ? context.source : null;
     }
 
     /**
