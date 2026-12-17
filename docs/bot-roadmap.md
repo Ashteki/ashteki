@@ -13,6 +13,7 @@ Over 1200 games the margin of error is about 3 points either way, so changes tha
 
 - **Pace** (`gamePace.js --bots`): dice spent, meditations, spellboard uses, attacks and the board, round by round, the players' replays against bots on the same decks.
 - **Agreement** (`botAgreement.js`): the bot's first step at each replay turn start against the player's, by kind of step, round, plan and player; `--versus <profile>` counts the positions where two profiles choose differently.
+- **Play-outs** (`replayPlayouts.js --bot <experiment> --versus default`): each replay turn start rebuilt and played to the end twice with the same seed, the player to move played by the experiment in one game and by default in the other, the opponent by default in both. The seat's wins are compared as pairs: the two games play out the same until the profiles choose differently, so only the positions where the results differ count (gains against losses, with a sign test z). By the player's step, the seat's board lead and round. The positions are the players' boards, not those bots reach against each other; the opponent is still a bot. About 120 pairs a minute (1620 positions): a 10-minute run covers about 1100.
 
 Replays: 27 games by top players from a recent constructed competition are in `data/replays/` (ignored by git: the file names hold player names; players are pseudonyms P01 to P15). Each holds the game state at every turn start, ability, attack and battle, with both hands, deck lists, dice and chat. Only turn starts can be compared: there is no snapshot between a step and the next.
 
@@ -78,7 +79,7 @@ pbLifeBlockCost's two settings went into default (the user's choice, 2026-12-17)
 
 Next steps to try:
 
-1. A benchmark the gap can show in: the bot against a fixed opponent that plays like the players (the replays' choices), or a profile that converts, measured by damage per board lead rather than wins.
+1. A benchmark the gap can show in: built as play-outs (Measuring a change, above). First result (2026-12-17), default against attackFlat over 1065 positions: 50% to 50%, results differing at 131 (62 gains, 69 losses, z -0.6); no difference where the seat leads the board by 5 or more (10 gains, 15 losses). Only at the 68 positions where the player played an action spell does attackFlat do better (1 gain, 12 losses, z -3.1): worth a look, though with some 20 groups one may reach that by chance. Still to try: damage per board lead as the measure, rather than wins; an opponent that plays like the players.
 
 ## Reactions plan
 
@@ -128,6 +129,7 @@ Benchmark results are the experiment's wins against the default of the time. Bef
 
 | Date | Change | Result |
 | --- | --- | --- |
+| 2026-12-17 | Play-outs from the replays' positions: `ReplayPlayout`, `replayPlayouts.js` (`BotGameRunner.runToEnd`; `ReplayPosition` takes a profile per seat). Fixed on the way (69b5cf881): bots looped on Spear Master's token prompt (Reset forever), a bot's volley could hit one unit twice, Spear Volley never cleared its targets between rounds, Ember Heart crashed when a player took up nothing | default against attackFlat 50% / 50% over 1065 positions (z -0.6) |
 | 2026-12-17 | Experiment exhaustionBlocks: attackerExhaustion's exhaustion counted only while the opponent can still attack (or, for a target, has not passed) | Phoenixborn-attack agreement 35% to 29%. Not benchmarked, not on |
 | 2026-12-17 | Experiment attackerExhaustion: the attack planner counts a surviving attacker's damage taken and a quarter of its value for exhaustion, and the same for a surviving unit target. See Converting battlefield advantage | 52% (300, short test) / 52%; phoenixborn-attack agreement 35% to 21%. Not on |
 | 2026-12-17 | pbDamageByLife and blockCost on in default (the user's choice); experiments attackFlat (both off), pbFlat, blocksFree. Default now attacks the phoenixborn where it expects a chump block that clears the way, and where a block would cost the defender more than the attacker lost | Phoenixborn-attack agreement 35% |

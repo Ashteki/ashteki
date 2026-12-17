@@ -165,29 +165,42 @@ class BotGameRunner {
         let outcome;
         try {
             game.initialise();
-            for (;;) {
-                if (game.winner) {
-                    outcome = 'won';
-                } else if (errors.length > 0) {
-                    outcome = 'error';
-                } else if (game.round > this.maxRounds) {
-                    outcome = 'round-limit';
-                } else if (game.botPromptsAnswered >= this.maxPrompts) {
-                    outcome = 'prompt-limit';
-                } else if (game.answerBotPrompts(200) === 'idle' && !game.winner) {
-                    // nothing waits on a bot, yet the game has not ended
-                    outcome = 'stalled';
-                } else {
-                    continue;
-                }
-
-                break;
-            }
+            outcome = this.runToEnd(game, errors);
         } catch (error) {
             errors.push(error);
             outcome = 'error';
         }
 
+        return this.result(game, outcome, errors);
+    }
+
+    /**
+     * Has the bots answer their prompts until the game ends, stalls or reaches a limit.
+     * @param {Object} game - a game of two bots, as createGame makes, already initialised
+     * @param {Object[]} errors - the errors createGame collects for it
+     * @returns {'won'|'stalled'|'round-limit'|'prompt-limit'|'error'}
+     */
+    runToEnd(game, errors) {
+        for (;;) {
+            if (game.winner) {
+                return 'won';
+            } else if (errors.length > 0) {
+                return 'error';
+            } else if (game.round > this.maxRounds) {
+                return 'round-limit';
+            } else if (game.botPromptsAnswered >= this.maxPrompts) {
+                return 'prompt-limit';
+            } else if (game.answerBotPrompts(200) === 'idle' && !game.winner) {
+                // nothing waits on a bot, yet the game has not ended
+                return 'stalled';
+            }
+        }
+    }
+
+    /**
+     * What playGame reports for a game that has stopped with this outcome.
+     */
+    result(game, outcome, errors) {
         return {
             outcome,
             winner: game.winner ? game.winner.name : null,

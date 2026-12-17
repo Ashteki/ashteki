@@ -34,10 +34,14 @@ class ReplayPosition {
      * @param {Object} snapshot - one of its begin-turn snapshots
      * @param {Object} [options]
      * @param {string} [options.profile] - the BotProfile both bots use (default 'default')
+     * @param {Object} [options.profiles] - BotProfile names by player name, for a player that
+     *   is not to use `profile`
      * @returns {{game: Object, player: Object, window: Object, mismatches: string[],
-     *   lost: string[]}} player is the engine player whose turn begins, window its ActionWindow
+     *   lost: string[], errors: Object[]}} player is the engine player whose turn begins, window
+     *   its ActionWindow; errors collects the game's errors from here on (see
+     *   BotGameRunner.runToEnd)
      */
-    build(replay, snapshot, { profile = 'default' } = {}) {
+    build(replay, snapshot, { profile = 'default', profiles = {} } = {}) {
         const state = snapshot.state;
         const names = Object.keys(state.players);
         const activeName = names.find((name) => state.players[name].activePlayer);
@@ -48,7 +52,7 @@ class ReplayPosition {
         const replayDecks = decks(replay);
         const { game, errors } = this.runner.createGame(
             `replay ${replay.gameId}`,
-            Object.fromEntries(names.map((name) => [name, profile])),
+            Object.fromEntries(names.map((name) => [name, profiles[name] || profile])),
             null,
             names
         );
@@ -62,7 +66,7 @@ class ReplayPosition {
             throw errors[0];
         }
 
-        const result = { game, window, mismatches: [], lost: [] };
+        const result = { game, window, mismatches: [], lost: [], errors };
         this.arrange(game, state, result);
         game.checkGameState(true);
         result.player = game.getPlayerByName(activeName);
