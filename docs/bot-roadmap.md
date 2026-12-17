@@ -20,7 +20,7 @@ Replays: 27 games by top players from a recent constructed competition are in `d
 
 Bot games last about 4 rounds; the replays average 3.7, so the short games are real, not bots racing. Deck win rates are wide (Adventuring Party: The Witch 91% to The Illusionist 4%): decks whose plan pays off over several rounds (ready spells, Focus, status tokens, allies dying) lose, and ready-spell count correlates -0.47 with win rate. The Garden of Brilliance (1%) may be a card data problem: its cards are in their own unreleased data file.
 
-Against the players on the same decks the bot now spends about 8 of 10 dice a round (players 9), meditates 0.7 times a round (players 1.2), uses its spellboard about as often, and attacks 1.3 times in round 1 (players 2.1). Agreement with the players' first step is 42%. It builds a wider board than players (3.2 units against 1.8 at the end of round 2) without attacking more: **it builds a board it does not convert** (the current task, below).
+Against the players on the same decks the bot now spends about 8 of 10 dice a round (players 9), meditates 0.7 times a round (players 1.2), uses its spellboard about as often, and attacks 1.3 times in round 1 (players 2.1). Agreement with the players' first step is 42%. It builds a wider board than players (3.2 units against 1.8 at the end of round 2). Against another bot it turns a board lead into damage as players do, but at the players' positions it attacks the phoenixborn less (Converting battlefield advantage, below).
 
 Why most experiments score 49 to 52%: the bot looks one action ahead, and much of what it values is a constant (effects the scorer cannot read score a flat 1), so a change to one constant moves a handful of decisions.
 
@@ -41,7 +41,31 @@ Why most experiments score 49 to 52%: the bot looks one action ahead, and much o
 
 ## Converting battlefield advantage
 
-(Opened 2026-12-17.) Findings and steps go here.
+(Opened 2026-12-17.) The question: why bots don't turn a battlefield advantage into phoenixborn damage as players do.
+
+**Bot against bot, they do.** Measured from the snapshots (board = attack + life left of each side's units at the start of a round, damage dealt to the opposing phoenixborn that round), the players' replays against bots on the same decks: players deal 0.08 damage a round per point of board lead, bots 0.07; with a lead of 10 or more, 4.7 a round against 4.1 (21 and 37 player-rounds: small samples). Bots attack the phoenixborn with more units at once (2.8 against 1.7) and get more through (3.0 damage an attack against 1.7). Defending, players block more than bots (61% of the blocks they could make against a non-lethal phoenixborn attack, bots 46%) and guard with the phoenixborn less (28% of unit attacks, bots 39%). So bots build wide boards (3.2 units at the end of round 2, players 1.8) on both sides, and the damage per round comes out like the players'.
+
+**At the players' positions, they don't.** At the 95 turn starts where a player attacked the phoenixborn, the bot attacked it at 20% (agreement; 26 to 29% before summonUses went into default). What it did instead (a diagnostic run on the positions):
+
+| Why the bot did not attack | Positions |
+| --- | --- |
+| It attacks | 23 |
+| A main action scored more than the attack | 31 |
+| It meditates for the round first (meditateForRound) | 14 |
+| No attack scored above 0 | 13 |
+| A side action first (it may attack after) | 9 |
+| No unit could attack | 5 |
+
+- **A summon outscores the attack.** Most of the 31 are summons scored 4.6 to 8.2 against two- or three-unit phoenixborn attacks scored 2 to 6.5: Summon Ruby Cobra (4.6) over a 4-damage attack with the opponent having no units; Summon Thunder Hulk (8.2) over 3 damage with the opponent on 9 life. BotAttackPlanner counts one damage to the phoenixborn as 1, the same as one point of a unit's attack or life (`pbDamageWeight`), and flat whatever the life left. BotEvaluation, which scores the actions, values a life point at 1 + 4/n (about 1.3 at full life, 2 or more near the end), so the two scales disagree most when the opponent is low.
+- **No attack above 0.** The planner assumes the defender blocks whenever the fight is worth it or the blocker is worth less than the damage. Players often did not block (Old Salt 2/2 attacked past an untouched Shade Prowler 2/3; Swift Messenger past Silver Snake 0/5): a blocker counters and exhausts, so it cannot attack later that round. Players also attack with 0-attack units (three Prism Tetras), which the planner leaves out.
+
+**Experiment pbDamage2** (each phoenixborn damage worth 2 in the planner): agreement where players attacked the phoenixborn 20% to 33% (1.5: 28%, 3: 39%), overall unchanged at 41 to 42%; against default 50% over 1200 Adventuring Party games, 49% over 600 Ascendancy games. Like other experiments, the bot-against-bot benchmark cannot tell: both sides convert alike, so the gap shows only against players.
+
+Next steps to try:
+
+1. Value phoenixborn damage in the planner by the evaluation's `lifeValue` (one scale with the actions: Next, item 2), and judge it by agreement rather than the benchmark.
+2. In the planner's block simulation, count what blocking costs the defender (the blocker exhausts and cannot attack this round), so attacks into blockers that players would not block score above 0.
+3. A benchmark the gap can show in: the bot against a fixed opponent that plays like the players (the replays' choices), or a profile that converts, measured by damage per board lead rather than wins.
 
 ## Reactions plan
 
@@ -83,7 +107,7 @@ The bot plays every deck as a battlefield deck. In the replays (`winPlans.js`, f
 
 ## Ashes Game Story
 
-[Ashes Game Story](https://schmendrix.github.io/Ashes-game-story/) ([source](https://github.com/schmendrix/Ashes-game-story)) charts a game from its chat log or replay: health, dice advantage (ready dice), battlefield value (dice cost of units, with hand-set values for conjurations, Blood Puppet and Weeping Spirit -1, Spark +1, Fade Away and Playtime -1), their sum as material, and state labels from who leads on dice and battlefield ("Unrealized Advantage": dice lead, even board; "Committed Advantage": board lead, even dice). Taken: the evaluation gaps (Next, item 7), and material as a replay measure (below).
+[Ashes Game Story](https://schmendrix.github.io/Ashes-game-story/) ([source](https://github.com/schmendrix/Ashes-game-story)) charts a game from its chat log or replay: health, dice advantage (ready dice), battlefield value (dice cost of units, with hand-set values for conjurations, Blood Puppet and Weeping Spirit -1, Spark +1, Fade Away and Playtime -1), their sum as material, and state labels from who leads on dice and battlefield ("Unrealized Advantage": dice lead, even board; "Committed Advantage": board lead, even dice). Taken: the evaluation gaps (Next, item 7), and material as a replay measure (the board-lead measure under Converting battlefield advantage).
 
 ## Progress log
 
@@ -91,6 +115,7 @@ Benchmark results are the experiment's wins against the default of the time. Bef
 
 | Date | Change | Result |
 | --- | --- | --- |
+| 2026-12-17 | Converting battlefield advantage, first look (see that section): measures of board lead against damage, blocks and guards, and why the bot did not attack where players attacked the phoenixborn. Experiment pbDamage2 (phoenixborn damage worth 2 in the attack planner). Bug fixed (3e2788a0c): the bot set one card, or none, for a multi-card target, crashing Rally the Troops (and Soulfire, Vengeance) | pbDamage2 50% / 49%; phoenixborn-attack agreement 20% to 33%. Bot games on the replays' decks now finish without errors. 2204 specs |
 | 2026-12-17 | summonUses on in default (6fb9d3007, the user's choice); summonFlat and noExpiringUse kept as experiments; bot specs hold both copies of a conjuration in archives | Agreement 42%. 2201 specs |
 | 2026-12-17 | Experiment attackValuable (6fb9d3007): when an attack competes with a card play, add 0.25 of the value of its most valuable unit (3+ dice to bring out) | 50% / 51%; no gain |
 | 2026-12-17 | Experiment summonUses (351417613): a summon spell set out is worth its uses over the rounds likely left (4 expected; one a round, up to the conjurations in archives), each half the conjuration's value less its dice; +1 for using an exhausting spellboard ability | Agreement 38% to 42% (spell uses 31% to 57%, allies 77% to 54%). 51% / 51%. Spellboard uses 2.1 to 2.4–2.9 a round (players 2.5–3.2) |

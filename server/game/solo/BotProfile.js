@@ -177,7 +177,13 @@ const Experiments = {
     // attack when it competes with a card play (BotTurnPolicy.removalRisk). Against default
     // (December 2026): 50% on both benchmarks, and 50% and 51% at a share of 1; bot opponents
     // may not use removal as players do, so it may matter more against people
-    attackValuable: { removalRisk: 0.25 }
+    attackValuable: { removalRisk: 0.25 },
+    // the attack planner counts each damage to the opponent's phoenixborn as 2 points of unit
+    // value, not 1, so an attack on the phoenixborn beats a summon of a unit of similar size.
+    // Against default (December 2026): 50% over 1200 Adventuring Party games, 49% over 600
+    // Ascendancy games; agreement with the players where they attacked the phoenixborn 20% to
+    // 33% (1.5: 28%, 3: 39%), overall unchanged
+    pbDamage2: { pbDamageWeight: 2 }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {
