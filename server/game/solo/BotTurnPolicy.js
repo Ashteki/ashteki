@@ -211,6 +211,7 @@ class BotTurnPolicy {
                 pbDamage: profile.pbDamageWeight,
                 pbDamageByLife: profile.pbDamageByLife,
                 blockCost: profile.blockCost,
+                attackerExhaustion: profile.attackerExhaustion,
                 unitAbility: profile.unitAbilityValue
             });
             const attack = planner.chooseAttack();

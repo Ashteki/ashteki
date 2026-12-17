@@ -234,3 +234,80 @@ describe('BotAttackPlanner with pbDamageByLife', function () {
         expect(low).toBeGreaterThan(high);
     });
 });
+
+describe('BotAttackPlanner with attackerExhaustion', function () {
+    const BotAttackPlanner = require('../../../server/game/solo/BotAttackPlanner');
+    const { unitValue } = require('../../../server/game/solo/BotCombat');
+
+    beforeEach(function () {
+        this.setupTest({
+            mode: 'bot',
+            allowSetup: true,
+            player1: {
+                phoenixborn: 'aradel-summergaard',
+                inPlay: ['silver-snake'],
+                dicepool: ['natural', 'natural', 'charm', 'charm'],
+                spellboard: []
+            },
+            player2: {
+                dummy: true,
+                bot: true,
+                phoenixborn: 'saria-guideman',
+                inPlay: ['hammer-knight', 'iron-worker'],
+                spellboard: [],
+                dicepool: ['illusion', 'illusion', 'illusion', 'illusion']
+            }
+        });
+        this.planner = (attackerExhaustion) =>
+            new BotAttackPlanner(this.player2.player, {
+                pbDamageByLife: true,
+                blockCost: true,
+                attackerExhaustion
+            });
+    });
+
+    it('counts a quarter of an unblocked attacker for its exhaustion', function () {
+        const result = this.planner(true).simulatePbAttack([this.hammerKnight], []);
+        expect(result.spent).toBeCloseTo(unitValue(this.hammerKnight) / 4);
+        expect(this.planner(false).simulatePbAttack([this.hammerKnight], []).spent).toBe(0);
+    });
+
+    it('lowers the phoenixborn attack by that much', function () {
+        const score = (on) =>
+            this.planner(on)
+                .pbAttacks([this.hammerKnight])
+                .find((a) => a.attackers.length === 1).score;
+        expect(score(false) - score(true)).toBeCloseTo(unitValue(this.hammerKnight) / 4);
+    });
+
+    it('counts a blocked attacker that survives, after the damage dealt back', function () {
+        // Silver Snake has no status tokens, so 0 attack: Iron Worker takes nothing back
+        this.aradelSummergaard.tokens.damage = this.aradelSummergaard.life - 2;
+        const result = this.planner(true).simulatePbAttack([this.ironWorker], [this.silverSnake]);
+        expect(result.damage).toBe(0);
+        expect(result.spent).toBeCloseTo(unitValue(this.ironWorker) / 4);
+    });
+
+    describe('in a unit attack that kills nothing', function () {
+        it('scores 0 without it', function () {
+            expect(this.planner(false).scoreUnitAttack(this.hammerKnight, this.silverSnake)).toBe(
+                0
+            );
+        });
+
+        it('counts the damage and exhaustion of the target against those of the attacker', function () {
+            const taken = this.hammerKnight.attack;
+            const snakeCost = taken + (unitValue(this.silverSnake) - taken) / 4;
+            expect(
+                this.planner(true).scoreUnitAttack(this.hammerKnight, this.silverSnake)
+            ).toBeCloseTo(snakeCost - unitValue(this.hammerKnight) / 4);
+        });
+
+        it('counts only the damage to an exhausted target, which deals none back', function () {
+            this.silverSnake.exhaust();
+            expect(
+                this.planner(true).scoreUnitAttack(this.hammerKnight, this.silverSnake)
+            ).toBeCloseTo(this.hammerKnight.attack - unitValue(this.hammerKnight) / 4);
+        });
+    });
+});

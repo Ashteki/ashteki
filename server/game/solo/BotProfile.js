@@ -205,6 +205,11 @@ const Experiments = {
     // only one of the two
     pbFlat: { pbDamageByLife: false },
     blocksFree: { blockCost: false },
+    // the attack planner counts what attacking costs the bot's own units that survive: the
+    // damage dealt back to them and their exhaustion (a quarter of the value left, as the board
+    // evaluation counts an exhausted unit), and in a unit attack the same cost to a surviving
+    // target, so attacks and actions are on one scale
+    attackerExhaustion: { attackerExhaustion: true },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
     areaFlat: { areaEffects: false }
 };

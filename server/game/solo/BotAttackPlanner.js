@@ -25,6 +25,10 @@ class BotAttackPlanner {
      * @param {boolean} [weights.blockCost] - the defender blocks a phoenixborn attack only when
      *   the block gains more than it costs, counting the damage a surviving blocker takes and
      *   its exhaustion (BotEvaluation exhaustedUnit), and that cost counts for the attack
+     * @param {boolean} [weights.attackerExhaustion] - count what attacking costs the bot's own
+     *   units that survive it, as the board evaluation would: the damage a blocker or the unit
+     *   attacked deals back, and the share of the rest of its value an exhausted unit gives up;
+     *   and in a unit attack, the same cost to a target that survives
      */
     constructor(player, weights = {}) {
         this.player = player;
@@ -33,6 +37,7 @@ class BotAttackPlanner {
         this.unitAbilityWeight = weights.unitAbility || 0;
         this.pbDamageByLife = !!weights.pbDamageByLife;
         this.blockCost = !!weights.blockCost;
+        this.attackerExhaustion = !!weights.attackerExhaustion;
         this.rules = new DefenceRules();
     }
 
@@ -79,7 +84,8 @@ class BotAttackPlanner {
                 this.pbDamageValue(damage) +
                 result.killed +
                 result.harmed -
-                result.lost +
+                result.lost -
+                result.spent +
                 this.clearingValue(result.killedUnits);
             options.push({ type: 'attack', target: pb, attackers: chosen, score });
         }
@@ -94,7 +100,7 @@ class BotAttackPlanner {
      */
     simulatePbAttack(attackers, blockers) {
         const free = [...blockers];
-        const result = { damage: 0, killed: 0, harmed: 0, lost: 0, killedUnits: [] };
+        const result = { damage: 0, killed: 0, harmed: 0, lost: 0, spent: 0, killedUnits: [] };
         for (const attacker of [...attackers].sort((a, b) => b.attack - a.attack)) {
             if (this.blockCost) {
                 this.simulateCostedBlock(attacker, free, result);
@@ -112,6 +118,7 @@ class BotAttackPlanner {
                 );
             if (options.length === 0) {
                 result.damage += attacker.attack;
+                result.spent += this.attackerCost(attacker, null);
                 continue;
             }
 
@@ -124,6 +131,8 @@ class BotAttackPlanner {
             free.splice(free.indexOf(blocker), 1);
             if (outcome.attackerDies) {
                 result.lost += this.value(attacker);
+            } else {
+                result.spent += this.attackerCost(attacker, blocker);
             }
 
             if (outcome.defenderDies) {
@@ -154,12 +163,15 @@ class BotAttackPlanner {
             .sort((a, b) => b.gain - a.gain)[0];
         if (!best || best.gain <= 0) {
             result.damage += attacker.attack;
+            result.spent += this.attackerCost(attacker, null);
             return;
         }
 
         free.splice(free.indexOf(best.blocker), 1);
         if (best.outcome.attackerDies) {
             result.lost += this.value(attacker);
+        } else {
+            result.spent += this.attackerCost(attacker, best.blocker);
         }
 
         if (best.outcome.defenderDies) {
@@ -183,6 +195,21 @@ class BotAttackPlanner {
         const taken = damageDealt(attacker, blocker);
         const exhausts = blocker.exhaustsOnCounter ? blocker.exhaustsOnCounter() : true;
         return taken + (exhausts ? (value - taken) * (1 - Weights.exhaustedUnit) : 0);
+    }
+
+    /**
+     * With attackerExhaustion: what attacking costs an attacker that survives, in unit value:
+     * the damage the unit fighting it deals back (none if no unit fights it), and the share of
+     * the value it has left that an exhausted unit gives up for the round.
+     * @param {Object|null} defender - the unit that fights it and strikes back, if any
+     */
+    attackerCost(attacker, defender) {
+        if (!this.attackerExhaustion) {
+            return 0;
+        }
+
+        const taken = defender ? damageDealt(defender, attacker) : 0;
+        return taken + (this.value(attacker) - taken) * (1 - Weights.exhaustedUnit);
     }
 
     unitAttacks(attackers) {
@@ -217,16 +244,25 @@ class BotAttackPlanner {
             pb.canGuard(attacker) &&
             remainingLife(pb) > attacker.attack;
         if (pbGuards) {
-            return this.pbDamageValue(attacker.attack);
+            // a phoenixborn deals no damage back
+            return this.pbDamageValue(attacker.attack) - this.attackerCost(attacker, null);
         }
 
         let score = 0;
         if (outcome.defenderDies) {
             score += this.value(target) + this.clearingValue([target]);
+        } else if (this.attackerExhaustion) {
+            // a target that counters exhausts, as a blocker does; an exhausted one only takes
+            // the damage
+            score += target.exhausted
+                ? damageDealt(attacker, target)
+                : this.blockCostOf(attacker, target, outcome);
         }
 
         if (outcome.attackerDies) {
             score -= this.value(attacker);
+        } else {
+            score -= this.attackerCost(attacker, target.exhausted ? null : target);
         }
 
         return score;

@@ -72,9 +72,11 @@ Why most experiments score 49 to 52%: the bot looks one action ahead, and much o
 
 pbLifeBlockCost's two settings went into default (the user's choice, 2026-12-17); attackFlat keeps the planner as it was, pbFlat and blocksFree turn off one each. Old Salt (2/2) attacking past Shade Prowler (2/3), from the first look, is still expected to be blocked: the block kills the attacker for 2 damage, so players' choice there is not explained by its cost.
 
+**Experiment attackerExhaustion** (2026-12-17): the planner counts what attacking costs the bot's own units that survive, as the evaluation would: the damage dealt back and a quarter of the value left for exhaustion; in a unit attack the same cost to a surviving target, so damaging a unit without killing it now scores. It moves the bot away from players: agreement where they attacked the phoenixborn 35% to 21%, unit attacks 20% to 17%, overall 42% unchanged (differs from default at 73 positions); 52% over 300 short-test games, 52% over 600 Ascendancy games (the full Adventuring Party run was not completed). Attacking is how a unit earns its value for the round, so the evaluation's exhaustion discount overstates the cost: what exhaustion takes is the blocks and guards it could make in the opponent's remaining turns this round.
+
 Next steps to try:
 
-1. Count the attackers' own exhaustion against an attack (the evaluation counts an exhausted unit at 0.75), so attacks and actions are fully on one scale.
+1. Count an attacker's exhaustion only while the opponent can still attack this round (it has not passed its main action and has a unit that could attack).
 2. A benchmark the gap can show in: the bot against a fixed opponent that plays like the players (the replays' choices), or a profile that converts, measured by damage per board lead rather than wins.
 
 ## Reactions plan
@@ -125,6 +127,7 @@ Benchmark results are the experiment's wins against the default of the time. Bef
 
 | Date | Change | Result |
 | --- | --- | --- |
+| 2026-12-17 | Experiment attackerExhaustion: the attack planner counts a surviving attacker's damage taken and a quarter of its value for exhaustion, and the same for a surviving unit target. See Converting battlefield advantage | 52% (300, short test) / 52%; phoenixborn-attack agreement 35% to 21%. Not on |
 | 2026-12-17 | pbDamageByLife and blockCost on in default (the user's choice); experiments attackFlat (both off), pbFlat, blocksFree. Default now attacks the phoenixborn where it expects a chump block that clears the way, and where a block would cost the defender more than the attacker lost | Phoenixborn-attack agreement 35% |
 | 2026-12-17 | Experiments pbLife (`pbDamageByLife`: phoenixborn damage in the attack planner valued by the evaluation's `lifeValue`), blockCost (the planner's defender blocks only when the block gains more than it costs, a surviving blocker's damage and exhaustion counted) and pbLifeBlockCost (both). See Converting battlefield advantage | pbLife 49% / 49%, phoenixborn-attack agreement 20% to 27%; blockCost 24%; pbLifeBlockCost 48% (762 games) / 51%, 35%. Overall agreement 42% throughout |
 | 2026-12-17 | areaEffects on in default (the user's choice); experiment areaFlat keeps the flat score | 2210 specs |
