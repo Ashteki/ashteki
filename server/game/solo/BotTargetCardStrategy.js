@@ -39,9 +39,11 @@ class BotTargetCardStrategy {
             chosen.push(card);
         }
 
-        // an optional target left empty stays unset, as when a player skips it
-        if (chosen.length > 0) {
-            abilityTarget.setSelected(context, chosen.length === 1 ? chosen[0] : chosen);
+        // set as a player's choice is: one card for a single-card target, otherwise an array
+        // (even of one card, or none); an optional target left empty stays unset, as when a
+        // player skips it
+        if (chosen.length > 0 || !abilityTarget.properties.optional) {
+            abilityTarget.setSelected(context, selector.formatSelectParam(chosen));
         }
 
         return true;
