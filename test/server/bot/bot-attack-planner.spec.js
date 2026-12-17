@@ -1,7 +1,7 @@
 const { abilityCount } = require('../../../server/game/solo/BotCombat');
 
 describe('Bot attacks with plannedAttack', function () {
-    const setup = (player1InPlay, botInPlay, botProfile = 'default') =>
+    const setup = (player1InPlay, botInPlay, botProfile = 'default', botHand = []) =>
         function () {
             this.setupTest({
                 mode: 'bot',
@@ -19,7 +19,7 @@ describe('Bot attacks with plannedAttack', function () {
                     phoenixborn: 'saria-guideman',
                     inPlay: botInPlay,
                     spellboard: [],
-                    hand: [],
+                    hand: botHand,
                     // no charm die, so no Heart's Pull; no natural power die, so no dice power
                     dicepool: ['illusion', 'illusion', 'illusion', 'illusion']
                 }
@@ -115,6 +115,31 @@ describe('Bot attacks with plannedAttack', function () {
             this.player1.endTurn();
             expect(this.anchornaut.location).toBe('discard');
             expect(this.aradelSummergaard.damage).toBe(3);
+        });
+    });
+
+    describe('with an ally it could play instead', function () {
+        const setupWithAlly = (botProfile) =>
+            setup([], ['hammer-knight', 'iron-worker'], botProfile, ['blackcloud-ninja']);
+
+        describe('without attackWeight (attackLate)', function () {
+            beforeEach(setupWithAlly('attackLate'));
+
+            it('plays the ally, which uses its main action, and does not attack', function () {
+                this.player1.endTurn();
+                expect(this.blackcloudNinja.location).toBe('play area');
+                expect(this.aradelSummergaard.damage).toBe(0);
+            });
+        });
+
+        describe('with attackWeight (default)', function () {
+            beforeEach(setupWithAlly('default'));
+
+            it('attacks first, when the attack scores more than the ally', function () {
+                this.player1.endTurn();
+                expect(this.aradelSummergaard.damage).toBe(5);
+                expect(this.blackcloudNinja.location).toBe('hand');
+            });
         });
     });
 });

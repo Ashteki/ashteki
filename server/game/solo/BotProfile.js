@@ -37,6 +37,11 @@ const Profiles = {
         chumpBlocks: true,
         // score every attack (BotAttackPlanner) and make the best, if any is worth it
         plannedAttack: true,
+        // attack before an action that takes the main action when the attack's score, times
+        // this, is at least the action's (BotTurnPolicy.attackBefore); 0 attacks only once
+        // nothing else is worth doing. Against that (December 2026): 53% over 1200 Adventuring
+        // Party games (63% in close matchups), 51% over 600 Ascendancy games; 2 scored 52% and 53%
+        attackWeight: 1,
         smartTargets: true,
         phoenixbornAbilities: true,
         // the natural power: 1 damage that destroys an opposing unit
@@ -140,7 +145,9 @@ const Experiments = {
     // none
     // (December 2026): 51% against default over 1200 Adventuring Party games (54% in close
     // matchups), 50% over 600 Ascendancy games
-    meditateMore: { meditateForBetter: true }
+    meditateMore: { meditateForBetter: true },
+    // the bot attacks only once nothing else is worth doing, as default did before attackWeight
+    attackLate: { attackWeight: 0 }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {

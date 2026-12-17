@@ -43,6 +43,11 @@ class BotTurnPolicy {
 
         const profile = this.player.profile || {};
         const action = this.chooseAction(tried);
+        const attackFirst = this.attackBefore(action, window);
+        if (attackFirst) {
+            return attackFirst;
+        }
+
         if (action && profile.meditateForBetter) {
             // meditating may pay for something better than the best the dice pay for now
             const meditation = this.chooseMeditation(tried, action.weight + MeditateMargin);
@@ -68,6 +73,24 @@ class BotTurnPolicy {
         }
 
         return { type: 'end' };
+    }
+
+    /**
+     * With the attackWeight profile setting, an attack worth more than the best action that
+     * would use the main action instead (BotAttackPlanner's score times attackWeight, against
+     * the action's score: both are changes in unit value), so the bot can attack before it has
+     * played everything it wants. Actions that leave the main action, such as a die power that
+     * clears a blocker, still come first.
+     * @returns {Object|null} the attack, or null to go on as without the setting
+     */
+    attackBefore(action, window) {
+        const weight = this.player.profile && this.player.profile.attackWeight;
+        if (!weight || !action || !usesMainAction(action) || !window.canAttack()) {
+            return null;
+        }
+
+        const attack = this.chooseAttack();
+        return attack && attack.score * weight >= action.weight ? attack : null;
     }
 
     chooseAction(tried) {
@@ -133,7 +156,12 @@ class BotTurnPolicy {
             const attack = planner.chooseAttack();
             if (attack || !forced) {
                 return (
-                    attack && { type: 'attack', target: attack.target, attackers: attack.attackers }
+                    attack && {
+                        type: 'attack',
+                        target: attack.target,
+                        attackers: attack.attackers,
+                        score: attack.score
+                    }
                 );
             }
         }
@@ -213,6 +241,10 @@ class BotTurnPolicy {
     static actionKey(action) {
         return `${action.card.uuid}:${action.title}`;
     }
+}
+
+function usesMainAction(action) {
+    return (action.cost || []).some((cost) => cost.actionType === 'main');
 }
 
 module.exports = BotTurnPolicy;

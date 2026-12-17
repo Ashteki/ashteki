@@ -44,6 +44,9 @@ describe('Bot Action Spells', function () {
                 player2: {
                     dummy: true,
                     bot: true,
+                    // it would rather attack Anchornaut with Iron Worker (attackWeight); this
+                    // checks the spell's target
+                    botProfile: 'attackLate',
                     phoenixborn: 'saria-guideman',
                     inPlay: ['iron-worker'],
                     spellboard: [],
