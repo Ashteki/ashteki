@@ -40,19 +40,32 @@ const Card = ({
     const dispatch = useDispatch();
 
     const pressRef = useRef(null);
+    // With long-press zoom switched off, a long press is just a slow click
+    const noStickyZoom = useSelector(
+        (state) => !!state.account.user?.settings?.optionSettings?.noStickyZoom
+    );
 
     useLongPress(
         () => {
+            if (noStickyZoom) {
+                return;
+            }
+
             dispatch(zoomCard(card, { sticky: true }));
             pressRef.current.classList.add('long-press');
             setTimeout(() => {
-                pressRef.current.classList.remove('long-press');
+                pressRef.current?.classList.remove('long-press');
             }, 150);
         },
         pressRef,
         {
             delay: 200,
-            onClick: (event) => onCardClicked(event, card)
+            onClick: (event) => onCardClicked(event, card),
+            onLongPressEnd: (event) => {
+                if (noStickyZoom) {
+                    onCardClicked(event, card);
+                }
+            }
         }
     );
 

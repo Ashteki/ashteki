@@ -90,12 +90,25 @@ const InGameSettings = ({ formProps }) => {
                 onBlur={formProps.handleBlur}
             />
             <Form.Check
-                id='noCardZoom'
+                id='hoverZoom'
                 name='gameOptions.noCardZoom'
-                label="Don't zoom cards on hover (long press to zoom)"
+                label='Zoom cards on hover'
                 type='switch'
-                checked={formProps.values.gameOptions.noCardZoom}
-                onChange={formProps.handleChange}
+                checked={!formProps.values.gameOptions.noCardZoom}
+                onChange={(event) =>
+                    formProps.setFieldValue('gameOptions.noCardZoom', !event.target.checked)
+                }
+                onBlur={formProps.handleBlur}
+            />
+            <Form.Check
+                id='stickyZoom'
+                name='gameOptions.noStickyZoom'
+                label='Long press a card to keep it zoomed'
+                type='switch'
+                checked={!formProps.values.gameOptions.noStickyZoom}
+                onChange={(event) =>
+                    formProps.setFieldValue('gameOptions.noStickyZoom', !event.target.checked)
+                }
                 onBlur={formProps.handleBlur}
             />
             <Form.Check

@@ -8,6 +8,7 @@ const defaultOptionSettings = {
     alertTimer: 5,
     alwaysGroupTactics: true,
     noCardZoom: false,
+    noStickyZoom: false,
     manualAlts: false
 };
 

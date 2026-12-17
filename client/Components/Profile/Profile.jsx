@@ -78,6 +78,7 @@ const initialValues = {
         allowEthersightOwnDice: false,
         noAttackAlerts: false,
         noCardZoom: false,
+        noStickyZoom: false,
         leftMode: true,
         compactLayout: true,
         manualAlts: false

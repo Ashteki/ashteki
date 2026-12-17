@@ -17,6 +17,9 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
     const noCardZoom = useSelector(
         (state) => state.account.user.settings.optionSettings?.noCardZoom
     );
+    const noStickyZoom = useSelector(
+        (state) => state.account.user.settings.optionSettings?.noStickyZoom
+    );
 
     return (
         <div>
@@ -141,13 +144,25 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
                     </Form.Group>
                     <Form.Group>
                         <Form.Check
-                            id='noCardZoom'
+                            id='hoverZoom'
                             name='gameOptions.noCardZoom'
-                            label="Don't zoom cards on hover (long press to zoom)"
+                            label='Zoom cards on hover'
                             type='switch'
-                            checked={noCardZoom}
+                            checked={!noCardZoom}
                             onChange={(event) =>
-                                dispatch(changeViewSetting('noCardZoom', event.target.checked))
+                                dispatch(changeViewSetting('noCardZoom', !event.target.checked))
+                            }
+                        />
+                    </Form.Group>
+                    <Form.Group>
+                        <Form.Check
+                            id='stickyZoom'
+                            name='gameOptions.noStickyZoom'
+                            label='Long press a card to keep it zoomed'
+                            type='switch'
+                            checked={!noStickyZoom}
+                            onChange={(event) =>
+                                dispatch(changeViewSetting('noStickyZoom', !event.target.checked))
                             }
                         />
                     </Form.Group>
