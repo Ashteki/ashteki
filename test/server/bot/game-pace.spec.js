@@ -78,6 +78,50 @@ describe('ReplayFile', function () {
         expect(Object.keys(this.replay.snapshots[0].state.players)).toEqual(['P01', 'P02']);
     });
 
+    it('replaces spectator names, names in chat and the game name, and drops account details', function () {
+        const replay = fromJson(
+            {
+                replay: [
+                    {
+                        gameId: 'g2',
+                        tag: 'end',
+                        state: state(1, {
+                            alice: { avatar: 'alice-1234', user: { avatar: 'alice-1234' } },
+                            state: {
+                                name: "alice's game",
+                                spectators: [{ id: 's1', name: 'carol' }],
+                                messages: [
+                                    {
+                                        message: {
+                                            alert: {
+                                                message: [
+                                                    'dave',
+                                                    ' has joined the game as a spectator'
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    {
+                                        message: [
+                                            { name: 'bob' },
+                                            ' ',
+                                            'gg Alice, well played dave'
+                                        ]
+                                    }
+                                ]
+                            }
+                        })
+                    }
+                ]
+            },
+            new Pseudonyms()
+        );
+        const text = JSON.stringify(replay.snapshots).toLowerCase();
+        ['alice', 'bob', 'carol', 'dave'].forEach((name) => expect(text).not.toContain(name));
+        expect(replay.snapshots[0].state.messages[1].message[2]).toBe('gg P01, well played P04');
+        expect(replay.snapshots[0].state.players.P01.user).toBeUndefined();
+    });
+
     it('keeps a player pseudonym in later replays', function () {
         const next = fromJson(
             { replay: [{ gameId: 'g2', tag: 'end', state: state(1) }] },

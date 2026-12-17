@@ -93,7 +93,16 @@ function fromJson(json, pseudonyms = new Pseudonyms()) {
     const firstPlayer = players.find((p) => p.firstPlayer) || players[0];
     const ordered = [firstPlayer, ...players.filter((p) => p !== firstPlayer)];
     const names = new Map(ordered.map((p) => [p.name, pseudonyms.get(p.name)]));
-    const snapshots = raw.map((s) => ({ tag: s.tag, state: renamePlayers(s.state, names) }));
+    for (const name of spectatorNames(raw)) {
+        if (!names.has(name)) {
+            names.set(name, pseudonyms.get(name));
+        }
+    }
+
+    const snapshots = raw.map((s) => ({
+        tag: s.tag,
+        state: renamePlayers(withoutProfiles(s.state), names)
+    }));
     return {
         gameId: raw[0].gameId,
         name: snapshots[0].state.name,
@@ -105,13 +114,106 @@ function fromJson(json, pseudonyms = new Pseudonyms()) {
 
 // a copy of the state with every player name replaced by its pseudonym, wherever it appears
 // as a whole value (player keys, chat arguments, card log entries)
+/**
+ * The state without the players' account details (avatar, settings, games played, rating),
+ * which the replay carries but the game does not need.
+ */
+function withoutProfiles(state) {
+    const players = {};
+    for (const [name, player] of Object.entries(state.players || {})) {
+        // eslint-disable-next-line no-unused-vars
+        const { user, avatar, ...rest } = player;
+        players[name] = rest;
+    }
+
+    return { ...state, players };
+}
+
+/**
+ * The names of everyone who watched the game: those in any snapshot's spectator list, and those
+ * the chat says joined as a spectator.
+ */
+function spectatorNames(raw) {
+    const names = new Set();
+    for (const snapshot of raw) {
+        for (const spectator of snapshot.state.spectators || []) {
+            if (spectator && spectator.name) {
+                names.add(spectator.name);
+            }
+        }
+
+        for (const entry of snapshot.state.messages || []) {
+            const message = messageText(entry);
+            if (
+                Array.isArray(message) &&
+                typeof message[0] === 'string' &&
+                message[1] === ' has joined the game as a spectator'
+            ) {
+                names.add(message[0]);
+            }
+        }
+    }
+
+    return names;
+}
+
+/**
+ * Replaces each name with its pseudonym: wherever it is a whole string (player names, card
+ * owners, spectators, message arguments), and as a whole word inside the game's name and the
+ * text of chat messages.
+ */
 function renamePlayers(state, names) {
     let text = JSON.stringify(state);
     for (const [name, pseudonym] of names) {
         text = text.split(JSON.stringify(name)).join(JSON.stringify(pseudonym));
     }
 
-    return JSON.parse(text);
+    const renamed = JSON.parse(text);
+    const words = [...names.entries()]
+        .filter(([name]) => name.trim().length > 0)
+        .map(([name, pseudonym]) => [
+            new RegExp(`(^|[^\\w])${escapeRegExp(name)}(?![\\w])`, 'gi'),
+            pseudonym
+        ]);
+    const renameText = (value) =>
+        words.reduce((t, [pattern, pseudonym]) => t.replace(pattern, `$1${pseudonym}`), value);
+
+    if (typeof renamed.name === 'string') {
+        renamed.name = renameText(renamed.name);
+    }
+
+    for (const entry of renamed.messages || []) {
+        renameFragments(messageText(entry), renameText);
+    }
+
+    return renamed;
+}
+
+// a chat entry's message: a list of fragments, or one inside an alert
+function messageText(entry) {
+    const alert = entry.alert || (entry.message && entry.message.alert);
+    return alert ? alert.message : entry.message;
+}
+
+// the plain text fragments of a chat message, not the cards and players it refers to
+function renameFragments(message, renameText) {
+    if (!Array.isArray(message)) {
+        return;
+    }
+
+    message.forEach((fragment, i) => {
+        if (typeof fragment === 'string') {
+            message[i] = renameText(fragment);
+        } else if (Array.isArray(fragment)) {
+            renameFragments(fragment, renameText);
+        } else if (fragment && Array.isArray(fragment.message)) {
+            renameFragments(fragment.message, renameText);
+        }
+    });
+}
+
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
