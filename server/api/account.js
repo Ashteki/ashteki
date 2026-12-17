@@ -474,25 +474,16 @@ module.exports.init = function (server, options) {
             let userDetails = user.getWireSafeDetails();
             let patreonSupporter = false;
 
-            // if patreon is linked, then update details
+            // if patreon is linked, then update details. The status check refreshes an
+            // expired token itself, and marks the account for re-link if that fails.
             if (user.patreon && user.patreon.refresh_token) {
-                userDetails.patreon = await patreonService.getPatreonStatusForUser(user);
-                // Preserve the needs_relink flag if it was set during status check
-                if (user.patreon && user.patreon.needs_relink) {
-                    userDetails.patreonNeedsRelink = true;
+                const status = await patreonService.getPatreonStatusForUser(user);
+                if (status !== 'none') {
+                    userDetails.patreon = status;
                 }
 
-                if (userDetails.patreon === 'none') {
-                    delete userDetails.patreon;
-
-                    let ret = await patreonService.refreshTokenForUser(user);
-                    if (ret) {
-                        userDetails.patreon = await patreonService.getPatreonStatusForUser(user);
-                        // Check again after refresh attempt
-                        if (user.patreon && user.patreon.needs_relink) {
-                            userDetails.patreonNeedsRelink = true;
-                        }
-                    }
+                if (user.patreon && user.patreon.needs_relink) {
+                    userDetails.patreonNeedsRelink = true;
                 }
             }
 

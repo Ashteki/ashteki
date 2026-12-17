@@ -67,7 +67,7 @@ describe('HTTP requests through fetch', function () {
 
             await expectAsync(
                 this.service.exchangeOAuthToken({ grant_type: 'authorization_code' })
-            ).toBeRejectedWithError('Bad code');
+            ).toBeRejectedWithError('Patreon OAuth token exchange failed: status=400 Bad code');
         });
 
         it('sends the bearer token and parses the JSON response', async function () {

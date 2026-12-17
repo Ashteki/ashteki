@@ -27,17 +27,16 @@ class PatreonService {
         });
         const body = await response.text();
 
+        // The callers log the failure with the username, so it is not logged here.
         if (response.status >= 400) {
-            logger.error(
-                'Patreon OAuth token exchange failed: status=%s body=%s',
-                response.status,
-                body
-            );
             const parsedError = this.tryParseJson(body);
-            throw new Error(
-                (parsedError && (parsedError.error_description || parsedError.error)) ||
-                    `Patreon OAuth request failed: ${response.status}`
+            const reason =
+                (parsedError && (parsedError.error_description || parsedError.error)) || body;
+            const err = new Error(
+                `Patreon OAuth token exchange failed: status=${response.status} ${reason}`
             );
+            err.statusCode = response.status;
+            throw err;
         }
 
         const parsed = JSON.parse(body);
@@ -97,7 +96,7 @@ class PatreonService {
         return 'none';
     }
 
-    async requestPatreonJson(url, accessToken) {
+    async requestPatreonJson(url, accessToken, username) {
         const response = await fetch(url, {
             headers: {
                 Authorization: `Bearer ${accessToken}`,
@@ -107,13 +106,20 @@ class PatreonService {
         const text = await response.text();
         const body = this.tryParseJson(text);
 
-        if (response.status >= 400) {
+        if (response.status === 401) {
+            // An expired access token: the caller refreshes it and asks again.
+            logger.info('Patreon access token for %s was rejected, refreshing it', username);
+        } else if (response.status >= 400) {
             logger.error(
-                'Patreon status request failed: status=%s url=%s body=%s',
+                'Patreon status request failed for %s: status=%s url=%s body=%s',
+                username,
                 response.status,
                 url,
                 text
             );
+        }
+
+        if (response.status >= 400) {
             const err = new Error(
                 body && body.error ? body.error : `Patreon API request failed: ${response.status}`
             );
@@ -129,12 +135,22 @@ class PatreonService {
             return 'none';
         }
 
+        // Patreon rejected the stored tokens: asking again cannot work until the user links
+        // their account again.
+        if (user.patreon.needs_relink) {
+            return 'none';
+        }
+
         const identityUrl =
             'https://www.patreon.com/api/oauth2/v2/identity?include=memberships&fields[member]=patron_status';
 
         const fetchStatus = async () => {
             logger.info('getting patreon status for %s', user.username);
-            const response = await this.requestPatreonJson(identityUrl, user.patreon.access_token);
+            const response = await this.requestPatreonJson(
+                identityUrl,
+                user.patreon.access_token,
+                user.username
+            );
             logger.info('patreon response for %s: %s', user.username, JSON.stringify(response));
 
             return this.getPatreonStatusFromMemberships(response);
@@ -143,27 +159,38 @@ class PatreonService {
         try {
             return await fetchStatus();
         } catch (err) {
+            let failure = err;
             const statusCode = err && (err.statusCode || (err.response && err.response.statusCode));
             if (statusCode === 401 && user.patreon.refresh_token && this.refreshTokenForUser) {
+                let refreshed;
                 try {
-                    const refreshed = await this.refreshTokenForUser(user);
-                    if (refreshed && refreshed.access_token) {
-                        user.patreon = { ...user.patreon, ...refreshed };
-                        return await fetchStatus();
-                    }
+                    refreshed = await this.refreshTokenForUser(user);
                 } catch (refreshErr) {
                     logger.error(
                         'Error refreshing expired patreon token for %s: %s',
                         user.username,
                         await this.errorStreamToString(refreshErr)
                     );
+                    return 'none';
+                }
+
+                if (!refreshed || !refreshed.access_token) {
+                    // refreshTokenForUser has logged why.
+                    return 'none';
+                }
+
+                user.patreon = { ...user.patreon, ...refreshed };
+                try {
+                    return await fetchStatus();
+                } catch (retryErr) {
+                    failure = retryErr;
                 }
             }
 
             logger.error(
                 'Error getting patreon status for %s: %s',
                 user.username,
-                await this.errorStreamToString(err)
+                await this.errorStreamToString(failure)
             );
 
             return 'none';
@@ -190,18 +217,23 @@ class PatreonService {
             });
         } catch (err) {
             logger.error(
-                'Error refreshing patreon account %s',
+                'Error refreshing patreon account for %s, marking it for re-link: %s',
+                user.username,
                 await this.errorStreamToString(err)
             );
-            // Mark user for re-link on refresh failure
+            // Mark user for re-link on refresh failure, so the tokens are not tried again
+            user.patreon.needs_relink = true;
             if (this.userService) {
                 try {
                     const userDetails = user.getDetails();
-                    userDetails.patreon = userDetails.patreon || {};
-                    userDetails.patreon.needs_relink = true;
+                    userDetails.patreon = { ...userDetails.patreon, needs_relink: true };
                     await this.userService.update(userDetails);
                 } catch (updateErr) {
-                    logger.error('Error marking patreon for re-link: %s', updateErr.message);
+                    logger.error(
+                        'Error marking patreon for re-link for %s: %s',
+                        user.username,
+                        updateErr.message
+                    );
                 }
             }
             return undefined;
@@ -216,7 +248,7 @@ class PatreonService {
         try {
             await this.userService.update(userDetails);
         } catch (err) {
-            logger.error(err);
+            logger.error('Error saving refreshed patreon token for %s: %s', user.username, err);
             return undefined;
         }
 
@@ -275,7 +307,11 @@ class PatreonService {
                 redirect_uri: this.callbackUrl
             });
         } catch (err) {
-            logger.error('Error linking patreon account %s', await this.errorStreamToString(err));
+            logger.error(
+                'Error linking patreon account for %s: %s',
+                username,
+                await this.errorStreamToString(err)
+            );
             return false;
         }
 
