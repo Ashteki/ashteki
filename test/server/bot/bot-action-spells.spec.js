@@ -107,4 +107,50 @@ describe('Bot Action Spells', function () {
             });
         });
     });
+
+    describe('Farewell, whose target depends on the dice paid', function () {
+        const setupFarewell = (opposingUnits) =>
+            function () {
+                this.setupTest({
+                    mode: 'bot',
+                    allowSetup: true,
+                    player1: {
+                        phoenixborn: 'aradel-summergaard',
+                        inPlay: opposingUnits,
+                        dicepool: ['natural', 'natural', 'charm', 'charm'],
+                        deck: ['purge', 'molten-gold', 'blink', 'summon-gilder']
+                    },
+                    player2: {
+                        dummy: true,
+                        bot: true,
+                        phoenixborn: 'saria-guideman',
+                        inPlay: [],
+                        spellboard: [],
+                        dicepool: ['charm', 'charm', 'illusion', 'illusion'],
+                        hand: ['farewell']
+                    }
+                });
+            };
+
+        describe('with a unit whose life its charm dice can pay', function () {
+            beforeEach(setupFarewell(['iron-worker']));
+
+            // the bot does not yet choose X to fit the unit (it returns one die), so only the
+            // play is checked: the target check used to crash before the dice were chosen
+            it('is played', function () {
+                this.player1.endTurn();
+                expect(this.farewell.location).toBe('discard');
+            });
+        });
+
+        describe('with only a unit whose life is more than its charm dice', function () {
+            beforeEach(setupFarewell(['hammer-knight']));
+
+            it('is not played', function () {
+                this.player1.endTurn();
+                expect(this.farewell.location).toBe('hand');
+                expect(this.hammerKnight.location).toBe('play area');
+            });
+        });
+    });
 });

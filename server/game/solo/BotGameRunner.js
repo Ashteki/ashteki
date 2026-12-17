@@ -49,8 +49,9 @@ class BotGameRunner {
      *   a bot not named uses the default profile
      * @param {Function} [onSnapshot] - called with { tag, state } wherever a live game saves a
      *   replay snapshot (turn starts, abilities, attacks), the state as a replay holds it
+     * @param {string[]} [names] - the two bots' names
      */
-    createGame(id, profiles = {}, onSnapshot = null) {
+    createGame(id, profiles = {}, onSnapshot = null, names = ['bot1', 'bot2']) {
         const user = (username) =>
             Settings.getUserWithDefaultsSet({
                 username,
@@ -83,11 +84,11 @@ class BotGameRunner {
             {
                 id,
                 name: `bot game ${id}`,
-                owner: { username: 'bot1' },
+                owner: { username: names[0] },
                 solo: true,
                 newGameType: 'bot',
                 saveReplay: !!onSnapshot,
-                players: [player('1', 'bot1'), player('2', 'bot2')]
+                players: [player('1', names[0]), player('2', names[1])]
             },
             { router, cardData: this.cards }
         );
