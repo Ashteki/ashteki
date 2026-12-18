@@ -4,7 +4,9 @@ const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
 const ThenAbility = require('../ThenAbility');
+const AbilityTargetDie = require('../AbilityTargets/AbilityTargetDie');
 const AbilityTargetPlayer = require('../AbilityTargets/AbilityTargetPlayer');
+const BotDicePromptStrategy = require('./BotDicePromptStrategy');
 const BotChoicePolicy = require('./BotChoicePolicy');
 const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
@@ -31,6 +33,9 @@ const FocusValue = 1;
 // what each of an ally's abilities adds to its attack and life, up to MaxAllyAbilities of them
 const AllyAbilityValue = 1;
 const MaxAllyAbilities = 2;
+// with lowerOwnDice: what lowering one of its own dice a level costs (a ready die is worth
+// readyDie, 0.4; a lowered die is still ready, with a weaker face)
+const LoweredDie = 0.2;
 // with controllerHarm: what a unit that cannot block and has no attack costs its controller
 const IdleUnit = 1;
 // how many 'then' steps deep the thenSteps reader follows a chain (Brilliant Display builds one
@@ -478,6 +483,7 @@ class BotActionScorer {
             payFirst: result.payFirst,
             skipped: result.skipped,
             chosen: result.chosen,
+            chosenDice: result.chosenDice,
             paid: result.paid
         };
         // a 'then' effect follows, which the model does not follow: a first step that only
@@ -490,6 +496,8 @@ class BotActionScorer {
         // after it does not follow
         result.skipped = false;
         result.chosen = null;
+        // with lowerOwnDice, the dice a die target lowers, for the 'then' step after it
+        result.chosenDice = null;
         // set when a target's harmful choice is counted as paying for the 'then' steps
         result.paid = false;
         for (const gameAction of ability.gameAction || []) {
@@ -553,7 +561,7 @@ class BotActionScorer {
 
         const ability = new ThenAbility(this.player.game, context.source, step);
         const thenContext = ability.createContext(context.player, context);
-        const event = standInEvent(result.chosen, context);
+        const event = standInEvent(result.chosen, diceContext(context, result.chosenDice));
         thenContext.preThenEvent = event;
         thenContext.preThenEvents = [event];
         let condition;
@@ -805,8 +813,46 @@ class BotActionScorer {
         return best;
     }
 
+    /**
+     * With lowerOwnDice: a die target that lowers the bot's own dice (Absorption), with the
+     * dice the bot would choose (BotDicePromptStrategy.ownDiceToLower). Each die lowered costs
+     * LoweredDie; the dice are kept for the 'then' step, which may count them.
+     */
+    applyLowerOwnDice(target, context, result) {
+        const legal = target.selector.getAllLegalTargets(context);
+        const count = Math.min(
+            target.properties.numDice || 1,
+            BotDicePromptStrategy.pendingDamage(context)
+        );
+        // the ability's dice cost is not paid yet: it will spend some of these dice, taken as
+        // the power dice (the last in the order), as costs mostly need power dice (Absorption's
+        // sympathy power die)
+        const ability = context.ability;
+        const costDice = ((ability && ability.cost) || [])
+            .filter((cost) => typeof cost.getDiceReq === 'function')
+            .reduce((sum, cost) => sum + diceCount(cost.getDiceReq(context)), 0);
+        const pool = BotDicePromptStrategy.ownDiceToLower(legal, Infinity);
+        const dice = pool.slice(0, Math.max(0, pool.length - costDice)).slice(0, count);
+        result.chosenDice = dice;
+        result.extra -= dice.length * LoweredDie;
+        result.skipped = dice.length === 0;
+        result.known = true;
+    }
+
     applyTarget(target, context, model, result) {
         const gameActions = [].concat(target.properties.gameAction || []);
+        if (
+            this.player.profile &&
+            this.player.profile.lowerOwnDice &&
+            target instanceof AbilityTargetDie &&
+            target.properties.owner === 'self' &&
+            gameActions.length > 0 &&
+            gameActions.every((a) => BotDicePromptStrategy.isLowering(a))
+        ) {
+            this.applyLowerOwnDice(target, context, result);
+            return;
+        }
+
         if (
             this.playerTargets() &&
             target instanceof AbilityTargetPlayer &&
@@ -958,6 +1004,19 @@ class BotActionScorer {
  * What a 'then' step reads of the event the step before it resolved: its card (the chosen
  * target), as the card and the copy kept of it (clone) before it changed.
  */
+// the context of a step before that chose dice, as the 'then' step reads it (Absorption counts
+// context.target)
+function diceContext(context, dice) {
+    if (!dice) {
+        return context;
+    }
+
+    const copy = context.copy();
+    copy.targets.target = dice;
+    copy.target = dice;
+    return copy;
+}
+
 function standInEvent(card, context) {
     return { card, cards: card ? [card] : [], clone: card, context };
 }

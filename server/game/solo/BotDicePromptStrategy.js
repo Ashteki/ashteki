@@ -11,7 +11,12 @@ class BotDicePromptStrategy {
         let selectPool = [];
         // select dice depending on what it's for
         const numDice = prompt.properties.numDice;
-        if (prompt.properties.owner === 'self') {
+        if (prompt.properties.owner === 'self' && lowersDice(prompt) && lowerOwnDice(this.player)) {
+            // with lowerOwnDice: the dice the action scorer counted (Absorption lowers one for
+            // each damage it prevents), never more than the damage pending
+            const legal = prompt.selector.getAllLegalTargets(prompt.context);
+            selectPool = ownDiceToLower(legal, Math.min(numDice, pendingDamage(prompt.context)));
+        } else if (prompt.properties.owner === 'self') {
             // choose basic dice
             selectPool = this.player.dice.filter((d) => d.level === Level.Basic);
         } else if (prompt.properties.owner === 'opponent' && lowersDice(prompt)) {
@@ -29,6 +34,30 @@ class BotDicePromptStrategy {
     }
 }
 
+function lowerOwnDice(player) {
+    return !!(player.profile && player.profile.lowerOwnDice);
+}
+
+/**
+ * The bot's own dice to lower, at most `count`: dice that can go down a level, class dice
+ * before power dice, so the power dice keep their powers.
+ */
+function ownDiceToLower(dice, count) {
+    const rank = (die) => (die.level === Level.Class ? 0 : die.level === Level.Power ? 1 : 2);
+    return dice
+        .filter((die) => die.level !== Level.Basic && !die.exhausted)
+        .sort((a, b) => rank(a) - rank(b))
+        .slice(0, Math.max(0, count));
+}
+
+// the damage an interrupt to damage being applied answers, or no limit
+function pendingDamage(context) {
+    const event = context && context.event;
+    return event && event.name === 'onDamageApplied' && typeof event.amount === 'number'
+        ? event.amount
+        : Infinity;
+}
+
 function lowersDice(prompt) {
     return [].concat(prompt.properties.gameAction || []).some((action) => isLowering(action));
 }
@@ -39,3 +68,5 @@ function isLowering(action) {
 
 module.exports = BotDicePromptStrategy;
 module.exports.isLowering = isLowering;
+module.exports.ownDiceToLower = ownDiceToLower;
+module.exports.pendingDamage = pendingDamage;

@@ -258,6 +258,11 @@ const Experiments = {
     // and an ally's summons as it comes into play (Blood Puppeteer's Stitch). With fixedTargets
     // the scorer reads a game action aimed at given cards (Blood Puppet's Self Inflict on itself)
     controllerHarm: { controllerHarm: 2, playerTargets: true, fixedTargets: true },
+    // a die target that lowers the bot's own dice (Absorption: prevent 1 damage for each die
+    // lowered) is read, with the dice the bot would lower (class before power, no more than
+    // the damage pending), each costing a little; the bot's dice prompt then lowers those dice,
+    // not basic ones, which cannot go lower
+    lowerOwnDice: { lowerOwnDice: true },
     // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
     // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
     // attack planner and the defence count what the bot's death triggers would do when a unit
