@@ -44,7 +44,7 @@ class BotTurnPolicy {
     /**
      * @param {Object} window - the ActionWindow
      * @param {Set<string>} tried - keys (see actionKey) of the actions already tried this turn
-     * @returns {{type: 'action', action: Object}|{type: 'meditate', dice: Object[]}|{type: 'attack', target: Object, attackers: Object[]}|{type: 'end'}}
+     * @returns {{type: 'action', action: Object}|{type: 'meditate', dice: Object[], cards: Array}|{type: 'attack', target: Object, attackers: Object[]}|{type: 'end'}}
      */
     chooseTurnStep(window, tried) {
         this.costPlan = null;
@@ -65,7 +65,7 @@ class BotTurnPolicy {
         this.costPlan = profile.planCostDice ? BotCostDice.plan(roundWanted, this.player) : null;
         const roundMeditation = this.chooseRoundMeditation(roundWanted);
         if (roundMeditation) {
-            return { type: 'meditate', dice: roundMeditation.dice };
+            return { type: 'meditate', dice: roundMeditation.dice, cards: roundMeditation.cards };
         }
 
         const action = this.chooseAction(tried);
@@ -78,7 +78,7 @@ class BotTurnPolicy {
             // meditating may pay for something better than the best the dice pay for now
             const meditation = this.chooseMeditation(tried, action.weight + MeditateMargin);
             if (meditation) {
-                return { type: 'meditate', dice: meditation.dice };
+                return { type: 'meditate', dice: meditation.dice, cards: meditation.cards };
             }
         }
 
@@ -88,7 +88,7 @@ class BotTurnPolicy {
 
         const meditation = this.chooseMeditation(tried);
         if (meditation) {
-            return { type: 'meditate', dice: meditation.dice };
+            return { type: 'meditate', dice: meditation.dice, cards: meditation.cards };
         }
 
         if (window.canAttack()) {

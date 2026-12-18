@@ -60,6 +60,50 @@ describe('Bot meditation', function () {
         });
     });
 
+    describe('with meditateFromHand, and few cards left in its deck', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    botProfile: 'handMeditation',
+                    phoenixborn: 'saria-guideman',
+                    inPlay: [],
+                    spellboard: [],
+                    // Ice Trap is a reaction spell: no use in its turn
+                    hand: ['frost-fang', 'ice-trap', 'ice-trap'],
+                    deck: Array(5).fill('anchornaut'),
+                    dicepool: ['natural', 'natural', 'illusion', 'illusion']
+                }
+            });
+            this.player2.dicepool.forEach((d) => (d.level = 'basic'));
+        });
+
+        it('meditates cards from hand for the dice, then plays the card', function () {
+            this.player1.endTurn();
+            expect(this.frostFang.location).toBe('play area');
+            expect(this.player2.deck.length).toBe(5);
+            expect(this.player2.discard.map((c) => c.id)).toEqual(['ice-trap', 'ice-trap']);
+            expect(this.player1).toHaveDefaultPrompt();
+        });
+    });
+
+    describe('with meditateFromHand, few cards in its deck and no other card in hand', function () {
+        beforeEach(setup('handMeditation', 5));
+
+        it('does not meditate the card it wants to play', function () {
+            this.player1.endTurn();
+            expect(this.frostFang.location).toBe('hand');
+            expect(this.player2.deck.length).toBe(5);
+        });
+    });
+
     describe('without meditateForDice', function () {
         beforeEach(setup('baseline'));
 

@@ -36,8 +36,10 @@ class BotController {
         this.stalls = [];
         this.turnWindow = null;
         this.triedActions = new Set();
-        // the dice the bot's current meditation still has to turn to their power side
+        // the dice the bot's current meditation still has to turn to their power side, and the
+        // card to meditate for each: 'top' for the top of the deck, or a card in hand
         this.meditationDice = [];
+        this.meditationCards = [];
     }
 
     /**
@@ -120,6 +122,7 @@ class BotController {
 
         if (step.type === 'meditate') {
             this.meditationDice = [...step.dice];
+            this.meditationCards = [...(step.cards || step.dice.map(() => 'top'))];
             return this.game.menuButton(this.player.name, 'meditate', window.uuid);
         }
 
@@ -127,8 +130,8 @@ class BotController {
     }
 
     /**
-     * Meditates the top card of the deck for each planned die, turning the die to its power
-     * side (the side a die takes when first clicked), then stops.
+     * Meditates the planned card (the top of the deck, or a card in hand) for each planned die,
+     * turning the die to its power side (the side a die takes when first clicked), then stops.
      */
     answerMeditate(prompt) {
         const name = this.player.name;
@@ -138,7 +141,15 @@ class BotController {
         }
 
         if (!prompt.cardSelected) {
-            return this.game.menuButton(name, 'top', prompt.uuid) || this.stopMeditating(prompt);
+            const card = this.meditationCards[0] || 'top';
+            if (card === 'top') {
+                return (
+                    this.game.menuButton(name, 'top', prompt.uuid) || this.stopMeditating(prompt)
+                );
+            }
+
+            this.game.cardClicked(name, card.uuid);
+            return prompt.cardSelected || this.stopMeditating(prompt);
         }
 
         if (!prompt.diceSelected) {
@@ -147,11 +158,13 @@ class BotController {
         }
 
         this.meditationDice.shift();
+        this.meditationCards.shift();
         return this.game.menuButton(name, 'set', prompt.uuid);
     }
 
     stopMeditating(prompt) {
         this.meditationDice = [];
+        this.meditationCards = [];
         this.game.menuButton(this.player.name, 'clear', prompt.uuid);
         return this.game.menuButton(this.player.name, 'done', prompt.uuid);
     }

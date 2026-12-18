@@ -284,6 +284,10 @@ const Experiments = {
     // the main action is chosen by simulation: the scorer's best few main actions are each
     // resolved in a copy of the game rebuilt from its state, the opponent's hand and both
     // decks resampled, and judged by the board evaluation of the result (BotSimulation)
+    // once the deck is down to the cards meditation keeps back, meditate cards from hand the
+    // bot does not want to play (BotMeditation.cardsFor), so it does not pass with dice it
+    // cannot use late in a game
+    handMeditation: { meditateFromHand: true },
     simMain: { simulateMain: { candidates: 4, samples: 2, forkProfile: 'default' } },
     // simMain judging the copy at the end of the bot's turn: its side action and the reactions
     // to its turn played out first

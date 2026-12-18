@@ -11,6 +11,11 @@ const MaxDice = 2;
 /**
  * Plans a meditation that turns dice to the sides an action the bot wants needs. Each die is
  * turned to its power side, which pays for anything its class or basic side would.
+ *
+ * Each die changed takes a card: the top of the deck while it holds DeckReserve cards; with the
+ * meditateFromHand profile setting, after that a card from hand the bot does not want to play
+ * (the least wanted first, never the card the meditation pays for), as players do late in a
+ * game rather than pass with dice they cannot use.
  */
 class BotMeditation {
     constructor(player) {
@@ -24,7 +29,7 @@ class BotMeditation {
      */
     plan(wanted) {
         const player = this.player;
-        if (!player.actions.side || player.deck.length < DeckReserve) {
+        if (!player.actions.side) {
             return null;
         }
 
@@ -35,12 +40,39 @@ class BotMeditation {
 
         for (const action of wanted) {
             const dice = this.diceFor(action, changeable);
-            if (dice) {
-                return { action, dice };
+            const cards = dice && this.cardsFor(dice.length, wanted, [action.card]);
+            if (cards) {
+                return { action, dice, cards };
             }
         }
 
         return null;
+    }
+
+    /**
+     * The cards to meditate for this many dice: 'top' for the top of the deck, or a card from
+     * hand (see the class comment); null if there are not enough.
+     * @param {number} count
+     * @param {Object[]} wanted - the actions the bot wants, with their weights
+     * @param {Object[]} keep - cards not to meditate
+     */
+    cardsFor(count, wanted, keep = []) {
+        const player = this.player;
+        const cards = [];
+        for (let i = 0; i < count && player.deck.length - i >= DeckReserve; i++) {
+            cards.push('top');
+        }
+
+        if (cards.length < count && player.profile && player.profile.meditateFromHand) {
+            const worth = (card) =>
+                Math.max(0, ...wanted.filter((a) => a.card === card).map((a) => a.weight || 0));
+            const spare = player.hand
+                .filter((card) => !keep.includes(card))
+                .sort((a, b) => worth(a) - worth(b));
+            cards.push(...spare.slice(0, count - cards.length));
+        }
+
+        return cards.length === count ? cards : null;
     }
 
     /**
@@ -55,7 +87,7 @@ class BotMeditation {
      */
     planForRound(wanted, margin) {
         const player = this.player;
-        if (!player.actions.side || player.deck.length < DeckReserve) {
+        if (!player.actions.side) {
             return null;
         }
 
@@ -84,8 +116,16 @@ class BotMeditation {
             }
         }
 
-        // the fewest dice that make the gain: a second die only when it adds to it
-        return best;
+        // the fewest dice that make the gain: a second die only when it adds to it. From hand,
+        // only cards the round's plan does not use
+        const cards =
+            best &&
+            this.cardsFor(
+                best.dice.length,
+                wanted,
+                wanted.map((a) => a.card)
+            );
+        return cards ? { ...best, cards } : null;
     }
 
     /**
