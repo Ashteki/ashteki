@@ -1,5 +1,5 @@
 const logger = require('../../log');
-const { CardType } = require('../../constants');
+const { CardType, Magic } = require('../../constants');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
@@ -185,6 +185,113 @@ class BotActionScorer {
             result.extra += EffectBonus;
             result.flats.push('attached effect');
         }
+    }
+
+    resolveDice() {
+        return !!(this.player.profile && this.player.profile.resolveDice);
+    }
+
+    /**
+     * With resolveDice: a target that resolves dice's powers (Maeve, Blessing of Lightning,
+     * Galewind Hawk), read as the powers those dice would resolve, with the target the card
+     * sets (Arren, Gathering Clouds), costs not paid. Each die's power is tried on a copy of
+     * the board; those that do some good are resolved, best first, up to the target's number
+     * (one for a single die). Each power is read with the board as it is, so a second divine
+     * die may pick the same unit as the first.
+     */
+    applyResolveDice(target, resolveDie, context, model, result) {
+        let dice;
+        try {
+            dice = target.properties.autoTarget
+                ? [].concat(target.properties.autoTarget(context) || [])
+                : target.selector.getAllLegalTargets(context);
+        } catch (error) {
+            unread(result, 'dice to resolve depending on an earlier step');
+            return;
+        }
+
+        readProperties(resolveDie, context);
+        const overrides = {};
+        if (resolveDie.targetCard) {
+            const card = resolveDie.targetCard;
+            overrides.autoTarget = () => card;
+        }
+
+        if (resolveDie.targetCardType) {
+            overrides.cardType = resolveDie.targetCardType;
+        }
+
+        const weights = this.weights();
+        const before = evaluate(model, weights);
+        const powers = [];
+        for (const die of dice) {
+            const power = die.getPowerDieAction(overrides);
+            if (!power) {
+                continue;
+            }
+
+            const trial = model.clone();
+            const trialResult = { known: false, unknown: false, extra: 0, gaps: [], flats: [] };
+            this.applyAbility(power, trial, trialResult, this.powerContext(power, context));
+            const score = evaluate(trial, weights) - before + trialResult.extra;
+            if (trialResult.known && score > 0) {
+                powers.push({ power, score });
+            }
+        }
+
+        const multi = ['upTo', 'exactly', 'unlimited'].includes(target.properties.mode);
+        const limit = multi ? target.properties.numDice || dice.length : 1;
+        const chosen = powers.sort((a, b) => b.score - a.score).slice(0, limit);
+        if (chosen.length === 0) {
+            // no die, or none whose power does any good: the step does nothing useful
+            result.known = true;
+            result.skipped = true;
+            return;
+        }
+
+        for (const { power } of chosen) {
+            this.applyAbility(power, model, result, this.powerContext(power, context));
+        }
+
+        result.known = true;
+    }
+
+    /**
+     * With resolveDice: a die placed on a unit or phoenixborn, by what it does there: a divine
+     * or charm die's attack change (its whileAttached effect), an astral die's prevention of
+     * the next 1 damage (as a point of life).
+     * @returns {boolean} false when what the die does there is not modelled (artifice)
+     */
+    applyAttachedDie(die, found) {
+        if (die.magic === Magic.Astral) {
+            if (found.pb) {
+                found.side.pbLife += 1;
+            } else {
+                found.unit.life += 1;
+            }
+
+            return true;
+        }
+
+        const attack = this.policy
+            .attachedEffects(die)
+            .filter((effect) => effect.type === 'modifyAttack')
+            .map((effect) => BotChoicePolicy.numericValue(effect))
+            .filter((value) => value !== null);
+        if (attack.length === 0 || !found.unit) {
+            return false;
+        }
+
+        found.unit.attack = Math.max(
+            0,
+            attack.reduce((sum, value) => sum + value, found.unit.attack)
+        );
+        return true;
+    }
+
+    // the context a die's power resolves in, without its costs (NoCostsAbilityResolver)
+    powerContext(power, context) {
+        return Object.assign(power.createContext(context.player), { isResolveAbility: true });
     }
 
     thenSteps() {
@@ -551,6 +658,11 @@ class BotActionScorer {
             return;
         }
 
+        if (this.resolveDice() && gameActions.every((a) => a.name === 'resolveDie')) {
+            this.applyResolveDice(target, gameActions[0], context, model, result);
+            return;
+        }
+
         const legal = target.properties.autoTarget
             ? [].concat(target.properties.autoTarget(context) || [])
             : target.selector.getAllLegalTargets(context);
@@ -589,7 +701,14 @@ class BotActionScorer {
     }
 
     applyCardAction(gameAction, card, context, model, result) {
-        if (this.attachedEffects() && this.policy.getAttachedDie(gameAction, context)) {
+        const die = this.attachedEffects() && this.policy.getAttachedDie(gameAction, context);
+        if (die) {
+            const onBoard = model.find(card);
+            if (this.resolveDice() && onBoard && this.applyAttachedDie(die, onBoard)) {
+                result.known = true;
+                return;
+            }
+
             // a die placed on a card (Scrap Hound's on a ready spell): what it powers is not
             // modelled
             result.extra += EffectBonus;

@@ -84,6 +84,12 @@ const Profiles = {
         // harms it (Fade Away); a die attach is judged by its die (Scrap Hound). Against off
         // (December 2026): 51% over 1200 Adventuring Party games, 59% over 600 Ascendancy games
         attachedEffects: true,
+        // a target that resolves dice's powers (resolveDieAbility: Maeve, Blessing of Lightning,
+        // Galewind Hawk, Gathering Clouds) is scored by the powers those dice would resolve, each
+        // tried on a copy of the board, those that do good taken; a divine, charm or astral die
+        // placed on a unit by what it does there. Against off (December 2026): 50% over 1200
+        // Adventuring Party games, 51% over 600 Ascendancy games
+        resolveDice: true,
         // the attack planner values phoenixborn damage by the life points it takes, as the board
         // evaluation does (lifeValue), and expects the defender to block only when the block
         // gains more than it costs (a surviving blocker's damage and exhaustion count, and count
@@ -239,6 +245,8 @@ const Experiments = {
     drawFull: { drawValue: null },
     // alterations judged by their printed stat changes only, as before attachedEffects
     attachedFlat: { attachedEffects: false },
+    // dice resolved and dice placed scored as before resolveDice
+    resolveFlat: { resolveDice: false },
     // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
     // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
     // attack planner and the defence count what the bot's death triggers would do when a unit
