@@ -31,11 +31,14 @@
     .deck-cards {
         margin-top: 4px;
 
-        .cards {
-
+        // two columns that fill the width (one when a column would be under 250px)
+        .cards.card-groups {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(max(250px, calc(50% - 2px)), 1fr));
+            align-items: start;
 
             .cards-no-break {
-                width: 49%;
+                min-width: 0;
                 background-color: rgb(0, 0, 0, 0.4);
             }
         }
@@ -77,10 +80,10 @@
 }
 
 .card-group-title {
-    background-color: $primary;
+    background-color: $darkblue;
     color: white;
     padding: 5px 1px;
-    border: 1px solid $primary;
+    border: 1px solid $darkblue;
     border-radius: 4px 4px 0 0;
     border-bottom: none;
     text-align: center;
@@ -88,11 +91,11 @@
 
 .basic-title {
     width: 100%;
-    background-color: $primary;
+    background-color: $darkblue;
     color: white;
     margin: 5px 5px 0 0;
     padding: 5px 1px;
-    border: 1px solid $primary;
+    border: 1px solid $darkblue;
     border-radius: 4px 4px 0 0;
     text-align: center;
 }

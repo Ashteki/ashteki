@@ -58,7 +58,7 @@ const CardListText = ({ deckCards, highlight }) => {
         return cardsToRender;
     };
 
-    return <div className='cards'>{getCardsToRender(deckCards)}</div>;
+    return <div className='cards card-groups'>{getCardsToRender(deckCards)}</div>;
 };
 
 export default CardListText;

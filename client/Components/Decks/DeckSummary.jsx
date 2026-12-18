@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Col, Dropdown, Row, ToggleButton, ToggleButtonGroup } from 'react-bootstrap';
+import { Button, Col, Dropdown, Row, ToggleButton, ToggleButtonGroup } from 'react-bootstrap';
 import './DeckSummary.scss';
 import CardListText from './CardListText';
 import CardListImg from './CardListImg';
@@ -114,17 +114,6 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                                         <FontAwesomeIcon icon={faTrashCan} /> Delete
                                     </Dropdown.Item>
                                 )}
-                                {allowEdit && !deck.precon_id && (
-                                    <Dropdown.Item
-                                        href='#'
-                                        onClick={(event) => {
-                                            event.preventDefault();
-                                            setShowShare(true);
-                                        }}
-                                    >
-                                        <FontAwesomeIcon icon={faShareNodes} /> Share
-                                    </Dropdown.Item>
-                                )}
                                 {!deck.ashesLiveUuid && (
                                     <Dropdown.Item href='#' onClick={handleLinkClick}>
                                         <span className='phg-basic-magic'></span>&nbsp;Link
@@ -132,6 +121,16 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                                 )}
                             </Dropdown.Menu>
                         </Dropdown>
+                    )}
+                    {!editMode && allowEdit && !deck.precon_id && (
+                        <Button
+                            variant='primary'
+                            className='def mini'
+                            title='Share'
+                            onClick={() => setShowShare(true)}
+                        >
+                            <FontAwesomeIcon icon={faShareNodes} />
+                        </Button>
                     )}
                     {!editMode && allowEdit && (
                         <div className='deck-buttons text-center'>
