@@ -3,6 +3,7 @@ const { CardType } = require('../../constants');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
+const ThenAbility = require('../ThenAbility');
 const BotChoicePolicy = require('./BotChoicePolicy');
 const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
@@ -28,6 +29,9 @@ const FocusValue = 1;
 // what each of an ally's abilities adds to its attack and life, up to MaxAllyAbilities of them
 const AllyAbilityValue = 1;
 const MaxAllyAbilities = 2;
+// how many 'then' steps deep the thenSteps reader follows a chain (Brilliant Display builds one
+// step for each damage it deals)
+const MaxThenDepth = 8;
 // what playing a card from hand costs, as a card: the hand refills each round, so a card kept
 // mostly takes the place of one drawn
 const CardPlayed = 0.25;
@@ -109,6 +113,11 @@ class BotActionScorer {
             this.applyEffect(action, after, result);
         }
 
+        if (result.unreadPayoff) {
+            // what a harmful first step pays for could not be read: nothing is known
+            result.known = false;
+        }
+
         recordCoverage(action, context, result);
         if (!result.known) {
             return UnknownScore;
@@ -132,6 +141,10 @@ class BotActionScorer {
 
     summonUses() {
         return !!(this.player.profile && this.player.profile.summonUses);
+    }
+
+    thenSteps() {
+        return !!(this.player.profile && this.player.profile.thenSteps);
     }
 
     areaEffects() {
@@ -260,19 +273,34 @@ class BotActionScorer {
         return this.player.archives.find((c) => c.id === summon.conjuration);
     }
 
-    applyAbility(ability, model, result, context = null) {
+    applyAbility(ability, model, result, context = null, depth = 0) {
         context = context || ability.createContext(this.player);
         const then = ability.properties && ability.properties.then;
+        const readThen = this.thenSteps() && !!then;
         // with areaEffects, the chain of 'then' steps after an area effect, or holding one, is
         // followed
         const ownArea = (ability.targets || []).some((t) => isAreaTarget(t.properties));
-        const steps = this.areaEffects() ? areaThenSteps(then, ownArea) : [];
+        const steps = this.areaEffects() && !this.thenSteps() ? areaThenSteps(then, ownArea) : [];
+        // the flags below are this step's: a 'then' step read below sets its own
+        const outer = {
+            followedBy: result.followedBy,
+            payFirst: result.payFirst,
+            skipped: result.skipped,
+            chosen: result.chosen,
+            paid: result.paid
+        };
         // a 'then' effect follows, which the model does not follow: a first step that only
         // costs (destroying the bot's own unit, say) may pay for it
-        result.followedBy = !!then && steps.length === 0;
+        result.followedBy = !!then && steps.length === 0 && !readThen;
         // when the steps are followed, a first step that costs is counted as the choice the
         // policy would make
-        result.payFirst = steps.length > 0;
+        result.payFirst = steps.length > 0 || readThen;
+        // set when a target finds nothing worth choosing: the step does nothing, so a 'then'
+        // after it does not follow
+        result.skipped = false;
+        result.chosen = null;
+        // set when a target's harmful choice is counted as paying for the 'then' steps
+        result.paid = false;
         for (const gameAction of ability.gameAction || []) {
             readProperties(gameAction, context);
             this.applyPlayerAction(gameAction, model, result, context);
@@ -285,6 +313,71 @@ class BotActionScorer {
         for (const step of steps) {
             this.applyThenStep(step, context, model, result);
         }
+
+        if (readThen) {
+            this.applyThen(then, context, model, result, depth + 1);
+        } else if (result.followedBy) {
+            result.gaps.push('then step left out');
+        }
+
+        Object.assign(result, outer);
+    }
+
+    // a 'then' step not read; when a harmful choice paid for it, the whole ability is unknown
+    unreadThen(result, gap) {
+        unread(result, gap);
+        if (result.paid) {
+            result.unreadPayoff = true;
+        }
+    }
+
+    /**
+     * With thenSteps: a 'then' step read as the engine resolves it, as an ability of its own
+     * (ThenAbility, so its targets have selectors) whose context follows the step before. It
+     * follows when that step did something, or always with alwaysTriggers, and when its
+     * condition holds. The event of the step before (preThenEvent) is stood in for by its
+     * chosen card. The targets the step can choose are those legal now, not after the step
+     * before: a unit it exhausted is not yet exhausted (Silence).
+     */
+    applyThen(then, context, model, result, depth) {
+        if (depth > MaxThenDepth) {
+            this.unreadThen(result, 'then chain too long');
+            return;
+        }
+
+        let step = then;
+        if (typeof then === 'function') {
+            try {
+                step = then(context);
+            } catch (error) {
+                this.unreadThen(result, 'then step built from the step before');
+                return;
+            }
+        }
+
+        if (!step || (result.skipped && !step.alwaysTriggers)) {
+            // a function may give no step (Meteor without a power die): known to do nothing
+            return;
+        }
+
+        const ability = new ThenAbility(this.player.game, context.source, step);
+        const thenContext = ability.createContext(context.player, context);
+        const event = standInEvent(result.chosen, context);
+        thenContext.preThenEvent = event;
+        thenContext.preThenEvents = [event];
+        let condition;
+        try {
+            condition = ability.condition(thenContext);
+        } catch (error) {
+            this.unreadThen(result, 'then condition on the step before');
+            return;
+        }
+
+        if (!condition) {
+            return;
+        }
+
+        this.applyAbility(ability, model, result, thenContext, depth);
     }
 
     /**
@@ -413,6 +506,10 @@ class BotActionScorer {
         const best = ranked[0];
         // a cost the following steps pay for counts as the policy's choice, the least harmful
         const paid = best && best.score < 0 && result.payFirst;
+        if (paid) {
+            result.paid = true;
+        }
+
         if (!paid && (!best || best.score < 0)) {
             if (result.followedBy && best) {
                 unread(result, 'harmful choice paying for a then step');
@@ -421,6 +518,7 @@ class BotActionScorer {
 
             // nothing worth choosing: the ability does nothing useful
             result.known = true;
+            result.skipped = true;
             return;
         }
 
@@ -430,6 +528,7 @@ class BotActionScorer {
             return;
         }
 
+        result.chosen = best.card;
         const targetContext = this.policy.contextFor(context, target.name, best.card);
         for (const gameAction of gameActions) {
             readProperties(gameAction, targetContext);
@@ -495,6 +594,14 @@ class BotActionScorer {
     }
 }
 
+/**
+ * What a 'then' step reads of the event the step before it resolved: its card (the chosen
+ * target), as the card and the copy kept of it (clone) before it changed.
+ */
+function standInEvent(card, context) {
+    return { card, cards: card ? [card] : [], clone: card, context };
+}
+
 // a part of the ability the scorer could not read
 function unread(result, gap) {
     result.unknown = true;
@@ -542,10 +649,6 @@ function recordCoverage(action, context, result) {
     }
 
     const gaps = [...result.gaps];
-    if (result.followedBy) {
-        gaps.push('then step left out');
-    }
-
     if (!result.known && gaps.length === 0) {
         gaps.push('nothing to read');
     }

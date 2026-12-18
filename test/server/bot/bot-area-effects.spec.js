@@ -99,7 +99,7 @@ describe('Bot action scorer with areaEffects (default)', function () {
     });
 
     it('leaves area effects unscored without the setting', function () {
-        this.bot.profile = getProfile('areaFlat');
+        this.bot.profile = { ...getProfile('areaFlat'), thenSteps: false };
         expect(this.scoreOf(this.mistTyphoon)).toBe(BotActionScorer.UnknownScore);
     });
 });

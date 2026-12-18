@@ -15,7 +15,8 @@ describe('Bot scorer coverage', function () {
             player2: {
                 dummy: true,
                 bot: true,
-                botProfile: 'default',
+                // without thenSteps, so Blood Chains' 'then' step is left out
+                botProfile: 'thenFlat',
                 phoenixborn: 'xander-heartsblood',
                 inPlay: ['anchornaut'],
                 spellboard: [],

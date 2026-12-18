@@ -141,7 +141,8 @@ describe('Bot action scorer', function () {
         expect(this.scoreOf(this.summonFrostbackBear)).toBeLessThan(0);
     });
 
-    it("leaves a sacrifice with a 'then' effect unscored", function () {
+    it("leaves a sacrifice with a 'then' effect unscored without thenSteps", function () {
+        this.bot.profile = getProfile('thenFlat');
         expect(this.scoreOf(this.bloodChains)).toBe(BotActionScorer.UnknownScore);
     });
 

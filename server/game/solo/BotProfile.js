@@ -67,6 +67,11 @@ const Profiles = {
         // Against off (December 2026): 51% over 1200 Adventuring Party games and 51% over 600
         // Ascendancy games; exact agreement with players 29% to 30%
         areaEffects: true,
+        // the action scorer reads every 'then' step, each as the engine would resolve it: its
+        // game actions and targets, when the step before did something and its condition
+        // holds. Against off (December 2026): 53% over 1200 Adventuring Party games, 51% over
+        // 600 Ascendancy games
+        thenSteps: true,
         // the attack planner values phoenixborn damage by the life points it takes, as the board
         // evaluation does (lifeValue), and expects the defender to block only when the block
         // gains more than it costs (a surviving blocker's damage and exhaustion count, and count
@@ -216,6 +221,8 @@ const Experiments = {
     exhaustionBlocks: { attackerExhaustion: 'blocks' },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
     areaFlat: { areaEffects: false },
+    // 'then' steps read only around an area effect, as before thenSteps
+    thenFlat: { thenSteps: false },
     // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
     // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
     // attack planner and the defence count what the bot's death triggers would do when a unit
