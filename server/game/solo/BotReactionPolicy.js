@@ -1,6 +1,7 @@
 const { CardType } = require('../../constants');
 const Dice = require('../dice');
 const BotActionScorer = require('./BotActionScorer');
+const BotCostDice = require('./BotCostDice');
 
 /**
  * The bot's reactions and interrupts: which, if any, of the triggered abilities an ability
@@ -41,22 +42,43 @@ class BotReactionPolicy {
      * @returns {Object[]} the dice to spend
      */
     chooseCostDice(diceReq, context) {
+        const profile = this.player.profile || {};
         const dice = Dice.matchDice(this.player.dice, diceReq, true);
-        if (!(this.player.profile && this.player.profile.reserveReactionDice)) {
-            return dice;
+        const reserved = profile.reserveReactionDice
+            ? this.reactionDice(context && context.source)
+            : [];
+        let chosen = dice;
+        if (reserved.length > 0) {
+            const others = Dice.matchDice(
+                this.player.dice.filter((die) => !reserved.includes(die)),
+                diceReq,
+                true
+            );
+            chosen = others.length === Dice.getRequiredCount(diceReq) ? others : dice;
         }
 
-        const reserved = this.reactionDice(context && context.source);
-        if (reserved.length === 0) {
-            return dice;
+        const plan = this.costPlan(context);
+        if (!plan || chosen.length !== Dice.getRequiredCount(diceReq)) {
+            return chosen;
         }
 
-        const others = Dice.matchDice(
-            this.player.dice.filter((die) => !reserved.includes(die)),
-            diceReq,
-            true
-        );
-        return others.length === Dice.getRequiredCount(diceReq) ? others : dice;
+        return BotCostDice.choose(this.player.dice, diceReq, plan, chosen, reserved);
+    }
+
+    /**
+     * With planCostDice, in the bot's own turn: the rest of the round's plan its turn policy
+     * made for the step being paid for, that step's card left out.
+     */
+    costPlan(context) {
+        const profile = this.player.profile || {};
+        const controller = this.player.botController;
+        const plan = controller && controller.turnPolicy && controller.turnPolicy.costPlan;
+        if (!profile.planCostDice || !plan || this.player.game.activePlayer !== this.player) {
+            return null;
+        }
+
+        const source = context && context.source;
+        return plan.filter((c) => c.card !== source);
     }
 
     /**

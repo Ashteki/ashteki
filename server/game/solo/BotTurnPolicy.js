@@ -3,6 +3,7 @@ const Dice = require('../dice');
 const Die = require('../Die');
 const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
+const BotCostDice = require('./BotCostDice');
 const { remainingLife, unitValue } = require('./BotCombat');
 const { diceCost } = require('./BotEvaluation');
 const BotAttackPlanner = require('./BotAttackPlanner');
@@ -45,6 +46,7 @@ class BotTurnPolicy {
      * @returns {{type: 'action', action: Object}|{type: 'meditate', dice: Object[]}|{type: 'attack', target: Object, attackers: Object[]}|{type: 'end'}}
      */
     chooseTurnStep(window, tried) {
+        this.costPlan = null;
         if (this.player.anyEffect('mustAttack') && window.canAttack()) {
             const attack = this.chooseAttack(true);
             if (attack) {
@@ -53,7 +55,14 @@ class BotTurnPolicy {
         }
 
         const profile = this.player.profile || {};
-        const roundMeditation = this.chooseRoundMeditation(tried);
+        const roundWanted =
+            profile.meditateForRound || profile.planCostDice
+                ? this.wantedActions(this.player.getAllActions({ ignoreDiceCost: true }), tried)
+                : [];
+        // with planCostDice, the costs of the step chosen are paid so that the dice left pay for
+        // as much as possible of the rest of the round's plan (BotCostDice)
+        this.costPlan = profile.planCostDice ? BotCostDice.plan(roundWanted, this.player) : null;
+        const roundMeditation = this.chooseRoundMeditation(roundWanted);
         if (roundMeditation) {
             return { type: 'meditate', dice: roundMeditation.dice };
         }
@@ -159,17 +168,14 @@ class BotTurnPolicy {
      * With the meditateForRound profile setting (a margin, 0 for off), a meditation that lets
      * the dice pay for more of the actions the bot wants, counted together (BotMeditation
      * planForRound).
+     * @param {Object[]} wanted - the actions the bot wants this round, dice cost ignored
      */
-    chooseRoundMeditation(tried) {
+    chooseRoundMeditation(wanted) {
         const margin = this.player.profile && this.player.profile.meditateForRound;
         if (!margin) {
             return null;
         }
 
-        const wanted = this.wantedActions(
-            this.player.getAllActions({ ignoreDiceCost: true }),
-            tried
-        );
         return this.meditation.planForRound(wanted, margin);
     }
 

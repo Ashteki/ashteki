@@ -276,7 +276,11 @@ const Experiments = {
     // attack planner and the defence count what the bot's death triggers would do when a unit
     // dies (BotDeathTriggers), so it trades, chump blocks and destroys its own units for
     // damage. With other decks it plays as default
-    jessaBurn: { deathTriggers: true }
+    jessaBurn: { deathTriggers: true },
+    // a cost is paid with the dice that leave the most of the round's plan payable: the actions
+    // the bot wants this round, best first, with the action paid for left out (BotCostDice), so
+    // a basic cost takes the die its other cards need least, not the first that matches
+    costDice: { planCostDice: true }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {
