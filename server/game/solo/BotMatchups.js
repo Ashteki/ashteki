@@ -86,6 +86,19 @@ function summarise(results) {
 }
 
 /**
+ * The close matchups of a run: those whose first-named deck won between `min` and `max` of the
+ * games played, so the winner depends on play. A lopsided matchup goes to the stronger deck
+ * whichever bot plays it, so its games cannot tell two profiles apart.
+ * @param {Object} matchups - by 'A vs B' (names sorted), { played, won }: a summary's matchups
+ * @returns {string[][]} the pairs of deck names, in the order given
+ */
+function closePairs(matchups, min = 0.2, max = 0.8) {
+    return Object.entries(matchups)
+        .filter(([, t]) => t.played > 0 && t.won >= min * t.played && t.won <= max * t.played)
+        .map(([key]) => key.split(' vs '));
+}
+
+/**
  * A seeded replacement for Math.random (mulberry32), so a run can be repeated exactly.
  */
 function seededRandom(seed) {
@@ -99,4 +112,4 @@ function seededRandom(seed) {
     };
 }
 
-module.exports = { findDeck, roundRobin, schedule, summarise, seededRandom };
+module.exports = { findDeck, roundRobin, schedule, summarise, closePairs, seededRandom };

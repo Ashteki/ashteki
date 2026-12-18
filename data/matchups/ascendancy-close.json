@@ -1,0 +1,36 @@
+{
+    "pairs": [
+        [
+            "The Garden of Brilliance",
+            "The Spark of Invention"
+        ],
+        [
+            "The Sentinels of Skies",
+            "The Shaper of Storms"
+        ],
+        [
+            "Eye of Oblivion",
+            "The Shaper of Storms"
+        ],
+        [
+            "Blacksand Syndicate",
+            "The Shaper of Storms"
+        ],
+        [
+            "Blacksand Syndicate",
+            "Eye of Oblivion"
+        ]
+    ],
+    "repeat": 10,
+    "selection": {
+        "date": "2026-12-18",
+        "group": "ascendancy",
+        "seed": 1001,
+        "games": 300,
+        "range": [
+            0.2,
+            0.8
+        ],
+        "pairs": "5 of 15"
+    }
+}

@@ -1,0 +1,416 @@
+{
+    "pairs": [
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Warrior | Adventuring Party 1"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Warrior | Adventuring Party 1"
+        ],
+        [
+            "The Samurai | Adventuring Party II",
+            "The Warrior | Adventuring Party 1"
+        ],
+        [
+            "The Scholar | Adventuring Party 3",
+            "The Warrior | Adventuring Party 1"
+        ],
+        [
+            "The Sage | Adventuring Party 3",
+            "The Warrior | Adventuring Party 1"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Warrior | Adventuring Party 1"
+        ],
+        [
+            "The Tempest | Adventuring Party 4",
+            "The Warrior | Adventuring Party 1"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Summoner | Adventuring Party 1"
+        ],
+        [
+            "The Monk | Adventuring Party II",
+            "The Summoner | Adventuring Party 1"
+        ],
+        [
+            "The Sage | Adventuring Party 3",
+            "The Summoner | Adventuring Party 1"
+        ],
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Rogue | Adventuring Party 1"
+        ],
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Samurai | Adventuring Party II"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Necromancer | Adventuring Party 1"
+        ],
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Scout | Adventuring Party II"
+        ],
+        [
+            "The Monk | Adventuring Party II",
+            "The Necromancer | Adventuring Party 1"
+        ],
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Witch | Adventuring Party 3"
+        ],
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Sage | Adventuring Party 3"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Necromancer | Adventuring Party 1"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Necromancer | Adventuring Party 1"
+        ],
+        [
+            "The Necromancer | Adventuring Party 1",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Necromancer | Adventuring Party 1"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Druid | Adventuring Party 1"
+        ],
+        [
+            "The Druid | Adventuring Party 1",
+            "The Monk | Adventuring Party II"
+        ],
+        [
+            "The Crusader | Adventuring Party 3",
+            "The Druid | Adventuring Party 1"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Samurai | Adventuring Party II"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Scout | Adventuring Party II"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Warlock | Adventuring Party 3"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Warden | Adventuring Party 3"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Rogue | Adventuring Party 1",
+            "The Sage | Adventuring Party 3"
+        ],
+        [
+            "The Beastmaster | Adventuring Party 4",
+            "The Rogue | Adventuring Party 1"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Rogue | Adventuring Party 1"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Rogue | Adventuring Party 1"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Paladin | Adventuring Party 1"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Scout | Adventuring Party II"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Warlock | Adventuring Party 3"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Witch | Adventuring Party 3"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Sage | Adventuring Party 3"
+        ],
+        [
+            "The Crusader | Adventuring Party 3",
+            "The Paladin | Adventuring Party 1"
+        ],
+        [
+            "The Beastmaster | Adventuring Party 4",
+            "The Paladin | Adventuring Party 1"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Paladin | Adventuring Party 1"
+        ],
+        [
+            "The Paladin | Adventuring Party 1",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Paladin | Adventuring Party 1"
+        ],
+        [
+            "The Samurai | Adventuring Party II",
+            "The Warden | Adventuring Party 3"
+        ],
+        [
+            "The Samurai | Adventuring Party II",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Samurai | Adventuring Party II",
+            "The Witch | Adventuring Party 3"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Samurai | Adventuring Party II"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Samurai | Adventuring Party II"
+        ],
+        [
+            "The Samurai | Adventuring Party II",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Samurai | Adventuring Party II"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Monk | Adventuring Party II"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Beastmaster | Adventuring Party 4"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Cultist | Adventuring Party 4"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Bard | Adventuring Party II"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Enchantress | Adventuring Party 4"
+        ],
+        [
+            "The Bard | Adventuring Party II",
+            "The Illusionist | Adventuring Party 4"
+        ],
+        [
+            "The Scout | Adventuring Party II",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Monk | Adventuring Party II",
+            "The Scout | Adventuring Party II"
+        ],
+        [
+            "The Scholar | Adventuring Party 3",
+            "The Scout | Adventuring Party II"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Scout | Adventuring Party II"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Scout | Adventuring Party II"
+        ],
+        [
+            "The Scout | Adventuring Party II",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Monk | Adventuring Party II",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Scholar | Adventuring Party 3",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Beastmaster | Adventuring Party 4",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Shaman | Adventuring Party II",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Shaman | Adventuring Party II"
+        ],
+        [
+            "The Monk | Adventuring Party II",
+            "The Warlock | Adventuring Party 3"
+        ],
+        [
+            "The Monk | Adventuring Party II",
+            "The Witch | Adventuring Party 3"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Monk | Adventuring Party II"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Monk | Adventuring Party II"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Monk | Adventuring Party II"
+        ],
+        [
+            "The Sage | Adventuring Party 3",
+            "The Warlock | Adventuring Party 3"
+        ],
+        [
+            "The Crusader | Adventuring Party 3",
+            "The Warlock | Adventuring Party 3"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Warlock | Adventuring Party 3"
+        ],
+        [
+            "The Illusionist | Adventuring Party 4",
+            "The Warlock | Adventuring Party 3"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Warden | Adventuring Party 3"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Scholar | Adventuring Party 3",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Scholar | Adventuring Party 3"
+        ],
+        [
+            "The Beastmaster | Adventuring Party 4",
+            "The Witch | Adventuring Party 3"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Witch | Adventuring Party 3"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Witch | Adventuring Party 3"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Sage | Adventuring Party 3"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Sage | Adventuring Party 3"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Beastmaster | Adventuring Party 4"
+        ],
+        [
+            "The Beastmaster | Adventuring Party 4",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Assassin | Adventuring Party 4",
+            "The Cultist | Adventuring Party 4"
+        ],
+        [
+            "The Cultist | Adventuring Party 4",
+            "The Tempest | Adventuring Party 4"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Assassin | Adventuring Party 4"
+        ],
+        [
+            "The Archer | Adventuring Party 4",
+            "The Enchantress | Adventuring Party 4"
+        ],
+        [
+            "The Enchantress | Adventuring Party 4",
+            "The Tempest | Adventuring Party 4"
+        ]
+    ],
+    "repeat": 3,
+    "selection": {
+        "date": "2026-12-18",
+        "group": "aparty",
+        "seed": 1001,
+        "games": 1800,
+        "range": [
+            0.2,
+            0.8
+        ],
+        "pairs": "100 of 300"
+    }
+}

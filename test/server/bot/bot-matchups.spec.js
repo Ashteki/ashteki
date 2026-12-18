@@ -16,6 +16,21 @@ describe('Bot matchups', function () {
         expect(() => BotMatchups.findDeck(this.decks, 'Z')).toThrowError(/Z/);
     });
 
+    it('keeps the close matchups, those whose winner depends on play', function () {
+        const matchups = {
+            'A vs B': { played: 10, won: 5 },
+            'A vs C': { played: 10, won: 2 },
+            'B vs C': { played: 10, won: 9 },
+            'A vs D': { played: 10, won: 1 },
+            'B vs D': { played: 0, won: 0 }
+        };
+        expect(BotMatchups.closePairs(matchups)).toEqual([
+            ['A', 'B'],
+            ['A', 'C']
+        ]);
+        expect(BotMatchups.closePairs(matchups, 0.3, 0.7)).toEqual([['A', 'B']]);
+    });
+
     it('pairs every deck with every other deck once', function () {
         const pairs = BotMatchups.roundRobin(this.decks).map((p) => p.map((d) => d.name).join(''));
         expect(pairs).toEqual(['AB', 'AC', 'BC']);

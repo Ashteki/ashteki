@@ -10,6 +10,8 @@
  *   --matchups <file>     the pairs in a matchup file:
  *                         { "decks": [names or precon_ids] } for every pair of those decks, or
  *                         { "pairs": [[deck, deck], ...] }, and optionally "repeat"
+ *                         data/matchups/*-close.json hold each benchmark's close matchups
+ *                         (server/scripts/closeMatchups.js)
  *   --replay-deck P13     the deck a player (by pseudonym) played in their latest replay in
  *                         data/replays, against every deck of --group (or the first --decks),
  *                         both seats, --repeat times. To compare a profile made for that deck
