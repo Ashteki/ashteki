@@ -1,6 +1,7 @@
 const logger = require('../../log');
 const { Magic } = require('../../constants');
 const Die = require('../Die');
+const BotControllerHarm = require('./BotControllerHarm');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
 // out what the options are; this class only ranks them.
@@ -151,7 +152,10 @@ class BotChoicePolicy {
             return 0;
         }
 
-        const mine = card.controller === this.player;
+        // with controllerHarm, a unit that costs its controller (BotControllerHarm) is one to
+        // help on the opposing side and be rid of on the bot's own
+        const liability = BotControllerHarm.on(this.player) && BotControllerHarm.isLiability(card);
+        const mine = (card.controller === this.player) !== liability;
         const wanted = effect === 'harm' ? !mine : mine;
         if (!wanted) {
             return -10 - this.cardValue(card);

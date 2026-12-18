@@ -247,6 +247,12 @@ const Experiments = {
     attachedFlat: { attachedEffects: false },
     // dice resolved and dice placed scored as before resolveDice
     resolveFlat: { resolveDice: false },
+    // a unit that costs its controller counts against it (BotControllerHarm): the damage its
+    // forced abilities, and those of the alterations on it, deal to its own phoenixborn (Blood
+    // Puppet, Playtime), over this many rounds, and a unit that cannot block and has no attack
+    // (Weeping Spirit) as a place taken on the battlefield. Targets on such a unit are judged
+    // the other way round: the bot leaves the opponent's alone and harms its own
+    controllerHarm: { controllerHarm: 2 },
     // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
     // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
     // attack planner and the defence count what the bot's death triggers would do when a unit

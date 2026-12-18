@@ -7,6 +7,7 @@ const ThenAbility = require('../ThenAbility');
 const BotChoicePolicy = require('./BotChoicePolicy');
 const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
+const BotControllerHarm = require('./BotControllerHarm');
 const { abilityCount } = require('./BotCombat');
 
 // What an action the bot could take is worth: the change it should make to the board
@@ -29,6 +30,8 @@ const FocusValue = 1;
 // what each of an ally's abilities adds to its attack and life, up to MaxAllyAbilities of them
 const AllyAbilityValue = 1;
 const MaxAllyAbilities = 2;
+// with controllerHarm: what a unit that cannot block and has no attack costs its controller
+const IdleUnit = 1;
 // how many 'then' steps deep the thenSteps reader follows a chain (Brilliant Display builds one
 // step for each damage it deals)
 const MaxThenDepth = 8;
@@ -306,9 +309,32 @@ class BotActionScorer {
         const profile = this.player.profile || {};
         const unitDice = profile.unitDiceValue;
         const unitAbility = profile.unitAbilityValue;
-        return unitDice || unitAbility
-            ? { ...Weights, unitDice: unitDice || 0, unitAbility: unitAbility || 0 }
+        const harmRounds = profile.controllerHarm;
+        return unitDice || unitAbility || harmRounds
+            ? {
+                  ...Weights,
+                  unitDice: unitDice || 0,
+                  unitAbility: unitAbility || 0,
+                  harmRounds: harmRounds || 0,
+                  idleUnit: harmRounds ? IdleUnit : 0
+              }
             : Weights;
+    }
+
+    // what an ally's or conjuration's abilities add as it comes into play; with controllerHarm,
+    // nothing for a unit that costs its controller, whose abilities are its drawbacks
+    allyAbilityValue(card) {
+        if (this.harm() && BotControllerHarm.isLiability(card)) {
+            return 0;
+        }
+
+        return allyAbilityValue(card);
+    }
+
+    // with controllerHarm: whether the units the scorer adds to the board carry what they cost
+    // their controller
+    harm() {
+        return BotControllerHarm.on(this.player);
     }
 
     applyCosts(action, model, context = null) {
@@ -324,8 +350,8 @@ class BotActionScorer {
         const card = action.card;
         if (action instanceof PlayAllyAction) {
             if (!this.player.isBattlefieldFull()) {
-                model.me.units.push(newUnit(card));
-                result.extra += allyAbilityValue(card);
+                model.me.units.push(newUnit(card, this.harm()));
+                result.extra += this.allyAbilityValue(card);
             }
 
             result.known = true;
@@ -393,8 +419,8 @@ class BotActionScorer {
 
                 const copies = this.player.archives.filter((c) => c.id === conjuration.id).length;
                 const perUse =
-                    modelUnitValue(newUnit(conjuration), weights) +
-                    allyAbilityValue(conjuration) -
+                    modelUnitValue(newUnit(conjuration, this.harm()), weights) +
+                    this.allyAbilityValue(conjuration) -
                     abilityDice(ability, context) * weights.readyDie;
                 const uses = Math.min(roundsLeft, copies);
                 best = Math.max(best, perUse * uses * FutureUseShare);
@@ -417,7 +443,10 @@ class BotActionScorer {
                     })
             )
             .filter(Boolean)
-            .reduce((best, c) => Math.max(best, modelUnitValue(newUnit(c), weights)), 0);
+            .reduce(
+                (best, c) => Math.max(best, modelUnitValue(newUnit(c, this.harm()), weights)),
+                0
+            );
     }
 
     conjuration(summon) {
@@ -598,10 +627,10 @@ class BotActionScorer {
         if (gameAction.name === 'summon') {
             const conjuration = this.conjuration(gameAction);
             if (conjuration && !this.player.isBattlefieldFull()) {
-                model.me.units.push(newUnit(conjuration));
+                model.me.units.push(newUnit(conjuration, this.harm()));
                 if (this.summonUses()) {
                     // as an ally's abilities count when it is played
-                    result.extra += allyAbilityValue(conjuration);
+                    result.extra += this.allyAbilityValue(conjuration);
                 }
             }
 
@@ -950,7 +979,7 @@ function diceCount(diceReq) {
     );
 }
 
-function newUnit(card) {
+function newUnit(card, harm = false) {
     return {
         card,
         attack: card.attack || 0,
@@ -959,7 +988,8 @@ function newUnit(card) {
         armor: card.armor || 0,
         exhausted: false,
         dice: diceCost(card),
-        abilities: abilityCount(card)
+        abilities: abilityCount(card),
+        ...(harm ? BotControllerHarm.unitFields(card) : {})
     };
 }
 

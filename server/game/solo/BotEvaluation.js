@@ -1,5 +1,6 @@
 const { abilityCount, remainingLife } = require('./BotCombat');
 const BotDeathTriggers = require('./BotDeathTriggers');
+const BotControllerHarm = require('./BotControllerHarm');
 
 // A rough judgement of the board, for scoring the bot's actions: what one side has, minus what
 // the other has. It reads a simple model of the board (BoardModel), so the action scorer can
@@ -25,7 +26,13 @@ const Weights = {
     unitDice: 0,
     // each ability a unit has (BotCombat abilityCount). Profiles set this (unitAbilityValue); 0
     // leaves it out
-    unitAbility: 0
+    unitAbility: 0,
+    // the rounds over which a unit's harm to its own phoenixborn (BotControllerHarm) is counted
+    // against its controller. Profiles set this (controllerHarm); 0 leaves it out
+    harmRounds: 0,
+    // what a unit that cannot block and has no attack costs its controller, for the place it
+    // takes on the battlefield (with controllerHarm)
+    idleUnit: 0
 };
 
 const Defeat = -1000;
@@ -47,6 +54,10 @@ function modelUnitValue(unit, weights = Weights) {
     const life = Math.max(0, unit.life - unit.damage);
     if (life <= 0) {
         return 0;
+    }
+
+    if (unit.idle && weights.idleUnit) {
+        return -weights.idleUnit;
     }
 
     return (
@@ -135,15 +146,19 @@ class BoardModel {
      * @param {Object} player - the side the model is judged for
      */
     static fromPlayer(player) {
+        // with the controllerHarm profile setting, what units cost their controllers
+        const harm = BotControllerHarm.on(player);
         return new BoardModel({
-            me: BoardModel.side(player),
-            opponent: player.opponent ? BoardModel.side(player.opponent) : BoardModel.emptySide(),
+            me: BoardModel.side(player, harm),
+            opponent: player.opponent
+                ? BoardModel.side(player.opponent, harm)
+                : BoardModel.emptySide(),
             // with the deathTriggers profile setting, what units dying gives `me`
             triggers: BotDeathTriggers.forPlayer(player)
         });
     }
 
-    static side(player) {
+    static side(player, harm = false) {
         return {
             pbLife: player.phoenixborn ? remainingLife(player.phoenixborn) : 0,
             pb: player.phoenixborn || null,
@@ -155,7 +170,8 @@ class BoardModel {
                 armor: card.armor || 0,
                 exhausted: !!card.exhausted,
                 dice: diceCost(card),
-                abilities: abilityCount(card)
+                abilities: abilityCount(card),
+                ...(harm ? BotControllerHarm.unitFields(card) : {})
             })),
             hand: player.hand.length,
             dice: player.dice.filter((d) => !d.exhausted).length,
@@ -265,9 +281,33 @@ function evaluationScale(weights = Weights) {
     };
 }
 
+/**
+ * What the side's units are expected to cost its phoenixborn over the rounds counted
+ * (weights.harmRounds): the life points they would take, from the top, valued as lifeValue
+ * values them. Never a defeat: the controller can still be rid of them.
+ */
+function harmCost(side, weights) {
+    if (!weights.harmRounds) {
+        return 0;
+    }
+
+    let remaining = side.units
+        .filter((unit) => unit.harm > 0 && unit.damage < unit.life)
+        .reduce((sum, unit) => sum + unit.harm * weights.harmRounds, 0);
+    let cost = 0;
+    for (let n = side.pbLife; remaining > 0 && n >= 1; n--) {
+        const take = Math.min(1, remaining);
+        cost += take * (weights.lifeBase + weights.lifeUrgency / n);
+        remaining -= take;
+    }
+
+    return cost;
+}
+
 function sideValue(side, weights) {
     return (
-        lifeValue(side.pbLife) +
+        lifeValue(side.pbLife) -
+        harmCost(side, weights) +
         side.units.reduce((sum, unit) => sum + modelUnitValue(unit, weights), 0) +
         side.hand * weights.hand +
         side.dice * weights.readyDie +
@@ -279,6 +319,7 @@ module.exports = {
     BoardModel,
     evaluate,
     evaluationScale,
+    harmCost,
     lifeValue,
     modelUnitValue,
     diceCost,
