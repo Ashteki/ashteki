@@ -53,6 +53,10 @@ class BotSimulation {
         this.candidates = settings.candidates || 4;
         this.samples = settings.samples || 2;
         this.forkProfile = settings.forkProfile || 'default';
+        // when the copy is judged: 'action', once the action has resolved; 'turn', at the end
+        // of the bot's turn, the rest of it played by the copy's bot (its side action, and
+        // reactions to it)
+        this.horizon = settings.horizon || 'action';
         this.position = null;
         // what the simulations cost and changed, counted for all bots (BotSimulation.totals)
         this.stats = Totals;
@@ -164,7 +168,17 @@ class BotSimulation {
             }
 
             game.pipeline.continue();
-            resolve(game, player);
+            resolve(game, player, (prompt) => prompt instanceof ActionWindow);
+            const resolvedModel = !game.winner && BoardModel.fromPlayer(player);
+            if (this.horizon === 'turn' && !game.winner) {
+                // a later turn opens a new action window
+                resolve(
+                    game,
+                    player,
+                    (prompt) => prompt instanceof ActionWindow && prompt !== window
+                );
+            }
+
             if (built.errors.length > 0) {
                 this.fail(`${action.card.name}: ${built.errors[0]}`);
                 return null;
@@ -175,7 +189,7 @@ class BotSimulation {
             }
 
             const afterModel = BoardModel.fromPlayer(player);
-            if (!boardChanged(beforeModel, afterModel)) {
+            if (!boardChanged(beforeModel, resolvedModel)) {
                 // only the costs show: what it does may come later (Fade Away destroys its unit
                 // at the end of the round) or be what the evaluation has no number for, which
                 // the scorer reads better
@@ -329,14 +343,14 @@ function cardsAt(player, location) {
 }
 
 /**
- * Has the bots answer the copy's prompts until the action has resolved: the bot is back in its
- * action window, or the turn or game has moved on.
+ * Has the bots answer the copy's prompts until one waits that `stop` accepts (the bot back in
+ * its action window once the action has resolved, or a later turn's window), or the game ends.
  */
-function resolve(game, player) {
+function resolve(game, player, stop) {
     const bots = game.getPlayers();
     for (let i = 0; i < MaxPrompts && !game.winner; i++) {
         const prompts = bots.map((bot) => bot.botController.getPromptForBot());
-        if (prompts.some((prompt) => prompt instanceof ActionWindow)) {
+        if (prompts.some((prompt) => prompt && stop(prompt))) {
             return;
         }
 
@@ -349,7 +363,7 @@ function resolve(game, player) {
     }
 
     if (!game.winner) {
-        throw new Error(`${player.name}'s action did not resolve`);
+        throw new Error(`${player.name}'s action did not resolve in ${MaxPrompts} prompts`);
     }
 }
 

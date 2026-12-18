@@ -284,7 +284,12 @@ const Experiments = {
     // the main action is chosen by simulation: the scorer's best few main actions are each
     // resolved in a copy of the game rebuilt from its state, the opponent's hand and both
     // decks resampled, and judged by the board evaluation of the result (BotSimulation)
-    simMain: { simulateMain: { candidates: 4, samples: 2, forkProfile: 'default' } }
+    simMain: { simulateMain: { candidates: 4, samples: 2, forkProfile: 'default' } },
+    // simMain judging the copy at the end of the bot's turn: its side action and the reactions
+    // to its turn played out first
+    simTurn: {
+        simulateMain: { candidates: 4, samples: 2, forkProfile: 'default', horizon: 'turn' }
+    }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {

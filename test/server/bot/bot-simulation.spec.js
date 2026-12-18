@@ -52,6 +52,22 @@ describe('Bot simulation (simulateMain)', function () {
         expect(herder.weight).toBeGreaterThan(scored);
     });
 
+    it('with the turn horizon, plays the copy to the end of the turn before judging it', function () {
+        const simulation = new BotSimulation(this.bot, {
+            ...this.bot.profile.simulateMain,
+            horizon: 'turn'
+        });
+        const failures = BotSimulation.totals.failures;
+        const herder = this.action(this.raptorHerder);
+        const scored = herder.weight;
+
+        simulation.rescore([herder], this.usesMain, this.scorer);
+
+        expect(BotSimulation.totals.failures).toBe(failures);
+        expect(herder.scorerWeight).toBe(scored);
+        expect(herder.weight).toBeGreaterThan(scored);
+    });
+
     it('leaves to the scorer an action whose effect comes later (Fade Away)', function () {
         const fadeAway = this.bot
             .getAllActions()
