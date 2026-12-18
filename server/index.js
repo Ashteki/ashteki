@@ -23,6 +23,32 @@ async function runServer() {
     // pre-load card/deck data
     await lobby.init();
 
+    // a deploy stops the lobby: keep the games that have not started for the next one
+    let shuttingDown = false;
+    const shutdown = async (signal) => {
+        if (shuttingDown) {
+            return;
+        }
+
+        shuttingDown = true;
+        logger.info(`${signal} received, saving pending games`);
+        try {
+            const saved = await Promise.race([
+                lobby.savePendingGames(),
+                new Promise((resolve, reject) =>
+                    setTimeout(() => reject(new Error('timed out')), 5000)
+                )
+            ]);
+            logger.info(`saved ${saved} pending game(s)`);
+        } catch (err) {
+            logger.error('Could not save the pending games', err);
+        }
+
+        process.exit(0);
+    };
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
+
     let port = process.env.PORT || configService.getValueForSection('lobby', 'port') || 4000;
 
     httpServer.listen(port, () => {

@@ -5,6 +5,7 @@ const _ = require('underscore');
 const logger = require('./log');
 const { version, isClientOutOfDate } = require('./version');
 const PendingGame = require('./pendinggame');
+const PendingGameStore = require('./PendingGameStore');
 const GameRouter = require('./gamerouter');
 const ServiceFactory = require('./services/ServiceFactory');
 const AshesDeckService = require('./services/AshesDeckService');
@@ -15,6 +16,11 @@ const { sortBy } = require('./Array');
 const DummyUser = require('./models/DummyUser.js');
 const { chooseProfile } = require('./game/solo/BotProfile');
 const CampaignDeckValidator = require('./CampaignDeckValidator.js');
+
+// how long a player who loses the lobby connection keeps their seat in a game that has not started
+const RECONNECT_GRACE_MS = 90 * 1000;
+// how long after starting the lobby looks for games a previous lobby saved as it shut down
+const RESTORE_PERIOD_MS = 5 * 60 * 1000;
 
 class Lobby {
     constructor(httpServer, options = {}) {
@@ -27,6 +33,12 @@ class Lobby {
         this.userService = options.userService || new UserService(options.configService);
         this.deckService = options.deckService || new AshesDeckService(this.configService);
         this.router = options.router || new GameRouter(this.configService);
+        this.pendingGameStore =
+            options.pendingGameStore ||
+            (this.router.publisher ? new PendingGameStore(this.router.publisher) : undefined);
+        this.restoreUntil = Date.now() + RESTORE_PERIOD_MS;
+        this.restoredGameIds = new Set();
+        this.disconnectTimers = {};
 
         this.router.on('onGameClosed', this.onGameClosed.bind(this));
         this.router.on('onGameRematch', this.onGameRematch.bind(this));
@@ -289,6 +301,9 @@ class Lobby {
                 // dummy user
                 continue;
             }
+            if (player.disconnected) {
+                continue;
+            }
             if (!this.sockets[player.id]) {
                 logger.info(`Wanted to send to ${player.id} but have no socket`);
                 continue;
@@ -382,13 +397,10 @@ class Lobby {
             return;
         }
 
-        let game = this.findGameForUser(socket.user.username);
-        if (game && game.started) {
-            this.sendHandoff(socket, game.node, game.id);
-        }
+        this.rejoinGame(socket);
     }
 
-    doPostAuth(socket) {
+    async doPostAuth(socket) {
         let user = socket.user;
 
         if (!user) {
@@ -398,11 +410,167 @@ class Lobby {
         this.broadcastUserMessage(user, 'newuser');
         this.sendUserListFilteredWithBlockList(socket, this.getUserList());
 
-        this.broadcastGameList(socket);
+        if (!this.findGameForUser(user.username)) {
+            await this.restoreGamesFor(user.username);
+            if (!this.sockets[socket.id]) {
+                return;
+            }
+        }
 
-        let game = this.findGameForUser(user.username);
-        if (game && game.started) {
+        this.broadcastGameList(socket);
+        this.rejoinGame(socket);
+    }
+
+    // Puts a returning user back in their game: a started game hands them off to its node,
+    // a pending game takes this socket as theirs
+    rejoinGame(socket) {
+        const username = socket.user.username;
+        let game = this.findGameForUser(username);
+        if (!game) {
+            return;
+        }
+
+        if (game.started) {
             this.sendHandoff(socket, game.node, game.id);
+            return;
+        }
+
+        const person = game.getPlayerOrSpectator(username);
+        person.id = socket.id;
+        socket.joinChannel(game.id);
+
+        if (person.disconnected) {
+            person.disconnected = false;
+            this.clearDisconnectTimer(game, username);
+            game.addMessage('{0} has reconnected', username);
+            this.broadcastGameMessage('updategame', game);
+        }
+
+        this.sendGameState(game);
+    }
+
+    disconnectTimerKey(game, username) {
+        return `${game.id}:${username}`;
+    }
+
+    clearDisconnectTimer(game, username) {
+        const key = this.disconnectTimerKey(game, username);
+        clearTimeout(this.disconnectTimers[key]);
+        delete this.disconnectTimers[key];
+    }
+
+    // A player who has lost the connection keeps their seat for a while
+    startDisconnectTimer(game, username) {
+        this.clearDisconnectTimer(game, username);
+        const key = this.disconnectTimerKey(game, username);
+        this.disconnectTimers[key] = setTimeout(() => {
+            delete this.disconnectTimers[key];
+            this.removeDisconnectedPlayer(game.id, username);
+        }, RECONNECT_GRACE_MS);
+    }
+
+    removeDisconnectedPlayer(gameId, username) {
+        const game = this.games[gameId];
+        if (!game || game.started) {
+            return;
+        }
+
+        const player = game.players[username];
+        if (!player || !player.disconnected) {
+            return;
+        }
+
+        game.disconnect(username);
+        this.removeGameIfAbandoned(game);
+    }
+
+    // a game no one is in, or waiting to come back to, is closed
+    isAbandoned(game) {
+        return (
+            game.isEmpty() &&
+            !game.tournament &&
+            !Object.values(game.players).some((player) => player.disconnected)
+        );
+    }
+
+    removeGameIfAbandoned(game) {
+        if (this.isAbandoned(game)) {
+            delete this.games[game.id];
+            this.broadcastGameMessage('removegame', game);
+        } else {
+            this.sendGameState(game);
+            this.broadcastGameMessage('updategame', game);
+        }
+    }
+
+    // Saves the games that have not started, so the next lobby can restore them
+    savePendingGames() {
+        if (!this.pendingGameStore) {
+            return Promise.resolve(0);
+        }
+
+        return this.pendingGameStore.save(Object.values(this.games));
+    }
+
+    // Restores the games a previous lobby saved that this user was playing in
+    async restoreGamesFor(username) {
+        if (!this.pendingGameStore || Date.now() > this.restoreUntil) {
+            return;
+        }
+
+        const savedGames = (await this.pendingGameStore.load()).filter(
+            (saved) =>
+                !this.restoredGameIds.has(saved.id) &&
+                saved.players.some((player) => !player.dummy && player.name === username)
+        );
+
+        for (const saved of savedGames) {
+            if (this.restoredGameIds.has(saved.id) || this.games[saved.id]) {
+                continue;
+            }
+
+            this.restoredGameIds.add(saved.id);
+
+            // anyone who has started something else here since has moved on
+            saved.players = saved.players.filter(
+                (player) => player.dummy || !this.findGameForUser(player.name)
+            );
+            if (!saved.players.some((player) => player.owner)) {
+                const human = saved.players.find((player) => !player.dummy);
+                if (!human) {
+                    continue;
+                }
+
+                human.owner = true;
+                saved.owner = human.name;
+            }
+
+            const users = {};
+            for (const name of [saved.owner, ...saved.players.map((player) => player.name)]) {
+                users[name] = users[name] || (await this.syncedUser(name));
+            }
+
+            let game;
+            try {
+                game = PendingGameStore.fromSaved(saved, users, this.cards || {});
+            } catch (err) {
+                logger.error(`Could not restore pending game ${saved.id}`, err);
+                continue;
+            }
+
+            if (this.games[game.id]) {
+                continue;
+            }
+
+            this.games[game.id] = game;
+            for (const player of Object.values(game.players)) {
+                if (player.disconnected) {
+                    this.startDisconnectTimer(game, player.name);
+                }
+            }
+
+            logger.info(`restored pending game ${game.id} for ${username}`);
+            this.broadcastGameMessage('newgame', game);
         }
     }
 
@@ -448,20 +616,32 @@ class Lobby {
 
         logger.info(`user '${socket.user.username}' disconnected from the lobby: ${reason}`);
 
-        let game = this.findGameForUser(socket.user.username);
+        const username = socket.user.username;
+        let game = this.findGameForUser(username);
         if (!game) {
             return;
         }
 
-        game.disconnect(socket.user.username);
+        if (!game.started) {
+            const person = game.getPlayerOrSpectator(username);
+            if (person.id !== socket.id) {
+                // the user is in the game through another connection
+                return;
+            }
 
-        if (game.isEmpty() && !game.tournament) {
-            this.broadcastGameMessage('removegame', game);
-            delete this.games[game.id];
-        } else {
-            this.broadcastGameMessage('updategame', game);
-            this.sendGameState(game);
+            if (game.players[username] && !person.disconnected) {
+                person.disconnected = true;
+                game.addMessage('{0} has lost connection', username);
+                this.startDisconnectTimer(game, username);
+                this.sendGameState(game);
+                this.broadcastGameMessage('updategame', game);
+
+                return;
+            }
         }
+
+        game.disconnect(username);
+        this.removeGameIfAbandoned(game);
     }
 
     async onNewGame(socket, gameDetails) {
@@ -568,6 +748,12 @@ class Lobby {
             return;
         }
 
+        const away = Object.values(game.getPlayers()).find((player) => player.disconnected);
+        if (away) {
+            socket.send('gameerror', `Waiting for ${away.name} to reconnect.`);
+            return;
+        }
+
         let gameNode = this.router.startGame(game);
         if (!gameNode) {
             socket.send('gameerror', 'No game nodes available. Try again later.');
@@ -658,13 +844,7 @@ class Lobby {
         socket.send('cleargamestate');
         socket.leaveChannel(game.id);
 
-        if (game.isEmpty() && !game.tournament) {
-            delete this.games[game.id];
-            this.broadcastGameMessage('removegame', game);
-        } else {
-            this.sendGameState(game);
-            this.broadcastGameMessage('updategame', game);
-        }
+        this.removeGameIfAbandoned(game);
     }
 
     onPendingGameChat(socket, message) {
