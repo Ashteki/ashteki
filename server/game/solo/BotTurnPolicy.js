@@ -9,6 +9,7 @@ const { diceCost } = require('./BotEvaluation');
 const BotAttackPlanner = require('./BotAttackPlanner');
 const BotDiceLowering = require('./BotDiceLowering');
 const BotMeditation = require('./BotMeditation');
+const BotSimulation = require('./BotSimulation');
 
 // the expected reaction harm (BotDiceLowering) the illusion power must switch off to be used:
 // a quarter of a reaction's harm, so a reaction spell at least 1 in 4 likely to be in hand
@@ -143,7 +144,15 @@ class BotTurnPolicy {
     }
 
     chooseAction(tried) {
-        return this.wantedActions(this.player.getAllActions(), tried)[0] || null;
+        const wanted = this.wantedActions(this.player.getAllActions(), tried);
+        const simulation = BotSimulation.settings(this.player);
+        if (simulation && this.player.actions.main && wanted.some(usesMainAction)) {
+            // with simulateMain, the best main actions are judged by playing them in a copy
+            this.simulation = this.simulation || new BotSimulation(this.player, simulation);
+            return this.simulation.rescore(wanted, usesMainAction, this.scorer)[0] || null;
+        }
+
+        return wanted[0] || null;
     }
 
     /**

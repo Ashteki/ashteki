@@ -64,6 +64,7 @@ const path = require('path');
 
 const BotGameRunner = require('../game/solo/BotGameRunner');
 const BotCoverage = require('../game/solo/BotCoverage');
+const BotSimulation = require('../game/solo/BotSimulation');
 const BotMatchups = require('../game/solo/BotMatchups');
 const ReplayFile = require('../game/solo/ReplayFile');
 const { getProfile } = require('../game/solo/BotProfile');
@@ -455,6 +456,24 @@ async function main() {
         );
         summary.coverage = printCoverage(BotCoverage.stop().summary(deckCards));
     }
+
+    const simulation = BotSimulation.totals;
+    if (simulation.decisions > 0) {
+        // a profile with simulateMain played: what its simulations cost and changed
+        console.log(
+            `\nSimulated main-action choices: ${simulation.decisions}, chosen otherwise than ` +
+                `the scorer ${simulation.changed}; copies built ${simulation.copies}, failed ` +
+                `${simulation.failures}, showing only their costs ${
+                    simulation.unseen
+                }; ${Math.round(simulation.ms / simulation.copies)} ms a copy`
+        );
+        Object.entries(simulation.failureReasons)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 10)
+            .forEach(([reason, count]) => console.log(`  ${count}  ${reason}`));
+        summary.simulation = { ...simulation };
+    }
+
     if (args.summary) {
         fs.writeFileSync(
             args.summary,

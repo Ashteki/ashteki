@@ -3,8 +3,9 @@ const BotGameRunner = require('./BotGameRunner');
 const { decks } = require('./ReplayFile');
 
 // the piles of a snapshot's player (cardPiles) that are placed card by card, named as the
-// engine names them
-const Piles = ['hand', 'discard', 'purged'];
+// engine names them; archives too, for a deck whose conjurations are among its cards (as a
+// test's deck has them)
+const Piles = ['hand', 'discard', 'purged', 'archives'];
 
 /**
  * Rebuilds a replay position in the engine, so the bot can be asked what it would do there.
@@ -36,12 +37,15 @@ class ReplayPosition {
      * @param {string} [options.profile] - the BotProfile both bots use (default 'default')
      * @param {Object} [options.profiles] - BotProfile names by player name, for a player that
      *   is not to use `profile`
+     * @param {Object} [options.decks] - each player's deck by name, as a stored or precon deck
+     *   holds it, instead of the decks read from the replay's first snapshot (which a position
+     *   from a live game has no replay for)
      * @returns {{game: Object, player: Object, window: Object, mismatches: string[],
      *   lost: string[], errors: Object[]}} player is the engine player whose turn begins, window
      *   its ActionWindow; errors collects the game's errors from here on (see
      *   BotGameRunner.runToEnd)
      */
-    build(replay, snapshot, { profile = 'default', profiles = {} } = {}) {
+    build(replay, snapshot, { profile = 'default', profiles = {}, decks: givenDecks } = {}) {
         const state = snapshot.state;
         const names = Object.keys(state.players);
         const activeName = names.find((name) => state.players[name].activePlayer);
@@ -49,7 +53,7 @@ class ReplayPosition {
             throw new Error('The snapshot has no active player');
         }
 
-        const replayDecks = decks(replay);
+        const replayDecks = givenDecks || decks(replay);
         const { game, errors } = this.runner.createGame(
             `replay ${replay.gameId}`,
             Object.fromEntries(names.map((name) => [name, profiles[name] || profile])),

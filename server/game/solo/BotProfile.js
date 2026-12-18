@@ -280,7 +280,11 @@ const Experiments = {
     // a cost is paid with the dice that leave the most of the round's plan payable: the actions
     // the bot wants this round, best first, with the action paid for left out (BotCostDice), so
     // a basic cost takes the die its other cards need least, not the first that matches
-    costDice: { planCostDice: true }
+    costDice: { planCostDice: true },
+    // the main action is chosen by simulation: the scorer's best few main actions are each
+    // resolved in a copy of the game rebuilt from its state, the opponent's hand and both
+    // decks resampled, and judged by the board evaluation of the result (BotSimulation)
+    simMain: { simulateMain: { candidates: 4, samples: 2, forkProfile: 'default' } }
 };
 
 for (const [name, settings] of Object.entries(Experiments)) {
