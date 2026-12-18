@@ -3,9 +3,8 @@ const { AbilityType, BattlefieldTypes } = require('../../constants');
 // Units that cost the player who controls them (the controllerHarm profile setting): the board
 // evaluation counts such a unit against its controller rather than for it, and the target
 // policy judges it the other way round, so the bot leaves an opponent's Blood Puppet alone and
-// is glad to be rid of its own. Not yet read: which battlefield a summon of one is best put on
-// (Summon Blood Puppet's player target), or a conjuration's drawbacks before it is in play
-// (Weeping Spirit's cannot block is an effect that applies only in play).
+// is glad to be rid of its own. With playerTargets, the action scorer also reads which
+// battlefield a summon is best put on (Summon Blood Puppet's player target).
 //
 // Two kinds are read from the cards:
 // - a forced ability on the unit, or on an alteration attached to it, that damages its
@@ -95,11 +94,46 @@ function damageTo(ability, pb) {
  * A unit that cannot block and has no attack: it does nothing for its controller.
  */
 function idle(card) {
-    return (
-        (card.attack || 0) <= 0 &&
-        typeof card.checkRestrictions === 'function' &&
-        !card.checkRestrictions('block')
-    );
+    if ((card.attack || 0) > 0 || typeof card.checkRestrictions !== 'function') {
+        return false;
+    }
+
+    // out of play (a conjuration in archives) its own effects do not apply yet
+    return card.location === 'play area'
+        ? !card.checkRestrictions('block')
+        : printedCannotBlock(card);
+}
+
+// whether the card's own persistent effects stop it blocking (Weeping Spirit's Fearful)
+function printedCannotBlock(card) {
+    for (const ability of (card.abilities && card.abilities.persistentEffects) || []) {
+        if (ability.whileAttached) {
+            continue;
+        }
+
+        for (const factory of [].concat(ability.effect || [])) {
+            let built;
+            try {
+                built = factory(card.game, card, {});
+            } catch (error) {
+                continue;
+            }
+
+            const effect = built && built.effect;
+            const value = effect && effect.value;
+            if (
+                effect &&
+                effect.type === 'abilityRestrictions' &&
+                value &&
+                value.type === 'block' &&
+                !value.condition
+            ) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 /**

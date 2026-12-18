@@ -4,6 +4,7 @@ const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
 const ThenAbility = require('../ThenAbility');
+const AbilityTargetPlayer = require('../AbilityTargets/AbilityTargetPlayer');
 const BotChoicePolicy = require('./BotChoicePolicy');
 const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
@@ -126,13 +127,20 @@ class BotActionScorer {
             return UnknownScore;
         }
 
+        // with playerTargets, a use that does nothing (a summon onto a full battlefield) is not
+        // worth taking for fear of losing it
+        const weights = this.weights();
+        const nothing =
+            this.playerTargets() &&
+            result.extra === 0 &&
+            !result.unknown &&
+            evaluate(after, weights) === evaluate(before, weights);
         const cardCost = this.applyCosts(action, after, context);
-        if (!context && this.summonUses() && expires(action)) {
+        if (!context && this.summonUses() && expires(action) && !nothing) {
             const bonus = this.player.profile.expiringUse;
             result.extra += typeof bonus === 'number' ? bonus : ExpiringUse;
         }
 
-        const weights = this.weights();
         return (
             evaluate(after, weights) -
             evaluate(before, weights) -
@@ -624,6 +632,11 @@ class BotActionScorer {
             return;
         }
 
+        if (gameAction.name === 'summon' && this.playerTargets()) {
+            this.applySummon(gameAction, model, result, context);
+            return;
+        }
+
         if (gameAction.name === 'summon') {
             const conjuration = this.conjuration(gameAction);
             if (conjuration && !this.player.isBattlefieldFull()) {
@@ -675,8 +688,102 @@ class BotActionScorer {
         result.known = true;
     }
 
+    /**
+     * With playerTargets: a summon onto the battlefield of the player the ability chose (its
+     * player target, as context.target; SummonAction gives the opponent control when it is the
+     * opponent), when that battlefield has room in the model.
+     */
+    applySummon(gameAction, model, result, context) {
+        const opponent = this.player.opponent;
+        const onOpponent = !!opponent && context.target === opponent;
+        const side = onOpponent ? model.opponent : model.me;
+        const owner = onOpponent ? opponent : this.player;
+        const conjuration = this.conjuration(gameAction);
+        result.known = true;
+        if (!conjuration || !hasRoom(side, owner)) {
+            return;
+        }
+
+        side.units.push(newUnit(conjuration, this.harm()));
+        if (!onOpponent && this.summonUses()) {
+            // as an ally's abilities count when it is played
+            result.extra += this.allyAbilityValue(conjuration);
+        }
+    }
+
+    playerTargets() {
+        return !!(this.player.profile && this.player.profile.playerTargets);
+    }
+
+    /**
+     * With playerTargets: each choice of a player target (Summon Blood Puppet's "Opponent's" or
+     * "Mine") tried on a copy of the board, as AbilityTargetPlayer resolves it (the first choice
+     * is the opponent). Returns the best, as { choice, player, trial, extra }, or null when the
+     * target cannot be read: a choice whose game actions the model does not follow.
+     */
+    bestPlayerChoice(target, context, model) {
+        const opponent = this.player.opponent;
+        const choices =
+            typeof target.properties.choices === 'function'
+                ? target.properties.choices(context)
+                : target.choices;
+        const options = target.properties.autoTarget
+            ? [{ choice: null, player: target.properties.autoTarget(context) }]
+            : choices.map((choice) => ({
+                  choice,
+                  player: choice === target.choices[0] ? opponent : this.player
+              }));
+        const weights = this.weights();
+        const before = evaluate(model, weights);
+        let best = null;
+        for (const option of options) {
+            if (!option.player || Array.isArray(option.player)) {
+                return null;
+            }
+
+            const copy = context.copy();
+            copy.targets[target.name] = option.player;
+            if (target.name === 'target') {
+                copy.target = option.player;
+            }
+
+            const trial = model.clone();
+            const trialResult = { known: false, extra: 0, unread: [] };
+            for (const gameAction of target.properties.gameAction) {
+                if (gameAction.name !== 'summon') {
+                    return null;
+                }
+
+                readProperties(gameAction, copy);
+                this.applySummon(gameAction, trial, trialResult, copy);
+            }
+
+            const score = evaluate(trial, weights) - before + trialResult.extra;
+            if (!best || score > best.score) {
+                best = { ...option, trial, extra: trialResult.extra, score };
+            }
+        }
+
+        return best;
+    }
+
     applyTarget(target, context, model, result) {
         const gameActions = [].concat(target.properties.gameAction || []);
+        if (
+            this.playerTargets() &&
+            target instanceof AbilityTargetPlayer &&
+            !target.properties.dependsOn
+        ) {
+            const best = this.bestPlayerChoice(target, context, model);
+            if (best) {
+                model.me = best.trial.me;
+                model.opponent = best.trial.opponent;
+                result.extra += best.extra;
+                result.known = true;
+                return;
+            }
+        }
+
         // a target with no card selector chooses a player, a die or an option
         if (gameActions.length === 0 || target.properties.dependsOn || !target.selector) {
             unread(result, targetGap(target, gameActions));
@@ -977,6 +1084,16 @@ function diceCount(diceReq) {
         (sum, req) => sum + (Array.isArray(req) ? req[0].count : req.count || 0),
         0
     );
+}
+
+// whether a side of the model has room on its battlefield for another unit
+function hasRoom(side, player) {
+    if (!player.phoenixborn) {
+        return false;
+    }
+
+    const alive = side.units.filter((u) => u.damage < u.life).length;
+    return alive < player.phoenixborn.battlefield;
 }
 
 function newUnit(card, harm = false) {

@@ -1,5 +1,7 @@
+const BotActionScorer = require('../../../server/game/solo/BotActionScorer');
 const BotChoicePolicy = require('../../../server/game/solo/BotChoicePolicy');
 const BotControllerHarm = require('../../../server/game/solo/BotControllerHarm');
+const { getProfile } = require('../../../server/game/solo/BotProfile');
 const { BoardModel, evaluate, Weights } = require('../../../server/game/solo/BotEvaluation');
 
 describe('Bot controller harm (controllerHarm)', function () {
@@ -102,6 +104,118 @@ describe('Bot controller harm (controllerHarm)', function () {
             setup('default').call(this);
             const policy = new BotChoicePolicy(this.bot);
             expect(policy.scoreCard(this.theirPuppet, 'harm', [])).toBeGreaterThan(0);
+        });
+    });
+    describe('choosing a battlefield for a summon (playerTargets)', function () {
+        const summonSetup = (botProfile, opposing = ['iron-worker']) =>
+            function () {
+                this.setupTest({
+                    mode: 'bot',
+                    allowSetup: true,
+                    player1: {
+                        phoenixborn: 'aradel-summergaard',
+                        inPlay: opposing,
+                        dicepool: ['natural', 'natural', 'charm', 'charm']
+                    },
+                    player2: {
+                        dummy: true,
+                        bot: true,
+                        botProfile,
+                        phoenixborn: 'jessa-na-ni',
+                        inPlay: [],
+                        hand: [],
+                        spellboard: ['summon-blood-puppet'],
+                        archives: ['blood-puppet', 'blood-puppet', 'weeping-spirit'],
+                        dicepool: ['ceremonial', 'ceremonial', 'ceremonial', 'ceremonial']
+                    }
+                });
+                this.bot = this.player2.player;
+                this.scorer = new BotActionScorer(this.bot);
+                this.summon = this.bot
+                    .getAllActions()
+                    .find((a) => a.card === this.summonBloodPuppet);
+                this.target = this.summon.targets[0];
+            };
+
+        describe('with the default profile', function () {
+            beforeEach(summonSetup('default'));
+
+            it('leaves the target unread', function () {
+                expect(this.scorer.score(this.summon)).toBe(BotActionScorer.UnknownScore);
+            });
+        });
+
+        describe('with controllerHarm', function () {
+            beforeEach(summonSetup('controllerHarm'));
+
+            it("puts the Blood Puppet on the opponent's battlefield", function () {
+                const context = this.summon.createContext(this.bot);
+                const best = this.scorer.bestPlayerChoice(
+                    this.target,
+                    context,
+                    BoardModel.fromPlayer(this.bot)
+                );
+                expect(best.choice).toBe("Opponent's");
+                expect(best.score).toBeGreaterThan(0);
+                expect(this.scorer.score(this.summon)).toBeGreaterThan(
+                    BotActionScorer.UnknownScore
+                );
+            });
+
+            it("scores nothing when the opponent's battlefield is full", function () {
+                const context = this.summon.createContext(this.bot);
+                const model = BoardModel.fromPlayer(this.bot);
+                const worker = model.opponent.units[0];
+                for (
+                    let i = model.opponent.units.length;
+                    i < this.aradelSummergaard.battlefield;
+                    i++
+                ) {
+                    model.opponent.units.push({ ...worker });
+                }
+
+                const best = this.scorer.bestPlayerChoice(this.target, context, model);
+                expect(best.choice).toBe("Opponent's");
+                expect(best.score).toBe(0);
+            });
+
+            it("answers the prompt with the opponent's battlefield", function () {
+                this.player1.endTurn();
+                expect(
+                    this.player1.player.unitsInPlay.filter((c) => c.id === 'blood-puppet').length
+                ).toBe(1);
+                expect(this.bot.unitsInPlay.length).toBe(0);
+            });
+
+            it('reads Weeping Spirit as idle before it is in play', function () {
+                const spirit = this.bot.archives.find((c) => c.id === 'weeping-spirit');
+                expect(BotControllerHarm.idle(spirit)).toBe(true);
+            });
+
+            it('answers the prompt with the battlefield it scored best', function () {
+                // without counting the harm, a puppet is a 0/2 blocker worth having
+                this.bot.profile = { ...getProfile('controllerHarm'), controllerHarm: 0 };
+                this.player1.endTurn();
+                expect(this.bot.unitsInPlay.map((c) => c.id)).toEqual(['blood-puppet']);
+            });
+        });
+
+        describe("with the opponent's battlefield full", function () {
+            // Aradel's battlefield holds 8
+            beforeEach(summonSetup('controllerHarm', new Array(8).fill('iron-worker')));
+
+            it('does not summon', function () {
+                this.player1.endTurn();
+                expect(this.summonBloodPuppet.exhausted).toBe(false);
+                expect(this.bot.unitsInPlay.length).toBe(0);
+            });
+
+            it('summons onto it with the default profile, for nothing', function () {
+                this.bot.profile = getProfile('default');
+                this.player1.endTurn();
+                expect(this.summonBloodPuppet.exhausted).toBe(true);
+                expect(this.player1.player.unitsInPlay.length).toBe(8);
+            });
         });
     });
 });

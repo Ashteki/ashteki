@@ -9,7 +9,10 @@ const RematchPrompt = require('../gamesteps/RematchPrompt');
 const ActionWindow = require('../gamesteps/main/actionwindow');
 const SelectCardPrompt = require('../gamesteps/selectcardprompt');
 const UiPrompt = require('../gamesteps/uiprompt');
+const AbilityTargetPlayer = require('../AbilityTargets/AbilityTargetPlayer');
+const BotActionScorer = require('./BotActionScorer');
 const BotChoicePolicy = require('./BotChoicePolicy');
+const { BoardModel } = require('./BotEvaluation');
 const BotTurnPolicy = require('./BotTurnPolicy');
 
 /**
@@ -167,9 +170,34 @@ class BotController {
 
     answerMenu(prompt) {
         const buttons = this.buttons(prompt);
-        return (
-            buttons.length > 0 && this.answerWithButton(prompt, this.policy.chooseButton(buttons))
+        const button =
+            this.playerTargetButton(prompt, buttons) || this.policy.chooseButton(buttons);
+        return buttons.length > 0 && this.answerWithButton(prompt, button);
+    }
+
+    /**
+     * With playerTargets: for the menu of an ability's player target (Summon Blood Puppet's
+     * "Opponent's" or "Mine"), the choice the action scorer judged best, so the bot does what
+     * it scored. Null for any other menu.
+     */
+    playerTargetButton(prompt, buttons) {
+        const profile = this.player.profile;
+        const properties = prompt.properties || {};
+        const context = properties.context;
+        if (!profile || !profile.playerTargets || !context || !context.ability) {
+            return null;
+        }
+
+        const target = (context.ability.targets || []).find(
+            (t) => t instanceof AbilityTargetPlayer && t.choices === properties.choices
         );
+        if (!target) {
+            return null;
+        }
+
+        const scorer = new BotActionScorer(this.player, this.policy);
+        const best = scorer.bestPlayerChoice(target, context, BoardModel.fromPlayer(this.player));
+        return (best && buttons.find((b) => b.text === best.choice)) || null;
     }
 
     answerCardSelect(prompt) {
