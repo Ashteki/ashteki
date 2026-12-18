@@ -39,6 +39,17 @@ const HelpfulEffects = [
 ];
 const HarmfulEffects = ['abilityRestrictions', 'blank', 'bound', 'exhausted', 'feeble'];
 const ModifyEffects = ['modifyAttack', 'modifyLife', 'modifyRecover'];
+// with attachedEffects: more effects an alteration may give its unit, and how much each counts
+// for or against the unit; a unit kept exhausted outweighs a small help on the same card
+// (Hostage: exhausted, and cannot be attacked)
+const AttachedEffectWeights = {
+    exhausted: -3,
+    cannotBeGuarded: -1,
+    preventBlock: -1,
+    preventGuard: -1
+};
+// with attachedEffects: card text that makes an alteration harm its unit
+const HarmfulAlterationText = [/cannot attack/i, /destroy this unit/i];
 
 class BotChoicePolicy {
     constructor(player) {
@@ -217,6 +228,15 @@ class BotChoicePolicy {
             return null;
         }
 
+        if (this.attachedEffectsOn() && context) {
+            // the die may be set by the action's properties (Scrap Hound)
+            try {
+                action.update(context);
+            } catch (error) {
+                return null;
+            }
+        }
+
         if (action.upgradeDie instanceof Die) {
             return action.upgradeDie;
         }
@@ -265,7 +285,65 @@ class BotChoicePolicy {
             return 'help';
         }
 
-        return /cannot attack/i.test(data.text || '') ? 'harm' : 'neutral';
+        if (!this.attachedEffectsOn()) {
+            return /cannot attack/i.test(data.text || '') ? 'harm' : 'neutral';
+        }
+
+        if (HarmfulAlterationText.some((text) => text.test(data.text || ''))) {
+            return 'harm';
+        }
+
+        // no printed stat change (and unreleased cards have no data): what its effects do
+        const weight = this.attachedEffects(card).reduce(
+            (sum, effect) => sum + this.attachedEffectWeight(effect),
+            0
+        );
+        return weight > 0 ? 'help' : weight < 0 ? 'harm' : 'neutral';
+    }
+
+    attachedEffectsOn() {
+        return !!(this.player.profile && this.player.profile.attachedEffects);
+    }
+
+    /**
+     * The effects an alteration gives the unit it is attached to (its whileAttached effects),
+     * each with a type and an EffectValue.
+     */
+    attachedEffects(card) {
+        if (!card || !card.abilities) {
+            return [];
+        }
+
+        const effects = [];
+        for (const ability of card.abilities.persistentEffects.filter((a) => a.whileAttached)) {
+            for (const factory of [].concat(ability.effect || [])) {
+                try {
+                    const built = factory(card.game, card, {});
+                    if (built && built.effect) {
+                        effects.push(built.effect);
+                    }
+                } catch (error) {
+                    // an effect that needs more than the card to be built is left out
+                }
+            }
+        }
+
+        return effects;
+    }
+
+    // how much an attached effect counts for (positive) or against its unit
+    attachedEffectWeight(effect) {
+        if (AttachedEffectWeights[effect.type] !== undefined) {
+            return AttachedEffectWeights[effect.type];
+        }
+
+        const value = numericValue(effect);
+        if (effect.type === 'multiplyDamage' && value !== null) {
+            return value > 1 ? -1 : 0;
+        }
+
+        const kind = this.classifyEffect(effect);
+        return kind === 'help' ? 1 : kind === 'harm' ? -1 : 0;
     }
 
     classifyLastingEffect(action, context) {
@@ -306,5 +384,13 @@ class BotChoicePolicy {
         return 'neutral';
     }
 }
+
+// an effect's value when it is a number (a static effect wraps it in an EffectValue)
+function numericValue(effect) {
+    const value = effect.value && effect.value.value !== undefined ? effect.value.value : null;
+    return typeof value === 'number' ? value : null;
+}
+
+BotChoicePolicy.numericValue = numericValue;
 
 module.exports = BotChoicePolicy;

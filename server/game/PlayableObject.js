@@ -162,7 +162,9 @@ class PlayableObject extends EffectSource {
             match: (card, context) =>
                 card === this.parent && (!properties.match || properties.match(card, context)),
             targetController: 'any',
-            effect: properties.effect
+            effect: properties.effect,
+            // so the effects an alteration gives its unit can be found (the bot reads them)
+            whileAttached: true
         });
     }
 

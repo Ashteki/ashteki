@@ -143,6 +143,50 @@ class BotActionScorer {
         return !!(this.player.profile && this.player.profile.summonUses);
     }
 
+    attachedEffects() {
+        return !!(this.player.profile && this.player.profile.attachedEffects);
+    }
+
+    /**
+     * With attachedEffects: an alteration with no printed stat change, by the effects it gives
+     * its unit: attack and life changes, kept exhausted (Star Prison, Hostage), destroyed at the
+     * end of the round (Fade Away), and a flat bonus when the others it knows do what the bot
+     * wants for that unit.
+     */
+    applyAttachedEffects(upgrade, found, model, result) {
+        const unit = found.unit;
+        const text = (upgrade && upgrade.cardData && upgrade.cardData.text) || '';
+        if (/destroy this unit/i.test(text)) {
+            // destroyed at the end of the round (Fade Away): it may still fight this round, but
+            // it is as good as gone
+            found.side.units.splice(found.side.units.indexOf(unit), 1);
+            found.side.destroyed.push(unit);
+            return;
+        }
+
+        // the other effects' worth to the unit: a flat bonus when it is what the bot wants for
+        // that unit (help for its own, harm for the opponent's)
+        let other = 0;
+        for (const effect of this.policy.attachedEffects(upgrade)) {
+            const value = BotChoicePolicy.numericValue(effect);
+            if (effect.type === 'modifyAttack' && value !== null) {
+                unit.attack = Math.max(0, unit.attack + value);
+            } else if (effect.type === 'modifyLife' && value !== null) {
+                unit.life += value;
+            } else if (effect.type === 'exhausted') {
+                unit.exhausted = true;
+            } else {
+                other += this.policy.attachedEffectWeight(effect);
+            }
+        }
+
+        const mine = found.side === model.me;
+        if (mine ? other > 0 : other < 0) {
+            result.extra += EffectBonus;
+            result.flats.push('attached effect');
+        }
+    }
+
     thenSteps() {
         return !!(this.player.profile && this.player.profile.thenSteps);
     }
@@ -545,6 +589,15 @@ class BotActionScorer {
     }
 
     applyCardAction(gameAction, card, context, model, result) {
+        if (this.attachedEffects() && this.policy.getAttachedDie(gameAction, context)) {
+            // a die placed on a card (Scrap Hound's on a ready spell): what it powers is not
+            // modelled
+            result.extra += EffectBonus;
+            result.flats.push('die attached');
+            result.known = true;
+            return;
+        }
+
         const found = model.find(card);
         if (!found) {
             unread(result, `${actionName(gameAction)} on a card not on the board`);
@@ -572,7 +625,7 @@ class BotActionScorer {
         ) {
             heal(found, amount);
         } else if (['attach', 'attachConjuredAlteration'].includes(name) && found.unit) {
-            this.applyAlteration(gameAction, found.unit, context, result);
+            this.applyAlteration(gameAction, found, model, context, result);
         } else if (name === 'applyLastingEffect') {
             // the policy chose this card because the effect helps or harms it as wanted
             result.extra += EffectBonus;
@@ -586,11 +639,17 @@ class BotActionScorer {
     }
 
     // an alteration's printed changes (+2, -1) to the unit's attack and life
-    applyAlteration(gameAction, unit, context, result) {
+    applyAlteration(gameAction, found, model, context, result) {
+        const unit = found.unit;
         const upgrade = this.policy.getAttachedCard(gameAction, context);
         const data = upgrade && upgrade.cardData;
         const attack = data && statChange(data.attack);
         const life = data && statChange(data.life);
+        if (attack === null && life === null && this.attachedEffects()) {
+            this.applyAttachedEffects(upgrade, found, model, result);
+            return;
+        }
+
         if (attack === null && life === null) {
             result.extra += EffectBonus;
             result.flats.push('alteration with no stat change');
