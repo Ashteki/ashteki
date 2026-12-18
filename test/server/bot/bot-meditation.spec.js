@@ -51,7 +51,7 @@ describe('Bot meditation', function () {
     });
 
     describe('with meditateForDice, and few cards left in its deck', function () {
-        beforeEach(setup('default', 5));
+        beforeEach(setup('deckMeditation', 5));
 
         it('does not meditate', function () {
             this.player1.endTurn();
@@ -72,7 +72,7 @@ describe('Bot meditation', function () {
                 player2: {
                     dummy: true,
                     bot: true,
-                    botProfile: 'handMeditation',
+                    botProfile: 'default',
                     phoenixborn: 'saria-guideman',
                     inPlay: [],
                     spellboard: [],
@@ -95,7 +95,7 @@ describe('Bot meditation', function () {
     });
 
     describe('with meditateFromHand, few cards in its deck and no other card in hand', function () {
-        beforeEach(setup('handMeditation', 5));
+        beforeEach(setup('default', 5));
 
         it('does not meditate the card it wants to play', function () {
             this.player1.endTurn();

@@ -55,6 +55,12 @@ const Profiles = {
         // matchups), 50% over 600 Ascendancy games; a margin of 1 scored 57% and 51%, 5 scored
         // 55% and 50%
         meditateForRound: 3,
+        // once the deck is down to the cards meditation keeps back (8), meditate cards from hand
+        // the bot does not want to play (BotMeditation.cardsFor), so it does not pass with dice
+        // it cannot use late in a game. Against off (December 2026): 53% over 1200 Adventuring
+        // Party close games, 50% over the Ascendancy, Red Rains and time-dice close sets;
+        // deaths to a top-of-round swing with 3+ dice left on the last turn 18 to 8 in 400 games
+        meditateFromHand: true,
         // a summon spell set out is worth its uses over the rounds likely left, a conjuration's
         // abilities count as an ally's do, and using a spellboard ability that exhausts its card
         // adds expiringUse (default 1), as that use is lost if not taken this round
@@ -241,6 +247,8 @@ const Experiments = {
     areaFlat: { areaEffects: false },
     // 'then' steps read only around an area effect, as before thenSteps
     thenFlat: { thenSteps: false },
+    // meditate only from the top of the deck, as before meditateFromHand
+    deckMeditation: { meditateFromHand: false },
     // a card drawn worth a card in hand (1), as before drawValue
     drawFull: { drawValue: null },
     // alterations judged by their printed stat changes only, as before attachedEffects
@@ -284,10 +292,6 @@ const Experiments = {
     // the main action is chosen by simulation: the scorer's best few main actions are each
     // resolved in a copy of the game rebuilt from its state, the opponent's hand and both
     // decks resampled, and judged by the board evaluation of the result (BotSimulation)
-    // once the deck is down to the cards meditation keeps back, meditate cards from hand the
-    // bot does not want to play (BotMeditation.cardsFor), so it does not pass with dice it
-    // cannot use late in a game
-    handMeditation: { meditateFromHand: true },
     simMain: { simulateMain: { candidates: 4, samples: 2, forkProfile: 'default' } },
     // simMain judging the copy at the end of the bot's turn: its side action and the reactions
     // to its turn played out first
