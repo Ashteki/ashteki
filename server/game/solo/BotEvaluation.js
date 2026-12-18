@@ -1,6 +1,7 @@
 const { abilityCount, remainingLife } = require('./BotCombat');
 const BotDeathTriggers = require('./BotDeathTriggers');
 const BotControllerHarm = require('./BotControllerHarm');
+const BotThreat = require('./BotThreat');
 
 // A rough judgement of the board, for scoring the bot's actions: what one side has, minus what
 // the other has. It reads a simple model of the board (BoardModel), so the action scorer can
@@ -32,7 +33,10 @@ const Weights = {
     harmRounds: 0,
     // what a unit that cannot block and has no attack costs its controller, for the place it
     // takes on the battlefield (with controllerHarm)
-    idleUnit: 0
+    idleUnit: 0,
+    // the share of the opponent's threat to the bot's phoenixborn (BotThreat: its next attack's
+    // expected cost) taken off the evaluation. Profiles set this (pbThreat); 0 leaves it out
+    threatShare: 0
 };
 
 const Defeat = -1000;
@@ -154,8 +158,25 @@ class BoardModel {
                 ? BoardModel.side(player.opponent, harm)
                 : BoardModel.emptySide(),
             // with the deathTriggers profile setting, what units dying gives `me`
-            triggers: BotDeathTriggers.forPlayer(player)
+            triggers: BotDeathTriggers.forPlayer(player),
+            timing: BoardModel.timing(player)
         });
+    }
+
+    /**
+     * When the opponent can attack the bot's phoenixborn (BotThreat): whether it can still act
+     * this round, and whether it goes first next round (this round's second player does).
+     */
+    static timing(player) {
+        const opponent = player.opponent;
+        if (!opponent) {
+            return {};
+        }
+
+        return {
+            opponentActsThisRound: !opponent.passedMain,
+            opponentFirstNextRound: !opponent.firstPlayer
+        };
     }
 
     static side(player, harm = false) {
@@ -197,6 +218,7 @@ class BoardModel {
         this.me = sides.me;
         this.opponent = sides.opponent;
         this.triggers = sides.triggers || null;
+        this.timing = sides.timing || {};
     }
 
     clone() {
@@ -209,7 +231,8 @@ class BoardModel {
         return new BoardModel({
             me: copySide(this.me),
             opponent: copySide(this.opponent),
-            triggers: this.triggers
+            triggers: this.triggers,
+            timing: this.timing
         });
     }
 
@@ -239,8 +262,22 @@ function evaluate(model, weights = Weights) {
     return (
         sideValue(model.me, weights) -
         sideValue(model.opponent, weights) +
-        deathTriggerValue(model, weights)
+        deathTriggerValue(model, weights) -
+        threatCost(model, weights)
     );
+}
+
+/**
+ * With pbThreat: a share of what the opponent's next attack on the bot's phoenixborn is
+ * expected to cost it (BotThreat).
+ */
+function threatCost(model, weights = Weights) {
+    if (!weights.threatShare) {
+        return 0;
+    }
+
+    const scale = { lifeValue, unitValue: (unit) => modelUnitValue(unit, weights) };
+    return weights.threatShare * BotThreat.roundThreat(model, scale).cost;
 }
 
 /**
@@ -320,6 +357,7 @@ module.exports = {
     evaluate,
     evaluationScale,
     harmCost,
+    threatCost,
     lifeValue,
     modelUnitValue,
     diceCost,

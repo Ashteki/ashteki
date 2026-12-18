@@ -263,6 +263,14 @@ const Experiments = {
     // the damage pending), each costing a little; the bot's dice prompt then lowers those dice,
     // not basic ones, which cannot go lower
     lowerOwnDice: { lowerOwnDice: true },
+    // the board evaluation takes off half the expected cost of the opponent's next attack on the
+    // bot's phoenixborn (BotThreat: every ready opposing unit attacking it, the bot blocking as
+    // its defence would), so a blocker put out, an attacker killed and a unit lost are also
+    // scored by what they do to that threat
+    threat: { pbThreat: 0.5 },
+    // with controllerHarm: a Blood Puppet goes onto the bot's own battlefield when it needs a
+    // chump blocker more than it minds the wounds
+    threatHarm: { pbThreat: 0.5, controllerHarm: 2, playerTargets: true, fixedTargets: true },
     // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
     // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
     // attack planner and the defence count what the bot's death triggers would do when a unit

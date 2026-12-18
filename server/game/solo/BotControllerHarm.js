@@ -155,4 +155,12 @@ function on(player) {
     return !!(player && player.profile && player.profile.controllerHarm);
 }
 
-module.exports = { harmPerRound, idle, unitFields, isLiability, on, UseShare };
+module.exports = {
+    harmPerRound,
+    idle,
+    printedCannotBlock,
+    unitFields,
+    isLiability,
+    on,
+    UseShare
+};
