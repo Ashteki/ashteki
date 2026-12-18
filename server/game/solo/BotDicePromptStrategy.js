@@ -11,7 +11,16 @@ class BotDicePromptStrategy {
         let selectPool = [];
         // select dice depending on what it's for
         const numDice = prompt.properties.numDice;
-        if (prompt.properties.owner === 'self' && lowersDice(prompt) && lowerOwnDice(this.player)) {
+        if (prompt.properties.owner === 'self' && lowersDice(prompt) && forced(prompt)) {
+            // a die it must lower (Star Prison on its unit: a class die each turn, or the
+            // prison is discarded only when it has none): any legal die, class before power
+            const legal = prompt.selector.getAllLegalTargets(prompt.context);
+            selectPool = ownDiceToLower(legal, numDice, true);
+        } else if (
+            prompt.properties.owner === 'self' &&
+            lowersDice(prompt) &&
+            lowerOwnDice(this.player)
+        ) {
             // with lowerOwnDice: the dice the action scorer counted (Absorption lowers one for
             // each damage it prevents), never more than the damage pending
             const legal = prompt.selector.getAllLegalTargets(prompt.context);
@@ -34,18 +43,24 @@ class BotDicePromptStrategy {
     }
 }
 
+// a prompt that must take exactly its number of dice when it can: no choice is left to make
+function forced(prompt) {
+    return prompt.properties.mode === 'exactly';
+}
+
 function lowerOwnDice(player) {
     return !!(player.profile && player.profile.lowerOwnDice);
 }
 
 /**
  * The bot's own dice to lower, at most `count`: dice that can go down a level, class dice
- * before power dice, so the power dice keep their powers.
+ * before power dice, so the power dice keep their powers; ready dice only, unless
+ * `exhaustedToo` (a forced lowering takes any legal die).
  */
-function ownDiceToLower(dice, count) {
+function ownDiceToLower(dice, count, exhaustedToo = false) {
     const rank = (die) => (die.level === Level.Class ? 0 : die.level === Level.Power ? 1 : 2);
     return dice
-        .filter((die) => die.level !== Level.Basic && !die.exhausted)
+        .filter((die) => die.level !== Level.Basic && (exhaustedToo || !die.exhausted))
         .sort((a, b) => rank(a) - rank(b))
         .slice(0, Math.max(0, count));
 }

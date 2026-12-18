@@ -74,4 +74,46 @@ describe('Bot lowering its own dice (lowerOwnDice)', function () {
             expect(this.echoGreystorm.damage).toBe(3);
         });
     });
+    describe('with Star Prison on one of its units (any profile)', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'tash-cantasita',
+                    inPlay: ['flute-mage'],
+                    dicepool: ['artifice', 'charm', 'astral'],
+                    hand: ['star-prison'],
+                    deck: ['hollow', 'tripwire', 'fate-reflection']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'coal-roarkwin',
+                    inPlay: ['iron-worker'],
+                    hand: [],
+                    dicepool: ['natural', 'natural']
+                }
+            });
+            this.bot = this.player2.player;
+        });
+
+        it('lowers a class die at the start of its turn, as it must, and the unit stays imprisoned', function () {
+            this.bot.dice[0].level = Level.Class;
+            this.player1.play(this.starPrison);
+            this.player1.clickCard(this.ironWorker);
+            expect(this.ironWorker.exhausted).toBe(true);
+            this.player1.endTurn();
+            expect(this.bot.dice[0].level).toBe(Level.Basic);
+            expect(this.starPrison.location).toBe('play area');
+            expect(this.ironWorker.exhausted).toBe(true);
+        });
+
+        it('is freed when it has no class die', function () {
+            this.player1.play(this.starPrison);
+            this.player1.clickCard(this.ironWorker);
+            this.player1.endTurn();
+            expect(this.starPrison.location).toBe('discard');
+        });
+    });
 });
