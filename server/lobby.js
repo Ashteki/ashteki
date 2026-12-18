@@ -45,7 +45,11 @@ class Lobby {
         this.router.on('onGameFinished', this.onGameFinished.bind(this));
         this.router.on('onPlayerLeft', this.onPlayerLeft.bind(this));
         this.router.on('onWorkerTimedOut', this.onWorkerTimedOut.bind(this));
-        this.router.on('onNodeReconnected', this.onNodeReconnected.bind(this));
+        this.router.on('onNodeReconnected', (nodeName, games) =>
+            this.onNodeReconnected(nodeName, games).catch((err) =>
+                logger.error(`Could not sync the games of node ${nodeName}`, err)
+            )
+        );
         this.router.on('onWorkerStarted', this.onWorkerStarted.bind(this));
 
         this.userService.on('onBlocklistChanged', this.onBlocklistChanged.bind(this));
@@ -342,9 +346,14 @@ class Lobby {
     clearOldRefreshTokens() {
         logger.info('Starting refresh token cleanup...');
 
-        this.userService.cleanupRefreshTokens().then(() => {
-            logger.info('Refresh token cleanup completed.');
-        });
+        this.userService
+            .cleanupRefreshTokens()
+            .then(() => {
+                logger.info('Refresh token cleanup completed.');
+            })
+            .catch((err) => {
+                logger.error('Refresh token cleanup failed', err);
+            });
     }
 
     filterMessages(messages, socket) {
@@ -411,7 +420,12 @@ class Lobby {
         this.sendUserListFilteredWithBlockList(socket, this.getUserList());
 
         if (!this.findGameForUser(user.username)) {
-            await this.restoreGamesFor(user.username);
+            try {
+                await this.restoreGamesFor(user.username);
+            } catch (err) {
+                logger.error(`Could not restore the games of ${user.username}`, err);
+            }
+
             if (!this.sockets[socket.id]) {
                 return;
             }
@@ -1300,34 +1314,37 @@ class Lobby {
     onWorkerStarted() {}
 
     onClearSessions(socket, username) {
-        this.userService.clearUserSessions(username).then((success) => {
-            if (!success) {
-                logger.error(`Failed to clear sessions for user ${username}`);
-                return;
-            }
-
-            let game = this.findGameForUser(username);
-
-            if (game) {
-                logger.info(
-                    `closed game ${game.id} (${game.name}) forcefully due to clear session on ${username}`
-                );
-
-                if (!game.started) {
-                    delete this.games[game.id];
-                } else {
-                    this.router.closeGame(game);
+        this.userService
+            .clearUserSessions(username)
+            .then((success) => {
+                if (!success) {
+                    logger.error(`Failed to clear sessions for user ${username}`);
+                    return;
                 }
-            }
 
-            let socket = Object.values(this.sockets).find((socket) => {
-                return socket.user && socket.user.username === username;
-            });
+                let game = this.findGameForUser(username);
 
-            if (socket) {
-                socket.disconnect();
-            }
-        });
+                if (game) {
+                    logger.info(
+                        `closed game ${game.id} (${game.name}) forcefully due to clear session on ${username}`
+                    );
+
+                    if (!game.started) {
+                        delete this.games[game.id];
+                    } else {
+                        this.router.closeGame(game);
+                    }
+                }
+
+                let socket = Object.values(this.sockets).find((socket) => {
+                    return socket.user && socket.user.username === username;
+                });
+
+                if (socket) {
+                    socket.disconnect();
+                }
+            })
+            .catch((err) => logger.error(`Could not clear the sessions of ${username}`, err));
     }
 
     // the user for a player or spectator named in a game a node reports: the solo opponents
@@ -1343,7 +1360,14 @@ class Lobby {
             return new DummyUser(username);
         }
 
-        const userData = await this.userService.getUserByUsername(username);
+        let userData;
+        try {
+            userData = await this.userService.getUserByUsername(username);
+        } catch (err) {
+            // with the database away the game still shows, without the user's details
+            logger.error(`Could not load user ${username}`, err);
+        }
+
         return new User(userData || { _id: username, username: username });
     }
 

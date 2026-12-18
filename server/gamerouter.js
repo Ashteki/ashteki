@@ -1,4 +1,4 @@
-const redis = require('redis');
+const { createRedisClient } = require('./redisClient');
 const EventEmitter = require('events');
 const logger = require('./log');
 const GameService = require('./services/AshesGameService');
@@ -20,11 +20,8 @@ class GameRouter extends EventEmitter {
         this.replayService = new ReplayService(configService);
 
         const redisUrl = process.env.REDIS_URL || configService.getValue('redisUrl');
-        this.subscriber = redis.createClient(redisUrl);
-        this.publisher = redis.createClient(redisUrl);
-
-        this.subscriber.on('error', this.onError);
-        this.publisher.on('error', this.onError);
+        this.subscriber = createRedisClient(redisUrl, 'lobby subscriber');
+        this.publisher = createRedisClient(redisUrl, 'lobby publisher');
 
         this.subscriber.subscribe('nodemessage');
         this.subscriber.on('message', this.onMessage.bind(this));
@@ -47,7 +44,9 @@ class GameRouter extends EventEmitter {
             return undefined;
         }
 
-        this.gameService.create(game.getSaveState());
+        this.gameService
+            .create(game.getSaveState())
+            .catch((err) => logger.error(`Could not record the start of game ${game.id}`, err));
 
         node.numGames++;
 
@@ -185,13 +184,6 @@ class GameRouter extends EventEmitter {
 
     // Events
     /**
-     * @param {Error} err
-     */
-    onError(err) {
-        logger.error('Redis error: ', err);
-    }
-
-    /**
      * @param {string} channel
      * @param {string} msg
      */
@@ -256,7 +248,7 @@ class GameRouter extends EventEmitter {
                 this.handleReplayState(message.arg.username, message.arg.game, message.arg.tag);
                 break;
             case 'REMATCH':
-                this.gameService.update(message.arg.game);
+                this.updateGame(message.arg.game);
 
                 if (worker) {
                     worker.numGames--;
@@ -280,7 +272,7 @@ class GameRouter extends EventEmitter {
             case 'PLAYERLEFT':
                 logger.info(`Player left game: ${message.arg.gameId} , ${message.arg.player}`);
                 if (!message.arg.spectator) {
-                    this.gameService.update(message.arg.game);
+                    this.updateGame(message.arg.game);
                 }
 
                 this.emit('onPlayerLeft', message.arg.gameId, message.arg.player);
@@ -295,20 +287,20 @@ class GameRouter extends EventEmitter {
 
     handleGameWin(game) {
         // final save for game state
-        this.gameService.update(game);
+        this.updateGame(game);
 
         // do elo update
-        try {
-            this.doRankedUpdate(game);
-        } catch (error) {
-            logger.error('unable to update elo ratings:', game.gameId);
-        }
+        this.doRankedUpdate(game).catch((err) => {
+            logger.error(`unable to update elo ratings: ${game.gameId}`, err);
+        });
 
         const ranked = game.gameType === GameType.Competitive;
         // increment player game counts if pvp
         if (!game.solo) {
             game.players.forEach((player) => {
-                Promise.resolve(this.userService.incrementGameCount(player.name, ranked));
+                Promise.resolve(this.userService.incrementGameCount(player.name, ranked)).catch(
+                    (err) => logger.error(`Could not count the game for ${player.name}`, err)
+                );
             });
         }
 
@@ -316,7 +308,16 @@ class GameRouter extends EventEmitter {
     }
 
     handleReplayState(username, state, tag) {
-        this.replayService.save(username, state, tag);
+        this.replayService
+            .save(username, state, tag)
+            .catch((err) => logger.error(`Could not save the replay for ${username}`, err));
+    }
+
+    // with the database away the game's record misses this update; the game goes on
+    updateGame(game) {
+        this.gameService
+            .update(game)
+            .catch((err) => logger.error(`Could not save game ${game.gameId}`, err));
     }
 
     async doRankedUpdate(game) {
@@ -365,6 +366,23 @@ class GameRouter extends EventEmitter {
     }
 
     checkTimeouts() {
+        // without Redis the lobby hears from no node: that is no sign the nodes have gone
+        if (!this.publisher.connected || !this.subscriber.connected) {
+            this.redisWasDown = true;
+            return;
+        }
+
+        if (this.redisWasDown) {
+            // start timing the nodes again from now
+            this.redisWasDown = false;
+            for (const worker of Object.values(this.workers)) {
+                worker.pingSent = undefined;
+                worker.lastMessage = new Date();
+            }
+
+            return;
+        }
+
         const currentTime = Date.now();
         const pingTimeout = 1 * 60 * 1000;
 

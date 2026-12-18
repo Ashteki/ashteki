@@ -50,14 +50,22 @@ class Socket extends EventEmitter {
             return;
         }
 
-        try {
-            callback(this, ...args);
-        } catch (err) {
+        const report = (err) => {
             logger.info(err);
             Sentry.configureScope((scope) => {
                 scope.setExtra('extra', args);
             });
             Sentry.captureException(err);
+        };
+
+        try {
+            const result = callback(this, ...args);
+            // an async handler fails by rejecting, which the catch below would not see
+            if (result && typeof result.catch === 'function') {
+                result.catch(report);
+            }
+        } catch (err) {
+            report(err);
         }
     }
 

@@ -1,8 +1,8 @@
 const EventEmitter = require('events');
-const redis = require('redis');
 
 const config = require('config');
 const logger = require('../log.js');
+const { createRedisClient } = require('../redisClient');
 const { detectBinary } = require('../util');
 
 class GameSocket extends EventEmitter {
@@ -23,12 +23,9 @@ class GameSocket extends EventEmitter {
         this.nodeName = process.env.SERVER || configService.getValueForSection('gameNode', 'name');
 
         const redisUrl = process.env.REDIS_URL || configService.getValue('redisUrl');
-        this.subscriber = redis.createClient(redisUrl);
-        this.publisher = redis.createClient(redisUrl);
-        this.redis = redis.createClient(redisUrl);
-
-        this.subscriber.on('error', this.onError);
-        this.publisher.on('error', this.onError);
+        this.subscriber = createRedisClient(redisUrl, 'node subscriber');
+        this.publisher = createRedisClient(redisUrl, 'node publisher');
+        this.redis = createRedisClient(redisUrl, 'node');
 
         this.subscriber.subscribe(this.nodeName);
         this.subscriber.subscribe('allnodes');
@@ -65,13 +62,6 @@ class GameSocket extends EventEmitter {
         }
 
         this.publisher.publish('nodemessage', data);
-    }
-
-    /**
-     * @param {Error} err
-     */
-    onError(err) {
-        logger.error('Redis error: ', err);
     }
 
     onConnect(channel) {

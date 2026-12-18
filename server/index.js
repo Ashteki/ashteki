@@ -7,6 +7,12 @@ const express = require('express');
 const http = require('http');
 const logger = require('./log.js');
 
+// A failed database or Redis call that nothing waited for should not end the lobby
+// (by default Node exits on an unhandled rejection)
+process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled promise rejection', reason);
+});
+
 async function runServer() {
     const app = express();
     const httpServer = http.createServer(app);
