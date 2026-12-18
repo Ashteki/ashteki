@@ -43,6 +43,12 @@
  *   --log <dir>           write each game's result and chat to <dir>/game-<n>.json
  *   --summary <file>      write the summary as JSON, to compare runs
  *   --quiet               no line per game
+ *   --coverage            also report how much of what the bots considered their action scorer
+ *                         could read (BotCoverage): for each card and kind of action (ally,
+ *                         ready spell, ability, reaction), how often its scoring was read fully,
+ *                         with a flat bonus, partly or not at all, and what was not read; then
+ *                         the cards in the decks never scored. Only profiles with scoredActions
+ *                         (and scoredReactions, for reactions) use the scorer
  *   --max-minutes 10      stop starting games after this long (default 10) and print the summary
  *                         of those played, marked as cut short; with two profiles, a game's
  *                         second order is still played, so both profiles play the same games
@@ -55,13 +61,14 @@ const fs = require('fs');
 const path = require('path');
 
 const BotGameRunner = require('../game/solo/BotGameRunner');
+const BotCoverage = require('../game/solo/BotCoverage');
 const BotMatchups = require('../game/solo/BotMatchups');
 const ReplayFile = require('../game/solo/ReplayFile');
 const { getProfile } = require('../game/solo/BotProfile');
 const { loadCards } = require('../services/CardDataLoader');
 const { loadPrecons } = require('../services/PreconDataLoader');
 
-const Flags = ['round-robin', 'quiet'];
+const Flags = ['round-robin', 'quiet', 'coverage'];
 
 function parseArgs(argv) {
     const args = {
@@ -79,7 +86,8 @@ function parseArgs(argv) {
         bot2: 'default',
         'max-minutes': 10,
         'round-robin': false,
-        quiet: false
+        quiet: false,
+        coverage: false
     };
     for (let i = 0; i < argv.length; i++) {
         const key = argv[i].replace(/^--/, '');
@@ -309,6 +317,50 @@ function printSummary(results) {
     };
 }
 
+function printCoverage(coverage) {
+    const total = (counts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
+    const shares = (counts) =>
+        BotCoverage.Outcomes.map((o) => `${o} ${percent(counts[o], total(counts))}`).join(', ');
+
+    console.log('\nScorer coverage (cards and kinds of action the bots scored):');
+    console.log(`  ${total(coverage.byUsual)} scored; usually ${shares(coverage.byUsual)}`);
+    Object.entries(coverage.byKind).forEach(([kind, counts]) =>
+        console.log(`    ${kind}: ${total(counts)}; usually ${shares(counts)}`)
+    );
+    console.log(`  ${total(coverage.scorings)} scorings: ${shares(coverage.scorings)}`);
+    console.log('  (an ally scores its abilities at a flat value each, a ready spell its summons)');
+
+    console.log('\nWhat was not read (cards, scorings):');
+    coverage.gaps.forEach(({ gap, cards, scorings }) =>
+        console.log(`  ${String(cards).padStart(4)} ${String(scorings).padStart(7)}  ${gap}`)
+    );
+
+    console.log('\nBy card, the worst read first (usual outcome: unread/partly/flat/read):');
+    for (const entry of coverage.cards.filter((c) => c.usual !== 'read')) {
+        const o = entry.outcomes;
+        const gaps = Object.entries(entry.gaps)
+            .sort((a, b) => b[1] - a[1])
+            .map(([gap]) => gap)
+            .join('; ');
+        console.log(
+            `  ${entry.usual.padEnd(6)} ${entry.card} (${entry.kind}): ${entry.scored} ` +
+                `[${o.unread}/${o.partly}/${o.flat}/${o.read}]${gaps ? ` ${gaps}` : ''}`
+        );
+    }
+
+    const read = coverage.cards
+        .filter((c) => c.usual === 'read' && !['ally', 'ready spell'].includes(c.kind))
+        .map((c) => `${c.card} (${c.kind})`);
+    console.log(
+        `\nAbilities and reactions usually read fully (${read.length}): ${read.join(', ')}`
+    );
+    console.log(
+        `\nIn the decks but never scored (${coverage.neverScored.length}): ` +
+            coverage.neverScored.join(', ')
+    );
+    return coverage;
+}
+
 async function main() {
     const args = parseArgs(process.argv.slice(2));
     // the engine's dice, shuffles and random choices all use Math.random
@@ -332,6 +384,10 @@ async function main() {
     const plays = games.flatMap((game, index) =>
         seats.map((profiles) => Object.assign({ game: index + 1, profiles }, game))
     );
+
+    if (args.coverage) {
+        BotCoverage.start();
+    }
 
     const runner = new BotGameRunner({ cards: loadCards(), maxRounds: args.rounds });
     const results = [];
@@ -389,6 +445,14 @@ async function main() {
     }
 
     const summary = printSummary(results);
+    if (args.coverage) {
+        const deckCards = plays.flatMap(({ deck1, deck2 }) =>
+            [deck1, deck2].flatMap((deck) =>
+                [...(deck.phoenixborn || []), ...(deck.cards || [])].map((c) => c.id)
+            )
+        );
+        summary.coverage = printCoverage(BotCoverage.stop().summary(deckCards));
+    }
     if (args.summary) {
         fs.writeFileSync(
             args.summary,

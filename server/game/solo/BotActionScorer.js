@@ -4,6 +4,7 @@ const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
 const BotChoicePolicy = require('./BotChoicePolicy');
+const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
 const { abilityCount } = require('./BotCombat');
 
@@ -67,6 +68,7 @@ class BotActionScorer {
             return this.predict(action);
         } catch (error) {
             logger.warn(`Bot could not score ${action.card && action.card.name}: ${error}`);
+            recordError(action);
             return UnknownScore;
         }
     }
@@ -82,6 +84,7 @@ class BotActionScorer {
             return this.predict(context.ability, context);
         } catch (error) {
             logger.warn(`Bot could not score ${context.source && context.source.name}: ${error}`);
+            recordError(context.ability, context);
             return UnknownScore;
         }
     }
@@ -97,7 +100,8 @@ class BotActionScorer {
         }
 
         const after = before.clone();
-        const result = { known: false, unknown: false, extra: 0 };
+        // gaps: what was not read; flats: effects read as a flat bonus (for BotCoverage)
+        const result = { known: false, unknown: false, extra: 0, gaps: [], flats: [] };
 
         if (context) {
             this.applyAbility(action, after, result, context);
@@ -105,6 +109,7 @@ class BotActionScorer {
             this.applyEffect(action, after, result);
         }
 
+        recordCoverage(action, context, result);
         if (!result.known) {
             return UnknownScore;
         }
@@ -172,6 +177,7 @@ class BotActionScorer {
         if (card.type === CardType.ActionSpell && action.isPlayAction) {
             ability = card.abilities.reactions.find((a) => a.properties.play === true);
             if (!ability) {
+                result.gaps.push('no play ability');
                 return;
             }
         }
@@ -295,7 +301,7 @@ class BotActionScorer {
         const targets = step.target ? [step.target] : Object.values(step.targets || {});
         for (const target of targets) {
             if (!this.applyAreaTarget(target, context, model, result)) {
-                result.unknown = true;
+                unread(result, 'then step target (not an area effect)');
             }
         }
     }
@@ -318,14 +324,14 @@ class BotActionScorer {
             cards = [].concat(properties.autoTarget(context) || []);
         } catch (error) {
             // a later step's targets may depend on the step before (Earthquake)
-            result.unknown = true;
+            unread(result, 'area targets depending on an earlier step');
             return true;
         }
 
         readProperties(area, context);
         const inner = area.gameAction;
         if (!inner) {
-            result.unknown = true;
+            unread(result, 'area effect with no game action');
             return true;
         }
 
@@ -365,7 +371,7 @@ class BotActionScorer {
             return;
         }
 
-        result.unknown = true;
+        unread(result, `${actionName(gameAction)} (on a player)`);
     }
 
     // damage about to be applied (the event an interrupt answers, already counted by
@@ -374,13 +380,13 @@ class BotActionScorer {
         const event = gameAction.event;
         const found = event && event.name === 'onDamageApplied' && model.find(event.card);
         if (!found || typeof event.amount !== 'number') {
-            result.unknown = true;
+            unread(result, 'preventDamage (damage not on the board)');
             return;
         }
 
         const amount = gameAction.amount === 'all' ? event.amount : gameAction.amount;
         if (typeof amount !== 'number') {
-            result.unknown = true;
+            unread(result, 'preventDamage (amount not a number)');
             return;
         }
 
@@ -392,7 +398,7 @@ class BotActionScorer {
         const gameActions = [].concat(target.properties.gameAction || []);
         // a target with no card selector chooses a player, a die or an option
         if (gameActions.length === 0 || target.properties.dependsOn || !target.selector) {
-            result.unknown = true;
+            unread(result, targetGap(target, gameActions));
             return;
         }
 
@@ -409,7 +415,7 @@ class BotActionScorer {
         const paid = best && best.score < 0 && result.payFirst;
         if (!paid && (!best || best.score < 0)) {
             if (result.followedBy && best) {
-                result.unknown = true;
+                unread(result, 'harmful choice paying for a then step');
                 return;
             }
 
@@ -420,7 +426,7 @@ class BotActionScorer {
 
         if (best.score === 0) {
             // the policy cannot tell what the actions do
-            result.unknown = true;
+            unread(result, `target the policy cannot rank (${actionNames(gameActions)})`);
             return;
         }
 
@@ -434,7 +440,7 @@ class BotActionScorer {
     applyCardAction(gameAction, card, context, model, result) {
         const found = model.find(card);
         if (!found) {
-            result.unknown = true;
+            unread(result, `${actionName(gameAction)} on a card not on the board`);
             return;
         }
 
@@ -463,8 +469,9 @@ class BotActionScorer {
         } else if (name === 'applyLastingEffect') {
             // the policy chose this card because the effect helps or harms it as wanted
             result.extra += EffectBonus;
+            result.flats.push('lasting effect');
         } else {
-            result.unknown = true;
+            unread(result, `${actionName(gameAction)}${found.unit ? '' : ` on a ${card.type}`}`);
             return;
         }
 
@@ -479,12 +486,94 @@ class BotActionScorer {
         const life = data && statChange(data.life);
         if (attack === null && life === null) {
             result.extra += EffectBonus;
+            result.flats.push('alteration with no stat change');
             return;
         }
 
         unit.attack = Math.max(0, unit.attack + (attack || 0));
         unit.life += life || 0;
     }
+}
+
+// a part of the ability the scorer could not read
+function unread(result, gap) {
+    result.unknown = true;
+    result.gaps.push(gap);
+}
+
+function targetGap(target, gameActions) {
+    if (gameActions.length === 0) {
+        return 'target with no game action';
+    }
+
+    if (target.properties.dependsOn) {
+        return 'target depending on another target';
+    }
+
+    // AbilityTargetPlayer, AbilityTargetDie, AbilityTargetSelect...
+    const kind = target.constructor.name.replace('AbilityTarget', '').toLowerCase();
+    return `${kind || 'non-card'} target (${actionNames(gameActions)})`;
+}
+
+function actionNames(gameActions) {
+    return gameActions.map(actionName).join(', ');
+}
+
+// a game action's name, or its class's when it has none (sequential, conditional...)
+function actionName(gameAction) {
+    return gameAction.name || gameAction.constructor.name;
+}
+
+function coverageKind(action, context) {
+    if (context) {
+        return 'reaction';
+    }
+
+    if (action instanceof PlayAllyAction) {
+        return 'ally';
+    }
+
+    return action instanceof PlayReadySpellAction ? 'ready spell' : 'ability';
+}
+
+function recordCoverage(action, context, result) {
+    if (!BotCoverage.isActive()) {
+        return;
+    }
+
+    const gaps = [...result.gaps];
+    if (result.followedBy) {
+        gaps.push('then step left out');
+    }
+
+    if (!result.known && gaps.length === 0) {
+        gaps.push('nothing to read');
+    }
+
+    let outcome = 'read';
+    if (!result.known) {
+        outcome = 'unread';
+    } else if (gaps.length > 0) {
+        outcome = 'partly';
+    } else if (result.flats.length > 0) {
+        outcome = 'flat';
+    }
+
+    BotCoverage.record({
+        card: context ? context.source : action.card,
+        kind: coverageKind(action, context),
+        outcome,
+        gaps: gaps.concat(result.flats.map((flat) => `${flat} (flat bonus)`))
+    });
+}
+
+function recordError(action, context = null) {
+    BotCoverage.record({
+        card: context ? context.source : action && action.card,
+        kind: coverageKind(action, context),
+        outcome: 'unread',
+        gaps: ['error while scoring']
+    });
 }
 
 /**
