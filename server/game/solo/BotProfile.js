@@ -292,6 +292,18 @@ const Experiments = {
     // the main action is chosen by simulation: the scorer's best few main actions are each
     // resolved in a copy of the game rebuilt from its state, the opponent's hand and both
     // decks resampled, and judged by the board evaluation of the result (BotSimulation)
+    // dice advantage: while the opponent can still act this round, each ready die the bot holds,
+    // up to the opponent's ready dice, is worth this much more (BotEvaluation diceTempo), so it
+    // spends its dice on plays that ask the opponent questions or answer theirs, and keeps the
+    // rest back, as players spend about a die a turn where bots spend nearly two
+    diceTempo: { diceTempo: 0.5 },
+    diceTempo1: { diceTempo: 1 },
+    diceTempo2: { diceTempo: 2 },
+    // dice advantage as an exchange: diceTempo prices the dice the bot holds to answer with,
+    // and unitDiceValue counts the dice put into a unit as part of its value, so a strong unit
+    // played (a question the opponent must spend dice to answer) keeps its dice as board value,
+    // and a cheap answer to an expensive unit gains the difference
+    diceAdvantage: { diceTempo: 1, unitDiceValue: 1 },
     simMain: { simulateMain: { candidates: 4, samples: 2, forkProfile: 'default' } },
     // simMain judging the copy at the end of the bot's turn: its side action and the reactions
     // to its turn played out first

@@ -36,7 +36,13 @@ const Weights = {
     idleUnit: 0,
     // the share of the opponent's threat to the bot's phoenixborn (BotThreat: its next attack's
     // expected cost) taken off the evaluation. Profiles set this (pbThreat); 0 leaves it out
-    threatShare: 0
+    threatShare: 0,
+    // what each of the bot's ready dice, up to the opponent's ready dice, adds while the
+    // opponent can still act this round: the dice it answers the opponent's plays with, so a
+    // play that spends one must be worth more (dice advantage). Its dice beyond the opponent's
+    // are spare, and once the opponent has passed, a die kept is lost when the bot passes too.
+    // Profiles set this (diceTempo); 0 leaves it out
+    diceTempo: 0
 };
 
 const Defeat = -1000;
@@ -263,8 +269,20 @@ function evaluate(model, weights = Weights) {
         sideValue(model.me, weights) -
         sideValue(model.opponent, weights) +
         deathTriggerValue(model, weights) -
-        threatCost(model, weights)
+        threatCost(model, weights) +
+        diceTempoValue(model, weights)
     );
+}
+
+/**
+ * With diceTempo: the dice the bot holds to answer the opponent's plays (see Weights).
+ */
+function diceTempoValue(model, weights = Weights) {
+    if (!weights.diceTempo || (model.timing && model.timing.opponentActsThisRound === false)) {
+        return 0;
+    }
+
+    return weights.diceTempo * Math.min(model.me.dice, model.opponent.dice);
 }
 
 /**

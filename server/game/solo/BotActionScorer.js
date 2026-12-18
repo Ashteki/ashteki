@@ -324,14 +324,16 @@ class BotActionScorer {
         const unitAbility = profile.unitAbilityValue;
         const harmRounds = profile.controllerHarm;
         const threatShare = profile.pbThreat;
-        return unitDice || unitAbility || harmRounds || threatShare
+        const diceTempo = profile.diceTempo;
+        return unitDice || unitAbility || harmRounds || threatShare || diceTempo
             ? {
                   ...Weights,
                   unitDice: unitDice || 0,
                   unitAbility: unitAbility || 0,
                   harmRounds: harmRounds || 0,
                   idleUnit: harmRounds ? IdleUnit : 0,
-                  threatShare: threatShare || 0
+                  threatShare: threatShare || 0,
+                  diceTempo: diceTempo || 0
               }
             : Weights;
     }
