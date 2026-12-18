@@ -46,8 +46,8 @@ describe('Bot action scorer with areaEffects (default)', function () {
 
     it("counts damage to each of the opponent's units, and the draw after", function () {
         // anchornaut (0/1) and butterfly monk (1/1) destroyed, iron worker (2/2) loses 1 life,
-        // and a card drawn
-        expect(this.scoreOf(this.mistTyphoon)).toBeCloseTo(1 + 2 + 1 + 1 - this.costs(2), 5);
+        // and a card drawn (drawValue)
+        expect(this.scoreOf(this.mistTyphoon)).toBeCloseTo(1 + 2 + 1 + 0.25 - this.costs(2), 5);
     });
 
     it('prefers damage to several units to a bigger hit on one', function () {
@@ -65,7 +65,7 @@ describe('Bot action scorer with areaEffects (default)', function () {
         const pbLife = this.aradelSummergaard.life - this.aradelSummergaard.damage;
         const pbDamage = lifeValue(pbLife) - lifeValue(pbLife - 1);
         expect(this.scoreOf(this.oneHundredBlades)).toBeCloseTo(
-            pbDamage + 4 + 1 - this.costs(2),
+            pbDamage + 4 + 0.25 - this.costs(2),
             5
         );
     });

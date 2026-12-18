@@ -67,10 +67,8 @@ describe('Bot reaction choices', function () {
             expect(this.fluteMage.damage).toBe(1);
         });
 
-        // pending (2026-12-18): with thenSteps the scorer reads the draw that follows, worth 1
-        // against 0.25 for the card played, so the bot plays it to swap it for another card.
-        // Whether a drawn card should be worth less is the roadmap's draw value item
-        xit('keeps it when the unit dies anyway', function () {
+        // the draw that follows is worth no more than the card played (drawValue)
+        it('keeps it when the unit dies anyway', function () {
             this.player1.clickCard(this.aradelSummergaard);
             this.player1.clickPrompt('Water Blast');
             this.player1.clickCard(this.anchornaut);

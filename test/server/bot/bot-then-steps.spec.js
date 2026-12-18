@@ -58,6 +58,11 @@ describe('Bot scorer then steps', function () {
         );
     });
 
+    it('counts a card drawn at drawValue, not as a card in hand', function () {
+        const full = this.scoreOf(this.summonSquallStallion, 'drawFull');
+        expect(this.scoreOf(this.summonSquallStallion, 'default')).toBeCloseTo(full - 0.75, 5);
+    });
+
     it('reads the then steps it follows, with no gap left', function () {
         BotCoverage.start();
         this.scoreOf(this.summonGilder, 'default');

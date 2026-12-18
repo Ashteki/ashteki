@@ -72,6 +72,12 @@ const Profiles = {
         // holds. Against off (December 2026): 53% over 1200 Adventuring Party games, 51% over
         // 600 Ascendancy games
         thenSteps: true,
+        // what each card drawn by an action is worth to the action scorer: card draw is worth
+        // little in Ashes, where a die is better spent on the board (the user, 2026-12-18), and
+        // a card drawn mostly takes the place of one drawn next round. As a played card costs
+        // (0.25), so cycling a card for a die scores below nothing. null counts a drawn card as
+        // a card in hand (1). A deck whose engine is card draw would want more
+        drawValue: 0.25,
         // the attack planner values phoenixborn damage by the life points it takes, as the board
         // evaluation does (lifeValue), and expects the defender to block only when the block
         // gains more than it costs (a surviving blocker's damage and exhaustion count, and count
@@ -223,6 +229,8 @@ const Experiments = {
     areaFlat: { areaEffects: false },
     // 'then' steps read only around an area effect, as before thenSteps
     thenFlat: { thenSteps: false },
+    // a card drawn worth a card in hand (1), as before drawValue
+    drawFull: { drawValue: null },
     // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
     // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
     // attack planner and the defence count what the bot's death triggers would do when a unit

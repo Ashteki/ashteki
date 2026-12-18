@@ -459,7 +459,15 @@ class BotActionScorer {
         }
 
         if (gameAction.name === 'draw' && typeof gameAction.amount === 'number') {
-            model.me.hand += gameAction.amount;
+            const drawValue = this.player.profile && this.player.profile.drawValue;
+            if (typeof drawValue === 'number') {
+                // a card drawn mostly takes the place of one drawn next round, as a card kept
+                // does (CardPlayed)
+                result.extra += gameAction.amount * drawValue;
+            } else {
+                model.me.hand += gameAction.amount;
+            }
+
             result.known = true;
             return;
         }
