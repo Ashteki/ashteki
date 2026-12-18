@@ -1,5 +1,5 @@
 const logger = require('../../log');
-const { CardType, Magic } = require('../../constants');
+const { BattlefieldTypes, CardType, Magic } = require('../../constants');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
@@ -360,6 +360,9 @@ class BotActionScorer {
             if (!this.player.isBattlefieldFull()) {
                 model.me.units.push(newUnit(card, this.harm()));
                 result.extra += this.allyAbilityValue(card);
+                if (this.playerTargets()) {
+                    this.applyEntersPlaySummons(card, model, result);
+                }
             }
 
             result.known = true;
@@ -665,7 +668,42 @@ class BotActionScorer {
             return;
         }
 
+        // with fixedTargets: a game action aimed at given cards, not chosen (Blood Puppet's
+        // Self Inflict deals its damage to itself), applied to each of them
+        const cards = this.fixedTargets() ? fixedCards(gameAction) : [];
+        if (cards.length > 0) {
+            for (const card of cards) {
+                this.applyCardAction(gameAction, card, context, model, result);
+            }
+
+            return;
+        }
+
         unread(result, `${actionName(gameAction)} (on a player)`);
+    }
+
+    fixedTargets() {
+        return !!(this.player.profile && this.player.profile.fixedTargets);
+    }
+
+    /**
+     * With playerTargets: the summons an ally's abilities make as it comes into play (Blood
+     * Puppeteer's Stitch puts a Blood Puppet onto its controller's battlefield).
+     */
+    applyEntersPlaySummons(card, model, result) {
+        for (const ability of card.abilities.reactions) {
+            if (!(ability.properties && ability.properties.entersPlay)) {
+                continue;
+            }
+
+            const context = ability.createContext(this.player);
+            for (const gameAction of ability.gameAction || []) {
+                if (gameAction.name === 'summon') {
+                    readProperties(gameAction, context);
+                    this.applySummon(gameAction, model, result, context);
+                }
+            }
+        }
     }
 
     // damage about to be applied (the event an interrupt answers, already counted by
@@ -1084,6 +1122,15 @@ function diceCount(diceReq) {
         (sum, req) => sum + (Array.isArray(req) ? req[0].count : req.count || 0),
         0
     );
+}
+
+// the cards a game action is aimed at when they are given, not chosen: its targets once read,
+// when they are all units (a player action's targets are players)
+function fixedCards(gameAction) {
+    const targets = [].concat(gameAction.target || []);
+    return targets.length > 0 && targets.every((t) => t && BattlefieldTypes.includes(t.type))
+        ? targets
+        : [];
 }
 
 // whether a side of the model has room on its battlefield for another unit

@@ -218,4 +218,62 @@ describe('Bot controller harm (controllerHarm)', function () {
             });
         });
     });
+    describe('Blood Puppet and Blood Puppeteer in the action scorer', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['iron-worker'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    botProfile: 'controllerHarm',
+                    phoenixborn: 'jessa-na-ni',
+                    inPlay: ['blood-puppet'],
+                    hand: ['blood-puppeteer'],
+                    archives: ['blood-puppet'],
+                    dicepool: ['ceremonial', 'ceremonial', 'natural', 'natural']
+                }
+            });
+            this.bot = this.player2.player;
+            this.puppet = this.bot.unitsInPlay[0];
+            this.scoreWith = (settings, card, title) => {
+                this.bot.profile = { ...getProfile('controllerHarm'), ...settings };
+                const action = this.bot
+                    .getAllActions()
+                    .find((a) => a.card === card && (!title || a.title === title));
+                return new BotActionScorer(this.bot).score(action);
+            };
+        });
+
+        it("reads Self Inflict's damage to the puppet itself", function () {
+            const fresh = this.scoreWith({}, this.puppet, 'Self Inflict');
+            this.puppet.addToken('damage', 1);
+            const finishing = this.scoreWith({}, this.puppet, 'Self Inflict');
+            // finishing off its own puppet ends the wounds; the first damage only costs
+            expect(finishing).toBeGreaterThan(0);
+            expect(fresh).toBeLessThan(finishing);
+            expect(this.scoreWith({ fixedTargets: false }, this.puppet, 'Self Inflict')).toBe(
+                BotActionScorer.UnknownScore
+            );
+        });
+
+        it("counts Stitch's puppet when Blood Puppeteer is played", function () {
+            const plain = { controllerHarm: 0, fixedTargets: false };
+            // a 0/2 puppet is worth having when its harm is not counted
+            expect(
+                this.scoreWith({ ...plain, playerTargets: true }, this.bloodPuppeteer)
+            ).toBeGreaterThan(
+                this.scoreWith({ ...plain, playerTargets: false }, this.bloodPuppeteer)
+            );
+            // and costs when it is
+            expect(this.scoreWith({}, this.bloodPuppeteer)).toBeLessThan(
+                this.scoreWith({ playerTargets: false }, this.bloodPuppeteer)
+            );
+        });
+    });
 });

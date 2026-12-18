@@ -255,7 +255,9 @@ const Experiments = {
     // with playerTargets, the action scorer reads a summon's player target (Summon Blood Puppet,
     // Summon Weeping Spirit): each battlefield tried on a copy of the board, with room checked,
     // and the bot answers the prompt with the best
-    controllerHarm: { controllerHarm: 2, playerTargets: true },
+    // and an ally's summons as it comes into play (Blood Puppeteer's Stitch). With fixedTargets
+    // the scorer reads a game action aimed at given cards (Blood Puppet's Self Inflict on itself)
+    controllerHarm: { controllerHarm: 2, playerTargets: true, fixedTargets: true },
     // for a burn deck that turns its units' deaths into damage (Jessa Na Ni with Final Cry,
     // Chant of Revenge and Summon Sleeping Widows, as P13 plays it): the board evaluation, the
     // attack planner and the defence count what the bot's death triggers would do when a unit
