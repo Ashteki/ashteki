@@ -1,3 +1,5 @@
+const BotGameRunner = require('../../../server/game/solo/BotGameRunner');
+
 describe('Bot turns', function () {
     const setup = (botOptions) =>
         function () {
@@ -41,6 +43,27 @@ describe('Bot turns', function () {
             this.player1.endTurn();
             expect(this.player2.player.passedMain).toBe(true);
             expect(this.player1).toHavePrompt('Select dice to keep');
+        });
+    });
+
+    describe('at the end of the round, with power dice ready', function () {
+        beforeEach(setup({ inPlay: [], hand: [] }));
+
+        it('keeps its ready power dice', function () {
+            const dice = this.player2.dicepool;
+            dice.forEach((d) => (d.level = 'basic'));
+            // two ready illusion power dice (the default bot does not use their power), and an
+            // exhausted natural one, which cannot be kept
+            dice[0].level = 'power';
+            dice[1].level = 'power';
+            dice[3].level = 'power';
+            dice[3].exhaust();
+
+            this.player1.endTurn(); // the bot passes too, so the round ends
+            this.player1.clickDone(); // player 1 keeps no dice
+
+            const kept = BotGameRunner.chatLog(this.game).filter((m) => / keeps /.test(m));
+            expect(kept).toContain('player2 keeps 2 dice : illusion power die,illusion power die');
         });
     });
 

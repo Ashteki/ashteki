@@ -3,6 +3,7 @@ const BotController = require('./BotController');
 const BotDefenceStrategy = require('./BotDefenceStrategy');
 const BotDicePromptStrategy = require('./BotDicePromptStrategy');
 const BotFFStrategy = require('./BotFFStrategy');
+const BotPinStrategy = require('./BotPinStrategy');
 const BotReactionPolicy = require('./BotReactionPolicy');
 const BotTargetCardStrategy = require('./BotTargetCardStrategy');
 const DummyPlayer = require('./DummyPlayer');
@@ -18,6 +19,7 @@ class BotPlayer extends DummyPlayer {
         this.profile = getProfile(profileName);
         this.firstFiveStrategy = new BotFFStrategy(this);
         this.dicePromptStrategy = new BotDicePromptStrategy(this);
+        this.dicePinStrategy = new BotPinStrategy(this);
         this.targetCardStrategy = new BotTargetCardStrategy(this);
         this.defenderStrategy = new BotDefenceStrategy(this, game);
         this.botController = new BotController(game, this);
