@@ -276,4 +276,56 @@ describe('Bot controller harm (controllerHarm)', function () {
             );
         });
     });
+    describe("a Blood Puppet the opponent summons onto the bot's battlefield", function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: [],
+                    spellboard: ['summon-blood-puppet'],
+                    archives: ['blood-puppet'],
+                    dicepool: ['ceremonial', 'ceremonial', 'natural', 'natural']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    botProfile: 'controllerHarm',
+                    phoenixborn: 'jessa-na-ni',
+                    inPlay: ['iron-worker'],
+                    hand: [],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                }
+            });
+            this.bot = this.player2.player;
+            this.player1.clickCard(this.summonBloodPuppet);
+            this.player1.clickPrompt('Summon Blood Puppet');
+            this.player1.clickPrompt("Opponent's");
+        });
+
+        it("is the bot's to bear: its harm falls on the bot's phoenixborn", function () {
+            expect(this.bloodPuppet.controller).toBe(this.bot);
+            expect(this.bloodPuppet.owner).toBe(this.player1.player);
+            expect(BotControllerHarm.harmPerRound(this.bloodPuppet)).toBe(1);
+            // a cost to the bot in its evaluation, and one it is glad to harm
+            const model = BoardModel.fromPlayer(this.bot);
+            const weights = { ...Weights, harmRounds: 2, idleUnit: 1 };
+            expect(evaluate(without(model, this.bloodPuppet), weights)).toBeGreaterThan(
+                evaluate(model, weights)
+            );
+            expect(
+                new BotChoicePolicy(this.bot).scoreCard(this.bloodPuppet, 'harm', [])
+            ).toBeGreaterThan(0);
+        });
+
+        it('is the bot that may use Self Inflict on it, and wants to finish it off', function () {
+            this.bloodPuppet.addToken('damage', 1);
+            const action = this.bot
+                .getAllActions()
+                .find((a) => a.card === this.bloodPuppet && a.title === 'Self Inflict');
+            expect(action).toBeDefined();
+            expect(new BotActionScorer(this.bot).score(action)).toBeGreaterThan(0);
+        });
+    });
 });
