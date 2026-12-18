@@ -154,4 +154,36 @@ describe('Bot targets', function () {
             expect(this.ironWorker.tokens.status).toBe(1);
         });
     });
+    describe('an optional target it leaves empty', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['hammer-knight', 'iron-worker'],
+                    dicepool: ['natural', 'natural']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'rimea-careworn',
+                    inPlay: ['umbral-acrobat', 'mist-spirit'],
+                    dicepool: ['illusion', 'illusion', 'natural', 'natural']
+                }
+            });
+        });
+
+        it("acts on no card, not the last one the policy looked at (Umbral Acrobat's Invert)", function () {
+            // the bot attacks with Umbral Acrobat and finds no unit worth inverting
+            this.player1.endTurn();
+            expect(this.umbralAcrobat.isAttacker).toBe(true);
+            for (const card of [this.mistSpirit, this.hammerKnight, this.ironWorker]) {
+                expect(card.getEffects('setAttack').length).toBe(0);
+            }
+
+            // the attack goes on: player 1 is asked to guard
+            expect(this.player1).toHavePrompt('Choose a guard?');
+        });
+    });
 });

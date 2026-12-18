@@ -39,6 +39,12 @@ class BotTargetCardStrategy {
             chosen.push(card);
         }
 
+        // ranking read the game actions with each card in turn as the target, which leaves the
+        // last one on them: an optional target left empty would then act on that card, as
+        // GameAction.update keeps a target whose default comes out undefined (Umbral Acrobat's
+        // Invert crashed this way). The engine resets them when a player skips a target
+        abilityTarget.resetGameActions();
+
         // set as a player's choice is: one card for a single-card target, otherwise an array
         // (even of one card, or none); an optional target left empty stays unset, as when a
         // player skips it
