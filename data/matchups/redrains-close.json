@@ -1,0 +1,124 @@
+{
+    "pairs": [
+        [
+            "The Corpse of Viros: Jessa",
+            "The Corpse of Viros: Noah"
+        ],
+        [
+            "The Blight of Neverset: Maeoni",
+            "The Corpse of Viros: Noah"
+        ],
+        [
+            "The Corpse of Viros: Noah",
+            "The Siege of Lordswall: James"
+        ],
+        [
+            "The Corpse of Viros: Noah",
+            "The Flood of Moon Cove: Echo"
+        ],
+        [
+            "The Corpse of Viros: Noah",
+            "The End of Argaia: Jericho"
+        ],
+        [
+            "The Corpse of Viros: Jessa",
+            "The Flood of Moon Cove: Echo"
+        ],
+        [
+            "The Corpse of Viros: Jessa",
+            "The End of Argaia: Jericho"
+        ],
+        [
+            "The Corpse of Viros: Jessa",
+            "The End of Argaia: Tristan"
+        ],
+        [
+            "The Frostwild Scourge: Aradel",
+            "The Siege of Lordswall: James"
+        ],
+        [
+            "The Frostwild Scourge: Aradel",
+            "The Spawn of Shadowreck: Rimea"
+        ],
+        [
+            "The Frostwild Scourge: Aradel",
+            "The Spawn of Shadowreck: Sembali"
+        ],
+        [
+            "The Flood of Moon Cove: Namine",
+            "The Frostwild Scourge: Aradel"
+        ],
+        [
+            "The End of Argaia: Tristan",
+            "The Frostwild Scourge: Aradel"
+        ],
+        [
+            "The Frostwild Scourge: Koji",
+            "The Spawn of Shadowreck: Rimea"
+        ],
+        [
+            "The Frostwild Scourge: Koji",
+            "The Spawn of Shadowreck: Sembali"
+        ],
+        [
+            "The Blight of Neverset: Maeoni",
+            "The Blight of Neverset: Saria"
+        ],
+        [
+            "The Blight of Neverset: Maeoni",
+            "The End of Argaia: Jericho"
+        ],
+        [
+            "The Blight of Neverset: Saria",
+            "The Flood of Moon Cove: Echo"
+        ],
+        [
+            "The Siege of Lordswall: Odette",
+            "The Spawn of Shadowreck: Sembali"
+        ],
+        [
+            "The Flood of Moon Cove: Namine",
+            "The Siege of Lordswall: Odette"
+        ],
+        [
+            "The End of Argaia: Jericho",
+            "The Siege of Lordswall: Odette"
+        ],
+        [
+            "The Flood of Moon Cove: Echo",
+            "The Siege of Lordswall: James"
+        ],
+        [
+            "The End of Argaia: Jericho",
+            "The Siege of Lordswall: James"
+        ],
+        [
+            "The Flood of Moon Cove: Namine",
+            "The Spawn of Shadowreck: Rimea"
+        ],
+        [
+            "The End of Argaia: Jericho",
+            "The Spawn of Shadowreck: Rimea"
+        ],
+        [
+            "The End of Argaia: Tristan",
+            "The Spawn of Shadowreck: Sembali"
+        ],
+        [
+            "The Flood of Moon Cove: Echo",
+            "The Flood of Moon Cove: Namine"
+        ]
+    ],
+    "repeat": 5,
+    "selection": {
+        "date": "2026-12-18",
+        "group": "aparty",
+        "seed": 1001,
+        "games": 546,
+        "range": [
+            0.2,
+            0.8
+        ],
+        "pairs": "27 of 91"
+    }
+}

@@ -1,0 +1,48 @@
+{
+    "pairs": [
+        [
+            "The Breaker of Fate",
+            "The Gorrenrock Survivors"
+        ],
+        [
+            "The Breaker of Fate",
+            "The Messengers of Peace"
+        ],
+        [
+            "The Breaker of Fate",
+            "The Ocean's Guard"
+        ],
+        [
+            "The Artist of Dreams",
+            "The Gorrenrock Survivors"
+        ],
+        [
+            "The Gorrenrock Survivors",
+            "The Ocean's Guard"
+        ],
+        [
+            "The Gorrenrock Survivors",
+            "The Scholar of Ruin"
+        ],
+        [
+            "The Messengers of Peace",
+            "The Ocean's Guard"
+        ],
+        [
+            "The Queen of Lightning",
+            "The Scholar of Ruin"
+        ]
+    ],
+    "repeat": 10,
+    "selection": {
+        "date": "2026-12-18",
+        "group": "aparty",
+        "seed": 1001,
+        "games": 420,
+        "range": [
+            0.2,
+            0.8
+        ],
+        "pairs": "8 of 21"
+    }
+}
