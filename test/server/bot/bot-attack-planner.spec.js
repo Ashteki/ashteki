@@ -50,7 +50,7 @@ describe('Bot attacks with plannedAttack', function () {
         const lowLife = function () {
             this.sariaGuideman.tokens.damage = this.sariaGuideman.life - 3;
             if (this.anchornaut) {
-                this.anchornaut.exhausted = true;
+                this.anchornaut.exhaust();
             }
 
             this.aradelSummergaard.usedGuardThisRound = true;
@@ -73,7 +73,8 @@ describe('Bot attacks with plannedAttack', function () {
             it('takes the free kill', function () {
                 lowLife.call(this);
                 this.player1.endTurn();
-                expect(this.game.attackState.target).toBe(this.anchornaut);
+                expect(this.anchornaut.location).toBe('discard');
+                expect(this.ironWorker.exhausted).toBe(true);
             });
         });
 
@@ -89,6 +90,43 @@ describe('Bot attacks with plannedAttack', function () {
                 expect(this.ironWorker.isAttacker).toBe(true);
                 expect(this.frostbackBear.isAttacker).toBe(true);
             });
+        });
+    });
+
+    describe('with an astral die on one of two 1-life targets', function () {
+        // the astral die prevents the first damage to its unit, so only the Fire Archer dies to
+        // Mist Spirit's 1 attack (Durah's game 2: an Eagle Fledgling with an astral die)
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['fox-spirit', 'fire-archer'],
+                    dicepool: ['astral', 'natural', 'charm', 'charm'],
+                    spellboard: []
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'saria-guideman',
+                    inPlay: ['mist-spirit'],
+                    spellboard: [],
+                    dicepool: ['illusion', 'illusion', 'illusion', 'illusion']
+                }
+            });
+            this.player1.attachDie(0, this.foxSpirit);
+            this.foxSpirit.exhaust();
+            this.fireArcher.exhaust();
+            this.aradelSummergaard.usedGuardThisRound = true;
+        });
+
+        it('attacks the unit it can destroy', function () {
+            this.player1.endTurn();
+            // an exhausted target cannot counter, so the attack has resolved
+            expect(this.fireArcher.location).toBe('discard');
+            expect(this.foxSpirit.location).toBe('play area');
+            expect(this.mistSpirit.exhausted).toBe(true);
         });
     });
 

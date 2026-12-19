@@ -1,7 +1,9 @@
-// Rough combat estimates for bot decisions. They use attack, life, wounds and armor only, and
-// ignore other card abilities (damage prevention, triggered effects), so they are a guide, not a
-// forecast. A unit's value can count how many abilities it has (abilityCount), but not what
-// they do.
+const { Magic } = require('../../constants');
+
+// Rough combat estimates for bot decisions. They use attack, life, wounds, armor and an attached
+// astral die only, and ignore other card abilities (damage prevention, triggered effects), so
+// they are a guide, not a forecast. A unit's value can count how many abilities it has
+// (abilityCount), but not what they do.
 
 function remainingLife(card) {
     return Math.max(0, card.life - card.damage);
@@ -99,9 +101,15 @@ function attacksFirst(card) {
     return typeof card.attacksFirst === 'function' ? card.attacksFirst() : !!card.quickStrike;
 }
 
-// a unit's armor prevents that much of each blow
+// a unit's armor prevents that much of each blow, and an astral die on it the first point of
+// the first blow (one fight is one blow)
 function damageDealt(source, card) {
-    return Math.max(0, source.attack - (card.armor || 0));
+    return Math.max(0, source.attack - (card.armor || 0) - preventsOnce(card));
+}
+
+// the damage an astral die attached to the card prevents, once, before it leaves the card
+function preventsOnce(card) {
+    return (card.dieUpgrades || []).some((die) => die.magic === Magic.Astral) ? 1 : 0;
 }
 
 /**
@@ -125,4 +133,12 @@ function blockScore(attacker, defender, strikesBack = true) {
     return -unitValue(defender);
 }
 
-module.exports = { abilityCount, remainingLife, unitValue, fight, blockScore, damageDealt };
+module.exports = {
+    abilityCount,
+    remainingLife,
+    unitValue,
+    fight,
+    blockScore,
+    damageDealt,
+    preventsOnce
+};

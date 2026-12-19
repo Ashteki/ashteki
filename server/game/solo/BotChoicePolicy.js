@@ -2,6 +2,7 @@ const logger = require('../../log');
 const { Magic } = require('../../constants');
 const Die = require('../Die');
 const SequentialForEachAction = require('../GameActions/SequentialForEachAction');
+const { preventsOnce } = require('./BotCombat');
 const BotControllerHarm = require('./BotControllerHarm');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
@@ -148,14 +149,16 @@ class BotChoicePolicy {
     /**
      * @param {number} damage - the damage each hit deals
      * @param {Object} card
-     * @param {number} [hits] - the hits it can take, armor preventing damage from each
+     * @param {number} [hits] - the hits it can take, armor preventing damage from each, and an
+     *   astral die on the card 1 damage once
      */
     destroys(damage, card, hits = 1) {
         if (card.life === undefined || card.damage === undefined) {
             return false;
         }
 
-        return Math.max(0, damage - (card.armor || 0)) * hits >= card.life - card.damage;
+        const dealt = Math.max(0, damage - (card.armor || 0)) * hits - preventsOnce(card);
+        return dealt >= card.life - card.damage;
     }
 
     /**

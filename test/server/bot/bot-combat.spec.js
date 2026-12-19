@@ -57,6 +57,12 @@ describe('BotCombat', function () {
         expect(fight(unit(2, 1), unit(1, 2))).toEqual({ attackerDies: true, defenderDies: true });
     });
 
+    it('counts an astral die on a unit as preventing 1 damage', function () {
+        const shielded = Object.assign(unit(1, 1), { dieUpgrades: [{ magic: 'astral' }] });
+        expect(fight(unit(1, 3), shielded).defenderDies).toBe(false);
+        expect(fight(unit(2, 3), shielded).defenderDies).toBe(true);
+    });
+
     it('counts armor against the damage of each blow', function () {
         const armored = Object.assign(unit(3, 3), { armor: 1 });
         expect(fight(unit(3, 3), armored)).toEqual({ attackerDies: true, defenderDies: false });
