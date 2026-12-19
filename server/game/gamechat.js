@@ -139,13 +139,7 @@ class GameChat {
                             argType: 'nonAvatarPlayer'
                         });
                     } else if (arg instanceof Die) {
-                        returnedFraments.push({
-                            name: arg.name,
-                            argType: 'die',
-                            level: arg.level,
-                            magic: arg.magic,
-                            code: Dice.getDieCode(arg)
-                        });
+                        returnedFraments.push(Dice.chatFragment(arg.magic, arg.level));
                     } else if (arg instanceof Behaviour) {
                         returnedFraments.push({
                             argType: 'behaviour',

@@ -137,6 +137,37 @@ class Dice {
         );
     }
 
+    // a chat message fragment for a die of this magic and level
+    static chatFragment(magic, level) {
+        return {
+            name: `${magic} ${level} die`,
+            argType: 'die',
+            level: level,
+            magic: magic,
+            code: Dice.getDieCode({ magic: magic, level: level })
+        };
+    }
+
+    // message args for lowering or raising dice: "player2's [die] to [die], ..."
+    static changeMessage(game, dice, change = 'lower') {
+        const list = [].concat(dice || []).filter((die) => die);
+        if (list.length === 0) {
+            return 'no dice';
+        }
+
+        return list.map((die) => ({
+            message: game.gameChat.getFormattedMessage(
+                "{0}'s {1} to {2}",
+                die.owner,
+                die,
+                Dice.chatFragment(
+                    die.magic,
+                    change === 'raise' ? die.raisedLevel : die.loweredLevel
+                )
+            )
+        }));
+    }
+
     static getDieCode(die) {
         let magic = die.magic[0];
         if (die.magic === Magic.Charm) {

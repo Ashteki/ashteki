@@ -1,3 +1,4 @@
+const Dice = require('../../dice.js');
 const Card = require('../../Card.js');
 
 class Hollow extends Card {
@@ -12,7 +13,12 @@ class Hollow extends Card {
                 owner: 'opponent',
                 gameAction: ability.actions.lowerDie()
             },
-            message: '{0} uses {1} to lower up to 2 opponent dice'
+            message: '{0} uses {1} to lower {2}',
+            messageArgs: (context) => [
+                context.player,
+                context.source,
+                Dice.changeMessage(context.game, context.target)
+            ]
         });
     }
 }

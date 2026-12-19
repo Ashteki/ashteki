@@ -1,3 +1,4 @@
+const Dice = require('../../dice.js');
 const { Magic } = require('../../../constants.js');
 const Card = require('../../Card.js');
 
@@ -38,7 +39,12 @@ class Ethersight extends Card {
                 numDice: 1,
                 gameAction: ability.actions.lowerDie()
             },
-            message: '{0} uses {1} to lower 1 player die'
+            message: '{0} uses {1} to lower {2}',
+            messageArgs: (context) => [
+                context.player,
+                context.source,
+                Dice.changeMessage(context.game, context.target)
+            ]
         });
     }
 }

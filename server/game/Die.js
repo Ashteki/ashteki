@@ -345,12 +345,20 @@ class Die extends PlayableObject {
         this.exhausted = false;
     }
 
+    get raisedLevel() {
+        return this.magic !== Magic.Rage && this.level == 'basic' ? 'class' : 'power';
+    }
+
+    get loweredLevel() {
+        return this.magic !== Magic.Rage && this.level == 'power' ? 'class' : 'basic';
+    }
+
     raise() {
-        this.level = this.magic !== Magic.Rage && this.level == 'basic' ? 'class' : 'power';
+        this.level = this.raisedLevel;
     }
 
     lower() {
-        this.level = this.magic !== Magic.Rage && this.level == 'power' ? 'class' : 'basic';
+        this.level = this.loweredLevel;
     }
 
     moveTo(targetLocation) {

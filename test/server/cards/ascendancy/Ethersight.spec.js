@@ -33,6 +33,9 @@ describe('Ethersight', function () {
             expect(this.player1).not.toBeAbleToSelectDie(this.player1.dicepool[1]);
             this.player1.clickOpponentDie(0);
             expect(this.player2.dicepool[0].level).toBe(Level.Class);
+            expect(this.getChatLogs(5)).toContain(
+                "player1 uses Ethersight to lower player2's natural power die to natural class die"
+            );
 
             // second copy resolves next
             expect(this.player1).toHavePrompt('Choose a die to lower one level');
