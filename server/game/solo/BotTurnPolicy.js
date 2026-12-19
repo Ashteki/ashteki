@@ -5,7 +5,7 @@ const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
 const BotCostDice = require('./BotCostDice');
-const { remainingLife, unitValue } = require('./BotCombat');
+const { preventsAllDamage, remainingLife, unitValue } = require('./BotCombat');
 const { diceCost } = require('./BotEvaluation');
 const BotAttackPlanner = require('./BotAttackPlanner');
 const BotDiceLowering = require('./BotDiceLowering');
@@ -424,6 +424,7 @@ class BotTurnPolicy {
             (unit) =>
                 action.targets.some((target) => target.selector.canTarget(unit, context)) &&
                 (unit.armor || 0) < 1 &&
+                !preventsAllDamage(unit) &&
                 remainingLife(unit) <= 1
         );
         return kills ? 0.9 : 0;
@@ -446,7 +447,10 @@ class BotTurnPolicy {
         switch (die.magic) {
             case Magic.Natural: {
                 const killed = targets(this.player.opponent).filter(
-                    (unit) => (unit.armor || 0) < 1 && remainingLife(unit) <= 1
+                    (unit) =>
+                        (unit.armor || 0) < 1 &&
+                        !preventsAllDamage(unit) &&
+                        remainingLife(unit) <= 1
                 );
                 if (killed.length === 0) {
                     return 0;

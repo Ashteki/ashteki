@@ -130,6 +130,54 @@ describe('Bot attacks with plannedAttack', function () {
         });
     });
 
+    describe('against an exhausted Turtle Guard', function () {
+        // Durah's game 3: Turtle Guard's Withdraw prevents all damage to it while it is
+        // exhausted, but the bot attacked it with Cerulean Diver, then Glory Aspirant, as a free
+        // kill of a 1-life unit, and lost the exhausted Diver to Cinder Spirit
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['turtle-guard'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm'],
+                    spellboard: []
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'saria-guideman',
+                    inPlay: ['cerulean-diver'],
+                    spellboard: [],
+                    dicepool: ['illusion', 'illusion', 'illusion', 'illusion']
+                }
+            });
+            this.turtleGuard.tokens.damage = 2;
+            this.turtleGuard.exhaust();
+            // Withdraw's condition is checked with the game state
+            this.game.checkGameState(true);
+            this.aradelSummergaard.usedGuardThisRound = true;
+        });
+
+        it('does not count the attack as a kill', function () {
+            const player = this.player2.player;
+            const planner = player.botController.turnPolicy.attackPlanner(player.profile);
+            const attack = planner
+                .unitAttacks([this.ceruleanDiver])
+                .find((option) => option.target === this.turtleGuard);
+
+            expect(planner.unitAttackKills(this.ceruleanDiver, this.turtleGuard)).toEqual([]);
+            expect(attack ? attack.score : 0).not.toBeGreaterThan(0);
+        });
+
+        it('attacks the phoenixborn instead', function () {
+            this.player1.endTurn();
+            expect(this.aradelSummergaard.damage).toBe(1);
+            expect(this.turtleGuard.damage).toBe(2);
+        });
+    });
+
     describe('with no blockers in the way', function () {
         beforeEach(setup([], ['hammer-knight', 'iron-worker']));
 
@@ -287,11 +335,13 @@ describe('Bot attacks with plannedAttack', function () {
     describe('with a free kill and an ally it could play instead', function () {
         // Iron Worker (2/2) kills the exhausted Mist Spirit (1/1) unharmed, or Aradel guards
         // it and deals no damage back. Gorrenrock Brawler would block a phoenixborn attack.
-        // The unit attack scores less than the ally
+        // The unit attack scores less than the ally, Dreamlock Mage (2/3; a 1/1 Blackcloud
+        // Ninja scores less than the kill, now that every unit's keyword abilities no longer
+        // count as its own)
         const setupFreeKill = (botProfile) =>
             function () {
                 setup(['mist-spirit', 'gorrenrock-brawler'], ['iron-worker'], botProfile, [
-                    'blackcloud-ninja'
+                    'dreamlock-mage'
                 ]).call(this);
                 this.mistSpirit.exhaust();
             };
@@ -301,7 +351,7 @@ describe('Bot attacks with plannedAttack', function () {
 
             it('plays the ally, and does not attack', function () {
                 this.player1.endTurn();
-                expect(this.blackcloudNinja.location).toBe('play area');
+                expect(this.dreamlockMage.location).toBe('play area');
                 expect(this.game.attackState).toBeFalsy();
             });
         });
@@ -312,7 +362,7 @@ describe('Bot attacks with plannedAttack', function () {
             it('attacks the unit first, and keeps the ally in hand', function () {
                 this.player1.endTurn();
                 expect(this.game.attackState.target).toBe(this.mistSpirit);
-                expect(this.blackcloudNinja.location).toBe('hand');
+                expect(this.dreamlockMage.location).toBe('hand');
             });
 
             it('takes no attack that would damage the attacker', function () {

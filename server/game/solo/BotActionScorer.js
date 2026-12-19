@@ -11,7 +11,7 @@ const BotChoicePolicy = require('./BotChoicePolicy');
 const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
 const BotControllerHarm = require('./BotControllerHarm');
-const { abilityCount } = require('./BotCombat');
+const { abilityCount, preventsAllDamage } = require('./BotCombat');
 
 // What an action the bot could take is worth: the change it should make to the board
 // evaluation (BotEvaluation), costs included. The scorer predicts the action's effect from the
@@ -371,9 +371,13 @@ class BotActionScorer {
         if (action instanceof PlayAllyAction) {
             if (!this.player.isBattlefieldFull()) {
                 model.me.units.push(newUnit(card, this.harm()));
-                result.extra += this.allyAbilityValue(card);
-                if (this.playerTargets()) {
-                    this.applyEntersPlaySummons(card, model, result);
+                if (this.entersPlayAbilities()) {
+                    this.applyEntersPlay(card, model, result);
+                } else {
+                    result.extra += this.allyAbilityValue(card);
+                    if (this.playerTargets()) {
+                        this.applyEntersPlaySummons(card, model, result);
+                    }
                 }
             }
 
@@ -693,7 +697,7 @@ class BotActionScorer {
 
         // with fixedTargets: a game action aimed at given cards, not chosen (Blood Puppet's
         // Self Inflict deals its damage to itself), applied to each of them
-        const cards = this.fixedTargets() ? fixedCards(gameAction) : [];
+        const cards = this.fixedTargets() || result.fixedTargets ? fixedCards(gameAction) : [];
         if (cards.length > 0) {
             for (const card of cards) {
                 this.applyCardAction(gameAction, card, context, model, result);
@@ -722,6 +726,51 @@ class BotActionScorer {
 
     fixedTargets() {
         return !!(this.player.profile && this.player.profile.fixedTargets);
+    }
+
+    entersPlayAbilities() {
+        return !!(this.player.profile && this.player.profile.entersPlayAbilities);
+    }
+
+    /**
+     * With entersPlayAbilities: an ally's abilities that trigger as it comes into play (Old
+     * Salt's and Anchornaut's Throw 1) are read as any ability is, on a copy of the board with
+     * the ally in play, so a Throw with nothing worth hitting adds nothing, and Old Salt's
+     * damage to itself counts. One the model cannot read counts as an ability always has
+     * (AllyAbilityValue). Its abilities in play and its keywords count as allyAbilityValue counts them.
+     */
+    applyEntersPlay(card, model, result) {
+        const entersPlay = entersPlayAbilities(card);
+        // its abilities in play and its keywords
+        const kept = abilityCount(card);
+        if (this.harm() && BotControllerHarm.isLiability(card)) {
+            // its abilities are its drawbacks
+            return;
+        }
+
+        result.extra += Math.min(kept, MaxAllyAbilities) * AllyAbilityValue;
+        for (const ability of entersPlay) {
+            const trial = model.clone();
+            // fixedTargets: an action on the ally itself (Old Salt's damage token) is read
+            const read = { known: false, unknown: false, extra: 0, gaps: [], flats: [] };
+            read.fixedTargets = true;
+            try {
+                this.applyAbility(ability, trial, read, ability.createContext(this.player));
+            } catch (error) {
+                read.unknown = true;
+            }
+
+            this.revertSwaps(read);
+            if (read.known && !read.unknown && !read.unreadPayoff) {
+                model.me = trial.me;
+                model.opponent = trial.opponent;
+                result.extra += read.extra;
+                result.flats.push(...read.flats);
+            } else {
+                result.extra += AllyAbilityValue;
+                result.flats.push('enters play ability (flat)');
+            }
+        }
     }
 
     /**
@@ -1034,7 +1083,12 @@ class BotActionScorer {
         const name = gameAction.name;
         if ((name === 'damage' || isToken(gameAction, 'damage')) && amount !== null) {
             const armor = name === 'damage' && found.unit ? found.unit.armor : 0;
-            dealDamage(found, Math.max(0, amount - armor));
+            // a unit that prevents all damage (Turtle Guard exhausted, Glaciate) takes none
+            const prevented =
+                name === 'damage' && found.unit && found.unit.card
+                    ? preventsAllDamage(found.unit.card)
+                    : false;
+            dealDamage(found, prevented ? 0 : Math.max(0, amount - armor));
         } else if (RemovingActions.includes(name) && found.unit) {
             found.side.units.splice(found.side.units.indexOf(found.unit), 1);
             if (DestroyingActions.includes(name)) {
@@ -1281,11 +1335,19 @@ function applyPendingDamage(event, model) {
     }
 }
 
+// a point for each of a unit's abilities, up to MaxAllyAbilities: those it has in play and
+// the keywords it has (abilityCount: not the abilities every unit is given to carry out
+// keywords, which once gave nearly every unit the full 2), and those that trigger as it comes
+// into play
 function allyAbilityValue(card) {
-    const abilities = card.abilities;
-    const count =
-        abilities.actions.length + abilities.reactions.length + abilities.persistentEffects.length;
+    const count = abilityCount(card) + entersPlayAbilities(card).length;
     return Math.min(count, MaxAllyAbilities) * AllyAbilityValue;
+}
+
+function entersPlayAbilities(card) {
+    return card.abilities.reactions.filter(
+        (ability) => ability.properties && ability.properties.entersPlay
+    );
 }
 
 // whether using the action exhausts a card on the spellboard: a use that is lost if not taken

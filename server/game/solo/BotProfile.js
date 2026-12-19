@@ -120,6 +120,13 @@ const Profiles = {
         // games in the close matchups of the decks with such units; on by the user's choice, as
         // bots rarely punish a unit played early
         sideUnitTempo: true,
+        // an ally's abilities that trigger as it comes into play are read by the action scorer
+        // (Old Salt's and Anchornaut's Throw 1: nothing worth hitting, nothing added), not
+        // counted as a flat point each (BotActionScorer.applyEntersPlay); an action on the ally
+        // itself (Old Salt's damage token) is read there, as fixedTargets reads it. Durah's
+        // report. Against off (December 2026): 49% over 1200 games in the close Adventuring
+        // Party matchups and 200 in the close Ascendancy ones; on by the user's choice
+        entersPlayAbilities: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -243,6 +250,9 @@ const Experiments = {
     // with rerollValue the scorer counts each of its basic dice a re-roll would improve
     // (Magnificence: BotActionScorer.applyReroll)
     statSwap: { statSwaps: true, rerollValue: 0.1 },
+    // an ally's abilities that trigger as it comes into play count a flat point each, as
+    // before entersPlayAbilities
+    entersPlayFlat: { entersPlayAbilities: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five

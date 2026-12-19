@@ -263,7 +263,9 @@ describe('Bot controller harm (controllerHarm)', function () {
         });
 
         it("counts Stitch's puppet when Blood Puppeteer is played", function () {
-            const plain = { controllerHarm: 0, fixedTargets: false };
+            // with enters-play abilities counted flat, as playerTargets was written for
+            const flat = { entersPlayAbilities: false };
+            const plain = { ...flat, controllerHarm: 0, fixedTargets: false };
             // a 0/2 puppet is worth having when its harm is not counted
             expect(
                 this.scoreWith({ ...plain, playerTargets: true }, this.bloodPuppeteer)
@@ -271,9 +273,17 @@ describe('Bot controller harm (controllerHarm)', function () {
                 this.scoreWith({ ...plain, playerTargets: false }, this.bloodPuppeteer)
             );
             // and costs when it is
-            expect(this.scoreWith({}, this.bloodPuppeteer)).toBeLessThan(
-                this.scoreWith({ playerTargets: false }, this.bloodPuppeteer)
+            expect(this.scoreWith(flat, this.bloodPuppeteer)).toBeLessThan(
+                this.scoreWith({ ...flat, playerTargets: false }, this.bloodPuppeteer)
             );
+        });
+
+        it('reads Stitch with entersPlayAbilities, the puppet and its harm', function () {
+            // Stitch read as an ability: the puppet counts whether or not playerTargets is on,
+            // and its harm counts against it
+            expect(
+                this.scoreWith({ controllerHarm: 0, playerTargets: false }, this.bloodPuppeteer)
+            ).toBeGreaterThan(this.scoreWith({}, this.bloodPuppeteer));
         });
     });
     describe("a Blood Puppet the opponent summons onto the bot's battlefield", function () {

@@ -1,4 +1,5 @@
 const BotActionScorer = require('../../../server/game/solo/BotActionScorer');
+const { abilityCount } = require('../../../server/game/solo/BotCombat');
 const { getProfile } = require('../../../server/game/solo/BotProfile');
 const {
     BoardModel,
@@ -154,13 +155,8 @@ describe('Bot action scorer', function () {
         beforeEach(function () {
             this.defaultSummon = this.scoreOf(this.summonFrostbackBear);
             this.bot.profile = getProfile('default');
-            const abilities = this.frostbackBear.abilities;
-            this.bearAbilities = Math.min(
-                2,
-                abilities.actions.length +
-                    abilities.reactions.length +
-                    abilities.persistentEffects.length
-            );
+            // its abilities in play and its keywords, as abilityCount counts them
+            this.bearAbilities = Math.min(2, abilityCount(this.frostbackBear));
             // frostback bear (2/3) and its abilities, for the 2 dice the summon costs
             this.perUse = 5 + this.bearAbilities - 2 * Weights.readyDie;
         });

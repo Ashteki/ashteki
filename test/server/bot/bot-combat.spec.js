@@ -17,6 +17,15 @@ describe('BotCombat', function () {
         expect(unitValue(unit(2, 3, 1))).toBe(4);
     });
 
+    it('takes no damage in a fight when it prevents all damage', function () {
+        const shielded = { ...unit(2, 3, 2), preventsAllDamage: true };
+        expect(fight(unit(1, 1), shielded, false)).toEqual({
+            attackerDies: false,
+            defenderDies: false
+        });
+        expect(fight(unit(1, 1), unit(2, 3, 2), false).defenderDies).toBe(true);
+    });
+
     it('adds the ability weight for each ability a unit has', function () {
         const card = {
             attack: 1,

@@ -1,7 +1,8 @@
 const { Magic } = require('../../constants');
 
-// Rough combat estimates for bot decisions. They use attack, life, wounds, armor and an attached
-// astral die only, and ignore other card abilities (damage prevention, triggered effects), so
+// Rough combat estimates for bot decisions. They use attack, life, wounds, armor, an attached
+// astral die and effects that prevent all damage only, and ignore other card abilities (other
+// damage prevention, triggered effects), so
 // they are a guide, not a forecast. A unit's value can count how many abilities it has
 // (abilityCount), but not what they do.
 
@@ -102,9 +103,28 @@ function attacksFirst(card) {
 }
 
 // a unit's armor prevents that much of each blow, and an astral die on it the first point of
-// the first blow (one fight is one blow)
+// the first blow (one fight is one blow); a unit that prevents all damage takes none
 function damageDealt(source, card) {
+    if (preventsAllDamage(card)) {
+        return 0;
+    }
+
     return Math.max(0, source.attack - (card.armor || 0) - preventsOnce(card));
+}
+
+/**
+ * Whether an effect on the card prevents all damage dealt to it: Turtle Guard's Withdraw while it
+ * is exhausted, Glaciate, Safeguard. Safeguard's only prevents the opponent's damage, but the
+ * bot asks this of damage from the other side (a fight, its own attack or spell), so a condition
+ * on whose damage it is is taken to hold. A plain object standing for a unit can say so with
+ * preventsAllDamage.
+ */
+function preventsAllDamage(card) {
+    if (Array.isArray(card.effects) && typeof card.anyEffect === 'function') {
+        return card.effects.some((effect) => effect.type === 'preventAllDamage');
+    }
+
+    return !!card.preventsAllDamage;
 }
 
 // the damage an astral die attached to the card prevents, once, before it leaves the card
@@ -140,5 +160,6 @@ module.exports = {
     fight,
     blockScore,
     damageDealt,
+    preventsAllDamage,
     preventsOnce
 };

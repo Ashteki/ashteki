@@ -2,7 +2,7 @@ const logger = require('../../log');
 const { BattlefieldTypes, Magic } = require('../../constants');
 const Die = require('../Die');
 const SequentialForEachAction = require('../GameActions/SequentialForEachAction');
-const { preventsOnce } = require('./BotCombat');
+const { preventsAllDamage, preventsOnce } = require('./BotCombat');
 const BotControllerHarm = require('./BotControllerHarm');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
@@ -40,6 +40,9 @@ const HelpfulEffects = [
     'preventDamage',
     'quickStrike'
 ];
+// what harming a ready opposing unit adds over an exhausted one: less than a point of value,
+// so it only breaks ties
+const ReadyTargetBonus = 0.5;
 const HarmfulEffects = ['abilityRestrictions', 'blank', 'bound', 'exhausted', 'feeble'];
 const ModifyEffects = ['modifyAttack', 'modifyLife', 'modifyRecover'];
 // with attachedEffects: more effects an alteration may give its unit, and how much each counts
@@ -159,11 +162,11 @@ class BotChoicePolicy {
      * @param {number} damage - the damage each hit deals
      * @param {Object} stats - the unit's life and damage (the card, or the scorer's model of it)
      * @param {number} [hits] - the hits it can take, armor preventing damage from each, and an
-     *   astral die on the card 1 damage once
+     *   astral die on the card 1 damage once, and none destroyed if it prevents all damage
      * @param {Object} [card] - the card, when stats are the model's
      */
     destroys(damage, stats, hits = 1, card = stats) {
-        if (stats.life === undefined || stats.damage === undefined) {
+        if (stats.life === undefined || stats.damage === undefined || preventsAllDamage(card)) {
             return false;
         }
 
@@ -334,7 +337,14 @@ class BotChoicePolicy {
             return 1;
         }
 
-        return 10 + this.cardValue(card);
+        // between units of the same value, harm the one still ready: it can block or attack
+        // this round (Durah's game 4: Reverberate killed an exhausted Stellar Oracle, not the
+        // ready one beside it)
+        const ready =
+            effect === 'harm' && BattlefieldTypes.includes(card.type) && !card.exhausted
+                ? ReadyTargetBonus
+                : 0;
+        return 10 + this.cardValue(card) + ready;
     }
 
     cardValue(card) {
