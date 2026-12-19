@@ -18,7 +18,7 @@ module.exports.init = function (server) {
         '/api/bot/games',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            if (!req.user.permissions || !req.user.permissions.canManageGames) {
+            if (!req.user.permissions?.isAdmin) {
                 return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 
