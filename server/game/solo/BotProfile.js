@@ -106,6 +106,11 @@ const Profiles = {
         // 20% to 35%, overall unchanged at 42%
         pbDamageByLife: true,
         blockCost: true,
+        // rule out an attack that exhausts the blockers the bot needs to survive the
+        // opponent's next attack, unless it wins the game (BotAttackPlanner.exposesLethal).
+        // Durah's game 2: the bot's only unit attacked an exhausted unit, and an unblocked 3
+        // attack took its last 3 life
+        lethalGuard: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -223,6 +228,8 @@ const Experiments = {
     // plays the unit then (BotTurnPolicy.holdSideUnits, lastChanceUnit). Durah's report: Light
     // Swordsman played a turn early, then destroyed by a 1-damage ping before it attacked
     sideTempo: { sideUnitTempo: true },
+    // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
+    lethalOpen: { lethalGuard: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
     // at random (ffRandom), to measure BotFFStrategy's choice against the decks' and chance
     ffOwn: { firstFive: 'own' },

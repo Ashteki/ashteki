@@ -280,6 +280,7 @@ class BotTurnPolicy {
             pbDamageByLife: profile.pbDamageByLife,
             blockCost: profile.blockCost,
             attackerExhaustion: profile.attackerExhaustion,
+            lethalGuard: profile.lethalGuard,
             unitAbility: profile.unitAbilityValue
         });
     }

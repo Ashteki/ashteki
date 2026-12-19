@@ -34,6 +34,9 @@ class BotAttackPlanner {
      *   it this round: an attacker's while the opponent can still attack (so it could have
      *   blocked), a target's while the opponent has not passed its main action (so it could
      *   have attacked with it). The damage always counts
+     * @param {boolean} [weights.lethalGuard] - rule out an attack that leaves the bot's
+     *   phoenixborn open to a lethal attack on the opponent's next turn (exposesLethal), unless
+     *   the attack itself wins the game
      */
     constructor(player, weights = {}) {
         this.player = player;
@@ -43,6 +46,7 @@ class BotAttackPlanner {
         this.pbDamageByLife = !!weights.pbDamageByLife;
         this.blockCost = !!weights.blockCost;
         this.attackerExhaustion = weights.attackerExhaustion || false;
+        this.lethalGuard = !!weights.lethalGuard;
         this.rules = new DefenceRules();
         // with the deathTriggers profile setting: what units dying in an attack gives the bot
         this.triggers = BotDeathTriggers.forPlayer(player);
@@ -58,9 +62,73 @@ class BotAttackPlanner {
         }
 
         // unit attacks first, so they win ties: they make the phoenixborn guard or lose a unit
-        const options = [...this.unitAttacks(attackers), ...this.pbAttacks(attackers)];
+        const options = this.guardLethal([
+            ...this.unitAttacks(attackers),
+            ...this.pbAttacks(attackers)
+        ]);
         const best = options.sort((a, b) => b.score - a.score)[0];
         return best && best.score > 0 ? best : null;
+    }
+
+    /**
+     * With lethalGuard: the options, less those that expose the bot's phoenixborn to a lethal
+     * attack (an attack that wins the game is kept).
+     */
+    guardLethal(options) {
+        if (!this.lethalGuard) {
+            return options;
+        }
+
+        return options.filter((option) => option.lethal || !this.exposesLethal(option));
+    }
+
+    /**
+     * Whether an attack leaves the bot's phoenixborn open to a lethal attack on the opponent's
+     * turn, which always follows one in which the bot attacks: the opponent's ready units, less
+     * those the attack is expected to destroy, could deal its life left against the bot's ready
+     * units that did not attack, each blocking one of the biggest attackers it can block, when
+     * against all of its ready units they could not. Dice powers, spells and abilities that
+     * would add damage or clear blockers are not counted.
+     * @param {{attackers: Object[], kills: Object[]}} option
+     */
+    exposesLethal(option) {
+        const pb = this.player.phoenixborn;
+        if (!pb) {
+            return false;
+        }
+
+        const life = remainingLife(pb);
+        const kills = option.kills || [];
+        const threats = this.opponent.unitsInPlay.filter(
+            (u) => !u.exhausted && u.attack > 0 && !kills.includes(u)
+        );
+        if (threats.length === 0) {
+            return false;
+        }
+
+        const ready = this.player.unitsInPlay.filter((u) => !u.exhausted);
+        const left = ready.filter((u) => !option.attackers.includes(u));
+        return (
+            this.unblockedDamage(threats, left) >= life &&
+            this.unblockedDamage(threats, ready) < life
+        );
+    }
+
+    // the damage attackers deal a phoenixborn when each blocker blocks one of the biggest
+    // attackers it can, as a defender facing a lethal attack would
+    unblockedDamage(attackers, blockers) {
+        const free = [...blockers];
+        let damage = 0;
+        for (const attacker of [...attackers].sort((a, b) => b.attack - a.attack)) {
+            const blocker = free.find((b) => this.rules.blockTest(b, attacker));
+            if (blocker) {
+                free.splice(free.indexOf(blocker), 1);
+            } else {
+                damage += attacker.attack;
+            }
+        }
+
+        return damage;
     }
 
     /**
@@ -88,7 +156,7 @@ class BotAttackPlanner {
                 this.pbGuards(attacker, outcome)
             );
         });
-        return free.sort((a, b) => b.score - a.score)[0] || null;
+        return this.guardLethal(free).sort((a, b) => b.score - a.score)[0] || null;
     }
 
     value(unit) {
@@ -123,7 +191,14 @@ class BotAttackPlanner {
                 result.spent +
                 this.clearingValue(result.killedUnits) +
                 this.deathValue(result.killedUnits, damage);
-            options.push({ type: 'attack', target: pb, attackers: chosen, score });
+            options.push({
+                type: 'attack',
+                target: pb,
+                attackers: chosen,
+                score,
+                lethal,
+                kills: result.killedUnits
+            });
         }
 
         return options;
@@ -275,12 +350,19 @@ class BotAttackPlanner {
                     type: 'attack',
                     target,
                     attackers: [attacker],
-                    score: this.scoreUnitAttack(attacker, target)
+                    score: this.scoreUnitAttack(attacker, target),
+                    kills: this.unitAttackKills(attacker, target)
                 });
             }
         }
 
         return options;
+    }
+
+    // the target, if a unit attack is expected to destroy it: not when the phoenixborn guards
+    unitAttackKills(attacker, target) {
+        const outcome = fight(attacker, target, !target.exhausted);
+        return outcome.defenderDies && !this.pbGuards(attacker, outcome) ? [target] : [];
     }
 
     /**

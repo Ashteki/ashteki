@@ -44,6 +44,54 @@ describe('Bot attacks with plannedAttack', function () {
         });
     });
 
+    describe('when its only blocker is all that stops a lethal attack', function () {
+        // as in Durah's game 2: the bot has 3 life left, and its Iron Worker is the one unit
+        // that can block the Hammer Knight; the exhausted Anchornaut is a free kill
+        const lowLife = function () {
+            this.sariaGuideman.tokens.damage = this.sariaGuideman.life - 3;
+            if (this.anchornaut) {
+                this.anchornaut.exhausted = true;
+            }
+
+            this.aradelSummergaard.usedGuardThisRound = true;
+        };
+
+        describe('with the default profile', function () {
+            beforeEach(setup(['hammer-knight', 'anchornaut'], ['iron-worker']));
+
+            it('does not attack, and keeps its blocker ready', function () {
+                lowLife.call(this);
+                this.player1.endTurn();
+                expect(this.game.attackState).toBeFalsy();
+                expect(this.ironWorker.exhausted).toBe(false);
+            });
+        });
+
+        describe('with lethalOpen', function () {
+            beforeEach(setup(['hammer-knight', 'anchornaut'], ['iron-worker'], 'lethalOpen'));
+
+            it('takes the free kill', function () {
+                lowLife.call(this);
+                this.player1.endTurn();
+                expect(this.game.attackState.target).toBe(this.anchornaut);
+            });
+        });
+
+        describe('when the attack wins the game', function () {
+            // the Hammer Knight can block one attacker; the other deals Aradel's last 2 life
+            beforeEach(setup(['hammer-knight'], ['iron-worker', 'frostback-bear']));
+
+            it('attacks the phoenixborn with both units anyway', function () {
+                lowLife.call(this);
+                this.aradelSummergaard.tokens.damage = this.aradelSummergaard.life - 2;
+                this.player1.endTurn();
+                expect(this.game.attackState.target).toBe(this.aradelSummergaard);
+                expect(this.ironWorker.isAttacker).toBe(true);
+                expect(this.frostbackBear.isAttacker).toBe(true);
+            });
+        });
+    });
+
     describe('with no blockers in the way', function () {
         beforeEach(setup([], ['hammer-knight', 'iron-worker']));
 
