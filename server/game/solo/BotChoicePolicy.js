@@ -108,9 +108,10 @@ class BotChoicePolicy {
         const hits = damage ? 1 + this.followUpHits(actions, context, targetName) : 0;
         return cards
             .map((card) => {
-                const effect =
-                    fixedEffect ||
-                    this.getEffect(actions, this.contextFor(context, targetName, card));
+                const effect = returnsFromPile(actions, card)
+                    ? 'help'
+                    : fixedEffect ||
+                      this.getEffect(actions, this.contextFor(context, targetName, card));
                 let score = this.scoreCard(card, effect, removedTokens);
                 if (score > 0 && damage && this.destroys(damage, card, hits)) {
                     // damage that destroys a unit beats more damage on a bigger one, also when
@@ -468,5 +469,17 @@ function numericValue(effect) {
 }
 
 BotChoicePolicy.numericValue = numericValue;
+
+// whether the actions only return the card to its owner's hand from a pile (the discard pile),
+// not from play: a card gained (Moon's Blessing's ready spell), where a unit returned from play
+// is harmed. Read from where the card is, as the action's locations are reset to their defaults
+// (play area and spellboard) when the engine checks the ability
+function returnsFromPile(actions, card) {
+    return (
+        actions.length > 0 &&
+        actions.every((a) => a.name === 'returnToHand') &&
+        !['play area', 'spellboard'].includes(card.location)
+    );
+}
 
 module.exports = BotChoicePolicy;
