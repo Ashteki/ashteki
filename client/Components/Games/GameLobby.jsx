@@ -19,6 +19,17 @@ import LoadReplay from './LoadReplay';
 import { useNavigate } from 'react-router-dom';
 import { gameTypes } from '../../util';
 import { toast } from 'react-toastify';
+import { canPlayBot } from '../../botAccess.mjs';
+
+// the bot's button says who it is open to: no header once everyone can play it
+const botHeader = (botAccess) => {
+    if (botAccess === 'everyone') {
+        return undefined;
+    }
+
+    return 'Alpha Test';
+    // return botAccess === 'supporters' ? 'Premium' : 'Alpha Test';
+};
 
 const GameLobby = ({ gameId }) => {
     const dispatch = useDispatch();
@@ -43,7 +54,8 @@ const GameLobby = ({ gameId }) => {
         shallowEqual
     );
     const user = useSelector((state) => state.account.user);
-    const showBot = user?.permissions?.playtester;
+    const botAccess = useSelector((state) => state.lobby.botAccess);
+    const showBot = canPlayBot(user, botAccess);
     const [currentFilter, setCurrentFilter] = useState(filterDefaults);
     const [showPairings, setShowPairings] = useState(false);
     const [replayLoad, setReplayLoad] = useState(false);
@@ -156,8 +168,7 @@ const GameLobby = ({ gameId }) => {
                                     {showBot && (
                                         <PictureButton
                                             text='Bound Soul'
-                                            header='Alpha Test'
-                                            // header='Premium'
+                                            header={botHeader(botAccess)}
                                             imageClass='bot'
                                             onClick={() => handleNewGameClick(gameTypes.bot)}
                                         />

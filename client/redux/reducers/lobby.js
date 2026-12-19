@@ -263,6 +263,9 @@ function handleMessage(action, state) {
         case 'banner':
             newState.notice = action.args[0];
             break;
+        case 'botaccess':
+            newState.botAccess = action.args[0];
+            break;
         case 'gamestate':
             newState = handleGameState(action, state);
 

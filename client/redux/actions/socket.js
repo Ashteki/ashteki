@@ -143,6 +143,7 @@ const messages = [
     'passworderror',
     'lobbymessages',
     'banner',
+    'botaccess',
     'cleargamestate',
     'gameerror'
 ];

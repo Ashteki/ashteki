@@ -245,7 +245,8 @@ describe('pending games', function () {
     it('restores a game against the bot with its profile', async function () {
         const store = new PendingGameStore(fakeRedis());
         const oldLobby = makeLobby(store);
-        oldLobby.configService.getValue = () => ({ meditateMore: 1 });
+        oldLobby.configService.getValue = (key) =>
+            key === 'botProfiles' ? { meditateMore: 1 } : 'everyone';
         await oldLobby.onNewGame(connect(oldLobby, 'alice', 'a1'), {
             name: 'bot game',
             gameFormat: 'standard',

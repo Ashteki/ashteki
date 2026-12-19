@@ -15,6 +15,7 @@ const User = require('./models/User');
 const { sortBy } = require('./Array');
 const DummyUser = require('./models/DummyUser.js');
 const { chooseProfile } = require('./game/solo/BotProfile');
+const { botAccessLevel, canPlayBot } = require('./botAccess');
 const CampaignDeckValidator = require('./CampaignDeckValidator.js');
 
 // how long a player who loses the lobby connection keeps their seat in a game that has not started
@@ -401,6 +402,7 @@ class Lobby {
 
         this.sendUserListFilteredWithBlockList(socket, this.getUserList());
         this.broadcastGameList(socket);
+        socket.send('botaccess', botAccessLevel(this.configService));
 
         if (!socket.user) {
             return;
@@ -659,6 +661,13 @@ class Lobby {
     }
 
     async onNewGame(socket, gameDetails) {
+        if (
+            gameDetails.newGameType === 'bot' &&
+            !canPlayBot(socket.user, botAccessLevel(this.configService))
+        ) {
+            return;
+        }
+
         if (!socket.user.permissions.canManageTournaments || !gameDetails.tournament) {
             let existingGame = this.findGameForUser(socket.user.username);
             if (existingGame) {

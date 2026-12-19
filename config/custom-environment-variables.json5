@@ -8,6 +8,7 @@
         __name: 'BOT_PROFILES',
         __format: 'json'
     },
+    botAccess: 'BOT_ACCESS',
 
     storage: {
         connectionString: 'AZURE_STORAGE_CONNECTION_STRING',

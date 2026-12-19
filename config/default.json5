@@ -10,6 +10,10 @@
     // server/game/solo/BotProfile.js). The games record the profile; GET /api/bot/games reports
     // them. Set in production with the BOT_PROFILES environment variable, as JSON
     botProfiles: { default: 1 },
+    // Who may play the lobby bot: 'playtesters', 'supporters' (Patreon supporters and
+    // playtesters) or 'everyone' (server/botAccess.js). Set in production with the BOT_ACCESS
+    // environment variable
+    botAccess: 'playtesters',
     /*
      * Other global configurations used, but not specified, include:
      *  - sentryDsn (for production only) - DON'T USE THIS, use process.env.SENTRY_DSN
