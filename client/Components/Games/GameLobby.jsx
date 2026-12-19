@@ -21,16 +21,6 @@ import { gameTypes } from '../../util';
 import { toast } from 'react-toastify';
 import { canPlayBot } from '../../botAccess.mjs';
 
-// the bot's button says who it is open to: no header once everyone can play it
-const botHeader = (botAccess) => {
-    if (botAccess === 'everyone') {
-        return undefined;
-    }
-
-    return 'Alpha Test';
-    // return botAccess === 'supporters' ? 'Premium' : 'Alpha Test';
-};
-
 const GameLobby = ({ gameId }) => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -168,7 +158,9 @@ const GameLobby = ({ gameId }) => {
                                     {showBot && (
                                         <PictureButton
                                             text='Bound Soul'
-                                            header={botHeader(botAccess)}
+                                            // later, by who it is open to: 'Premium' for
+                                            // supporters, no header for everyone
+                                            header='Alpha Test'
                                             imageClass='bot'
                                             onClick={() => handleNewGameClick(gameTypes.bot)}
                                         />
