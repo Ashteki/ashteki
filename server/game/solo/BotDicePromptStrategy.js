@@ -28,6 +28,11 @@ class BotDicePromptStrategy {
         } else if (prompt.properties.owner === 'self') {
             // choose basic dice
             selectPool = this.player.dice.filter((d) => d.level === Level.Basic);
+        } else if (prompt.properties.owner !== 'opponent' && rerollsDice(prompt)) {
+            // a re-roll of a player's dice (Magnificence): its own ready basic dice, which
+            // come up better two times in three
+            const legal = prompt.selector.getAllLegalTargets(prompt.context);
+            selectPool = diceToReroll(legal, this.player);
         } else if (prompt.properties.owner === 'opponent' && lowersDice(prompt)) {
             // the opposing dice that switch off the opponent's reactions (illusion power)
             const legal = prompt.selector.getAllLegalTargets(prompt.context);
@@ -77,11 +82,24 @@ function lowersDice(prompt) {
     return [].concat(prompt.properties.gameAction || []).some((action) => isLowering(action));
 }
 
+function rerollsDice(prompt) {
+    const actions = [].concat(prompt.properties.gameAction || []);
+    return actions.length > 0 && actions.every((action) => action.name === 'rerollDice');
+}
+
+// the player's ready basic dice among the legal dice: a re-roll can only improve them
+function diceToReroll(dice, player) {
+    return dice.filter(
+        (die) => die.owner === player && !die.exhausted && die.level === Level.Basic
+    );
+}
+
 function isLowering(action) {
     return action.name === 'changeDie' && action.change === 'lower';
 }
 
 module.exports = BotDicePromptStrategy;
 module.exports.isLowering = isLowering;
+module.exports.diceToReroll = diceToReroll;
 module.exports.ownDiceToLower = ownDiceToLower;
 module.exports.pendingDamage = pendingDamage;

@@ -240,7 +240,9 @@ const Experiments = {
     // steps act on it, and swaps it back before judging the board; the policy ranks the later
     // steps' targets by the model's life and damage (BotChoicePolicy.scoreSwap,
     // BotActionScorer.applySwap)
-    statSwap: { statSwaps: true },
+    // with rerollValue the scorer counts each of its basic dice a re-roll would improve
+    // (Magnificence: BotActionScorer.applyReroll)
+    statSwap: { statSwaps: true, rerollValue: 0.1 },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five

@@ -1,5 +1,5 @@
 const logger = require('../../log');
-const { BattlefieldTypes, CardType, Magic } = require('../../constants');
+const { BattlefieldTypes, CardType, Level, Magic } = require('../../constants');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
@@ -36,6 +36,8 @@ const MaxAllyAbilities = 2;
 // with lowerOwnDice: what lowering one of its own dice a level costs (a ready die is worth
 // readyDie, 0.4; a lowered die is still ready, with a weaker face)
 const LoweredDie = 0.2;
+// a basic die re-rolled (Magnificence) comes up class or power two times in three: a small,
+// likely gain, set by the profile's rerollValue
 // with controllerHarm: what a unit that cannot block and has no attack costs its controller
 const IdleUnit = 1;
 // how many 'then' steps deep the thenSteps reader follows a chain (Brilliant Display builds one
@@ -867,8 +869,48 @@ class BotActionScorer {
         result.known = true;
     }
 
+    /**
+     * With rerollValue: a die target that re-rolls dice (Magnificence), as the bot's dice
+     * prompt answers it: its own ready basic dice (BotDicePromptStrategy.diceToReroll), less
+     * those a basic part of the ability's dice cost will spend, each worth rerollValue.
+     */
+    applyReroll(target, context, result) {
+        const legal = target.selector.getAllLegalTargets(context);
+        const basicCost = ((context.ability && context.ability.cost) || [])
+            .filter((cost) => typeof cost.getDiceReq === 'function')
+            .reduce(
+                (sum, cost) =>
+                    sum +
+                    diceCount(
+                        cost
+                            .getDiceReq(context)
+                            .filter((req) => !Array.isArray(req) && req.level === Level.Basic)
+                    ),
+                0
+            );
+        const count = Math.min(
+            target.properties.numDice || 1,
+            Math.max(0, BotDicePromptStrategy.diceToReroll(legal, this.player).length - basicCost)
+        );
+        result.extra += count * this.player.profile.rerollValue;
+        result.skipped = count === 0;
+        result.known = true;
+    }
+
     applyTarget(target, context, model, result) {
         const gameActions = [].concat(target.properties.gameAction || []);
+        if (
+            this.player.profile &&
+            this.player.profile.rerollValue &&
+            target instanceof AbilityTargetDie &&
+            target.properties.owner !== 'opponent' &&
+            gameActions.length > 0 &&
+            gameActions.every((a) => a.name === 'rerollDice')
+        ) {
+            this.applyReroll(target, context, result);
+            return;
+        }
+
         if (
             this.player.profile &&
             this.player.profile.lowerOwnDice &&

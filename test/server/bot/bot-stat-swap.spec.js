@@ -96,4 +96,73 @@ describe('Bot stat swaps (statSwaps)', function () {
             expect(this.score(this.frostbackBear)).toBeGreaterThan(20);
         });
     });
+
+    describe("Magnificence's re-roll", function () {
+        const rerollSetup = (botProfile) =>
+            function () {
+                this.setupTest({
+                    mode: 'bot',
+                    allowSetup: true,
+                    player1: {
+                        phoenixborn: 'aradel-summergaard',
+                        inPlay: ['iron-worker'],
+                        dicepool: ['natural', 'natural', 'charm', 'charm']
+                    },
+                    player2: {
+                        dummy: true,
+                        bot: true,
+                        botProfile,
+                        phoenixborn: 'victoria-glassfire',
+                        hand: ['magnificence'],
+                        dicepool: ['illusion', 'illusion', 'illusion', 'natural', 'charm']
+                    }
+                });
+                // one illusion power die for the cost, the other four basic
+                this.player2.dicepool.forEach(
+                    (die, i) => (die.level = i === 0 ? 'power' : 'basic')
+                );
+                this.player2.player.actions = { main: true, side: 1 };
+                this.play = () =>
+                    this.player2.player.getAllActions().find((a) => a.card === this.magnificence);
+                this.scorer = this.player2.player.botController.turnPolicy.scorer;
+            };
+
+        describe('as the bot plays it', function () {
+            beforeEach(rerollSetup('default'));
+
+            it('re-rolls its own ready basic dice', function () {
+                const rerolled = [];
+                this.game.on('onDiceRerolled', (event) => rerolled.push(...event.dice));
+                this.player2.player.actions = { main: false, side: 1 };
+                this.player1.player.actions = { main: true, side: 1 };
+                this.player1.endTurn();
+                expect(this.magnificence.location).toBe('discard');
+                expect(rerolled.length).toBe(4);
+                expect(rerolled.every((die) => die.owner === this.player2.player)).toBe(true);
+            });
+        });
+
+        describe('scored with rerollValue', function () {
+            beforeEach(rerollSetup('statSwap'));
+
+            it('counts each basic die it would re-roll', function () {
+                const play = this.play();
+                const withFour = this.scorer.score(play);
+                this.player2.dicepool[1].level = 'class';
+                this.player2.dicepool[2].level = 'class';
+                const withTwo = this.scorer.score(play);
+                expect(withFour - withTwo).toBeCloseTo(0.2, 5);
+            });
+
+            it('scores less than an unread re-roll did', function () {
+                const play = this.play();
+                const read = this.scorer.score(play);
+                this.player2.player.profile = Object.assign({}, this.player2.player.profile, {
+                    rerollValue: 0
+                });
+                // unread, the re-roll is a flat 1 (UnknownScore); read, 4 basic dice at 0.1
+                expect(this.scorer.score(play)).toBeCloseTo(read + 0.6, 5);
+            });
+        });
+    });
 });
