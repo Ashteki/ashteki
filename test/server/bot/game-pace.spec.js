@@ -249,31 +249,30 @@ describe('GamePace turn exchanges', function () {
     });
 
     it("reads each turn's change in dice and board lead for the turn player", function () {
+        const turn = (round, phase, alice, bob) =>
+            state(round, { alice, bob, state: { currentPhase: phase } });
+        const worker = unit('iron-worker', 'Ally', [{ id: 'spark' }]);
+        const wolf = unit('pack-wolf', 'Conjuration');
         const snapshots = [
-            { tag: 'begin-turn', state: state(1, { alice: side(5, [], true), bob: side(5) }) },
+            { tag: 'begin-turn', state: turn(1, 'playerturns', side(5, [], true), side(5)) },
             // alice spends two dice on an Iron Worker, bob one die to destroy it
-            { tag: 'ability', state: state(1, { alice: side(3, [], true), bob: side(4) }) },
+            { tag: 'ability', state: turn(1, 'playerturns', side(3, [], true), side(4)) },
+            { tag: 'begin-turn', state: turn(1, 'playerturns', side(3), side(4, [], true)) },
+            // bob spends two dice on an Iron Worker with a Spark on it, and a Pack Wolf
             {
                 tag: 'begin-turn',
-                state: state(1, { alice: side(3), bob: side(4, [], true) })
+                state: turn(1, 'playerturns', side(3, [], true), side(2, [worker, wolf]))
             },
-            // bob spends two dice on an Iron Worker with a Spark on it
+            // alice's Iron Rhino kills the Iron Worker, spending nothing this turn
             {
-                tag: 'begin-turn',
-                state: state(1, {
-                    alice: side(3, [], true),
-                    bob: side(2, [unit('iron-worker', 'Ally', [{ id: 'spark' }])])
-                })
+                tag: 'battle-resolved',
+                state: turn(1, 'playerturns', side(3, [], true), side(2, [wolf]))
             },
-            // alice's Iron Rhino kills it, spending nothing this turn; the
-            // next round has readied everyone's dice, so the dice spent come from totalDiceSpend
-            {
-                tag: 'prepare',
-                state: state(2, {
-                    alice: { ...side(5, [unit('iron-rhino', 'Conjuration')]), totalDiceSpend: 0 },
-                    bob: { ...side(5), totalDiceSpend: 0 }
-                })
-            }
+            // bob passes, ending the round
+            { tag: 'begin-turn', state: turn(1, 'playerturns', side(3), side(2, [wolf], true)) },
+            // the recovery phase destroys the Pack Wolf: no turn's doing
+            { tag: 'ability', state: turn(1, 'recovery', side(3), side(2)) },
+            { tag: 'prepare', state: turn(2, 'prepare', side(5), side(5)) }
         ];
         // alice has an Iron Rhino in play throughout
         for (const snapshot of snapshots) {
@@ -285,8 +284,9 @@ describe('GamePace turn exchanges', function () {
         const turns = turnExchanges(snapshots, this.values);
         expect(turns).toEqual([
             { round: 1, player: 'alice', diceDiff: -1, boardDiff: 0, spent: 2 },
-            { round: 1, player: 'bob', diceDiff: -2, boardDiff: 3, spent: 2 },
-            { round: 1, player: 'alice', diceDiff: 0, boardDiff: 3, spent: 0 }
+            { round: 1, player: 'bob', diceDiff: -2, boardDiff: 3.5, spent: 2 },
+            { round: 1, player: 'alice', diceDiff: 0, boardDiff: 3, spent: 0 },
+            { round: 1, player: 'bob', diceDiff: 0, boardDiff: 0, spent: 0 }
         ]);
     });
 

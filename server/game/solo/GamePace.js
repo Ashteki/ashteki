@@ -193,10 +193,12 @@ function boardValue(player, values) {
 }
 
 /**
- * What each turn exchanged: from a turn start to the next turn start in the same round (the
- * round's last turn to the next round's first snapshot, or the game's last), the change in the turn player's lead in ready dice (its ready dice less
- * the opponent's) and on the battlefield (battlefieldValues, its units less the opponent's), and
- * the ready dice it spent.
+ * What each turn exchanged: from a turn start to the next turn start in the same round, the
+ * change in the turn player's lead in ready dice (its ready dice less the opponent's) and on the
+ * battlefield (battlefieldValues, its units less the opponent's), and the ready dice it spent.
+ * The round's last turn ends at the last snapshot of the round's phase (the game saves one after
+ * each ability and battle), or at its own start when nothing happened (a pass): the recovery
+ * phase that follows, with the units it destroys, belongs to no turn.
  * @param {Object[]} snapshots
  * @param {Object} values - battlefieldValues
  * @returns {{round: number, player: string, diceDiff: number, boardDiff: number, spent: number}[]}
@@ -225,39 +227,21 @@ function turnExchanges(snapshots, values) {
             return;
         }
 
-        let end = null;
-        let nextRound = null;
+        let end = start;
         for (let i = index + 1; i < snapshots.length; i++) {
-            if (snapshots[i].state.round !== start.round) {
-                nextRound = snapshots[i].state;
+            const state = snapshots[i].state;
+            if (state.round !== start.round || state.currentPhase !== start.currentPhase) {
                 break;
             }
 
-            end = snapshots[i].state;
+            end = state;
             if (snapshots[i].tag === 'begin-turn') {
-                nextRound = null;
                 break;
             }
         }
 
         const before = lead(start, active.name);
-        let after;
-        if (nextRound) {
-            // the round's last turn: the board at the next round's start, and since recovery has
-            // readied the dice by then, the dice each player spent since the turn start
-            after = lead(nextRound, active.name);
-            const spent = (name) =>
-                (nextRound.players[name].totalDiceSpend || 0) -
-                (start.players[name].totalDiceSpend || 0);
-            const other = Object.keys(start.players).find((name) => name !== active.name);
-            after.ready = before.ready - spent(active.name);
-            after.dice = before.dice - spent(active.name) + (other ? spent(other) : 0);
-        } else if (end) {
-            after = lead(end, active.name);
-        } else {
-            return;
-        }
-
+        const after = lead(end, active.name);
         result.push({
             round: start.round,
             player: active.name,
