@@ -120,6 +120,13 @@ const Profiles = {
         // games in the close matchups of the decks with such units; on by the user's choice, as
         // bots rarely punish a unit played early
         sideUnitTempo: true,
+        // in round 1, the bot plays the books (ready spells) it wants from hand before it uses
+        // a summon, when the book's dice leave the summon payable
+        // (BotTurnPolicy.bookBeforeSummon), as players set out their books first; feedback on
+        // the bot (December 2026), the user: true in round 1, less so later. Against off: 51%
+        // over 1200 close Adventuring Party games, 54% over 200 close Ascendancy games; in every
+        // round (true) 50% and 51%
+        booksFirst: 'firstRound',
         // an ally's abilities that trigger as it comes into play are read by the action scorer
         // (Old Salt's and Anchornaut's Throw 1: nothing worth hitting, nothing added), not
         // counted as a flat point each (BotActionScorer.applyEntersPlay); an action on the ally
@@ -240,11 +247,9 @@ const Experiments = {
     dicePowersMore: { moreDicePowers: true },
     // side-action units played whenever they score, as before sideUnitTempo
     sideEager: { sideUnitTempo: false },
-    // in round 1, the bot plays the books (ready spells) it wants from hand before it summons a
-    // conjuration, when the book's dice leave the summon payable (BotTurnPolicy.bookBeforeSummon),
-    // as players set out their books first; feedback on the bot (December 2026), the user: true
-    // in round 1, less so later. booksFirstAlways does so in every round
-    booksFirst: { booksFirst: 'firstRound' },
+    // summons used whenever they outscore a book, as before booksFirst; booksFirstAlways plays
+    // the books first in every round, not only round 1
+    booksLate: { booksFirst: false },
     booksFirstAlways: { booksFirst: true },
     // a swap of a unit's attack and life for the turn (Magnificence, Body Inversion, Umbral
     // Acrobat's Invert) is read: the target policy scores it by what it sets up (an opposing
