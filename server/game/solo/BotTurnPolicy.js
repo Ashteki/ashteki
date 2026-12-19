@@ -2,6 +2,7 @@ const { Magic } = require('../../constants');
 const Dice = require('../dice');
 const Die = require('../Die');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
+const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
 const BotCostDice = require('./BotCostDice');
@@ -314,7 +315,54 @@ class BotTurnPolicy {
             return this.simulation.rescore(wanted, usesMainAction, this.scorer)[0] || null;
         }
 
-        return wanted[0] || null;
+        return this.bookBeforeSummon(wanted) || wanted[0] || null;
+    }
+
+    /**
+     * With the booksFirst profile setting ('firstRound' in round 1 only, true in every round):
+     * when the best action summons a conjuration, the best ready spell the bot wants to play
+     * from hand comes first, if its dice still leave the summon payable, as players set out all
+     * their books before they summon, most of all in round 1: the summon can
+     * still be used on a later turn of the round, while a book out sooner hides less of the
+     * plan and keeps the dice for answers. The scorer may rank the book lower, as its uses are
+     * counted at a share and spread over the rounds left.
+     * @param {Object[]} wanted - the actions the bot wants, best first
+     * @returns {Object|null} the book to play instead, or null
+     */
+    bookBeforeSummon(wanted) {
+        const setting = this.player.profile && this.player.profile.booksFirst;
+        if (
+            !setting ||
+            (setting === 'firstRound' && this.player.game.round !== 1) ||
+            wanted.length < 2
+        ) {
+            return null;
+        }
+
+        const summon = wanted[0];
+        if (!this.summons(summon)) {
+            return null;
+        }
+
+        const book = wanted.find((a) => a instanceof PlayReadySpellAction);
+        if (!book) {
+            return null;
+        }
+
+        const bookDice = Dice.matchDice(this.player.dice, diceReq(book, this.player), true);
+        const left = this.player.dice.filter((d) => !bookDice.includes(d));
+        return Dice.canMatch(left, diceReq(summon, this.player)) ? book : null;
+    }
+
+    // whether the action is an ability that summons a conjuration (not an ally played)
+    summons(action) {
+        if (action instanceof PlayAllyAction || action instanceof PlayReadySpellAction) {
+            return false;
+        }
+
+        return []
+            .concat(action.gameAction || [])
+            .some((gameAction) => gameAction.name === 'summon');
     }
 
     /**
@@ -523,17 +571,22 @@ class BotTurnPolicy {
             .getAllActions({ ignoreActionCost: true })
             .filter((action) => !(action.card instanceof Die))
             .every((action) => {
-                const context = action.createContext(this.player);
-                const diceReq = (action.cost || [])
-                    .filter((cost) => typeof cost.getDiceReq === 'function')
-                    .flatMap((cost) => cost.getDiceReq(context));
-                return diceReq.length === 0 || Dice.canMatch(others, diceReq);
+                const req = diceReq(action, this.player);
+                return req.length === 0 || Dice.canMatch(others, req);
             });
     }
 
     static actionKey(action) {
         return `${action.card.uuid}:${action.title}`;
     }
+}
+
+// the dice an action's costs ask for
+function diceReq(action, player) {
+    const context = action.createContext(player);
+    return (action.cost || [])
+        .filter((cost) => typeof cost.getDiceReq === 'function')
+        .flatMap((cost) => cost.getDiceReq(context));
 }
 
 function usesMainAction(action) {

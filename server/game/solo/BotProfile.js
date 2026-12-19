@@ -240,6 +240,12 @@ const Experiments = {
     dicePowersMore: { moreDicePowers: true },
     // side-action units played whenever they score, as before sideUnitTempo
     sideEager: { sideUnitTempo: false },
+    // in round 1, the bot plays the books (ready spells) it wants from hand before it summons a
+    // conjuration, when the book's dice leave the summon payable (BotTurnPolicy.bookBeforeSummon),
+    // as players set out their books first; feedback on the bot (December 2026), the user: true
+    // in round 1, less so later. booksFirstAlways does so in every round
+    booksFirst: { booksFirst: 'firstRound' },
+    booksFirstAlways: { booksFirst: true },
     // a swap of a unit's attack and life for the turn (Magnificence, Body Inversion, Umbral
     // Acrobat's Invert) is read: the target policy scores it by what it sets up (an opposing
     // unit destroyed, now or by the ability's later damage; more attack for the bot's own unit
