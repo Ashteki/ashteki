@@ -1,6 +1,7 @@
 const { Magic } = require('../../constants');
 const Dice = require('../dice');
 const Die = require('../Die');
+const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const BotActionScorer = require('./BotActionScorer');
 const BotBrain = require('./BotBrain');
 const BotCostDice = require('./BotCostDice');
@@ -98,7 +99,129 @@ class BotTurnPolicy {
             }
         }
 
+        const lastChance = this.lastChanceUnit();
+        if (lastChance) {
+            return { type: 'action', action: lastChance };
+        }
+
         return { type: 'end' };
+    }
+
+    /**
+     * With the sideUnitTempo profile setting: when the bot is about to pass (its turn ends with
+     * the main action unused), the best side-action unit it held back, so its dice are not left
+     * unused and the unit is there to block and attack later.
+     * @returns {Object|null}
+     */
+    lastChanceUnit() {
+        if (!this.player.actions.main || !this.heldUnits || this.heldUnits.length === 0) {
+            return null;
+        }
+
+        return this.heldUnits[0];
+    }
+
+    /**
+     * With the sideUnitTempo profile setting, the actions that put a unit into play with the
+     * side action are held back unless the unit attacks this turn: the best attack the bot
+     * could make with it in play includes it, and is worth more than the best action that
+     * takes the main action (as attackBefore weighs them). Such a unit's worth is the tempo of
+     * an attacker the opponent did not see coming; played a turn early, it is open to their
+     * removal before it attacks (Light Swordsman, 1 life, to Fire Adaptation's 1 damage).
+     * Held actions are kept in heldUnits, best first, for lastChanceUnit.
+     * @param {Object[]} wanted - the actions the bot wants, best first
+     * @returns {Object[]} those it takes now, best first
+     */
+    holdSideUnits(wanted) {
+        this.heldUnits = [];
+        const profile = this.player.profile || {};
+        if (!profile.sideUnitTempo) {
+            return wanted;
+        }
+
+        const bestMain = wanted.find(usesMainAction);
+        const result = [];
+        for (const action of wanted) {
+            const unit = this.sideUnit(action);
+            if (unit && !this.attacksThisTurn(unit, bestMain ? bestMain.weight : 0)) {
+                this.heldUnits.push(action);
+            } else {
+                result.push(action);
+            }
+        }
+
+        return result;
+    }
+
+    // with sideUnitTempo: whether the action puts a unit into play with the side action that
+    // would not attack this turn, so is not worth meditating for
+    isHeld(action) {
+        if (!(this.player.profile && this.player.profile.sideUnitTempo)) {
+            return false;
+        }
+
+        const unit = this.sideUnit(action);
+        return !!unit && !this.attacksThisTurn(unit, 0);
+    }
+
+    /**
+     * The unit an action puts into play using the side action and not the main one: an ally
+     * played from hand, or the conjuration a summon ability places. Null for any other action.
+     */
+    sideUnit(action) {
+        const costs = action.cost || [];
+        if (usesMainAction(action) || !costs.some((cost) => cost.actionType === 'side')) {
+            return null;
+        }
+
+        if (action instanceof PlayAllyAction) {
+            return action.card;
+        }
+
+        const context = action.createContext ? action.createContext(this.player) : null;
+        for (const gameAction of [].concat(action.gameAction || [])) {
+            if (gameAction.name !== 'summon') {
+                continue;
+            }
+
+            if (context) {
+                gameAction.update(context);
+            }
+
+            const conjuration = this.player.archives.find((c) => c.id === gameAction.conjuration);
+            if (conjuration) {
+                return conjuration;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether the unit, once in play, attacks this turn: the main action is still to come, and
+     * the best attack the planner sees with the unit among the attackers includes it and
+     * outweighs the best main action (attackWeight, as attackBefore).
+     */
+    attacksThisTurn(unit, mainWeight) {
+        const profile = this.player.profile || {};
+        if (!this.player.actions.main || !profile.plannedAttack || !(unit.attack > 0)) {
+            return false;
+        }
+
+        const planner = this.attackPlanner(profile);
+        const attackers = [
+            ...this.player.unitsInPlay.filter((u) => u.canAttack() && u.attack > 0),
+            unit
+        ];
+        const best = [...planner.unitAttacks(attackers), ...planner.pbAttacks(attackers)].sort(
+            (a, b) => b.score - a.score
+        )[0];
+        if (!best || best.score <= 0 || !best.attackers.includes(unit)) {
+            return false;
+        }
+
+        const weight = profile.attackWeight || 0;
+        return weight > 0 ? best.score * weight >= mainWeight : mainWeight <= 0;
     }
 
     /**
@@ -182,7 +305,7 @@ class BotTurnPolicy {
     }
 
     chooseAction(tried) {
-        const wanted = this.wantedActions(this.player.getAllActions(), tried);
+        const wanted = this.holdSideUnits(this.wantedActions(this.player.getAllActions(), tried));
         const simulation = BotSimulation.settings(this.player);
         if (simulation && this.player.actions.main && wanted.some(usesMainAction)) {
             // with simulateMain, the best main actions are judged by playing them in a copy
@@ -207,7 +330,7 @@ class BotTurnPolicy {
         const wanted = this.wantedActions(
             this.player.getAllActions({ ignoreDiceCost: true }),
             tried
-        ).filter((a) => a.weight > minWeight);
+        ).filter((a) => a.weight > minWeight && !this.isHeld(a));
         return this.meditation.plan(wanted);
     }
 

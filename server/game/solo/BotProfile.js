@@ -217,6 +217,12 @@ const Experiments = {
     // affordable action needs, and the natural power before its cards when the die is spare
     // (BotTurnPolicy.weightSpareDicePower)
     dicePowersMore: { moreDicePowers: true },
+    // a unit put into play with the side action (an ally, a summon) is held back unless it
+    // attacks this turn, in the best attack, as players play one for the tempo of an attacker
+    // the opponent did not see coming; when the bot would pass with its main action unused it
+    // plays the unit then (BotTurnPolicy.holdSideUnits, lastChanceUnit). Durah's report: Light
+    // Swordsman played a turn early, then destroyed by a 1-damage ping before it attacked
+    sideTempo: { sideUnitTempo: true },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
     // at random (ffRandom), to measure BotFFStrategy's choice against the decks' and chance
     ffOwn: { firstFive: 'own' },
