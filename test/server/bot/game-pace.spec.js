@@ -2,7 +2,13 @@ const BotGameRunner = require('../../../server/game/solo/BotGameRunner');
 const { loadCards } = require('../../../server/services/CardDataLoader');
 const { loadPrecons } = require('../../../server/services/PreconDataLoader');
 const { Pseudonyms, fromJson, decks, winner } = require('../../../server/game/solo/ReplayFile');
-const { gamePace, averagePace } = require('../../../server/game/solo/GamePace');
+const {
+    gamePace,
+    averagePace,
+    battlefieldValues,
+    turnExchanges,
+    exchangeSummary
+} = require('../../../server/game/solo/GamePace');
 
 // a replay state with two players, alice going first
 function state(round, extra = {}) {
@@ -214,6 +220,90 @@ describe('GamePace', function () {
         expect(average[0].samples).toBe(2);
         expect(average[0].diceSpent).toBe(2);
         expect(average[0].played.Ally).toBe(1);
+    });
+});
+
+describe('GamePace turn exchanges', function () {
+    beforeAll(function () {
+        this.values = battlefieldValues(loadCards());
+    });
+
+    const die = (exhausted = false) => ({ magic: 'natural', location: 'dicepool', exhausted });
+    const dice = (ready, spent = 0) => [
+        ...Array.from({ length: ready }, () => die()),
+        ...Array.from({ length: spent }, () => die(true))
+    ];
+    const unit = (id, type = 'Ally', upgrades = []) => ({ id, type, upgrades });
+    const side = (ready, units = [], active = false) => ({
+        activePlayer: active,
+        dice: dice(ready, 5 - ready),
+        cardPiles: { cardsInPlay: units, spells: [], hand: [], deck: [], archives: [] }
+    });
+
+    it('values units by the dice that put them into play, with the hand-set values', function () {
+        expect(this.values.units['iron-worker']).toBe(2);
+        // a conjuration by its summon spell's effect cost
+        expect(this.values.units['iron-rhino']).toBe(6);
+        expect(this.values.units['blood-puppet']).toBe(-1);
+        expect(this.values.alterations['spark']).toBe(1);
+    });
+
+    it("reads each turn's change in dice and board lead for the turn player", function () {
+        const snapshots = [
+            { tag: 'begin-turn', state: state(1, { alice: side(5, [], true), bob: side(5) }) },
+            // alice spends two dice on an Iron Worker, bob one die to destroy it
+            { tag: 'ability', state: state(1, { alice: side(3, [], true), bob: side(4) }) },
+            {
+                tag: 'begin-turn',
+                state: state(1, { alice: side(3), bob: side(4, [], true) })
+            },
+            // bob spends two dice on an Iron Worker with a Spark on it
+            {
+                tag: 'begin-turn',
+                state: state(1, {
+                    alice: side(3, [], true),
+                    bob: side(2, [unit('iron-worker', 'Ally', [{ id: 'spark' }])])
+                })
+            },
+            // alice's Iron Rhino kills it, spending nothing this turn; the
+            // next round has readied everyone's dice, so the dice spent come from totalDiceSpend
+            {
+                tag: 'prepare',
+                state: state(2, {
+                    alice: { ...side(5, [unit('iron-rhino', 'Conjuration')]), totalDiceSpend: 0 },
+                    bob: { ...side(5), totalDiceSpend: 0 }
+                })
+            }
+        ];
+        // alice has an Iron Rhino in play throughout
+        for (const snapshot of snapshots) {
+            snapshot.state.players.alice.cardPiles.cardsInPlay = [
+                unit('iron-rhino', 'Conjuration')
+            ];
+        }
+
+        const turns = turnExchanges(snapshots, this.values);
+        expect(turns).toEqual([
+            { round: 1, player: 'alice', diceDiff: -1, boardDiff: 0, spent: 2 },
+            { round: 1, player: 'bob', diceDiff: -2, boardDiff: 3, spent: 2 },
+            { round: 1, player: 'alice', diceDiff: 0, boardDiff: 3, spent: 0 }
+        ]);
+    });
+
+    it('counts bad exchanges and free gains by the net change in the leads', function () {
+        const turn = (diceDiff, boardDiff) => ({ diceDiff, boardDiff });
+        const summary = exchangeSummary([
+            turn(-1, 0), // bad: a net die for nothing
+            turn(0, 0), // an even trade
+            turn(-2, 3),
+            turn(0, 2) // free gain
+        ]);
+        expect(summary.turns).toBe(4);
+        expect(summary.diceDiff).toBe(-0.75);
+        expect(summary.boardDiff).toBe(1.25);
+        expect(summary.boardPerDie).toBeCloseTo(5 / 3);
+        expect(summary.badExchange).toBe(0.25);
+        expect(summary.freeGain).toBe(0.25);
     });
 });
 

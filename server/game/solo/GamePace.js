@@ -115,4 +115,189 @@ function averagePace(paces, maxRound = 6) {
     });
 }
 
-module.exports = { gamePace, averagePace };
+// Battlefield values set by hand, from Ashes Game Story (https://schmendrix.github.io/Ashes-game-story/):
+// units that come into play by special means or cost their controller, and alterations, added to
+// the value of the unit they are on
+const UnitValueOverrides = {
+    'reborn-chimera': 3,
+    'divinity-mount': 3,
+    fallen: 1,
+    'raptor-herder': 0.5,
+    'raptor-hatchling': 0.5,
+    'hand-of-spear': 1,
+    'hand-of-shield': 1,
+    'luminous-seedling': 2,
+    'brilliant-thorn': 2,
+    'blood-puppet': -1,
+    'weeping-spirit': -1,
+    'rubble-spirit': 1,
+    'pack-wolf': 0.5,
+    'ancestral-army': 1,
+    'ancestor-spirit': 1,
+    'salamander-monk-spirit': 0.5
+};
+const AlterationValues = {
+    'fade-away': -1,
+    playtime: -1,
+    spark: 1,
+    'ice-buff': 0.5
+};
+
+const diceIn = (cost) => Object.values(cost || {}).reduce((sum, n) => sum + n, 0);
+
+/**
+ * The battlefield value of each unit, by stub: the dice it takes to put it into play (an ally's
+ * play cost; a conjuration's summon cost, the effect cost of the card that summons it), unless
+ * UnitValueOverrides sets it; and the value of the alterations in AlterationValues.
+ * @param {Object[]} cards - card data
+ * @returns {{units: Object.<string, number>, alterations: Object.<string, number>}}
+ */
+function battlefieldValues(cards) {
+    const units = {};
+    for (const card of cards) {
+        if (card.type === 'Ally') {
+            units[card.stub] = diceIn(card.magicCost);
+        }
+    }
+
+    for (const card of cards) {
+        for (const conjuration of card.conjurations || []) {
+            if (units[conjuration.stub] === undefined && card.effectMagicCost) {
+                units[conjuration.stub] = diceIn(card.effectMagicCost);
+            }
+        }
+    }
+
+    return {
+        units: { ...units, ...UnitValueOverrides },
+        alterations: { ...AlterationValues }
+    };
+}
+
+function readyDice(player) {
+    return (player.dice || []).filter(
+        (d) => (d.location || 'dicepool') === 'dicepool' && !d.exhausted
+    ).length;
+}
+
+function boardValue(player, values) {
+    return (player.cardPiles.cardsInPlay || [])
+        .filter((c) => UnitTypes.includes(c.type))
+        .reduce(
+            (sum, c) =>
+                sum +
+                (values.units[c.id] || 0) +
+                (c.upgrades || []).reduce((n, u) => n + (values.alterations[u.id] || 0), 0),
+            0
+        );
+}
+
+/**
+ * What each turn exchanged: from a turn start to the next turn start in the same round (the
+ * round's last turn to the next round's first snapshot, or the game's last), the change in the turn player's lead in ready dice (its ready dice less
+ * the opponent's) and on the battlefield (battlefieldValues, its units less the opponent's), and
+ * the ready dice it spent.
+ * @param {Object[]} snapshots
+ * @param {Object} values - battlefieldValues
+ * @returns {{round: number, player: string, diceDiff: number, boardDiff: number, spent: number}[]}
+ */
+function turnExchanges(snapshots, values) {
+    const result = [];
+    const lead = (state, name) => {
+        const players = Object.values(state.players);
+        const me = state.players[name];
+        const other = players.find((p) => p.name !== name);
+        return {
+            dice: readyDice(me) - (other ? readyDice(other) : 0),
+            board: boardValue(me, values) - (other ? boardValue(other, values) : 0),
+            ready: readyDice(me)
+        };
+    };
+
+    snapshots.forEach((snapshot, index) => {
+        const start = snapshot.state;
+        if (snapshot.tag !== 'begin-turn' || !start.started) {
+            return;
+        }
+
+        const active = Object.values(start.players).find((p) => p.activePlayer);
+        if (!active) {
+            return;
+        }
+
+        let end = null;
+        let nextRound = null;
+        for (let i = index + 1; i < snapshots.length; i++) {
+            if (snapshots[i].state.round !== start.round) {
+                nextRound = snapshots[i].state;
+                break;
+            }
+
+            end = snapshots[i].state;
+            if (snapshots[i].tag === 'begin-turn') {
+                nextRound = null;
+                break;
+            }
+        }
+
+        const before = lead(start, active.name);
+        let after;
+        if (nextRound) {
+            // the round's last turn: the board at the next round's start, and since recovery has
+            // readied the dice by then, the dice each player spent since the turn start
+            after = lead(nextRound, active.name);
+            const spent = (name) =>
+                (nextRound.players[name].totalDiceSpend || 0) -
+                (start.players[name].totalDiceSpend || 0);
+            const other = Object.keys(start.players).find((name) => name !== active.name);
+            after.ready = before.ready - spent(active.name);
+            after.dice = before.dice - spent(active.name) + (other ? spent(other) : 0);
+        } else if (end) {
+            after = lead(end, active.name);
+        } else {
+            return;
+        }
+
+        result.push({
+            round: start.round,
+            player: active.name,
+            diceDiff: after.dice - before.dice,
+            boardDiff: after.board - before.board,
+            spent: before.ready - after.ready
+        });
+    });
+    return result;
+}
+
+/**
+ * Averages over turns (turnExchanges rows): the mean change in dice and board lead, the board
+ * gained per die of lead given up, the share of bad exchanges (dice lead lost, board lead not
+ * gained: two dice spent on a unit the opponent stops with one die is one net die for nothing;
+ * two for two is an even trade), and the share of free gains (one lead gained, neither lost:
+ * mostly attacks that kill units).
+ */
+function exchangeSummary(turns) {
+    const n = turns.length;
+    const mean = (f) => (n ? turns.reduce((sum, t) => sum + f(t), 0) / n : 0);
+    const share = (f) => (n ? turns.filter(f).length / n : 0);
+    const diceDiff = mean((t) => t.diceDiff);
+    const boardDiff = mean((t) => t.boardDiff);
+    return {
+        turns: n,
+        diceDiff,
+        boardDiff,
+        boardPerDie: diceDiff < 0 ? boardDiff / -diceDiff : null,
+        badExchange: share((t) => t.diceDiff < 0 && t.boardDiff <= 0),
+        freeGain: share(
+            (t) => t.diceDiff >= 0 && t.boardDiff >= 0 && (t.diceDiff > 0 || t.boardDiff > 0)
+        )
+    };
+}
+
+module.exports = {
+    gamePace,
+    averagePace,
+    battlefieldValues,
+    turnExchanges,
+    exchangeSummary
+};

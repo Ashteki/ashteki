@@ -1,7 +1,11 @@
 /*
  * Compares how games go when people play them and when the bot does: dice spent, cards played,
  * spellboard and die power uses, meditations, attacks and the board, round by round, averaged
- * over the players still playing each round.
+ * over the players still playing each round. Then what a turn exchanges (GamePace
+ * turnExchanges), from each turn start to the next: the change in the turn player's lead in ready
+ * dice and on the battlefield (units valued by the dice it takes to put them into play), the board
+ * gained per die given up, the bad exchanges (dice lead lost, board lead not gained) and the
+ * free gains (a lead gained, neither lost), for all players and for the games' winners.
  *
  *   node server/scripts/gamePace.js [options]
  *
@@ -31,7 +35,13 @@ const {
     decks,
     winner
 } = require('../game/solo/ReplayFile');
-const { gamePace, averagePace } = require('../game/solo/GamePace');
+const {
+    gamePace,
+    averagePace,
+    battlefieldValues,
+    turnExchanges,
+    exchangeSummary
+} = require('../game/solo/GamePace');
 const { loadCards } = require('../services/CardDataLoader');
 
 function parseArgs(argv) {
@@ -148,8 +158,38 @@ function printLengths(name, results) {
     );
 }
 
+function printExchanges(columns) {
+    const label = 40;
+    const summaries = columns.map((c) => ({
+        all: exchangeSummary(c.turns),
+        winners: exchangeSummary(c.turns.filter((t) => t.won))
+    }));
+    const percent = (x) => `${(100 * x).toFixed(0)}%`;
+    const rows = [
+        ['Turns', (s) => String(s.all.turns)],
+        ['Dice lead change', (s) => s.all.diceDiff.toFixed(2)],
+        ['Board lead change', (s) => s.all.boardDiff.toFixed(2)],
+        ['Board per die', (s) => (s.all.boardPerDie === null ? '-' : s.all.boardPerDie.toFixed(2))],
+        ['Bad exchanges (dice lost, no board)', (s) => percent(s.all.badExchange)],
+        ['Free gains (gained, nothing lost)', (s) => percent(s.all.freeGain)],
+        ['Free gains, winners', (s) => percent(s.winners.freeGain)]
+    ];
+    console.log('\nWhat a turn exchanges (per turn, for the player whose turn it is)');
+    console.log(''.padEnd(label) + columns.map((c) => c.name.padStart(10)).join(''));
+    for (const [name, value] of rows) {
+        console.log(name.padEnd(label) + summaries.map((s) => value(s).padStart(10)).join(''));
+    }
+}
+
+// turnExchanges rows, each marked won when its player won the game
+function exchanges(snapshots, values, winnerName) {
+    return turnExchanges(snapshots, values).map((t) => ({ ...t, won: t.player === winnerName }));
+}
+
 async function main() {
     const args = parseArgs(process.argv.slice(2));
+    const cards = loadCards();
+    const values = battlefieldValues(cards);
     const files = replayFiles(args.replays);
     if (files.length === 0) {
         throw new Error(`No .ashteki or .replay files in ${args.replays}`);
@@ -165,6 +205,7 @@ async function main() {
         replays.push({
             decks: { first: byPlayer[replay.first], second: byPlayer[replay.second] },
             pace,
+            turns: exchanges(replay.snapshots, values, won),
             result: {
                 rounds: pace.rounds,
                 winner: won && (won === replay.first ? 'first' : 'second')
@@ -174,15 +215,22 @@ async function main() {
 
     pseudonyms.save();
 
-    const columns = [{ name: 'Players', average: averagePace(replays.map((r) => r.pace)) }];
+    const columns = [
+        {
+            name: 'Players',
+            average: averagePace(replays.map((r) => r.pace)),
+            turns: replays.flatMap((r) => r.turns)
+        }
+    ];
     printLengths(
         'Players',
         replays.map((r) => r.result)
     );
 
     if (args.bots) {
-        const runner = new BotGameRunner({ cards: loadCards() });
+        const runner = new BotGameRunner({ cards });
         const paces = [];
+        const turns = [];
         const results = [];
         const errors = new Map();
         const start = Date.now();
@@ -221,6 +269,7 @@ async function main() {
                     }
 
                     paces.push(gamePace(snapshots));
+                    turns.push(...exchanges(snapshots, values, result.winner));
                     results.push({
                         rounds: result.rounds,
                         winner: result.winner === 'bot1' ? 'first' : result.winner && 'second'
@@ -242,10 +291,11 @@ async function main() {
             errors.forEach((count, line) => console.log(`  ${count} x ${line}`));
         }
 
-        columns.push({ name: 'Bots', average: averagePace(paces) });
+        columns.push({ name: 'Bots', average: averagePace(paces), turns });
     }
 
     printTable(columns, args.rounds);
+    printExchanges(columns);
 }
 
 main().catch((error) => {
