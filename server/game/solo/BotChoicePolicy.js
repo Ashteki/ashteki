@@ -1,6 +1,7 @@
 const logger = require('../../log');
 const { Magic } = require('../../constants');
 const Die = require('../Die');
+const SequentialForEachAction = require('../GameActions/SequentialForEachAction');
 const BotControllerHarm = require('./BotControllerHarm');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
@@ -103,14 +104,16 @@ class BotChoicePolicy {
             ? null
             : this.getEffect(actions, context);
         const damage = this.damageAmount(actions);
+        const hits = damage ? 1 + this.followUpHits(actions, context, targetName) : 0;
         return cards
             .map((card) => {
                 const effect =
                     fixedEffect ||
                     this.getEffect(actions, this.contextFor(context, targetName, card));
                 let score = this.scoreCard(card, effect, removedTokens);
-                if (score > 0 && damage && this.destroys(damage, card)) {
-                    // damage that destroys a unit beats more damage on a bigger one
+                if (score > 0 && damage && this.destroys(damage, card, hits)) {
+                    // damage that destroys a unit beats more damage on a bigger one, also when
+                    // the ability's further hits, at targets the bot chooses, finish it
                     score += 20;
                 }
 
@@ -125,12 +128,61 @@ class BotChoicePolicy {
         return deal && typeof deal.amount === 'number' ? deal.amount : 0;
     }
 
-    destroys(damage, card) {
+    /**
+     * @param {number} damage - the damage each hit deals
+     * @param {Object} card
+     * @param {number} [hits] - the hits it can take, armor preventing damage from each
+     */
+    destroys(damage, card, hits = 1) {
         if (card.life === undefined || card.damage === undefined) {
             return false;
         }
 
-        return damage - (card.armor || 0) >= card.life - card.damage;
+        return Math.max(0, damage - (card.armor || 0)) * hits >= card.life - card.damage;
+    }
+
+    /**
+     * The further hits of the same damage the ability deals after this one, each at a target
+     * the bot chooses: the repeats left of a sequentialForEach whose damage is being chosen for
+     * (SequentialForEachAction sets the context's repeatsLeft), or, for an ability target,
+     * those of a sequentialForEach of chosen damage in its 'then' step (Reverberate: 1 damage,
+     * then 1 for each other copy in the discard pile).
+     */
+    followUpHits(actions, context, targetName) {
+        const deal = actions.find((a) => a.name === 'damage');
+        if (!targetName && context && typeof context.repeatsLeft === 'number') {
+            return context.repeatsLeft;
+        }
+
+        const then = targetName && context && context.ability && context.ability.properties.then;
+        if (!then || typeof then !== 'object') {
+            return 0;
+        }
+
+        let hits = 0;
+        for (const action of [].concat(then.gameAction || [])) {
+            if (!(action instanceof SequentialForEachAction)) {
+                continue;
+            }
+
+            action.update(context);
+            const inner = action.action;
+            if (inner && typeof inner.update === 'function') {
+                inner.update(context);
+            }
+
+            if (
+                inner &&
+                inner.name === 'damage' &&
+                inner.promptForSelect &&
+                inner.amount === deal.amount &&
+                typeof action.num === 'number'
+            ) {
+                hits += action.num;
+            }
+        }
+
+        return hits;
     }
 
     contextFor(context, targetName, card) {

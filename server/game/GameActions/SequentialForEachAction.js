@@ -46,11 +46,20 @@ class SequentialForEachAction extends GameAction {
                     }
                 } else {
                     for (let i = 0; i < this.num; i++) {
-                        context.game.queueSimpleStep(() => this.action.preEventHandler(context));
+                        context.game.queueSimpleStep(() => {
+                            // the repeats still to come after this one, so a bot choosing this
+                            // one's target can count them (Reverberate's damage, a point at a time)
+                            context.repeatsLeft = this.num - 1 - i;
+                            this.action.preEventHandler(context);
+                        });
                         context.game.queueSimpleStep(() =>
                             context.game.openEventWindow(this.action.getEventArray(context))
                         );
                     }
+
+                    context.game.queueSimpleStep(() => {
+                        delete context.repeatsLeft;
+                    });
                 }
             })
         ];
