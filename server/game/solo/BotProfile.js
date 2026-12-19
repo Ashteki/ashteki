@@ -111,6 +111,15 @@ const Profiles = {
         // Durah's game 2: the bot's only unit attacked an exhausted unit, and an unblocked 3
         // attack took its last 3 life
         lethalGuard: true,
+        // a unit put into play with the side action (an ally, a summon) is held back unless it
+        // attacks this turn, in the best attack, as players play one for the tempo of an
+        // attacker the opponent did not see coming; when the bot would pass with its main action
+        // unused it plays the unit then (BotTurnPolicy.holdSideUnits, lastChanceUnit). Durah's
+        // report: Light Swordsman played a turn early, then destroyed by a 1-damage ping before
+        // it attacked. Against off (December 2026): 50% over 300 short-test games and over 1120
+        // games in the close matchups of the decks with such units; on by the user's choice, as
+        // bots rarely punish a unit played early
+        sideUnitTempo: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -222,12 +231,8 @@ const Experiments = {
     // affordable action needs, and the natural power before its cards when the die is spare
     // (BotTurnPolicy.weightSpareDicePower)
     dicePowersMore: { moreDicePowers: true },
-    // a unit put into play with the side action (an ally, a summon) is held back unless it
-    // attacks this turn, in the best attack, as players play one for the tempo of an attacker
-    // the opponent did not see coming; when the bot would pass with its main action unused it
-    // plays the unit then (BotTurnPolicy.holdSideUnits, lastChanceUnit). Durah's report: Light
-    // Swordsman played a turn early, then destroyed by a 1-damage ping before it attacked
-    sideTempo: { sideUnitTempo: true },
+    // side-action units played whenever they score, as before sideUnitTempo
+    sideEager: { sideUnitTempo: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five

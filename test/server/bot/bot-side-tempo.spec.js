@@ -1,4 +1,4 @@
-describe('Bot side-action units with sideTempo', function () {
+describe('Bot side-action units (sideUnitTempo)', function () {
     const setup = (player1InPlay, botInPlay, botProfile, phoenixborn = 'aradel-summergaard') =>
         function () {
             this.setupTest({
@@ -31,8 +31,8 @@ describe('Bot side-action units with sideTempo', function () {
     describe('when the unit would not join the best attack', function () {
         const blockers = ['adaptodon', 'hammer-knight', 'iron-rhino'];
 
-        describe('with default', function () {
-            beforeEach(setup(blockers, ['sonic-swordsman'], 'default', 'harold-westraven'));
+        describe('with sideEager', function () {
+            beforeEach(setup(blockers, ['sonic-swordsman'], 'sideEager', 'harold-westraven'));
 
             it('plays it anyway, then attacks without it', function () {
                 this.player1.endTurn();
@@ -42,8 +42,8 @@ describe('Bot side-action units with sideTempo', function () {
             });
         });
 
-        describe('with sideTempo', function () {
-            beforeEach(setup(blockers, ['sonic-swordsman'], 'sideTempo', 'harold-westraven'));
+        describe('with default', function () {
+            beforeEach(setup(blockers, ['sonic-swordsman'], 'default', 'harold-westraven'));
 
             it('keeps it in hand and makes the same attack', function () {
                 this.player1.endTurn();
@@ -59,7 +59,7 @@ describe('Bot side-action units with sideTempo', function () {
             setup(
                 ['adaptodon', 'galewind-hawk', 'iron-worker', 'blue-jaguar'],
                 ['sonic-swordsman'],
-                'sideTempo',
+                'default',
                 'harold-westraven'
             )
         );
@@ -74,7 +74,7 @@ describe('Bot side-action units with sideTempo', function () {
 
     describe('when the bot would pass with the unit held', function () {
         // no unit to attack with, and Light Swordsman alone would only be blocked and killed
-        beforeEach(setup(['hammer-knight', 'iron-rhino'], [], 'sideTempo'));
+        beforeEach(setup(['hammer-knight', 'iron-rhino'], [], 'default'));
 
         it('plays it before passing, so its dice are not left unused', function () {
             this.player1.endTurn();
