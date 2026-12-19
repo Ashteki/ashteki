@@ -51,6 +51,19 @@ describe('Bot profiles in games against people', function () {
             );
             expect(saved.players.find((p) => p.name === 'alice').botProfile).toBeUndefined();
         });
+
+        it('saves a replay, whoever created it', function () {
+            expect(this.game.saveReplay).toBe(true);
+            expect(this.game.getStartGameDetails().saveReplay).toBe(true);
+        });
+
+        it('leaves other games to their creator', function () {
+            const owner = new User({ _id: 2, username: 'bob', settings: {} });
+            expect(new PendingGame(owner, { newGameType: 'pvp' }).saveReplay).toBeFalsy();
+            expect(
+                new PendingGame(owner, { newGameType: 'pvp', saveReplay: true }).saveReplay
+            ).toBe(true);
+        });
     });
 
     describe("a bot game's save state", function () {

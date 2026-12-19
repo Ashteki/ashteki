@@ -221,6 +221,17 @@ const Experiments = {
     // (December 2026): 50% on both benchmarks, and 50% and 51% at a share of 1; bot opponents
     // may not use removal as players do, so it may matter more against people
     attackValuable: { removalRisk: 0.25 },
+    // a unit attack that kills its target and leaves the attacker unharmed (an exhausted target,
+    // one with no attack, or the phoenixborn guarding) comes before an action that takes the
+    // main action, whatever that scores (BotTurnPolicy.chooseFreeAttack), as players take a
+    // free kill of a cheap unit first and play their cards on a later turn. freeAttacksSurvive
+    // also takes one where the attacker is damaged but survives. Against default (December
+    // 2026): 48% over 1200 close Adventuring Party games (a version that left out the guard
+    // case, 47%), 49% over the 300 short-test games of that version; agreement with players
+    // where they attacked a unit 21% to 39%, overall 43% to 40%: it also attacks where players
+    // summon. Not benchmarked: freeAttacksSurvive
+    freeAttacks: { freeAttacks: true },
+    freeAttacksSurvive: { freeAttacks: 'survives' },
     // the attack planner counts each damage to the opponent's phoenixborn as 2 points of unit
     // value, not 1 (with pbDamageByLife, twice its life value), so an attack on the phoenixborn beats a summon of a unit of similar size.
     // Against default (December 2026): 50% over 1200 Adventuring Party games, 49% over 600

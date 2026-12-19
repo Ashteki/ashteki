@@ -63,6 +63,34 @@ class BotAttackPlanner {
         return best && best.score > 0 ? best : null;
     }
 
+    /**
+     * The best free unit attack, or null: one attacker that kills the unit it attacks and
+     * comes out of the fight unharmed (the unit is exhausted, deals it no damage, or the
+     * phoenixborn guards it), so the attack costs the bot no dice and no unit. With 'survives'
+     * the attacker may take damage, if it survives.
+     * @param {boolean|string} mode - true or 'survives'
+     * @returns {{type: 'attack', target: Object, attackers: Object[], score: number}|null}
+     */
+    chooseFreeAttack(mode = true) {
+        const attackers = this.player.unitsInPlay.filter((u) => u.canAttack() && u.attack > 0);
+        const free = this.unitAttacks(attackers).filter((option) => {
+            const attacker = option.attackers[0];
+            const target = option.target;
+            const outcome = fight(attacker, target, !target.exhausted);
+            if (!outcome.defenderDies || outcome.attackerDies || option.score <= 0) {
+                return false;
+            }
+
+            return (
+                mode === 'survives' ||
+                target.exhausted ||
+                damageDealt(target, attacker) === 0 ||
+                this.pbGuards(attacker, outcome)
+            );
+        });
+        return free.sort((a, b) => b.score - a.score)[0] || null;
+    }
+
     value(unit) {
         return unitValue(unit, this.unitAbilityWeight);
     }
@@ -261,13 +289,7 @@ class BotAttackPlanner {
      */
     scoreUnitAttack(attacker, target) {
         const outcome = fight(attacker, target, !target.exhausted);
-        const pb = this.opponent.phoenixborn;
-        const pbGuards =
-            outcome.defenderDies &&
-            !outcome.attackerDies &&
-            pb.canGuard(attacker) &&
-            remainingLife(pb) > attacker.attack;
-        if (pbGuards) {
+        if (this.pbGuards(attacker, outcome)) {
             // a phoenixborn deals no damage back
             return this.pbDamageValue(attacker.attack) - this.attackerCost(attacker, null);
         }
@@ -293,6 +315,20 @@ class BotAttackPlanner {
         }
 
         return score + this.deathValue(outcome.defenderDies ? [target] : []);
+    }
+
+    /**
+     * Whether the opponent's phoenixborn is expected to guard the unit attacked: as it does for
+     * a unit that would die without killing the attacker, if it can guard and survive.
+     */
+    pbGuards(attacker, outcome) {
+        const pb = this.opponent.phoenixborn;
+        return (
+            outcome.defenderDies &&
+            !outcome.attackerDies &&
+            pb.canGuard(attacker) &&
+            remainingLife(pb) > attacker.attack
+        );
     }
 
     /**

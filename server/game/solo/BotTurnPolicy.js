@@ -120,7 +120,45 @@ class BotTurnPolicy {
             return null;
         }
 
-        return attack.score * weight + this.removalRisk(attack) >= action.weight ? attack : null;
+        if (attack.score * weight + this.removalRisk(attack) >= action.weight) {
+            return attack;
+        }
+
+        return this.chooseFreeAttack();
+    }
+
+    /**
+     * With the freeAttacks profile setting: a unit attack that kills its target and costs the
+     * bot nothing (BotAttackPlanner.chooseFreeAttack) comes before an action that takes the main
+     * action, whatever that action scores, as players take such a kill first: the action can
+     * wait for the bot's next turn, the kill may not still be there.
+     * @returns {Object|null}
+     */
+    chooseFreeAttack() {
+        const profile = this.player.profile;
+        if (!profile || !profile.freeAttacks || !profile.plannedAttack) {
+            return null;
+        }
+
+        const attack = this.attackPlanner(profile).chooseFreeAttack(profile.freeAttacks);
+        return (
+            attack && {
+                type: 'attack',
+                target: attack.target,
+                attackers: attack.attackers,
+                score: attack.score
+            }
+        );
+    }
+
+    attackPlanner(profile) {
+        return new BotAttackPlanner(this.player, {
+            pbDamage: profile.pbDamageWeight,
+            pbDamageByLife: profile.pbDamageByLife,
+            blockCost: profile.blockCost,
+            attackerExhaustion: profile.attackerExhaustion,
+            unitAbility: profile.unitAbilityValue
+        });
     }
 
     /**
@@ -222,14 +260,7 @@ class BotTurnPolicy {
     chooseAttack(forced = false) {
         const profile = this.player.profile;
         if (profile && profile.plannedAttack) {
-            const planner = new BotAttackPlanner(this.player, {
-                pbDamage: profile.pbDamageWeight,
-                pbDamageByLife: profile.pbDamageByLife,
-                blockCost: profile.blockCost,
-                attackerExhaustion: profile.attackerExhaustion,
-                unitAbility: profile.unitAbilityValue
-            });
-            const attack = planner.chooseAttack();
+            const attack = this.attackPlanner(profile).chooseAttack();
             if (attack || !forced) {
                 return (
                     attack && {

@@ -21,7 +21,9 @@ class PendingGame {
         }
         this.gameFormat = details.gameFormat;
         this.allowSpectators = details.allowSpectators;
-        this.saveReplay = details.saveReplay;
+        // every game against the bot keeps a replay, for studying the bot's play; other games
+        // only when their creator asks (a supporter option)
+        this.saveReplay = details.saveReplay || this.newGameType === GameTypes.bot;
         this.createdAt = new Date();
         this.startedAt = null;
         this.finishedAt = null;

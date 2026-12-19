@@ -179,6 +179,51 @@ describe('Bot attacks with plannedAttack', function () {
             });
         });
     });
+
+    describe('with a free kill and an ally it could play instead', function () {
+        // Iron Worker (2/2) kills the exhausted Mist Spirit (1/1) unharmed, or Aradel guards
+        // it and deals no damage back. Gorrenrock Brawler would block a phoenixborn attack.
+        // The unit attack scores less than the ally
+        const setupFreeKill = (botProfile) =>
+            function () {
+                setup(['mist-spirit', 'gorrenrock-brawler'], ['iron-worker'], botProfile, [
+                    'blackcloud-ninja'
+                ]).call(this);
+                this.mistSpirit.exhaust();
+            };
+
+        describe('with the default profile', function () {
+            beforeEach(setupFreeKill('default'));
+
+            it('plays the ally, and does not attack', function () {
+                this.player1.endTurn();
+                expect(this.blackcloudNinja.location).toBe('play area');
+                expect(this.game.attackState).toBeFalsy();
+            });
+        });
+
+        describe('with freeAttacks', function () {
+            beforeEach(setupFreeKill('freeAttacks'));
+
+            it('attacks the unit first, and keeps the ally in hand', function () {
+                this.player1.endTurn();
+                expect(this.game.attackState.target).toBe(this.mistSpirit);
+                expect(this.blackcloudNinja.location).toBe('hand');
+            });
+
+            it('takes no attack that would damage the attacker', function () {
+                const BotAttackPlanner = require('../../../server/game/solo/BotAttackPlanner');
+                this.mistSpirit.ready();
+                this.aradelSummergaard.usedGuardThisRound = true;
+                const planner = new BotAttackPlanner(this.player2.player, {
+                    pbDamageByLife: true,
+                    blockCost: true
+                });
+                expect(planner.chooseFreeAttack(true)).toBe(null);
+                expect(planner.chooseFreeAttack('survives').target).toBe(this.mistSpirit);
+            });
+        });
+    });
 });
 
 describe('BotAttackPlanner with pbDamageByLife', function () {
