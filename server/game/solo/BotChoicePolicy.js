@@ -1,5 +1,5 @@
 const logger = require('../../log');
-const { Magic } = require('../../constants');
+const { BattlefieldTypes, Magic } = require('../../constants');
 const Die = require('../Die');
 const SequentialForEachAction = require('../GameActions/SequentialForEachAction');
 const { preventsOnce } = require('./BotCombat');
@@ -96,8 +96,11 @@ class BotChoicePolicy {
      * @param {Object} [context] - the ability context, to work out lasting effects
      * @param {string} [targetName] - the ability target being chosen; a lasting effect is then
      *   worked out with each card as that target, as its properties may depend on it
+     * @param {Function} [stats] - with statSwaps, a unit's attack, life and damage as the
+     *   action scorer's board model has them after the ability's earlier steps (a swap, a first
+     *   point of damage); null, or not given, for the card's own
      */
-    rankTargets(actions, cards, context, targetName) {
+    rankTargets(actions, cards, context, targetName, stats = null) {
         const removedTokens = actions
             .filter((action) => action.name === 'removeToken')
             .map((action) => action.type);
@@ -106,14 +109,19 @@ class BotChoicePolicy {
             : this.getEffect(actions, context);
         const damage = this.damageAmount(actions, context);
         const hits = damage ? 1 + this.followUpHits(actions, context, targetName) : 0;
+        const statsOf = (card) => (this.statSwaps() && stats && stats(card)) || card;
         return cards
             .map((card) => {
+                if (this.statSwaps() && this.isStatSwap(actions, context, targetName, card)) {
+                    return { card, score: this.scoreSwap(card, context, statsOf(card)) };
+                }
+
                 const effect = returnsFromPile(actions, card)
                     ? 'help'
                     : fixedEffect ||
                       this.getEffect(actions, this.contextFor(context, targetName, card));
                 let score = this.scoreCard(card, effect, removedTokens);
-                if (score > 0 && damage && this.destroys(damage, card, hits)) {
+                if (score > 0 && damage && this.destroys(damage, statsOf(card), hits, card)) {
                     // damage that destroys a unit beats more damage on a bigger one, also when
                     // the ability's further hits, at targets the bot chooses, finish it
                     score += 20;
@@ -149,17 +157,104 @@ class BotChoicePolicy {
 
     /**
      * @param {number} damage - the damage each hit deals
-     * @param {Object} card
+     * @param {Object} stats - the unit's life and damage (the card, or the scorer's model of it)
      * @param {number} [hits] - the hits it can take, armor preventing damage from each, and an
      *   astral die on the card 1 damage once
+     * @param {Object} [card] - the card, when stats are the model's
      */
-    destroys(damage, card, hits = 1) {
-        if (card.life === undefined || card.damage === undefined) {
+    destroys(damage, stats, hits = 1, card = stats) {
+        if (stats.life === undefined || stats.damage === undefined) {
             return false;
         }
 
         const dealt = Math.max(0, damage - (card.armor || 0)) * hits - preventsOnce(card);
-        return dealt >= card.life - card.damage;
+        return dealt >= stats.life - stats.damage;
+    }
+
+    statSwaps() {
+        return !!(this.player.profile && this.player.profile.statSwaps);
+    }
+
+    /**
+     * Whether the actions swap the card's attack and life for the turn (Magnificence, Body
+     * Inversion, Umbral Acrobat's Invert): a lasting effect that sets both.
+     */
+    isStatSwap(actions, context, targetName, card) {
+        const lasting = actions.find((a) => a.name === 'applyLastingEffect');
+        if (!lasting || !context || !BattlefieldTypes.includes(card.type)) {
+            return false;
+        }
+
+        try {
+            lasting.update(this.contextFor(context, targetName || 'target', card));
+        } catch (error) {
+            return false;
+        }
+
+        const types = [].concat(lasting.effect || []).map((e) => e && e.effect && e.effect.type);
+        return types.includes('setAttack') && types.includes('setLife');
+    }
+
+    /**
+     * What swapping a unit's attack and life for the turn is worth, as a target score: the swap
+     * itself changes nothing that lasts, so it is worth what it sets up before the turn ends.
+     * An opposing unit is destroyed if its new life is no more than its damage, or no more than
+     * its damage and the damage the ability deals after the swap (Magnificence's two points);
+     * one of the bot's own units hits harder, if its attack rises and it can still attack this
+     * turn. A swap that sets up nothing scores 0, so an optional one is left; one that destroys
+     * the bot's own unit is avoided.
+     * @param {Object} stats - the unit's attack, life and damage (the card, or the model's)
+     */
+    scoreSwap(card, context, stats) {
+        const swapped = swappedStats(card, stats);
+        if (!swapped) {
+            return 0;
+        }
+
+        const left = swapped.life - stats.damage;
+        const value = stats.attack + Math.max(0, stats.life - stats.damage);
+        if (card.controller !== this.player) {
+            const later = this.laterDamage(context);
+            if (left <= 0 || (swapped.life < stats.life && left <= later)) {
+                return 20 + value;
+            }
+
+            return swapped.life > stats.life ? -1 : 0;
+        }
+
+        if (left <= 0) {
+            return -10 - value;
+        }
+
+        const gain = swapped.attack - stats.attack;
+        const canAttack =
+            card.isAttacker ||
+            (!card.exhausted && !!this.player.actions && this.player.actions.main);
+        return gain > 0 && canAttack ? gain : gain < 0 ? -1 : 0;
+    }
+
+    /**
+     * The damage the ability deals to opposing units in its 'then' steps after this one, at
+     * targets the bot chooses (Magnificence's two points after its swap). Steps built from the
+     * step before (functions) are not counted.
+     */
+    laterDamage(context) {
+        let total = 0;
+        let step = context && context.ability && context.ability.properties.then;
+        for (let depth = 0; step && typeof step === 'object' && depth < 10; depth++) {
+            const targets = step.target ? [step.target] : Object.values(step.targets || {});
+            for (const target of targets) {
+                if (target.controller === 'self') {
+                    continue;
+                }
+
+                total += this.damageAmount([].concat(target.gameAction || []), context);
+            }
+
+            step = step.then;
+        }
+
+        return total;
     }
 
     /**
@@ -469,6 +564,27 @@ function numericValue(effect) {
 }
 
 BotChoicePolicy.numericValue = numericValue;
+
+/**
+ * A unit's attack and life with its printed values swapped, as the swap cards work them out:
+ * the printed life with its attack changes, and the printed attack with its life changes.
+ * @param {Object} stats - its attack and life now (the card, or the scorer's model of it)
+ * @returns {{attack: number, life: number}|null} null when a printed value is not a number (X)
+ */
+function swappedStats(card, stats) {
+    const printedAttack = card.printedAttack;
+    const printedLife = card.printedLife;
+    if (typeof printedAttack !== 'number' || typeof printedLife !== 'number') {
+        return null;
+    }
+
+    return {
+        attack: Math.max(0, stats.attack - printedAttack + printedLife),
+        life: Math.max(0, stats.life - printedLife + printedAttack)
+    };
+}
+
+BotChoicePolicy.swappedStats = swappedStats;
 
 // whether the actions only return the card to its owner's hand from a pile (the discard pile),
 // not from play: a card gained (Moon's Blessing's ready spell), where a unit returned from play

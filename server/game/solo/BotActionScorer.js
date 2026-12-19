@@ -122,6 +122,7 @@ class BotActionScorer {
             this.applyEffect(action, after, result);
         }
 
+        this.revertSwaps(result);
         if (result.unreadPayoff) {
             // what a harmful first step pays for could not be read: nothing is known
             result.known = false;
@@ -913,7 +914,13 @@ class BotActionScorer {
         const legal = target.properties.autoTarget
             ? [].concat(target.properties.autoTarget(context) || [])
             : target.selector.getAllLegalTargets(context);
-        const ranked = this.policy.rankTargets(gameActions, legal, context, target.name);
+        const ranked = this.policy.rankTargets(
+            gameActions,
+            legal,
+            context,
+            target.name,
+            this.statSwaps() ? modelStats(model) : null
+        );
         const best = ranked[0];
         // a cost the following steps pay for counts as the policy's choice, the least harmful
         const paid = best && best.score < 0 && result.payFirst;
@@ -928,6 +935,17 @@ class BotActionScorer {
             }
 
             // nothing worth choosing: the ability does nothing useful
+            result.known = true;
+            result.skipped = true;
+            return;
+        }
+
+        if (
+            best.score === 0 &&
+            this.statSwaps() &&
+            this.policy.isStatSwap(gameActions, context, target.name, best.card)
+        ) {
+            // a swap that sets up nothing (a 2/2, or no damage to follow): known to do nothing
             result.known = true;
             result.skipped = true;
             return;
@@ -992,6 +1010,13 @@ class BotActionScorer {
             heal(found, amount);
         } else if (['attach', 'attachConjuredAlteration'].includes(name) && found.unit) {
             this.applyAlteration(gameAction, found, model, context, result);
+        } else if (
+            name === 'applyLastingEffect' &&
+            found.unit &&
+            this.statSwaps() &&
+            this.policy.isStatSwap([gameAction], context, null, card)
+        ) {
+            this.applySwap(found.unit, result);
         } else if (name === 'applyLastingEffect') {
             // the policy chose this card because the effect helps or harms it as wanted
             result.extra += EffectBonus;
@@ -1002,6 +1027,41 @@ class BotActionScorer {
         }
 
         result.known = true;
+    }
+
+    statSwaps() {
+        return !!(this.player.profile && this.player.profile.statSwaps);
+    }
+
+    /**
+     * With statSwaps: a unit's attack and life swapped in the model for the rest of the turn
+     * (Magnificence, Body Inversion), so the ability's later steps act on the swapped unit; it
+     * is swapped back before the board is judged (revertSwaps).
+     */
+    applySwap(unit, result) {
+        const swapped = BotChoicePolicy.swappedStats(unit.card, unit);
+        if (!swapped) {
+            unread(result, 'swap of a unit with X attack or life');
+            return;
+        }
+
+        result.swaps = result.swaps || [];
+        result.swaps.push({ unit, attack: unit.attack, life: unit.life });
+        unit.attack = swapped.attack;
+        unit.life = swapped.life;
+    }
+
+    // the swapped units back as they were at the end of the turn; one destroyed while swapped
+    // (its damage reached its swapped life) stays destroyed
+    revertSwaps(result) {
+        for (const { unit, attack, life } of (result.swaps || []).reverse()) {
+            const destroyed = unit.damage >= unit.life;
+            unit.attack = attack;
+            unit.life = life;
+            if (destroyed) {
+                unit.damage = Math.max(unit.damage, life);
+            }
+        }
     }
 
     // an alteration's printed changes (+2, -1) to the unit's attack and life
@@ -1245,6 +1305,16 @@ function newUnit(card, harm = false) {
 
 function isToken(gameAction, type) {
     return gameAction.name === 'addToken' && gameAction.type === type;
+}
+
+// a unit's attack, life and damage as the model has them, for the policy's target ranking
+function modelStats(model) {
+    return (card) => {
+        const found = model.find(card);
+        return found && found.unit
+            ? { attack: found.unit.attack, life: found.unit.life, damage: found.unit.damage }
+            : null;
+    };
 }
 
 function dealDamage(found, amount) {

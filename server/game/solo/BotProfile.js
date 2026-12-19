@@ -233,6 +233,14 @@ const Experiments = {
     dicePowersMore: { moreDicePowers: true },
     // side-action units played whenever they score, as before sideUnitTempo
     sideEager: { sideUnitTempo: false },
+    // a swap of a unit's attack and life for the turn (Magnificence, Body Inversion, Umbral
+    // Acrobat's Invert) is read: the target policy scores it by what it sets up (an opposing
+    // unit destroyed, now or by the ability's later damage; more attack for the bot's own unit
+    // that can still attack), and the scorer swaps the unit in its board model, lets the later
+    // steps act on it, and swaps it back before judging the board; the policy ranks the later
+    // steps' targets by the model's life and damage (BotChoicePolicy.scoreSwap,
+    // BotActionScorer.applySwap)
+    statSwap: { statSwaps: true },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
