@@ -113,5 +113,14 @@ describe('Keepsake', function () {
             expect(this.keepsake.location).toBe('discard');
             expect(this.hammerKnight.damage).toBe(2);
         });
+
+        it('deals no damage with no status tokens', function () {
+            this.keepsake.tokens.status = 0;
+            this.player1.clickCard(this.keepsake);
+            this.player1.clickPrompt('Use Keepsake');
+            this.player1.clickCard(this.ironWorker);
+            expect(this.keepsake.location).toBe('discard');
+            expect(this.ironWorker.damage).toBe(0);
+        });
     });
 });

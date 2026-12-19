@@ -680,6 +680,14 @@ class BotActionScorer {
             return;
         }
 
+        // a ready spell that discards itself to resolve (Keepsake): it leaves the spellboard,
+        // and its 'then' steps follow
+        if (gameAction.name === 'discard' && this.discardsOwnSpell(gameAction, context)) {
+            model.me.spells.delete(context.source.name);
+            result.known = true;
+            return;
+        }
+
         // with fixedTargets: a game action aimed at given cards, not chosen (Blood Puppet's
         // Self Inflict deals its damage to itself), applied to each of them
         const cards = this.fixedTargets() ? fixedCards(gameAction) : [];
@@ -692,6 +700,21 @@ class BotActionScorer {
         }
 
         unread(result, `${actionName(gameAction)} (on a player)`);
+    }
+
+    // whether a discard is aimed only at the ability's own card, a ready spell on the bot's
+    // spellboard with no other copy there
+    discardsOwnSpell(gameAction, context) {
+        const source = context && context.source;
+        const targets = [].concat(gameAction.target || []);
+        return (
+            !!source &&
+            source.type === CardType.ReadySpell &&
+            source.location === 'spellboard' &&
+            targets.length === 1 &&
+            targets[0] === source &&
+            this.player.spellboard.filter((c) => c.name === source.name).length === 1
+        );
     }
 
     fixedTargets() {

@@ -37,23 +37,26 @@ class Keepsake extends Card {
                 ability.costs.mainAction(),
                 ability.costs.dice([new DiceCount(1, Level.Class, Magic.Illusion)])
             ],
-            gameAction: ability.actions.discard((context) => ({
-                preEventHandler: () => {
-                    this.amount = context.source.status;
-                },
-                target: this
-            })),
+            gameAction: ability.actions.discard({ target: this }),
             then: {
                 target: {
                     cardType: BattlefieldTypes,
                     controller: 'any',
-                    gameAction: ability.actions.dealDamage(() => ({
-                        amount: this.amount
+                    gameAction: ability.actions.dealDamage((context) => ({
+                        amount: this.tokensSpent(context)
                     }))
                 }
             }
         });
     }
+    // the status tokens that were on this spell when it was discarded: the discard's copy of the
+    // card as it was before, or, before the spell is used (as a bot reads the damage it would
+    // deal), the tokens on it now
+    tokensSpent(context) {
+        const discarded = context.preThenEvent && context.preThenEvent.clone;
+        return (discarded || this).status || 0;
+    }
+
     getTokenAmount(context) {
         let amount = 0;
         switch (context.event.name) {

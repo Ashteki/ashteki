@@ -103,7 +103,7 @@ class BotChoicePolicy {
         const fixedEffect = actions.some((a) => a.name === 'applyLastingEffect')
             ? null
             : this.getEffect(actions, context);
-        const damage = this.damageAmount(actions);
+        const damage = this.damageAmount(actions, context);
         const hits = damage ? 1 + this.followUpHits(actions, context, targetName) : 0;
         return cards
             .map((card) => {
@@ -122,10 +122,27 @@ class BotChoicePolicy {
             .sort((a, b) => b.score - a.score);
     }
 
-    // the damage a dealDamage action (named 'damage') deals, when it is a fixed number
-    damageAmount(actions) {
+    // the damage a dealDamage action (named 'damage') deals, when it is a fixed number; read
+    // from its properties for the context when it has one, as an amount worked out from the
+    // context (Keepsake's status tokens) is only set on the action when it resolves
+    damageAmount(actions, context) {
         const deal = actions.find((a) => a.name === 'damage');
-        return deal && typeof deal.amount === 'number' ? deal.amount : 0;
+        if (!deal) {
+            return 0;
+        }
+
+        if (context && typeof deal.propertyFactory === 'function') {
+            try {
+                const amount = (deal.propertyFactory(context) || {}).amount;
+                if (typeof amount === 'number') {
+                    return amount;
+                }
+            } catch (error) {
+                // the properties depend on more than the context holds: use the amount as set
+            }
+        }
+
+        return typeof deal.amount === 'number' ? deal.amount : 0;
     }
 
     /**
