@@ -49,6 +49,14 @@ describe('BotCombat', function () {
         expect(chump).toBeLessThan(0);
     });
 
+    it('lets a Quick Strike attacker destroy its defender before it strikes back', function () {
+        const quick = Object.assign(unit(2, 1), { quickStrike: true });
+        expect(fight(quick, unit(1, 2))).toEqual({ attackerDies: false, defenderDies: true });
+        // a defender that survives the first blow still strikes back
+        expect(fight(quick, unit(1, 3))).toEqual({ attackerDies: true, defenderDies: false });
+        expect(fight(unit(2, 1), unit(1, 2))).toEqual({ attackerDies: true, defenderDies: true });
+    });
+
     it('counts armor against the damage of each blow', function () {
         const armored = Object.assign(unit(3, 3), { armor: 1 });
         expect(fight(unit(3, 3), armored)).toEqual({ attackerDies: true, defenderDies: false });

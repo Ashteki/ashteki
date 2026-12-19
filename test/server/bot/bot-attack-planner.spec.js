@@ -26,6 +26,24 @@ describe('Bot attacks with plannedAttack', function () {
             });
         };
 
+    describe('with a Quick Strike unit against a unit it destroys first', function () {
+        // Light Swordsman (2/1, Quick Strike) deals its damage before Adaptodon (1/2) strikes
+        // back, so attacking it is a free kill, not a trade
+        beforeEach(setup(['adaptodon'], ['light-swordsman']));
+
+        it('scores the attack as a kill the attacker survives', function () {
+            this.aradelSummergaard.usedGuardThisRound = true;
+            const player = this.player2.player;
+            const planner = player.botController.turnPolicy.attackPlanner(player.profile);
+            const attack = planner.unitAttacks([this.lightSwordsman])[0];
+
+            // Adaptodon's value (attack 1 + life 2), the attacker unharmed; counted as a trade,
+            // before Quick Strike was read, it scored 1.26
+            expect(attack.target).toBe(this.adaptodon);
+            expect(attack.score).toBe(3);
+        });
+    });
+
     describe('with no blockers in the way', function () {
         beforeEach(setup([], ['hammer-knight', 'iron-worker']));
 

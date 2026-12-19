@@ -81,10 +81,22 @@ function unitValue(card, abilityWeight = 0) {
  * @returns {{attackerDies: boolean, defenderDies: boolean}}
  */
 function fight(attacker, defender, strikesBack = true) {
+    const defenderDies = damageDealt(attacker, defender) >= remainingLife(defender);
+    // with Quick Strike, an attacker deals its damage first: a defender it destroys deals none
+    const struckFirst = defenderDies && attacksFirst(attacker);
     return {
-        attackerDies: strikesBack && damageDealt(defender, attacker) >= remainingLife(attacker),
-        defenderDies: damageDealt(attacker, defender) >= remainingLife(defender)
+        attackerDies:
+            strikesBack &&
+            !struckFirst &&
+            damageDealt(defender, attacker) >= remainingLife(attacker),
+        defenderDies
     };
+}
+
+// whether an attacking unit deals its damage before the units in battle with it (Quick Strike);
+// a plain object standing for a unit can say so with quickStrike
+function attacksFirst(card) {
+    return typeof card.attacksFirst === 'function' ? card.attacksFirst() : !!card.quickStrike;
 }
 
 // a unit's armor prevents that much of each blow
