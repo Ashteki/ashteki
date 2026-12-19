@@ -28,7 +28,9 @@ const Profiles = {
         // use the first reaction or interrupt offered, whatever it does
         scoredReactions: false,
         // pay costs with whatever dice match first, even those a reaction spell in hand needs
-        reserveReactionDice: false
+        reserveReactionDice: false,
+        // keep the deck's marked first five and fill the rest at random
+        firstFive: 'marked'
     },
     default: {
         name: 'default',
@@ -118,7 +120,11 @@ const Profiles = {
         // Adventuring Party games (51%)
         scoredReactions: true,
         // pay other costs without the dice a reaction spell in hand needs, when possible
-        reserveReactionDice: true
+        reserveReactionDice: true,
+        // keep the deck's marked first five and choose the rest: ready spells first, then
+        // units, cheapest first (BotFFStrategy), as players do; before (December 2026) the rest
+        // were random, and a deck with no marked first five often opened with one book of four
+        firstFive: 'choose'
     },
     // experiment: the illusion dice power lowers the opposing dice that switch off the most
     // expected harm from the opponent's reactions (BotDiceLowering), when the die is spare
@@ -211,6 +217,10 @@ const Experiments = {
     // affordable action needs, and the natural power before its cards when the die is spare
     // (BotTurnPolicy.weightSpareDicePower)
     dicePowersMore: { moreDicePowers: true },
+    // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
+    // at random (ffRandom), to measure BotFFStrategy's choice against the decks' and chance
+    ffOwn: { firstFive: 'own' },
+    ffRandom: { firstFive: 'random' },
     // ready spells valued as before summonUses: a flat amount, more in round 1
     summonFlat: { summonUses: false },
     // summonUses without the bonus for a use that expires
