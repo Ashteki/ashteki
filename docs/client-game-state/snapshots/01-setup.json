@@ -1,0 +1,1196 @@
+{
+  "description": "The setup phase, before the players start the game",
+  "viewer": "player1",
+  "steps": [],
+  "state": {
+    "cardLog": [],
+    "currentPhase": "setup",
+    "round": 0,
+    "id": 12345,
+    "name": "player1's game",
+    "solo": false,
+    "isBot": false,
+    "isChimera": false,
+    "isDragonborn": false,
+    "players": {
+      "player1": {
+        "cardPiles": {
+          "archives": [],
+          "cardsInPlay": [],
+          "discard": [],
+          "hand": [],
+          "purged": [],
+          "spells": [],
+          "deck": [
+            {
+              "id": "summon-butterfly-monk",
+              "index": 0,
+              "imageStub": "summon-butterfly-monk",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Summon Butterfly Monk",
+              "label": "Summon Butterfly Monk",
+              "type": "Ready Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "bb946bd2-061e-4bcb-b1e6-a604f64587fa",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [
+                {
+                  "name": "Butterfly Monk",
+                  "stub": "butterfly-monk"
+                }
+              ],
+              "cardSlot": "summon-butterfly-monk",
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "anchornaut",
+              "index": 0,
+              "imageStub": "anchornaut",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Anchornaut",
+              "label": "Anchornaut",
+              "type": "Ally",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "9123abab-eae0-410f-9d4e-398f1b07adbd",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "blood-archer",
+              "index": 0,
+              "imageStub": "blood-archer",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Blood Archer",
+              "label": "Blood Archer",
+              "type": "Ally",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "2a864118-3d86-4493-8183-14b0c57b2bdc",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "flute-mage",
+              "index": 0,
+              "imageStub": "flute-mage",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Flute Mage",
+              "label": "Flute Mage",
+              "type": "Ally",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "d1ba2a66-819e-4dff-8509-70c79f277465",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "hammer-knight",
+              "index": 0,
+              "imageStub": "hammer-knight",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Hammer Knight",
+              "label": "Hammer Knight",
+              "type": "Ally",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "17682d58-cefb-4593-b798-ed121b43f2ee",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "root-armor",
+              "index": 0,
+              "imageStub": "root-armor",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Root Armor",
+              "label": "Root Armor",
+              "type": "Alteration Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "05c421df-fbea-4b19-8747-1d8c38331e89",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "anguish",
+              "index": 0,
+              "imageStub": "anguish",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Anguish",
+              "label": "Anguish",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "90cb4611-181b-4964-84e0-8ebdee7fe478",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "molten-gold",
+              "index": 0,
+              "imageStub": "molten-gold",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Molten Gold",
+              "label": "Molten Gold",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "fbacba84-aa51-4559-adb9-e81287e788ac",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "one-hundred-blades",
+              "index": 0,
+              "imageStub": "one-hundred-blades",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "One Hundred Blades",
+              "label": "One Hundred Blades",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "de21824f-9499-443f-acb9-9d441863ad34",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "angelic-rescue",
+              "index": 0,
+              "imageStub": "angelic-rescue",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Angelic Rescue",
+              "label": "Angelic Rescue",
+              "type": "Reaction Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "e7f6a3f5-6f87-4ce8-9c80-d7a44a9a60bb",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "butterfly-monk",
+              "index": 0,
+              "imageStub": "butterfly-monk",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Butterfly Monk",
+              "label": "Butterfly Monk",
+              "type": "Conjuration",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "a704a64b-d38f-49b6-b814-b78c7002e9b5",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": true,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            },
+            {
+              "id": "butterfly-monk",
+              "index": 0,
+              "imageStub": "butterfly-monk",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Butterfly Monk",
+              "label": "Butterfly Monk",
+              "type": "Conjuration",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "bde91084-abae-463e-8c51-f689caae1c7c",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": true,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": true,
+              "unselectable": false
+            }
+          ]
+        },
+        "disconnected": false,
+        "awol": false,
+        "activePlayer": false,
+        "gamesPlayed": 0,
+        "id": "111",
+        "left": false,
+        "name": "player1",
+        "numDeckCards": 12,
+        "optionSettings": {
+          "orderForcedAbilities": true,
+          "confirmOneClick": true,
+          "allowAutoCancel": false,
+          "leftMode": true,
+          "compactLayout": true,
+          "bluffTimer": 0,
+          "alertTimer": 5,
+          "alwaysGroupTactics": true,
+          "noCardZoom": false,
+          "noStickyZoom": false,
+          "manualAlts": false,
+          "noAttackAlerts": true
+        },
+        "stats": {
+          "keys": {
+            "red": false,
+            "blue": false,
+            "yellow": false
+          }
+        },
+        "timerSettings": {},
+        "user": {
+          "username": "player1",
+          "settings": {
+            "cardSize": "normal",
+            "background": "ashesreborn",
+            "optionSettings": {
+              "orderForcedAbilities": true,
+              "confirmOneClick": true,
+              "allowAutoCancel": false,
+              "leftMode": true,
+              "compactLayout": true,
+              "bluffTimer": 0,
+              "alertTimer": 5,
+              "alwaysGroupTactics": true,
+              "noCardZoom": false,
+              "noStickyZoom": false,
+              "manualAlts": false,
+              "noAttackAlerts": true
+            }
+          }
+        },
+        "deckData": {
+          "cards": [
+            {
+              "count": 1,
+              "card": {
+                "name": "Hammer Knight",
+                "stub": "hammer-knight",
+                "type": "Ally",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Battlefield",
+                "cost": [
+                  "[[main]]",
+                  "1 [[ceremonial:power]]",
+                  "1 [[natural:class]]",
+                  "1 [[basic]]"
+                ],
+                "dice": [
+                  "ceremonial",
+                  "natural"
+                ],
+                "magicCost": {
+                  "basic": 1,
+                  "natural:class": 1,
+                  "ceremonial:power": 1
+                },
+                "text": "Aftershock 1: After this unit destroys a unit an opponent controls by attacking, you may deal 1 damage to a target unit.\n\nAlert: Do not place exhaustion tokens on this unit as a result of its countering.",
+                "attack": 3,
+                "life": 4,
+                "recover": 2
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Flute Mage",
+                "stub": "flute-mage",
+                "type": "Ally",
+                "release": {
+                  "name": "The Song of Soaksend",
+                  "stub": "the-song-of-soaksend"
+                },
+                "placement": "Battlefield",
+                "cost": [
+                  "[[main]]",
+                  "1 [[sympathy:class]]",
+                  "1 [[basic]]"
+                ],
+                "dice": [
+                  "sympathy"
+                ],
+                "magicCost": {
+                  "basic": 1,
+                  "sympathy:class": 1
+                },
+                "text": "Enliven: [[side]] - [[exhaust]]: Remove 1 exhaustion token from a target unit.",
+                "attack": 1,
+                "life": 2,
+                "recover": 1
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Anchornaut",
+                "stub": "anchornaut",
+                "type": "Ally",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Battlefield",
+                "cost": [
+                  "[[main]]",
+                  "1 [[basic]]"
+                ],
+                "dice": [
+                  "basic"
+                ],
+                "magicCost": {
+                  "basic": 1
+                },
+                "text": "Throw 1: When this unit comes into play, you may deal 1 damage to another target unit.",
+                "attack": 0,
+                "life": 1,
+                "recover": 1
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Blood Archer",
+                "stub": "blood-archer",
+                "type": "Ally",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Battlefield",
+                "cost": [
+                  "[[main]]",
+                  "1 [[ceremonial:power]]",
+                  "1 [[charm:class]]",
+                  "1 [[basic]]"
+                ],
+                "dice": [
+                  "ceremonial",
+                  "charm"
+                ],
+                "magicCost": {
+                  "basic": 1,
+                  "charm:class": 1,
+                  "ceremonial:power": 1
+                },
+                "text": "Blood Shot: [[side]]: Place 1 wound token on this unit to deal 1 damage to a target unit.",
+                "attack": 3,
+                "life": 3,
+                "recover": 2
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Anguish",
+                "stub": "anguish",
+                "type": "Action Spell",
+                "release": {
+                  "name": "The Roaring Rose",
+                  "stub": "the-roaring-rose"
+                },
+                "placement": "Discard",
+                "cost": [
+                  "[[main]]",
+                  "2 [[basic]]"
+                ],
+                "dice": [
+                  "basic"
+                ],
+                "magicCost": {
+                  "basic": 2
+                },
+                "text": "Choose a target Phoenixborn. Its controlling player may discard 1 card at random from their hand. If they do not or cannot, place 2 wound tokens on that Phoenixborn. Then choose a target Phoenixborn. Its controlling player may move 2 dice of your choice from their active pool to their exhausted pool. If they do not or cannot, place 2 wound tokens on that Phoenixborn.",
+                "phoenixborn": "Leo Sunshadow"
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Molten Gold",
+                "stub": "molten-gold",
+                "type": "Action Spell",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Discard",
+                "cost": [
+                  "[[main]]",
+                  "2 [[natural:class]]"
+                ],
+                "dice": [
+                  "natural"
+                ],
+                "magicCost": {
+                  "natural:class": 2
+                },
+                "text": "Place 3 wound tokens on a target unit an opponent controls."
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Angelic Rescue",
+                "stub": "angelic-rescue",
+                "type": "Reaction Spell",
+                "release": {
+                  "name": "The Spirits of Memoria",
+                  "stub": "the-spirits-of-memoria"
+                },
+                "placement": "Discard",
+                "cost": [
+                  "1 [[divine:power]]"
+                ],
+                "dice": [
+                  "divine"
+                ],
+                "magicCost": {
+                  "divine:power": 1
+                },
+                "text": "You may play this spell after a unit you control is dealt damage by a spell, ability, or dice power an opponent controls. Prevent that damage from being received, and then remove all wound tokens from that unit."
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Summon Butterfly Monk",
+                "stub": "summon-butterfly-monk",
+                "type": "Ready Spell",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Spellboard",
+                "cost": [
+                  "[[main]]"
+                ],
+                "dice": [
+                  "natural"
+                ],
+                "effectMagicCost": {
+                  "natural:power": 1
+                },
+                "text": "[[main]] - [[exhaust]] - 1 [[natural:power]]: Place a [[Butterfly Monk]] conjuration onto your battlefield.",
+                "conjurations": [
+                  {
+                    "name": "Butterfly Monk",
+                    "stub": "butterfly-monk"
+                  }
+                ]
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "Root Armor",
+                "stub": "root-armor",
+                "type": "Alteration Spell",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Unit",
+                "cost": [
+                  "[[side]]",
+                  "1 [[natural:class]]"
+                ],
+                "dice": [
+                  "natural"
+                ],
+                "magicCost": {
+                  "natural:class": 1
+                },
+                "text": "This unit now has the following ability:\n\n* Armored 1: After this unit is dealt damage, prevent 1 damage from being received.",
+                "life": "+1"
+              }
+            },
+            {
+              "count": 1,
+              "card": {
+                "name": "One Hundred Blades",
+                "stub": "one-hundred-blades",
+                "type": "Action Spell",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Discard",
+                "cost": [
+                  "[[main]]",
+                  "2 [[basic]]"
+                ],
+                "dice": [
+                  "basic"
+                ],
+                "magicCost": {
+                  "basic": 2
+                },
+                "text": "Deal 1 damage to a target Phoenixborn. Deal 1 damage to all opponents' units. Draw 1 card.",
+                "phoenixborn": "Coal Roarkwin"
+              }
+            },
+            {
+              "count": 2,
+              "card": {
+                "name": "Butterfly Monk",
+                "stub": "butterfly-monk",
+                "type": "Conjuration",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Battlefield",
+                "text": "Unit Guard: This unit may guard a unit that is being attacked.\n\n* Mend 1: When this unit is destroyed, you may remove 1 wound token from a target unit or Phoenixborn.",
+                "attack": 1,
+                "life": 1,
+                "recover": 0,
+                "copies": 2
+              }
+            }
+          ],
+          "phoenixborn": [
+            {
+              "count": 1,
+              "card": {
+                "name": "Aradel Summergaard",
+                "stub": "aradel-summergaard",
+                "type": "Phoenixborn",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "dice": [
+                  "natural"
+                ],
+                "text": "Water Blast: [[side]] - [[exhaust]] - 1 [[natural:class]]: Deal 2 damage to a target unit.",
+                "battlefield": 8,
+                "life": 16,
+                "spellboard": 4
+              },
+              "id": "aradel-summergaard"
+            }
+          ],
+          "dicepool": [
+            {
+              "magic": "illusion",
+              "count": 3
+            },
+            {
+              "magic": "ceremonial",
+              "count": 2
+            },
+            {
+              "magic": "charm",
+              "count": 3
+            },
+            {
+              "magic": "natural",
+              "count": 2
+            }
+          ],
+          "selected": true
+        },
+        "wins": 0,
+        "dice": [
+          {
+            "id": "illusion-magic",
+            "uuid": "b398e36b-ca29-454c-91ce-b944abdf36e6",
+            "magic": "illusion",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "illusion-magic",
+            "uuid": "1b67ef17-5854-4416-8bee-8b7181191372",
+            "magic": "illusion",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "illusion-magic",
+            "uuid": "4b1f7dad-428f-4916-8e2b-f13b81d4f373",
+            "magic": "illusion",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "ceremonial-magic",
+            "uuid": "d049a79a-bfda-4f0e-9fa9-c0614086660b",
+            "magic": "ceremonial",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "ceremonial-magic",
+            "uuid": "0543c007-33fc-4265-9b73-e606fe4166ec",
+            "magic": "ceremonial",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "077fb777-4046-4243-88a5-f179184fe413",
+            "magic": "charm",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "9b8cfb64-b0ee-4f14-9d45-f065563011f8",
+            "magic": "charm",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "3da70e9d-b443-42bf-8de7-3f5fc6227a85",
+            "magic": "charm",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "natural-magic",
+            "uuid": "a7825146-4422-429a-b258-a599b5632643",
+            "magic": "natural",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "natural-magic",
+            "uuid": "be8d098b-7a72-413a-a578-d243d556c39a",
+            "magic": "natural",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          }
+        ],
+        "diceCounts": [],
+        "actions": {
+          "main": true,
+          "side": 1
+        },
+        "limitedPlayed": 0,
+        "phoenixborn": {
+          "id": "aradel-summergaard",
+          "index": 0,
+          "imageStub": "aradel-summergaard",
+          "controlled": false,
+          "facedown": false,
+          "location": "play area",
+          "name": "Aradel Summergaard",
+          "label": "Aradel Summergaard",
+          "type": "Phoenixborn",
+          "tokens": {},
+          "flags": {},
+          "acquiredEffects": [],
+          "uuid": "45c1c065-f2e1-449b-a2c9-38f1792fce6f",
+          "isAttacker": false,
+          "isDefender": false,
+          "isConjuration": false,
+          "conjurations": [],
+          "life": 16,
+          "guarded": false,
+          "damage": 0,
+          "drowningLevel": 0,
+          "upgrades": [],
+          "childCards": [],
+          "dieUpgrades": [],
+          "selected": false,
+          "selectable": false,
+          "unselectable": true
+        },
+        "medCount": 0,
+        "totalDiceSpend": 0,
+        "totalCardsPlayed": 0,
+        "firstPlayer": false,
+        "firstFive": [],
+        "diceHistory": [],
+        "promptState": {
+          "selectCard": true,
+          "selectDie": false,
+          "selectOrder": false,
+          "menuTitle": "Choose your first five",
+          "promptTitle": "First Five",
+          "buttons": [
+            {
+              "text": "Start the Game",
+              "arg": "done",
+              "class": "btn-success",
+              "command": "menuButton",
+              "uuid": "81a00974-3027-4376-9f82-5c1dd564288e"
+            },
+            {
+              "text": "Clear first five",
+              "arg": "clear",
+              "command": "menuButton",
+              "uuid": "81a00974-3027-4376-9f82-5c1dd564288e"
+            }
+          ],
+          "controls": [],
+          "diceReq": [],
+          "canSelectDeck": false,
+          "showAlert": false
+        },
+        "selectCard": true,
+        "selectDie": false,
+        "selectOrder": false,
+        "menuTitle": "Choose your first five",
+        "promptTitle": "First Five",
+        "buttons": [
+          {
+            "text": "Start the Game",
+            "arg": "done",
+            "class": "btn-success",
+            "command": "menuButton",
+            "uuid": "81a00974-3027-4376-9f82-5c1dd564288e"
+          },
+          {
+            "text": "Clear first five",
+            "arg": "clear",
+            "command": "menuButton",
+            "uuid": "81a00974-3027-4376-9f82-5c1dd564288e"
+          }
+        ],
+        "controls": [],
+        "diceReq": [],
+        "canSelectDeck": false,
+        "showAlert": false,
+        "connected": false
+      },
+      "player2": {
+        "cardPiles": {
+          "archives": [],
+          "cardsInPlay": [],
+          "discard": [],
+          "hand": [],
+          "purged": [],
+          "spells": []
+        },
+        "disconnected": false,
+        "awol": false,
+        "activePlayer": false,
+        "gamesPlayed": 0,
+        "id": "222",
+        "left": false,
+        "name": "player2",
+        "numDeckCards": 7,
+        "optionSettings": {
+          "orderForcedAbilities": true,
+          "confirmOneClick": true,
+          "allowAutoCancel": false,
+          "leftMode": true,
+          "compactLayout": true,
+          "bluffTimer": 0,
+          "alertTimer": 5,
+          "alwaysGroupTactics": true,
+          "noCardZoom": false,
+          "noStickyZoom": false,
+          "manualAlts": false,
+          "noAttackAlerts": true
+        },
+        "stats": {
+          "keys": {
+            "red": false,
+            "blue": false,
+            "yellow": false
+          }
+        },
+        "timerSettings": {},
+        "user": {
+          "username": "player2",
+          "settings": {
+            "cardSize": "normal",
+            "background": "ashesreborn",
+            "optionSettings": {
+              "orderForcedAbilities": true,
+              "confirmOneClick": true,
+              "allowAutoCancel": false,
+              "leftMode": true,
+              "compactLayout": true,
+              "bluffTimer": 0,
+              "alertTimer": 5,
+              "alwaysGroupTactics": true,
+              "noCardZoom": false,
+              "noStickyZoom": false,
+              "manualAlts": false,
+              "noAttackAlerts": true
+            }
+          }
+        },
+        "deckData": null,
+        "wins": 0,
+        "dice": [
+          {
+            "id": "illusion-magic",
+            "uuid": "857bd875-573e-442d-ab93-3f70a41997bd",
+            "magic": "illusion",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "illusion-magic",
+            "uuid": "c109fd30-9254-423e-b3a1-5a457170233e",
+            "magic": "illusion",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "illusion-magic",
+            "uuid": "cd3f909e-a1cf-4578-bbdc-fda5499472fe",
+            "magic": "illusion",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "ceremonial-magic",
+            "uuid": "0c161c84-4854-4999-ad6a-1cd654f0c616",
+            "magic": "ceremonial",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "ceremonial-magic",
+            "uuid": "eee5eb58-e31f-4b37-80e5-0ea8d844c538",
+            "magic": "ceremonial",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "2c1066cf-c3c8-4d7f-9729-348b0b4b441d",
+            "magic": "charm",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "b8dc2615-95cf-4257-b315-cdb0eb4dfe53",
+            "magic": "charm",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "4ca47037-b4a8-4639-8f0b-78250960e90e",
+            "magic": "charm",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "natural-magic",
+            "uuid": "ae92d0a6-29dd-416c-804b-567274d38f6c",
+            "magic": "natural",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "natural-magic",
+            "uuid": "40feb744-a639-4cc7-8299-f558cb5960a6",
+            "magic": "natural",
+            "level": "basic",
+            "location": "dicepool",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          }
+        ],
+        "diceCounts": [],
+        "actions": {
+          "main": true,
+          "side": 1
+        },
+        "limitedPlayed": 0,
+        "phoenixborn": {
+          "id": "coal-roarkwin",
+          "index": 0,
+          "imageStub": "coal-roarkwin",
+          "controlled": false,
+          "facedown": false,
+          "location": "play area",
+          "name": "Coal Roarkwin",
+          "label": "Coal Roarkwin",
+          "type": "Phoenixborn",
+          "tokens": {},
+          "flags": {},
+          "acquiredEffects": [],
+          "uuid": "821f3b8c-f5c0-4281-8f1a-dd5080ba34df",
+          "isAttacker": false,
+          "isDefender": false,
+          "isConjuration": false,
+          "conjurations": [],
+          "life": 15,
+          "guarded": false,
+          "damage": 0,
+          "drowningLevel": 0,
+          "upgrades": [],
+          "childCards": [],
+          "dieUpgrades": [],
+          "selected": false,
+          "selectable": false,
+          "unselectable": true
+        },
+        "medCount": 0,
+        "totalDiceSpend": 0,
+        "totalCardsPlayed": 0,
+        "firstPlayer": false,
+        "promptState": {},
+        "connected": false
+      }
+    },
+    "spectators": [],
+    "started": true,
+    "manualMode": false,
+    "messages": [
+      {
+        "mid": 1,
+        "date": "2026-12-19T09:58:20.872Z",
+        "message": [
+          {
+            "name": "player1",
+            "argType": "nonAvatarPlayer"
+          },
+          " brings ",
+          {
+            "name": "Aradel Summergaard",
+            "id": "aradel-summergaard",
+            "imageStub": "aradel-summergaard",
+            "index": 0,
+            "argType": "card"
+          },
+          " to battle"
+        ]
+      },
+      {
+        "mid": 2,
+        "date": "2026-12-19T09:58:20.872Z",
+        "message": [
+          {
+            "name": "player2",
+            "argType": "nonAvatarPlayer"
+          },
+          " brings ",
+          {
+            "name": "Coal Roarkwin",
+            "id": "coal-roarkwin",
+            "imageStub": "coal-roarkwin",
+            "index": 0,
+            "argType": "card"
+          },
+          " to battle"
+        ]
+      }
+    ],
+    "attack": null
+  }
+}

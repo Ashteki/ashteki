@@ -1,0 +1,1041 @@
+{
+  "description": "player1 has won: the game is over",
+  "viewer": "player1",
+  "steps": [
+    "player1 attacks Coal Roarkwin, who has 1 life left"
+  ],
+  "state": {
+    "cardLog": [
+      {
+        "type": "attack",
+        "obj": {
+          "id": "coal-roarkwin",
+          "imageStub": "coal-roarkwin",
+          "label": "Coal Roarkwin",
+          "name": "Coal Roarkwin",
+          "type": "Phoenixborn",
+          "facedown": false,
+          "location": "play area",
+          "index": 0
+        },
+        "p": "player1"
+      }
+    ],
+    "currentPhase": "playerturns",
+    "round": 1,
+    "id": 12345,
+    "name": "player1's game",
+    "solo": false,
+    "isBot": false,
+    "isChimera": false,
+    "isDragonborn": false,
+    "players": {
+      "player1": {
+        "cardPiles": {
+          "archives": [],
+          "cardsInPlay": [
+            {
+              "id": "hammer-knight",
+              "index": 1,
+              "imageStub": "hammer-knight",
+              "controlled": false,
+              "facedown": false,
+              "location": "play area",
+              "name": "Hammer Knight",
+              "label": "Hammer Knight",
+              "type": "Ally",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "92ca7605-ff37-4427-83d3-d70f2cf8dd80",
+              "isAttacker": true,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": false,
+              "unselectable": false
+            }
+          ],
+          "discard": [],
+          "hand": [],
+          "purged": [],
+          "spells": [],
+          "deck": [
+            {
+              "id": "open-memories",
+              "index": 0,
+              "imageStub": "open-memories",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Open Memories",
+              "label": "Open Memories",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "9199fc32-8213-4943-8652-4f5135899c0a",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": false,
+              "unselectable": false
+            },
+            {
+              "id": "open-memories",
+              "index": 0,
+              "imageStub": "open-memories",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Open Memories",
+              "label": "Open Memories",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "89031267-aa08-483e-b90e-348d01459a98",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": false,
+              "unselectable": false
+            },
+            {
+              "id": "open-memories",
+              "index": 0,
+              "imageStub": "open-memories",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Open Memories",
+              "label": "Open Memories",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "5fcde8ec-0c64-4a50-9848-c0bd14ef4ed9",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": false,
+              "unselectable": false
+            },
+            {
+              "id": "open-memories",
+              "index": 0,
+              "imageStub": "open-memories",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Open Memories",
+              "label": "Open Memories",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "ce864515-61a0-43fc-8cf4-7a1939a39714",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": false,
+              "unselectable": false
+            },
+            {
+              "id": "open-memories",
+              "index": 0,
+              "imageStub": "open-memories",
+              "controlled": false,
+              "facedown": false,
+              "location": "deck",
+              "name": "Open Memories",
+              "label": "Open Memories",
+              "type": "Action Spell",
+              "tokens": {},
+              "flags": {},
+              "acquiredEffects": [],
+              "uuid": "692db275-802d-4209-aaa5-f2e9713544a0",
+              "isAttacker": false,
+              "isDefender": false,
+              "isConjuration": false,
+              "conjurations": [],
+              "upgrades": [],
+              "childCards": [],
+              "dieUpgrades": [],
+              "selected": false,
+              "selectable": false,
+              "unselectable": false
+            }
+          ]
+        },
+        "deckNotes": "",
+        "disconnected": false,
+        "awol": false,
+        "activePlayer": true,
+        "gamesPlayed": 0,
+        "id": "111",
+        "left": false,
+        "name": "player1",
+        "numDeckCards": 5,
+        "optionSettings": {
+          "orderForcedAbilities": true,
+          "confirmOneClick": true,
+          "allowAutoCancel": false,
+          "leftMode": true,
+          "compactLayout": true,
+          "bluffTimer": 0,
+          "alertTimer": 0,
+          "alwaysGroupTactics": false,
+          "noCardZoom": false,
+          "noStickyZoom": false,
+          "manualAlts": false,
+          "noAttackAlerts": true,
+          "dontIceTrapOwnUnits": false
+        },
+        "stats": {
+          "keys": {
+            "red": false,
+            "blue": false,
+            "yellow": false
+          }
+        },
+        "timerSettings": {},
+        "user": {
+          "username": "player1",
+          "settings": {
+            "cardSize": "normal",
+            "background": "ashesreborn",
+            "optionSettings": {
+              "orderForcedAbilities": true,
+              "confirmOneClick": true,
+              "allowAutoCancel": false,
+              "leftMode": true,
+              "compactLayout": true,
+              "bluffTimer": 0,
+              "alertTimer": 0,
+              "alwaysGroupTactics": false,
+              "noCardZoom": false,
+              "noStickyZoom": false,
+              "manualAlts": false,
+              "noAttackAlerts": true,
+              "dontIceTrapOwnUnits": false
+            }
+          }
+        },
+        "deckData": {
+          "cards": [
+            {
+              "count": 1,
+              "card": {
+                "name": "Hammer Knight",
+                "stub": "hammer-knight",
+                "type": "Ally",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Battlefield",
+                "cost": [
+                  "[[main]]",
+                  "1 [[ceremonial:power]]",
+                  "1 [[natural:class]]",
+                  "1 [[basic]]"
+                ],
+                "dice": [
+                  "ceremonial",
+                  "natural"
+                ],
+                "magicCost": {
+                  "basic": 1,
+                  "natural:class": 1,
+                  "ceremonial:power": 1
+                },
+                "text": "Aftershock 1: After this unit destroys a unit an opponent controls by attacking, you may deal 1 damage to a target unit.\n\nAlert: Do not place exhaustion tokens on this unit as a result of its countering.",
+                "attack": 3,
+                "life": 4,
+                "recover": 2
+              }
+            },
+            {
+              "count": 5,
+              "card": {
+                "name": "Open Memories",
+                "stub": "open-memories",
+                "type": "Action Spell",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "placement": "Discard",
+                "cost": [
+                  "[[main]]",
+                  "1 [[charm:class]]",
+                  "1 [[basic]]"
+                ],
+                "dice": [
+                  "charm"
+                ],
+                "magicCost": {
+                  "basic": 1,
+                  "charm:class": 1
+                },
+                "text": "You may search your draw pile for 1 card and place it into your hand. If you do, shuffle your draw pile."
+              }
+            }
+          ],
+          "phoenixborn": [
+            {
+              "count": 1,
+              "card": {
+                "name": "Aradel Summergaard",
+                "stub": "aradel-summergaard",
+                "type": "Phoenixborn",
+                "release": {
+                  "name": "Master Set",
+                  "stub": "master-set"
+                },
+                "dice": [
+                  "natural"
+                ],
+                "text": "Water Blast: [[side]] - [[exhaust]] - 1 [[natural:class]]: Deal 2 damage to a target unit.",
+                "battlefield": 8,
+                "life": 16,
+                "spellboard": 4
+              },
+              "id": "aradel-summergaard"
+            }
+          ],
+          "dicepool": [
+            {
+              "magic": "illusion",
+              "count": 3
+            },
+            {
+              "magic": "ceremonial",
+              "count": 2
+            },
+            {
+              "magic": "charm",
+              "count": 3
+            },
+            {
+              "magic": "natural",
+              "count": 2
+            }
+          ],
+          "selected": true
+        },
+        "wins": 1,
+        "dice": [
+          {
+            "id": "natural-magic",
+            "uuid": "0c9e1663-c06d-421f-a524-0f887b6de6b9",
+            "magic": "natural",
+            "level": "power",
+            "exhausted": false,
+            "canPlay": true,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "natural-magic",
+            "uuid": "3ee0e94e-bfb9-4e2b-a327-54819c151895",
+            "magic": "natural",
+            "level": "power",
+            "exhausted": false,
+            "canPlay": true,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "41161b7d-bc5b-406e-86ff-dd102ce1b03a",
+            "magic": "charm",
+            "level": "power",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "dfcde0c7-496f-4904-a7d1-8cc282bd49f0",
+            "magic": "charm",
+            "level": "power",
+            "exhausted": false,
+            "canPlay": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          }
+        ],
+        "diceCounts": [],
+        "actions": {
+          "main": false,
+          "side": 1
+        },
+        "limitedPlayed": 0,
+        "phoenixborn": {
+          "id": "aradel-summergaard",
+          "index": 0,
+          "imageStub": "aradel-summergaard",
+          "controlled": false,
+          "facedown": false,
+          "location": "play area",
+          "name": "Aradel Summergaard",
+          "label": "Aradel Summergaard",
+          "new": false,
+          "type": "Phoenixborn",
+          "tokens": {},
+          "flags": {},
+          "acquiredEffects": [],
+          "uuid": "776a9a1d-90dd-439c-ba12-97b597cd8196",
+          "isAttacker": false,
+          "isDefender": false,
+          "isConjuration": false,
+          "conjurations": [],
+          "life": 16,
+          "guarded": false,
+          "damage": 0,
+          "drowningLevel": 0,
+          "upgrades": [],
+          "childCards": [],
+          "dieUpgrades": [],
+          "selected": false,
+          "selectable": false,
+          "unselectable": false
+        },
+        "medCount": 0,
+        "totalDiceSpend": 0,
+        "totalCardsPlayed": 0,
+        "firstPlayer": true,
+        "firstFive": [
+          {
+            "id": "open-memories",
+            "imageStub": "open-memories",
+            "label": "Open Memories",
+            "name": "Open Memories",
+            "type": "Action Spell",
+            "facedown": false,
+            "location": "hand",
+            "index": 0
+          },
+          {
+            "id": "hammer-knight",
+            "imageStub": "hammer-knight",
+            "label": "Hammer Knight",
+            "name": "Hammer Knight",
+            "type": "Ally",
+            "facedown": false,
+            "location": "hand",
+            "index": 0
+          }
+        ],
+        "diceHistory": [
+          null,
+          [
+            {
+              "uuid": "5c9679bd-a449-4ea5-84a5-877d3b74fe1a",
+              "magic": "illusion",
+              "level": "class"
+            },
+            {
+              "uuid": "9ac2535a-1e27-42d1-b3d1-63634ab0733b",
+              "magic": "illusion",
+              "level": "class"
+            },
+            {
+              "uuid": "81f87ac8-1965-4039-a1ad-c03683735f71",
+              "magic": "illusion",
+              "level": "basic"
+            },
+            {
+              "uuid": "327bb5ed-d6ba-4dc3-b1fe-ade5aeb66009",
+              "magic": "ceremonial",
+              "level": "basic"
+            },
+            {
+              "uuid": "b8d74cca-c077-460e-bc73-7c63114918cd",
+              "magic": "ceremonial",
+              "level": "basic"
+            },
+            {
+              "uuid": "c94b256d-e2a0-4006-8f2b-c6cb24334ab0",
+              "magic": "charm",
+              "level": "power"
+            },
+            {
+              "uuid": "43d70c47-8b34-45b0-a92d-e14350c5b7ef",
+              "magic": "charm",
+              "level": "basic"
+            },
+            {
+              "uuid": "e55a9d52-0358-42eb-b277-d9ba480fef2a",
+              "magic": "charm",
+              "level": "basic"
+            },
+            {
+              "uuid": "72655cd3-9bc4-495d-840a-102b14a2a01c",
+              "magic": "natural",
+              "level": "power"
+            },
+            {
+              "uuid": "8a6bbc64-383e-4bda-b7fa-d19329bbcf2e",
+              "magic": "natural",
+              "level": "class"
+            }
+          ]
+        ],
+        "promptState": {
+          "selectCard": false,
+          "selectDie": false,
+          "selectOrder": false,
+          "menuTitle": {
+            "text": "{{player}} has won the game!",
+            "values": {
+              "player": "player1"
+            }
+          },
+          "promptTitle": "Game Won",
+          "buttons": [
+            {
+              "command": "leavegame",
+              "arg": "leavegame",
+              "text": "Leave",
+              "uuid": "aead01f9-2d9b-4726-87e6-1acd9d122de1"
+            },
+            {
+              "arg": "rematch",
+              "text": "Rematch",
+              "command": "menuButton",
+              "uuid": "aead01f9-2d9b-4726-87e6-1acd9d122de1"
+            },
+            {
+              "arg": "rematch-swap",
+              "text": "Rematch: Swap Decks",
+              "command": "menuButton",
+              "uuid": "aead01f9-2d9b-4726-87e6-1acd9d122de1"
+            }
+          ],
+          "controls": [],
+          "diceReq": [],
+          "canSelectDeck": false,
+          "showAlert": false
+        },
+        "selectCard": false,
+        "selectDie": false,
+        "selectOrder": false,
+        "menuTitle": {
+          "text": "{{player}} has won the game!",
+          "values": {
+            "player": "player1"
+          }
+        },
+        "promptTitle": "Game Won",
+        "buttons": [
+          {
+            "command": "leavegame",
+            "arg": "leavegame",
+            "text": "Leave",
+            "uuid": "aead01f9-2d9b-4726-87e6-1acd9d122de1"
+          },
+          {
+            "arg": "rematch",
+            "text": "Rematch",
+            "command": "menuButton",
+            "uuid": "aead01f9-2d9b-4726-87e6-1acd9d122de1"
+          },
+          {
+            "arg": "rematch-swap",
+            "text": "Rematch: Swap Decks",
+            "command": "menuButton",
+            "uuid": "aead01f9-2d9b-4726-87e6-1acd9d122de1"
+          }
+        ],
+        "controls": [],
+        "diceReq": [],
+        "canSelectDeck": false,
+        "showAlert": false,
+        "connected": false
+      },
+      "player2": {
+        "cardPiles": {
+          "archives": [],
+          "cardsInPlay": [],
+          "discard": [],
+          "hand": [],
+          "purged": [],
+          "spells": []
+        },
+        "deckNotes": "",
+        "disconnected": false,
+        "awol": false,
+        "activePlayer": false,
+        "gamesPlayed": 0,
+        "id": "222",
+        "left": false,
+        "name": "player2",
+        "numDeckCards": 6,
+        "optionSettings": {
+          "orderForcedAbilities": true,
+          "confirmOneClick": true,
+          "allowAutoCancel": false,
+          "leftMode": true,
+          "compactLayout": true,
+          "bluffTimer": 0,
+          "alertTimer": 0,
+          "alwaysGroupTactics": false,
+          "noCardZoom": false,
+          "noStickyZoom": false,
+          "manualAlts": false,
+          "noAttackAlerts": true,
+          "dontIceTrapOwnUnits": false
+        },
+        "stats": {
+          "keys": {
+            "red": false,
+            "blue": false,
+            "yellow": false
+          }
+        },
+        "timerSettings": {},
+        "user": {
+          "username": "player2",
+          "settings": {
+            "cardSize": "normal",
+            "background": "ashesreborn",
+            "optionSettings": {
+              "orderForcedAbilities": true,
+              "confirmOneClick": true,
+              "allowAutoCancel": false,
+              "leftMode": true,
+              "compactLayout": true,
+              "bluffTimer": 0,
+              "alertTimer": 0,
+              "alwaysGroupTactics": false,
+              "noCardZoom": false,
+              "noStickyZoom": false,
+              "manualAlts": false,
+              "noAttackAlerts": true,
+              "dontIceTrapOwnUnits": false
+            }
+          }
+        },
+        "deckData": null,
+        "wins": 0,
+        "dice": [
+          {
+            "id": "natural-magic",
+            "uuid": "b783b4cf-3f8b-4a75-866c-8a11ffb30baa",
+            "magic": "natural",
+            "level": "power",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "natural-magic",
+            "uuid": "e6e5b907-9928-4c6e-9354-5439e8e16473",
+            "magic": "natural",
+            "level": "power",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "ce91fad7-5aa5-4143-9a6f-5b34bd8a828d",
+            "magic": "charm",
+            "level": "power",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          },
+          {
+            "id": "charm-magic",
+            "uuid": "68046092-6398-4f4d-b877-955411c18f15",
+            "magic": "charm",
+            "level": "power",
+            "exhausted": false,
+            "selected": false,
+            "selectable": false,
+            "unselectable": false
+          }
+        ],
+        "diceCounts": [],
+        "actions": {
+          "main": true,
+          "side": 1
+        },
+        "limitedPlayed": 0,
+        "phoenixborn": {
+          "id": "coal-roarkwin",
+          "index": 0,
+          "imageStub": "coal-roarkwin",
+          "controlled": false,
+          "facedown": false,
+          "location": "play area",
+          "name": "Coal Roarkwin",
+          "label": "Coal Roarkwin",
+          "type": "Phoenixborn",
+          "tokens": {
+            "damage": 17
+          },
+          "flags": {},
+          "acquiredEffects": [],
+          "uuid": "cce5d753-f1b9-4f47-9677-f432368e53ee",
+          "isAttacker": false,
+          "isDefender": true,
+          "isConjuration": false,
+          "conjurations": [],
+          "life": 15,
+          "guarded": false,
+          "damage": 17,
+          "drowningLevel": 0,
+          "upgrades": [],
+          "childCards": [],
+          "dieUpgrades": [],
+          "selected": false,
+          "selectable": false,
+          "unselectable": false
+        },
+        "medCount": 0,
+        "totalDiceSpend": 0,
+        "totalCardsPlayed": 0,
+        "firstPlayer": false,
+        "promptState": {},
+        "connected": false
+      }
+    },
+    "spectators": [],
+    "started": true,
+    "finishedAt": "2026-12-19T09:58:21.047Z",
+    "manualMode": false,
+    "messages": [
+      {
+        "mid": 1,
+        "date": "2026-12-19T09:58:21.038Z",
+        "message": [
+          {
+            "name": "player1",
+            "argType": "nonAvatarPlayer"
+          },
+          " brings ",
+          {
+            "name": "Aradel Summergaard",
+            "id": "aradel-summergaard",
+            "imageStub": "aradel-summergaard",
+            "index": 0,
+            "argType": "card"
+          },
+          " to battle"
+        ]
+      },
+      {
+        "mid": 2,
+        "date": "2026-12-19T09:58:21.038Z",
+        "message": [
+          {
+            "name": "player2",
+            "argType": "nonAvatarPlayer"
+          },
+          " brings ",
+          {
+            "name": "Coal Roarkwin",
+            "id": "coal-roarkwin",
+            "imageStub": "coal-roarkwin",
+            "index": 0,
+            "argType": "card"
+          },
+          " to battle"
+        ]
+      },
+      {
+        "mid": 3,
+        "date": "2026-12-19T09:58:21.038Z",
+        "message": [
+          {
+            "name": "player1",
+            "argType": "nonAvatarPlayer"
+          },
+          " has chosen their first five"
+        ]
+      },
+      {
+        "mid": 4,
+        "date": "2026-12-19T09:58:21.038Z",
+        "message": [
+          {
+            "name": "player1",
+            "argType": "nonAvatarPlayer"
+          },
+          " draws ",
+          5,
+          " ",
+          "cards",
+          " to their maximum of 5"
+        ]
+      },
+      {
+        "mid": 5,
+        "date": "2026-12-19T09:58:21.039Z",
+        "message": [
+          {
+            "name": "player2",
+            "argType": "nonAvatarPlayer"
+          },
+          " has chosen their first five"
+        ]
+      },
+      {
+        "mid": 6,
+        "date": "2026-12-19T09:58:21.039Z",
+        "message": [
+          {
+            "name": "player2",
+            "argType": "nonAvatarPlayer"
+          },
+          " draws ",
+          5,
+          " ",
+          "cards",
+          " to their maximum of 5"
+        ]
+      },
+      {
+        "mid": 7,
+        "date": "2026-12-19T09:58:21.039Z",
+        "message": [
+          "Game started at: ",
+          "19-12-2026 09:58"
+        ]
+      },
+      {
+        "mid": 8,
+        "date": "2026-12-19T09:58:21.039Z",
+        "message": {
+          "alert": {
+            "type": "startofround",
+            "message": [
+              "Round 1"
+            ]
+          }
+        }
+      },
+      {
+        "mid": 9,
+        "date": "2026-12-19T09:58:21.040Z",
+        "message": {
+          "alert": {
+            "type": "phasestart",
+            "message": [
+              "Prepare",
+              " phase"
+            ]
+          }
+        }
+      },
+      {
+        "mid": 10,
+        "date": "2026-12-19T09:58:21.040Z",
+        "message": [
+          {
+            "name": "player1",
+            "argType": "nonAvatarPlayer"
+          },
+          " goes first this round"
+        ],
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 11,
+        "date": "2026-12-19T09:58:21.041Z",
+        "message": [
+          {
+            "name": "player1",
+            "argType": "nonAvatarPlayer"
+          },
+          " draws ",
+          3,
+          " ",
+          "cards",
+          " to their maximum of 5"
+        ],
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 12,
+        "date": "2026-12-19T09:58:21.041Z",
+        "message": [
+          {
+            "name": "player2",
+            "argType": "nonAvatarPlayer"
+          },
+          " draws ",
+          4,
+          " ",
+          "cards",
+          " to their maximum of 5"
+        ],
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 13,
+        "date": "2026-12-19T09:58:21.042Z",
+        "message": {
+          "alert": {
+            "type": "phasestart",
+            "message": [
+              "Playerturns",
+              " phase"
+            ]
+          }
+        },
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 14,
+        "date": "2026-12-19T09:58:21.042Z",
+        "message": {
+          "alert": {
+            "type": "startofturn",
+            "message": [
+              "Turn 1 - ",
+              {
+                "name": "player1",
+                "argType": "nonAvatarPlayer"
+              }
+            ]
+          }
+        },
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 15,
+        "date": "2026-12-19T09:58:21.045Z",
+        "message": {
+          "alert": {
+            "type": "danger",
+            "message": [
+              {
+                "name": "player1",
+                "argType": "nonAvatarPlayer"
+              },
+              " attacks ",
+              {
+                "name": "Coal Roarkwin",
+                "id": "coal-roarkwin",
+                "imageStub": "coal-roarkwin",
+                "index": 0,
+                "argType": "card"
+              },
+              " with ",
+              1,
+              " units: ",
+              {
+                "message": [
+                  {
+                    "name": "Hammer Knight",
+                    "id": "hammer-knight",
+                    "imageStub": "hammer-knight",
+                    "index": 1,
+                    "argType": "card"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 16,
+        "date": "2026-12-19T09:58:21.047Z",
+        "message": [
+          {
+            "name": "Coal Roarkwin",
+            "id": "coal-roarkwin",
+            "imageStub": "coal-roarkwin",
+            "index": 0,
+            "argType": "card"
+          },
+          " receives ",
+          3,
+          " damage"
+        ],
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 17,
+        "date": "2026-12-19T09:58:21.047Z",
+        "message": {
+          "alert": {
+            "type": "success",
+            "message": [
+              {
+                "name": "player1",
+                "argType": "nonAvatarPlayer"
+              },
+              " has won the game"
+            ]
+          }
+        },
+        "activePlayer": "player1"
+      },
+      {
+        "mid": 18,
+        "date": "2026-12-19T09:58:21.047Z",
+        "message": [
+          "Game finished at: ",
+          "19-12-2026 09:58"
+        ],
+        "activePlayer": "player1"
+      }
+    ],
+    "attack": {
+      "target": "cce5d753-f1b9-4f47-9677-f432368e53ee",
+      "isPBAttack": true,
+      "attackingPlayer": "111",
+      "battles": [
+        {
+          "key": 1,
+          "attacker": "92ca7605-ff37-4427-83d3-d70f2cf8dd80",
+          "target": "cce5d753-f1b9-4f47-9677-f432368e53ee",
+          "guard": null,
+          "counter": null
+        }
+      ]
+    },
+    "winner": "player1"
+  }
+}
