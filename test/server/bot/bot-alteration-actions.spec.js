@@ -54,13 +54,13 @@ describe('Bot alteration actions', function () {
             const entry = [...coverage.entries.values()].find((e) => e.id === 'hostage');
             expect(entry.outcomes.read).toBe(1);
             // the unit's worth unexhausted over its worth exhausted, less the card the Hostage's
-            // owner draws (drawValue)
+            // owner draws (drawValue) and the card discarded to pay (discardCosts)
             const model = BoardModel.fromPlayer(this.bot);
             const exhausted = evaluate(model);
             model.me.units[0].exhausted = false;
             const ready = evaluate(model);
-            expect(score).toBeCloseTo(ready - exhausted - 0.25, 5);
-            expect(score).toBeGreaterThan(1);
+            expect(score).toBeCloseTo(ready - exhausted - 0.25 - 0.25, 5);
+            expect(score).toBeGreaterThan(0.5);
         });
 
         it('uses Ransom, discarding the card it cannot use', function () {

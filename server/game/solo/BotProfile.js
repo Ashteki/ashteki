@@ -141,6 +141,9 @@ const Profiles = {
         // report: a Shattered Sentinel kept a Hostage all of round 2 while the bot had cards in
         // hand it could not use
         alterationActions: true,
+        // a cost that discards a card from hand (Summon Black Coil, Ransom) costs as a card
+        // played from hand does, 0.25 a card (BotActionScorer.discardCost); the user's request
+        discardCosts: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -273,6 +276,8 @@ const Experiments = {
     entersPlayFlat: { entersPlayAbilities: false },
     // the actions of alterations on the bot's units left unused, as before alterationActions
     alterationsIgnored: { alterationActions: false },
+    // discard costs count nothing, as before discardCosts
+    discardFree: { discardCosts: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five

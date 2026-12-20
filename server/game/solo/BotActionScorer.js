@@ -3,6 +3,7 @@ const { BattlefieldTypes, CardType, Level, Magic } = require('../../constants');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
+const ChosenDiscardCost = require('../Costs/chosendiscardcost');
 const ThenAbility = require('../ThenAbility');
 const AbilityTargetDie = require('../AbilityTargets/AbilityTargetDie');
 const AbilityTargetPlayer = require('../AbilityTargets/AbilityTargetPlayer');
@@ -363,7 +364,24 @@ class BotActionScorer {
             .filter((cost) => typeof cost.getDiceReq === 'function')
             .reduce((sum, cost) => sum + diceCount(cost.getDiceReq(context)), 0);
         model.me.dice = Math.max(0, model.me.dice - dice);
-        return action.card.location === 'hand' ? CardPlayed : 0;
+        const played = action.card.location === 'hand' ? CardPlayed : 0;
+        return played + this.discardCost(action);
+    }
+
+    /**
+     * With discardCosts: each card a cost discards from hand (Summon Black Coil, Hostage's
+     * Ransom, Mind Maze's Escape) costs as a card played from hand does (CardPlayed): the hand
+     * refills each round, so a card given up mostly takes the place of one drawn. A cost that
+     * takes a die or a card (Gifted Rose's Reject) is left out.
+     */
+    discardCost(action) {
+        if (!(this.player.profile && this.player.profile.discardCosts)) {
+            return 0;
+        }
+
+        return (action.cost || [])
+            .filter((cost) => cost instanceof ChosenDiscardCost)
+            .reduce((sum, cost) => sum + (cost.amount || 1) * CardPlayed, 0);
     }
 
     applyEffect(action, model, result) {
