@@ -7,7 +7,7 @@ import './GameConfigurationModal.scss';
 const GameConfigurationModal = ({ optionSettings, onClose, onOptionSettingToggle }) => {
     return (
         <>
-            <Modal show={true} onHide={onClose}>
+            <Modal show={true} onHide={onClose} size='xl'>
                 <Modal.Header closeButton>
                     <Modal.Title>Game Configuration</Modal.Title>
                 </Modal.Header>
