@@ -59,12 +59,25 @@ class BotPlayer extends DummyPlayer {
             usableCards.push(this.phoenixborn);
         }
 
+        if (this.profile.alterationActions) {
+            usableCards.push(...this.alterations());
+        }
+
         const usable = this.profile.dicePowers
             ? [...usableCards, ...this.powerDice()]
             : usableCards;
         return usable
             .reduce((agg, card) => agg.concat(card.getLegalActions(this, ignoredRequirements)), [])
             .filter((action) => this.hasSomethingToTarget(action));
+    }
+
+    // the alterations the bot controls on its units and phoenixborn, whatever their owner: an
+    // alteration's action (Hostage's Ransom, Stasis's Unchain, Spark) is its controller's to use
+    alterations() {
+        const hosts = [...this.unitsInPlay, ...(this.phoenixborn ? [this.phoenixborn] : [])];
+        return hosts
+            .reduce((agg, card) => agg.concat(card.upgrades || []), [])
+            .filter((upgrade) => upgrade.controller === this);
     }
 
     // the dice whose powers the bot uses: natural (1 damage to a unit); with illusionPower,

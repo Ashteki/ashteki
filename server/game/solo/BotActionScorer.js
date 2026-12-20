@@ -675,12 +675,17 @@ class BotActionScorer {
 
         if (gameAction.name === 'draw' && typeof gameAction.amount === 'number') {
             const drawValue = this.player.profile && this.player.profile.drawValue;
+            // a draw for the opponent (Hostage's Ransom: its owner draws) counts against the bot
+            const targets = [].concat(gameAction.target || []);
+            const opponentDraws =
+                targets.length > 0 && targets.every((t) => t && t === this.player.opponent);
+            const side = opponentDraws ? model.opponent : model.me;
             if (typeof drawValue === 'number') {
                 // a card drawn mostly takes the place of one drawn next round, as a card kept
                 // does (CardPlayed)
-                result.extra += gameAction.amount * drawValue;
+                result.extra += (opponentDraws ? -1 : 1) * gameAction.amount * drawValue;
             } else {
-                model.me.hand += gameAction.amount;
+                side.hand += gameAction.amount;
             }
 
             result.known = true;
@@ -691,6 +696,22 @@ class BotActionScorer {
         // and its 'then' steps follow
         if (gameAction.name === 'discard' && this.discardsOwnSpell(gameAction, context)) {
             model.me.spells.delete(context.source.name);
+            result.known = true;
+            return;
+        }
+
+        // with alterationActions: an alteration that discards itself (Hostage's Ransom, Stasis's
+        // Unchain, Spark) takes its effects off its unit
+        if (
+            gameAction.name === 'discard' &&
+            this.alterationActions() &&
+            this.discardsOwnAlteration(gameAction, context)
+        ) {
+            const found = model.find(context.source.parent);
+            if (found && found.unit) {
+                this.removeAttachedEffects(context.source, found, model, result);
+            }
+
             result.known = true;
             return;
         }
@@ -722,6 +743,60 @@ class BotActionScorer {
             targets[0] === source &&
             this.player.spellboard.filter((c) => c.name === source.name).length === 1
         );
+    }
+
+    alterationActions() {
+        return !!(this.player.profile && this.player.profile.alterationActions);
+    }
+
+    // whether a discard is aimed only at the ability's own card, an alteration on a unit or
+    // phoenixborn
+    discardsOwnAlteration(gameAction, context) {
+        const source = context && context.source;
+        const targets = [].concat(gameAction.target || []);
+        return (
+            !!source &&
+            !!source.parent &&
+            (source.parent.upgrades || []).includes(source) &&
+            targets.length === 1 &&
+            targets[0] === source
+        );
+    }
+
+    /**
+     * An alteration leaving its unit (with alterationActions): the effects it gives the unit
+     * come off, as applyAttachedEffects puts them on. The unit stays exhausted only for an
+     * exhaustion token or another effect; a flat bonus when the others it knows harmed the
+     * bot's own unit, or helped an opposing one.
+     */
+    removeAttachedEffects(upgrade, found, model, result) {
+        const unit = found.unit;
+        const card = unit.card;
+        const own = card.effects.filter((e) => e.context && e.context.source === upgrade);
+        let other = 0;
+        for (const effect of own) {
+            const value = BotChoicePolicy.numericValue(effect);
+            if (effect.type === 'modifyAttack' && value !== null) {
+                unit.attack = Math.max(0, unit.attack - value);
+            } else if (effect.type === 'modifyLife' && value !== null) {
+                unit.life -= value;
+            } else if (effect.type !== 'exhausted') {
+                other += this.policy.attachedEffectWeight(effect);
+            }
+        }
+
+        if (own.some((e) => e.type === 'exhausted')) {
+            unit.exhausted =
+                card.hasToken('exhaustion') ||
+                card.hasToken('gravityFlux') ||
+                card.effects.some((e) => e.type === 'exhausted' && !own.includes(e));
+        }
+
+        const mine = found.side === model.me;
+        if (mine ? other < 0 : other > 0) {
+            result.extra += EffectBonus;
+            result.flats.push('attached effect removed');
+        }
     }
 
     fixedTargets() {

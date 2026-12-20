@@ -134,6 +134,13 @@ const Profiles = {
         // report. Against off (December 2026): 49% over 1200 games in the close Adventuring
         // Party matchups and 200 in the close Ascendancy ones; on by the user's choice
         entersPlayAbilities: true,
+        // the bot also uses the actions of the alterations it controls on its units and
+        // phoenixborn, whoever played them (BotPlayer.alterations), and the action scorer reads
+        // an alteration discarding itself as its effects coming off the unit
+        // (BotActionScorer.removeAttachedEffects): Hostage's Ransom readies the unit. Durah's
+        // report: a Shattered Sentinel kept a Hostage all of round 2 while the bot had cards in
+        // hand it could not use
+        alterationActions: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -264,6 +271,8 @@ const Experiments = {
     // an ally's abilities that trigger as it comes into play count a flat point each, as
     // before entersPlayAbilities
     entersPlayFlat: { entersPlayAbilities: false },
+    // the actions of alterations on the bot's units left unused, as before alterationActions
+    alterationsIgnored: { alterationActions: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
