@@ -1,4 +1,4 @@
-const { Magic } = require('../../constants');
+const { BattlefieldTypes, Magic } = require('../../constants');
 const Dice = require('../dice');
 const Die = require('../Die');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
@@ -100,7 +100,7 @@ class BotTurnPolicy {
             }
         }
 
-        const lastChance = this.lastChanceUnit();
+        const lastChance = this.lastChanceAction();
         if (lastChance) {
             return { type: 'action', action: lastChance };
         }
@@ -109,17 +109,66 @@ class BotTurnPolicy {
     }
 
     /**
-     * With the sideUnitTempo profile setting: when the bot is about to pass (its turn ends with
-     * the main action unused), the best side-action unit it held back, so its dice are not left
-     * unused and the unit is there to block and attack later.
+     * When the bot is about to pass (its turn ends with the main action unused), the best action
+     * it held back: a side-action unit (sideUnitTempo), so its dice are not left unused and the
+     * unit is there to block and attack later, or an action on exhausted opposing units
+     * (exhaustedTargetsLater), as no better target can come once the bot has passed.
      * @returns {Object|null}
      */
-    lastChanceUnit() {
-        if (!this.player.actions.main || !this.heldUnits || this.heldUnits.length === 0) {
+    lastChanceAction() {
+        const held = [...(this.heldUnits || []), ...(this.heldForLater || [])];
+        if (!this.player.actions.main || held.length === 0) {
             return null;
         }
 
-        return this.heldUnits[0];
+        return held.reduce((best, action) => (action.weight > best.weight ? action : best));
+    }
+
+    /**
+     * With the exhaustedTargetsLater profile setting, an action whose chosen targets are all
+     * exhausted opposing units is held back while the opponent can still act this round: such a
+     * unit cannot attack or block again this round, so it can be dealt with later in the round,
+     * and a more valuable target may come into play or ready before then. Feedback on the bot
+     * (December 2026): Aradel's Water Blast, once a round, used early in the round on an
+     * exhausted Ruin Dweller rather than kept for what came next. The bot uses the action once
+     * the opponent has passed, or before it passes itself (lastChanceAction). Held actions are
+     * kept in heldForLater.
+     * @param {Object[]} wanted - the actions the bot wants, best first
+     * @returns {Object[]} those it takes now, best first
+     */
+    holdForLater(wanted) {
+        this.heldForLater = [];
+        const result = [];
+        for (const action of wanted) {
+            if (this.targetsOnlyExhausted(action)) {
+                this.heldForLater.push(action);
+            } else {
+                result.push(action);
+            }
+        }
+
+        return result;
+    }
+
+    // with exhaustedTargetsLater: whether the action's chosen targets (as the scorer read them,
+    // in wantedActions) are all exhausted opposing units, while the opponent can still act
+    targetsOnlyExhausted(action) {
+        const profile = this.player.profile || {};
+        const opponent = this.player.opponent;
+        if (!profile.exhaustedTargetsLater || !opponent || opponent.passedMain) {
+            return false;
+        }
+
+        const targets = (this.chosenTargets && this.chosenTargets.get(action)) || [];
+        return (
+            targets.length > 0 &&
+            targets.every(
+                (card) =>
+                    card.controller === opponent &&
+                    BattlefieldTypes.includes(card.type) &&
+                    card.exhausted
+            )
+        );
     }
 
     /**
@@ -129,7 +178,7 @@ class BotTurnPolicy {
      * takes the main action (as attackBefore weighs them). Such a unit's worth is the tempo of
      * an attacker the opponent did not see coming; played a turn early, it is open to their
      * removal before it attacks (Light Swordsman, 1 life, to Fire Adaptation's 1 damage).
-     * Held actions are kept in heldUnits, best first, for lastChanceUnit.
+     * Held actions are kept in heldUnits, best first, for lastChanceAction.
      * @param {Object[]} wanted - the actions the bot wants, best first
      * @returns {Object[]} those it takes now, best first
      */
@@ -157,6 +206,10 @@ class BotTurnPolicy {
     // with sideUnitTempo: whether the action puts a unit into play with the side action that
     // would not attack this turn, so is not worth meditating for
     isHeld(action) {
+        if (this.targetsOnlyExhausted(action)) {
+            return true;
+        }
+
         if (!(this.player.profile && this.player.profile.sideUnitTempo)) {
             return false;
         }
@@ -307,7 +360,9 @@ class BotTurnPolicy {
     }
 
     chooseAction(tried) {
-        const wanted = this.holdSideUnits(this.wantedActions(this.player.getAllActions(), tried));
+        const wanted = this.holdForLater(
+            this.holdSideUnits(this.wantedActions(this.player.getAllActions(), tried))
+        );
         const simulation = BotSimulation.settings(this.player);
         if (simulation && this.player.actions.main && wanted.some(usesMainAction)) {
             // with simulateMain, the best main actions are judged by playing them in a copy
@@ -412,11 +467,16 @@ class BotTurnPolicy {
         };
 
         this.brain.weightActions(params);
+        // the targets the scorer read for each action, for exhaustedTargetsLater
+        this.chosenTargets = new Map();
         if (this.player.profile && this.player.profile.scoredActions) {
             // the brain still rules out actions that cannot resolve; the scorer ranks the rest
             params.legalActions
                 .filter((a) => a.weight > 0 && !(a.card instanceof Die))
-                .forEach((a) => (a.weight = this.scorer.score(a)));
+                .forEach((a) => {
+                    a.weight = this.scorer.score(a);
+                    this.chosenTargets.set(a, this.scorer.lastTargets || []);
+                });
         }
 
         params.legalActions

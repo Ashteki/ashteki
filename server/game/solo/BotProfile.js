@@ -114,7 +114,7 @@ const Profiles = {
         // a unit put into play with the side action (an ally, a summon) is held back unless it
         // attacks this turn, in the best attack, as players play one for the tempo of an
         // attacker the opponent did not see coming; when the bot would pass with its main action
-        // unused it plays the unit then (BotTurnPolicy.holdSideUnits, lastChanceUnit). Durah's
+        // unused it plays the unit then (BotTurnPolicy.holdSideUnits, lastChanceAction). Durah's
         // report: Light Swordsman played a turn early, then destroyed by a 1-damage ping before
         // it attacked. Against off (December 2026): 50% over 300 short-test games and over 1120
         // games in the close matchups of the decks with such units; on by the user's choice, as
@@ -127,6 +127,21 @@ const Profiles = {
         // over 1200 close Adventuring Party games, 54% over 200 close Ascendancy games; in every
         // round (true) 50% and 51%
         booksFirst: 'firstRound',
+        // an action whose targets are all exhausted opposing units is held while the opponent
+        // can still act this round, and used once it has passed or before the bot passes
+        // (BotTurnPolicy.holdForLater), as an exhausted unit cannot attack or block again this
+        // round and a more valuable target may come later; feedback on the bot (December 2026):
+        // Water Blast on an exhausted unit early in the round. Against off: 50% over 300
+        // short-test games and 1200 close Adventuring Party games, 48% over 200 close Ascendancy
+        // games; on by the user's choice
+        exhaustedTargetsLater: true,
+        // a fleeting alteration on the bot's own unit (Massive Growth) is worth only what its
+        // attack adds to the best attack this round (BotActionScorer.fleetingAttackGain), not a
+        // lasting change to the unit; feedback on the bot (December 2026): Massive Growth on a
+        // unit that then attacked one it would have killed anyway, and died when Growth was
+        // discarded. Against off: 50% over 300 short-test games, 49% over 1200 close Adventuring
+        // Party games, 50% over 200 close Ascendancy games; on by the user's choice
+        fleetingAlterations: true,
         // an ally's abilities that trigger as it comes into play are read by the action scorer
         // (Old Salt's and Anchornaut's Throw 1: nothing worth hitting, nothing added), not
         // counted as a flat point each (BotActionScorer.applyEntersPlay); an action on the ally
@@ -261,6 +276,10 @@ const Experiments = {
     // the books first in every round, not only round 1
     booksLate: { booksFirst: false },
     booksFirstAlways: { booksFirst: true },
+    // actions on exhausted units taken whenever they score, as before exhaustedTargetsLater
+    exhaustedNow: { exhaustedTargetsLater: false },
+    // a fleeting alteration scored as a lasting stat change, as before fleetingAlterations
+    fleetingFlat: { fleetingAlterations: false },
     // a swap of a unit's attack and life for the turn (Magnificence, Body Inversion, Umbral
     // Acrobat's Invert) is read: the target policy scores it by what it sets up (an opposing
     // unit destroyed, now or by the ability's later damage; more attack for the bot's own unit

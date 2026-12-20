@@ -80,6 +80,7 @@ class BotActionScorer {
      * @returns {number} positive when the action is worth taking
      */
     score(action) {
+        this.lastTargets = [];
         try {
             return this.predict(action);
         } catch (error) {
@@ -117,7 +118,17 @@ class BotActionScorer {
 
         const after = before.clone();
         // gaps: what was not read; flats: effects read as a flat bonus (for BotCoverage)
-        const result = { known: false, unknown: false, extra: 0, gaps: [], flats: [] };
+        // targets: the cards the policy's choices pick, in order (lastTargets, for the turn
+        // policy's exhaustedTargetsLater)
+        const result = {
+            known: false,
+            unknown: false,
+            extra: 0,
+            gaps: [],
+            flats: [],
+            targets: []
+        };
+        this.lastTargets = result.targets;
 
         if (context) {
             this.applyAbility(action, after, result, context);
@@ -1142,6 +1153,9 @@ class BotActionScorer {
         }
 
         result.chosen = best.card;
+        if (result.targets) {
+            result.targets.push(best.card);
+        }
         const targetContext = this.policy.contextFor(context, target.name, best.card);
         for (const gameAction of gameActions) {
             readProperties(gameAction, targetContext);
@@ -1253,6 +1267,63 @@ class BotActionScorer {
         }
     }
 
+    fleetingAlterations() {
+        return !!(this.player.profile && this.player.profile.fleetingAlterations);
+    }
+
+    isMine(card) {
+        return !!card && card.controller === this.player;
+    }
+
+    /**
+     * With fleetingAlterations: what a fleeting alteration (Massive Growth, discarded at the end
+     * of the round) adds to the bot's best attack this round, on the evaluation's scale
+     * (attackWeight, as BotTurnPolicy.attackBefore weighs an attack). Only its attack counts:
+     * its life is gone at the end of the round with the damage the unit took still on it, so a
+     * unit it kept alive in a fight dies then all the same, as in nosuchmethod's game (a 2/2
+     * Mind Fog Owl given +4/+4 to attack a 3/1 Void Phantom it would have killed anyway,
+     * destroyed when the alteration was discarded). Nothing for a unit that cannot attack.
+     * @param {Object} card - the bot's unit the alteration goes on
+     * @param {number} attack - the alteration's change to its attack
+     */
+    fleetingAttackGain(card, attack) {
+        const profile = this.player.profile;
+        if (!profile.plannedAttack || attack <= 0 || !card.canAttack()) {
+            return 0;
+        }
+
+        const BotAttackPlanner = require('./BotAttackPlanner');
+        const planner = new BotAttackPlanner(this.player, {
+            pbDamage: profile.pbDamageWeight,
+            pbDamageByLife: profile.pbDamageByLife,
+            blockCost: profile.blockCost,
+            attackerExhaustion: profile.attackerExhaustion,
+            lethalGuard: profile.lethalGuard,
+            unitAbility: profile.unitAbilityValue
+        });
+        const others = this.player.unitsInPlay.filter(
+            (u) => u !== card && u.canAttack() && u.attack > 0
+        );
+        const best = (attackers) =>
+            Math.max(
+                0,
+                ...[...planner.unitAttacks(attackers), ...planner.pbAttacks(attackers)].map(
+                    (option) => option.score
+                )
+            );
+        const without = best(card.attack > 0 ? [...others, card] : others);
+        // the unit as it would attack: the planner reads its attack, the rest from the card
+        const boosted = Object.create(card, {
+            attack: { value: Math.max(0, card.attack + attack), enumerable: true }
+        });
+        // the unit is worth what it is without the alteration, which is gone by the end of the
+        // round: losing it costs no more for the attack it was given
+        const value = planner.value.bind(planner);
+        planner.value = (unit) => value(unit === boosted ? card : unit);
+        const gain = best([...others, boosted]) - without;
+        return Math.max(0, gain) * (profile.attackWeight || 1);
+    }
+
     // an alteration's printed changes (+2, -1) to the unit's attack and life
     applyAlteration(gameAction, found, model, context, result) {
         const unit = found.unit;
@@ -1268,6 +1339,13 @@ class BotActionScorer {
         if (attack === null && life === null) {
             result.extra += EffectBonus;
             result.flats.push('alteration with no stat change');
+            return;
+        }
+
+        if (this.fleetingAlterations() && isFleeting(upgrade) && this.isMine(unit.card)) {
+            // with fleetingAlterations: gone at the end of the round, the change is worth only
+            // what it adds to an attack this round
+            result.extra += this.fleetingAttackGain(unit.card, attack || 0);
             return;
         }
 
@@ -1291,6 +1369,14 @@ function diceContext(context, dice) {
     copy.targets.target = dice;
     copy.target = dice;
     return copy;
+}
+
+// a card that discards itself at the end of the round (Card.fleeting)
+function isFleeting(card) {
+    const abilities = (card && card.abilities && card.abilities.reactions) || [];
+    return abilities.some(
+        (a) => a.title === 'Fleeting' || (a.properties && a.properties.title === 'Fleeting')
+    );
 }
 
 function standInEvent(card, context) {
