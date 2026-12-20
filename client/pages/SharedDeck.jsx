@@ -79,13 +79,7 @@ function SharedDeck({ shareId }) {
                 <p>
                     Shared by {deck.username} on {dayjs(deck.shared).format('D MMMM YYYY')}.{' '}
                     {user ? (
-                        <Button
-                            variant='primary'
-                            className='def'
-                            size='sm'
-                            onClick={handleCopy}
-                            disabled={copying}
-                        >
+                        <Button variant='primary' size='sm' onClick={handleCopy} disabled={copying}>
                             Copy to my decks
                         </Button>
                     ) : (

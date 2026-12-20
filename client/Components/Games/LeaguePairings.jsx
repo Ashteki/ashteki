@@ -127,7 +127,7 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                                 </div>
                                                                 {playable ? (
                                                                     <button
-                                                                        className='btn btn-success def'
+                                                                        className='btn btn-success'
                                                                         onClick={() =>
                                                                             handlePlayClick(i, l)
                                                                         }
@@ -158,7 +158,7 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
             </div>
 
             <div className='text-center newgame-buttons'>
-                <button className='btn btn-primary def' onClick={onCancelClick}>
+                <button className='btn btn-primary' onClick={onCancelClick}>
                     Cancel
                 </button>
             </div>

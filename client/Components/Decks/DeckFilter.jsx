@@ -92,11 +92,11 @@ const DeckFilter = ({
                             </Form.Group>
                             <Form.Group as={Col} xs='3'>
                                 {mode !== 'chimera' && (
-                                    <Link className='btn btn-primary def' to='/decks/import'>
+                                    <Link className='btn btn-primary' to='/decks/import'>
                                         <span className='phg-basic-magic'></span> Import
                                     </Link>
                                 )}
-                                <Button className='btn btn-secondary def' onClick={handleAddClick}>
+                                <Button className='btn btn-secondary' onClick={handleAddClick}>
                                     <FontAwesomeIcon icon={faPlus} /> New
                                 </Button>
                             </Form.Group>

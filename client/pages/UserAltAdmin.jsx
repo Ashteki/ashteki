@@ -201,7 +201,7 @@ const UserAltAdmin = () => {
                                                 ))}
                                             </select>
                                             <button
-                                                className='btn btn-primary def'
+                                                className='btn btn-primary'
                                                 onClick={addAltClick}
                                             >
                                                 Add

@@ -53,10 +53,10 @@ const TaggedGames = () => {
                 }}
             >
                 <div style={{ display: 'flex' }}>
-                    <Button variant='primary' className='def' onClick={doShortcut} value='PHX'>
+                    <Button variant='primary' onClick={doShortcut} value='PHX'>
                         PHX
                     </Button>
-                    <Button variant='primary' className='def' onClick={doShortcut} value='FFL'>
+                    <Button variant='primary' onClick={doShortcut} value='FFL'>
                         FFL
                     </Button>
                     <Form.Control
@@ -65,7 +65,7 @@ const TaggedGames = () => {
                         onChange={(e) => setTag(e.target.value)}
                         placeholder='Enter a tag'
                     />
-                    <Button variant='primary' className='def' onClick={onSubmitClick}>
+                    <Button variant='primary' onClick={onSubmitClick}>
                         Search
                     </Button>
                     <select className='form-control' onChange={handleTermChange} value={term}>

@@ -73,7 +73,7 @@ const MyPairings = ({ pairings, onPlayClick }) => {
                                                     </div>
                                                     {playable ? (
                                                         <button
-                                                            className='btn btn-success def'
+                                                            className='btn btn-success'
                                                             onClick={() => onPlayClick(i)}
                                                         >
                                                             Play

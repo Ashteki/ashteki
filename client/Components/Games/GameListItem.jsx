@@ -141,7 +141,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
                     <div key={players[0].name} className={'game-player-row other-player'}>
                         <div className='game-faction-row other-player'>
                             <button
-                                className='btn btn-success gamelist-button img-fluid def'
+                                className='btn btn-success gamelist-button img-fluid'
                                 onClick={(event) => joinGame(event, game)}
                             >
                                 Join
@@ -231,7 +231,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
                 <div className='game-row-buttons'>
                     {canWatch(game) && (
                         <button
-                            className='btn btn-primary gamelist-button def'
+                            className='btn btn-primary gamelist-button'
                             onClick={(event) => watchGame(event, game)}
                         >
                             Watch
@@ -239,7 +239,7 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
                     )}
                     {isAdmin && (
                         <button
-                            className='btn btn-danger gamelist-button def'
+                            className='btn btn-danger gamelist-button'
                             onClick={(event) => removeGame(event, game)}
                         >
                             Remove

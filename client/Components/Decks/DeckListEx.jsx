@@ -79,7 +79,7 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
                                 </Zoomable>
                                 {user && (!d.premium || allowPremium) && (
                                     <Button
-                                        className='def decklistex-clone'
+                                        className='decklistex-clone'
                                         size='sm'
                                         title='Copy this deck to your decks and edit it'
                                         onClick={(event) => doClone(event, d)}
@@ -124,7 +124,7 @@ const DeckListEx = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection 
                                     />
                                 </div>
                                 {d.notes && (
-                                    <Button onClick={() => toggleNotes(d._id)} className='def'>
+                                    <Button onClick={() => toggleNotes(d._id)}>
                                         <FontAwesomeIcon icon={faFileLines} /> Notes...
                                     </Button>
                                 )}

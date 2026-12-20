@@ -81,10 +81,16 @@ const WinLoseSplash = ({ game, onCloseClick }) => {
                     </div>
                 </div>
                 <div className='buttonDiv'>
-                    <button onClick={onLeaveClick} className='btn splash-button btn-default'>
+                    <button
+                        onClick={onLeaveClick}
+                        className='btn game-btn splash-button btn-default'
+                    >
                         Leave Game
                     </button>
-                    <button onClick={onCloseClick} className='btn splash-button btn-primary'>
+                    <button
+                        onClick={onCloseClick}
+                        className='btn game-btn splash-button btn-primary'
+                    >
                         Close
                     </button>
                 </div>

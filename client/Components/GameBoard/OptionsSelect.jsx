@@ -40,7 +40,7 @@ function OptionsSelect({ options, onOptionSelected }) {
                 ))}
             </select>
             <button
-                className='btn btn-default prompt-button btn-stretch option-button'
+                className='btn game-btn btn-default prompt-button btn-stretch option-button'
                 onClick={handleDoneClicked}
             >
                 Done{' '}

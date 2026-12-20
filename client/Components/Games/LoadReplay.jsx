@@ -91,14 +91,10 @@ const LoadReplay = ({ onCancel }) => {
                     />
 
                     <div className='newgame-buttons'>
-                        <Button
-                            variant='primary'
-                            className='def'
-                            onClick={() => onCancel && onCancel()}
-                        >
+                        <Button variant='primary' onClick={() => onCancel && onCancel()}>
                             Cancel
                         </Button>
-                        <button className='btn btn-secondary def' onClick={onFileUpload}>
+                        <button className='btn btn-secondary' onClick={onFileUpload}>
                             Start
                         </button>
                     </div>
@@ -151,7 +147,7 @@ const LoadReplay = ({ onCancel }) => {
                                         </td>
                                         <td>
                                             <button
-                                                className='btn btn-sm btn-success def'
+                                                className='btn btn-sm btn-success'
                                                 onClick={(e) => {
                                                     e.target.disabled = true;
                                                     e.target.innerText = 'Loading...';

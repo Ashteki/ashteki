@@ -37,7 +37,7 @@ function ActivePromptButtons({
                       onButtonClick(event, button.command, button.arg, button.uuid, button.method);
 
             const btnClass = classNames(
-                'btn prompt-button btn-stretch',
+                'btn game-btn prompt-button btn-stretch',
                 button.class ? button.class : 'btn-default'
             );
             let option = (

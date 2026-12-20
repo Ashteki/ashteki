@@ -218,7 +218,6 @@ const PendingGame = () => {
                     <div className='start-game-buttons'>
                         <Button
                             variant='primary'
-                            className='def'
                             onClick={() => {
                                 dispatch(leaveGame(currentGame.id));
                             }}
@@ -227,7 +226,6 @@ const PendingGame = () => {
                         </Button>
                         <Button
                             variant='success'
-                            className='def'
                             disabled={!canClickStart()}
                             onClick={() => {
                                 setWaiting(true);
@@ -250,7 +248,7 @@ const PendingGame = () => {
             {!currentGame.solo && (
                 <>
                     <div className='copy-game-link'>
-                        <Button variant='primary' className='def' onClick={copyGameLink}>
+                        <Button variant='primary' onClick={copyGameLink}>
                             Copy Game Link
                         </Button>
                     </div>

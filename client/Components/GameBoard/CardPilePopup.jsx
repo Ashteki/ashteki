@@ -78,7 +78,7 @@ const CardPilePopup = ({
             {popupMenu.map((menuItem) => {
                 return (
                     <a
-                        className='btn btn-default'
+                        className='btn game-btn btn-default'
                         key={linkIndex++}
                         onClick={() => {
                             menuItem.handler && menuItem.handler();

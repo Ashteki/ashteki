@@ -51,7 +51,8 @@ a {
     }
 }
 
-.btn:not(.def) {
+// The image buttons of the game board: add game-btn to a .btn to use them.
+.btn.game-btn {
     font-size: 0.8rem;
 
     .spinner-border {
@@ -280,8 +281,6 @@ pre {
     display: inline-block;
 
 }
-
-.def {}
 
 .inset {
     padding-left: 30px !important;

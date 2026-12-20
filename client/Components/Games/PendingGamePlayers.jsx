@@ -180,7 +180,7 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                     }
                 } else if (player && (isMe || currentGame.newGameType === 'bot')) {
                     selectLink = (
-                        <Button onClick={() => clickHandler(isMe)} className='btn-focus def'>
+                        <Button onClick={() => clickHandler(isMe)} className='btn-focus'>
                             Select Deck
                         </Button>
                     );

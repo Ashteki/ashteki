@@ -328,7 +328,6 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
                         <div className='text-center newgame-buttons'>
                             <Button
                                 variant='primary'
-                                className='def'
                                 onClick={() => {
                                     dispatch(cancelNewGame());
                                     if (onClosed) {
@@ -338,7 +337,7 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
                             >
                                 Cancel
                             </Button>
-                            <Button variant='success' type='submit' className='def'>
+                            <Button variant='success' type='submit'>
                                 Create
                             </Button>
                         </div>

@@ -93,7 +93,7 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                         <Dropdown title='edit' className='deck-edit-dd'>
                             <Dropdown.Toggle
                                 variant='primary'
-                                className='def deck-edit-btn'
+                                className='deck-edit-btn'
                                 id='dropdown-basic'
                             >
                                 <FontAwesomeIcon icon={faPen} />
@@ -125,7 +125,7 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                     {!editMode && allowEdit && !deck.precon_id && (
                         <Button
                             variant='primary'
-                            className='def mini'
+                            className='mini'
                             title='Share'
                             onClick={() => setShowShare(true)}
                         >
@@ -135,17 +135,8 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                     {!editMode && allowEdit && (
                         <div className='deck-buttons text-center'>
                             {deck.ashesLiveUuid && (
-                                <Dropdown
-                                    variant='warning'
-                                    className='ashes-live def'
-                                    title={siteName}
-                                >
-                                    <Dropdown.Toggle
-                                        split
-                                        variant='warning'
-                                        className='def'
-                                        id='dropdown-basic'
-                                    >
+                                <Dropdown variant='warning' className='ashes-live' title={siteName}>
+                                    <Dropdown.Toggle split variant='warning' id='dropdown-basic'>
                                         <span className='phg-basic-magic'></span>&nbsp;
                                     </Dropdown.Toggle>
 

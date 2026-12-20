@@ -236,7 +236,7 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                         id={`card-mode-${m.value}`}
                                         value={m.value}
                                         onChange={() => setMode(m.value)}
-                                        className='mini def'
+                                        className='mini'
                                     >
                                         {m.label}
                                     </ToggleButton>
@@ -293,10 +293,7 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                             />
                                         </Col>
                                         <Col sm='2'>
-                                            <button
-                                                className='btn btn-primary def'
-                                                onClick={onAddCard}
-                                            >
+                                            <button className='btn btn-primary' onClick={onAddCard}>
                                                 Add
                                             </button>
                                         </Col>
@@ -353,13 +350,13 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                 <div className='offset-sm-3 col-sm-8'>
                                     <button
                                         type='submit'
-                                        className='btn btn-success def'
+                                        className='btn btn-success'
                                         onClick={onSaveClick}
                                         disabled={saving}
                                     >
                                         Save Deck
                                     </button>
-                                    <button className='btn btn-primary def' onClick={onCancelClick}>
+                                    <button className='btn btn-primary' onClick={onCancelClick}>
                                         Cancel
                                     </button>
                                 </div>

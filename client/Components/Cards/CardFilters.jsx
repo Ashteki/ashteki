@@ -58,7 +58,7 @@ function CardFilters({ filter, onChange, chooseDeckType, leaveOutTypes = [], aft
                             id={`deck-type-${t.value}`}
                             value={t.value}
                             onChange={() => set('deckType')(t.value)}
-                            className='mini def'
+                            className='mini'
                         >
                             {t.label}
                         </ToggleButton>
@@ -87,7 +87,7 @@ function CardFilters({ filter, onChange, chooseDeckType, leaveOutTypes = [], aft
                                 key={f.value}
                                 id={`type-${f.value}`}
                                 value={f.value}
-                                className='mini def icon-filter'
+                                className='mini icon-filter'
                                 title={f.label}
                             >
                                 <FontAwesomeIcon icon={cardTypeIcons[f.value]} />
@@ -108,7 +108,7 @@ function CardFilters({ filter, onChange, chooseDeckType, leaveOutTypes = [], aft
                                 key={magic}
                                 id={`magic-${magic}`}
                                 value={magic}
-                                className='mini def icon-filter'
+                                className='mini icon-filter'
                                 title={capitalise(magic)}
                             >
                                 <span className={`die-filter ${magic === 'basic' ? 'any' : magic}`}>

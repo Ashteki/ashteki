@@ -63,7 +63,7 @@ function DeckCardBrowser({
                         onChange={(e) =>
                             onFilterChange({ ...filter, inDeck: e.currentTarget.checked })
                         }
-                        className='mini def icon-filter'
+                        className='mini icon-filter'
                         title='Only cards in the deck'
                     >
                         <FontAwesomeIcon icon={faSquareCheck} />

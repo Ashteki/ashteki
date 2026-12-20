@@ -55,7 +55,7 @@ const CardInspector = ({ card }) => {
 
             <div className='center-content'>
                 <button
-                    className='btn btn-primary'
+                    className='btn game-btn btn-primary'
                     onClick={() => dispatch(sendGameMessage('closeInspector'))}
                 >
                     Close
