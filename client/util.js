@@ -84,6 +84,10 @@ export const getGameTypeLabel = (gameType) => {
             return 'Chimera';
         case gameTypes.league:
             return 'League';
+        case gameTypes.dragonborn:
+            return 'Dragonborn';
+        case gameTypes.bot:
+            return 'Bound Soul';
         default:
             return 'Player';
     }
