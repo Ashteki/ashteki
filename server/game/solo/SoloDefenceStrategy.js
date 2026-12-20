@@ -74,6 +74,10 @@ class SoloDefenceStrategy {
         this.makeGuardDecision(decision, attack);
 
         this.game.queueSimpleStep(() => {
+            if (!decision.willGuard && !decision.die && !this.alertNoGuard) {
+                return;
+            }
+
             let guardText = 'No guard';
             if (decision.willGuard) {
                 attack.battles[0].guard = this.player.phoenixborn;
@@ -127,6 +131,11 @@ class SoloDefenceStrategy {
     }
 
     makeGuardDecision(decision, attack) {}
+
+    // whether the attacker is told when the phoenixborn does not guard (a Chimera rolls for it)
+    get alertNoGuard() {
+        return true;
+    }
 }
 
 module.exports = SoloDefenceStrategy;

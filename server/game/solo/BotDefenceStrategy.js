@@ -13,6 +13,11 @@ const PbGuardMargin = 5;
 const PbGuardMinValue = 4;
 
 class BotDefenceStrategy extends SoloDefenceStrategy {
+    // a bot's decision not to guard is not worth an alert (a roll for it still shows)
+    get alertNoGuard() {
+        return false;
+    }
+
     get smart() {
         return !!(this.player.profile && this.player.profile.smartDefence);
     }

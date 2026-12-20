@@ -328,7 +328,9 @@ describe('Bot defence choices', function () {
         it('keeps the guard for a unit worth more', function () {
             this.player1.clickAttack(this.mistSpirit);
             this.player1.clickCard(this.ironWorker);
-            expect(this.player1).toHavePrompt('No guard');
+            expect(this.player1).not.toHavePrompt('No guard');
+            expect(this.player1).not.toHavePrompt('Opponent guard roll');
+            expect(this.sariaGuideman.damage).toBe(0);
         });
     });
 
@@ -338,8 +340,8 @@ describe('Bot defence choices', function () {
         it('does not guard it', function () {
             this.player1.clickAttack(this.ironWorker);
             this.player1.clickCard(this.mistSpirit);
-            expect(this.player1).toHavePrompt('No guard');
-            this.player1.clickPrompt('Ok');
+            expect(this.player1).not.toHavePrompt('No guard');
+            expect(this.player1).not.toHavePrompt('Opponent guard roll');
             expect(this.sariaGuideman.damage).toBe(0);
             expect(this.ironWorker.damage).toBe(1);
         });
