@@ -81,15 +81,6 @@ const InGameSettings = ({ formProps }) => {
                 onBlur={formProps.handleBlur}
             />
             <Form.Check
-                id='compactLayout'
-                name='gameOptions.compactLayout'
-                label='Use compact layout'
-                type='switch'
-                checked={formProps.values.gameOptions.compactLayout}
-                onChange={formProps.handleChange}
-                onBlur={formProps.handleBlur}
-            />
-            <Form.Check
                 id='hoverZoom'
                 name='gameOptions.noCardZoom'
                 label='Zoom cards on hover'

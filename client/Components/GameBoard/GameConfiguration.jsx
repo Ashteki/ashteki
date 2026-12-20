@@ -9,9 +9,6 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
     const dispatch = useDispatch();
 
     // USE ACCOUNT for temporary / in game changes, use AUTH.USER for saved / profile changes
-    const compactLayout = useSelector(
-        (state) => state.account.user.settings.optionSettings?.compactLayout
-    );
     const leftMode = useSelector((state) => state.account.user.settings.optionSettings?.leftMode);
     const selectedCardSize = useSelector((state) => state.account.user.settings.cardSize);
     const noCardZoom = useSelector(
@@ -127,18 +124,6 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
                             checked={leftMode}
                             onChange={(event) => {
                                 dispatch(changeViewSetting('leftMode', event.target.checked));
-                            }}
-                        />
-                    </Form.Group>
-                    <Form.Group>
-                        <Form.Check
-                            id='compactLayout'
-                            name='gameOptions.compactLayout'
-                            label='Use compact layout'
-                            type='switch'
-                            checked={compactLayout}
-                            onChange={(event) => {
-                                dispatch(changeViewSetting('compactLayout', event.target.checked));
                             }}
                         />
                     </Form.Group>

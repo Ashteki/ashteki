@@ -17,6 +17,7 @@ Jobs to do at some point
   - load it with `React.lazy` (and `Suspense`), so its code is a separate Vite chunk: an error at import time or a large bundle then only affects its users, not the whole site
   - an error boundary around it that falls back to the current `GameBoard` (copy `client/Components/Site/ErrorBoundary.jsx`)
   - its first PRs client-only, in its own folder; review harder anything touching shared code (`client/redux/actions/socket.js`, `game.js`, reducers) or `server/`, and never change the game state's shape: the Unity app reads the full `gamestate`
+- remove the full (non-compact) game board layout. Since 2026-12-20 everyone gets the compact layout: `compactLayout` is always `true` in `client/Components/GameBoard/GameBoard.jsx` and the "Use compact layout" switches are gone, but the full layout's code was kept so it's easy to bring back. Once it's clear nobody wants it back, delete what only runs with `compactLayout` false: the `!compactLayout` branches in `GameBoard.jsx` (the opponent's hand row, `showDeckPile`, `showArchives`), the `compactLayout` prop through `PlayerStats.jsx`, the `full` widths and the `compact` parameter in `client/cardSizes.mjs` (and their cases in `test/client/`), the `compactLayout` defaults in `server/settings.js` and `client/Components/Profile/Profile.jsx`, `server/scripts/temp/changeNewUserLayout.js`, and the `compactLayout` field in `server/scripts/user/layoutPreference.js`
 
 big changes
 - maybe rework the front end to drop bootstrap and use an alternative (check keyteki)

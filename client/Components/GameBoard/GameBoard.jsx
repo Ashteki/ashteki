@@ -522,8 +522,8 @@ const GameBoard = () => {
     const showAlertSplash = thisPlayer.promptState.showAlert;
 
     let manualMode = currentGame.manualMode;
-    const compactLayout =
-        currentGame.isChimera || currentGame.isDragonborn || optionSettings?.compactLayout;
+    // Everyone gets the compact layout (it used to be a setting, optionSettings.compactLayout).
+    const compactLayout = true;
     const leftMode = optionSettings?.leftMode;
 
     let cardSize = cardSizeSetting || 'normal';
