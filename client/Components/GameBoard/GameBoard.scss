@@ -104,6 +104,28 @@
         background-color: rgb(255, 0, 0, 0.2);
     }
 
+    // Right mode on a narrow window with the chat open: the chat and the prompt in one column,
+    // the chat above taking the space the prompt leaves. The card log is hidden.
+    &.with-chat {
+        width: 260px;
+        padding-top: 0;
+
+        >.sidebar-chat {
+            flex: 1;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            // The same side margins as the prompt below, so their edges line up.
+            margin: 0 5px 4px;
+        }
+
+        >.inset-pane {
+            width: auto;
+            margin-left: 5px;
+            margin-right: 5px;
+        }
+    }
+
     >.game-menu-header {
         position: absolute;
         top: 0px;

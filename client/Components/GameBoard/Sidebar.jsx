@@ -21,7 +21,8 @@ const Sidebar = ({
     onManualModeClick,
     onManualCommandsClick,
     leftMode,
-    hideContent
+    hideContent,
+    chat
 }) => {
     const currentGame = useSelector((state) => state.lobby.currentGame);
     const isReplay = currentGame?.isReplay;
@@ -31,7 +32,7 @@ const Sidebar = ({
         <CardInspector card={thisPlayer.inspectionCard} />
     ) : (
         <>
-            {!leftMode && (
+            {!leftMode && !chat && (
                 <div className='timer-log-area'>
                     <CardLog
                         items={currentGame.cardLog}
@@ -79,7 +80,8 @@ const Sidebar = ({
     let clocks = getClocks(currentGame, thisPlayer, onClockZero);
 
     const panelClass = classNames('prompt-area', 'panel', {
-        manual: manualMode
+        manual: manualMode,
+        'with-chat': !!chat
     });
     return (
         <div className={panelClass}>
@@ -87,6 +89,7 @@ const Sidebar = ({
                 <GameMenu onSettingsClick={onSettingsClick} onManualModeClick={onManualModeClick} />
             )}
             {logArea}
+            {chat && <div className='sidebar-chat'>{chat}</div>}
             <div className='inset-pane'>
                 {isReplay ? (
                     <ReplayControls />

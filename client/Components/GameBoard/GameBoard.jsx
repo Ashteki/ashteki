@@ -51,21 +51,30 @@ const placeholderPlayer = {
     dice: []
 };
 
-// The chat closes when the window is (or becomes) narrow, whatever the player chose, though they
-// can open it again. When the window is (or becomes) wide it opens, unless the player last closed
-// it with the chat button: that choice is kept on this device.
+// The chat has a column of its own on a wide window. On a narrow one, in left mode it closes,
+// whatever the player chose, though they can open it again; in right mode it takes the card log's
+// place above the prompt, costing no width, so it stays as the player chose. When the window is
+// (or becomes) wide it opens, unless the player last closed it with the chat button: that choice
+// is kept on this device.
 const CHAT_OPEN_KEY = 'gameChatOpen';
 const WIDE_SCREEN = 1200;
 const NO_OPTION_SETTINGS = {};
 
 const isWideScreen = () => window.innerWidth >= WIDE_SCREEN;
-const chatOpenAtWidth = (wide) => wide && localStorage.getItem(CHAT_OPEN_KEY) !== 'false';
+const chatOpenAtWidth = (wide, leftMode) =>
+    (wide || !leftMode) && localStorage.getItem(CHAT_OPEN_KEY) !== 'false';
 
 const GameBoard = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const [showChatLog, setShowChatLog] = useState(() => chatOpenAtWidth(isWideScreen()));
+    const optionSettings =
+        useSelector((state) => state.account.user.settings.optionSettings) || NO_OPTION_SETTINGS;
+    const leftModeSetting = !!optionSettings.leftMode;
+    const [wideScreen, setWideScreen] = useState(isWideScreen);
+    const [showChatLog, setShowChatLog] = useState(() =>
+        chatOpenAtWidth(isWideScreen(), leftModeSetting)
+    );
     // The last message id seen with the chat open, to count what's arrived since.
     const [chatSeenTo, setChatSeenTo] = useState(0);
     const [showDiceHistory, setShowDiceHistory] = useState(false);
@@ -84,8 +93,6 @@ const GameBoard = () => {
     const zoomSticky = useSelector((state) => state.zoom.sticky);
 
     const cards = useSelector((state) => state.cards.cards);
-    const optionSettings =
-        useSelector((state) => state.account.user.settings.optionSettings) || NO_OPTION_SETTINGS;
     const noCardZoom = optionSettings.noCardZoom;
     const authUser = useSelector((state) => state.auth.user);
     const user = useSelector((state) => state.account.user);
@@ -105,13 +112,14 @@ const GameBoard = () => {
         const onResize = () => {
             if (isWideScreen() !== wide) {
                 wide = !wide;
-                setShowChatLog(chatOpenAtWidth(wide));
+                setWideScreen(wide);
+                setShowChatLog(chatOpenAtWidth(wide, leftModeSetting));
             }
         };
 
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
-    }, []);
+    }, [leftModeSetting]);
 
     const messages = currentGame?.messages || [];
     const lastMessageId = messages.length ? messages[messages.length - 1].mid : 0;
@@ -545,6 +553,25 @@ const GameBoard = () => {
     const opponentDiceRow = cardSize === 'small' || (cardSize === 'normal' && compactLayout);
     const ownDiceRow = spectating && compactLayout && opponentDiceRow;
 
+    // The chat is a column of its own on the right, except in right mode on a narrow window,
+    // where it shares the sidebar's column, above the prompt (and the card log is hidden).
+    const chatInSidebar = !leftMode && !wideScreen;
+    const chatPanel = showChatLog && (
+        <div className='gamechat'>
+            <GameChat
+                key='gamechat'
+                messages={currentGame.messages}
+                onCardMouseOut={onMouseOut}
+                onCardMouseOver={onMouseOver}
+                onMuteClick={onMuteClick}
+                onSendChat={sendChatMessage}
+                onPlayerTyping={sendPlayerTyping}
+                muted={spectating && currentGame.muteSpectators}
+                muteSpectators={currentGame.muteSpectators}
+            />
+        </div>
+    );
+
     return (
         <div className={boardClass}>
             {showModal && (
@@ -611,7 +638,7 @@ const GameBoard = () => {
                         onMouseOver={onMouseOver}
                         onMouseOut={onMouseOut}
                         onTimerExpired={onTimerExpired}
-                    // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
+                        // onCloseClick={() => dispatch(sendGameMessage('closeAlert'))}
                     />
                 )}
 
@@ -673,6 +700,7 @@ const GameBoard = () => {
                             onManualCommandsClick={onManualCommandsClick}
                             leftMode={leftMode}
                             hideContent={showAlertSplash}
+                            chat={chatInSidebar ? chatPanel : null}
                         />
                     )}
 
@@ -684,21 +712,7 @@ const GameBoard = () => {
                             onCardMouseOut={onMouseOut}
                         />
                     )}
-                    {showChatLog && (
-                        <div className='gamechat'>
-                            <GameChat
-                                key='gamechat'
-                                messages={currentGame.messages}
-                                onCardMouseOut={onMouseOut}
-                                onCardMouseOver={onMouseOver}
-                                onMuteClick={onMuteClick}
-                                onSendChat={sendChatMessage}
-                                onPlayerTyping={sendPlayerTyping}
-                                muted={spectating && currentGame.muteSpectators}
-                                muteSpectators={currentGame.muteSpectators}
-                            />
-                        </div>
-                    )}
+                    {!chatInSidebar && chatPanel}
                 </div>
             </div>
             <div>
