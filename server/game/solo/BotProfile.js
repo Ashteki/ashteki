@@ -135,6 +135,12 @@ const Profiles = {
         // short-test games and 1200 close Adventuring Party games, 48% over 200 close Ascendancy
         // games; on by the user's choice
         exhaustedTargetsLater: true,
+        // likewise an action whose damage destroys only cheap opposing units (worth no more than
+        // the damage) with damage to spare (BotTurnPolicy.wastesDamage), as a target that takes
+        // all of it may come later; feedback on the bot (December 2026): Water Blast, the first
+        // move of the round, on a 1/1 Ritualist. Against off: 50% over 1200 close Adventuring
+        // Party games and 200 close Ascendancy games (the case is rare); on by the user's choice
+        wastedDamageLater: true,
         // a fleeting alteration on the bot's own unit (Massive Growth) is worth only what its
         // attack adds to the best attack this round (BotActionScorer.fleetingAttackGain), not a
         // lasting change to the unit; feedback on the bot (December 2026): Massive Growth on a
@@ -278,6 +284,8 @@ const Experiments = {
     booksFirstAlways: { booksFirst: true },
     // actions on exhausted units taken whenever they score, as before exhaustedTargetsLater
     exhaustedNow: { exhaustedTargetsLater: false },
+    // damage that overkills a cheap unit dealt whenever it scores, as before wastedDamageLater
+    wastedDamageNow: { wastedDamageLater: false },
     // a fleeting alteration scored as a lasting stat change, as before fleetingAlterations
     fleetingFlat: { fleetingAlterations: false },
     // a swap of a unit's attack and life for the turn (Magnificence, Body Inversion, Umbral

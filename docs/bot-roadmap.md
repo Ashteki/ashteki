@@ -144,6 +144,7 @@ Results are the experiment's wins against the default of the time (Adventuring P
 | 2026-12-20 | discardCosts                                                                                                         | 50% close / 51%                                                  |
 | 2026-12-20 | exhaustedTargetsLater                                                                                                | 50% close / 48% close                                            |
 | 2026-12-20 | fleetingAlterations                                                                                                  | 49% close / 50% close (few decks have Massive Growth)            |
+| 2026-12-20 | wastedDamageLater (on by the user's choice)                                                                          | 50% close / 50% close (the case is rare)                         |
 
 ### Not in default
 

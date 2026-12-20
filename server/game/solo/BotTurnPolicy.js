@@ -133,6 +133,9 @@ class BotTurnPolicy {
      * exhausted Ruin Dweller rather than kept for what came next. The bot uses the action once
      * the opponent has passed, or before it passes itself (lastChanceAction). Held actions are
      * kept in heldForLater.
+     *
+     * With wastedDamageLater, the same goes for an action whose damage destroys only cheap
+     * opposing units with damage to spare (wastesDamage).
      * @param {Object[]} wanted - the actions the bot wants, best first
      * @returns {Object[]} those it takes now, best first
      */
@@ -140,7 +143,7 @@ class BotTurnPolicy {
         this.heldForLater = [];
         const result = [];
         for (const action of wanted) {
-            if (this.targetsOnlyExhausted(action)) {
+            if (this.targetsOnlyExhausted(action) || this.wastesDamage(action)) {
                 this.heldForLater.push(action);
             } else {
                 result.push(action);
@@ -168,6 +171,38 @@ class BotTurnPolicy {
                     BattlefieldTypes.includes(card.type) &&
                     card.exhausted
             )
+        );
+    }
+
+    /**
+     * With the wastedDamageLater profile setting, while the opponent can still act: whether the
+     * action's chosen targets (as the scorer read them) are all opposing units that its damage
+     * destroys with damage to spare, each worth (attack and life left, BotCombat.unitValue) no
+     * more than the damage it takes. Part of the damage is lost on such a unit, which poses
+     * little threat, and a target that takes all of it may come later in the round. Feedback on
+     * the bot (December 2026): Aradel's Water Blast (2 damage, once a round), the bot's first
+     * move of the round, on a 1/1 Ritualist, 1 damage for its die.
+     */
+    wastesDamage(action) {
+        const profile = this.player.profile || {};
+        const opponent = this.player.opponent;
+        if (!profile.wastedDamageLater || !opponent || opponent.passedMain) {
+            return false;
+        }
+
+        const targets = (this.chosenTargets && this.chosenTargets.get(action)) || [];
+        const overkill = (this.chosenOverkill && this.chosenOverkill.get(action)) || [];
+        return (
+            targets.length > 0 &&
+            targets.every((card) => {
+                const kill = overkill.find((o) => o.card === card);
+                return (
+                    card.controller === opponent &&
+                    BattlefieldTypes.includes(card.type) &&
+                    !!kill &&
+                    unitValue(card) <= kill.dealt
+                );
+            })
         );
     }
 
@@ -467,8 +502,10 @@ class BotTurnPolicy {
         };
 
         this.brain.weightActions(params);
-        // the targets the scorer read for each action, for exhaustedTargetsLater
+        // the targets the scorer read for each action, for exhaustedTargetsLater, and the
+        // units its damage overkills, for wastedDamageLater
         this.chosenTargets = new Map();
+        this.chosenOverkill = new Map();
         if (this.player.profile && this.player.profile.scoredActions) {
             // the brain still rules out actions that cannot resolve; the scorer ranks the rest
             params.legalActions
@@ -476,6 +513,7 @@ class BotTurnPolicy {
                 .forEach((a) => {
                     a.weight = this.scorer.score(a);
                     this.chosenTargets.set(a, this.scorer.lastTargets || []);
+                    this.chosenOverkill.set(a, this.scorer.lastOverkill || []);
                 });
         }
 

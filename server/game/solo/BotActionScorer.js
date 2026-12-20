@@ -81,6 +81,7 @@ class BotActionScorer {
      */
     score(action) {
         this.lastTargets = [];
+        this.lastOverkill = [];
         try {
             return this.predict(action);
         } catch (error) {
@@ -119,16 +120,20 @@ class BotActionScorer {
         const after = before.clone();
         // gaps: what was not read; flats: effects read as a flat bonus (for BotCoverage)
         // targets: the cards the policy's choices pick, in order (lastTargets, for the turn
-        // policy's exhaustedTargetsLater)
+        // policy's exhaustedTargetsLater); overkill: the units its damage destroys with damage
+        // to spare, each with the damage dealt and the life it had left (lastOverkill, for
+        // wastedDamageLater)
         const result = {
             known: false,
             unknown: false,
             extra: 0,
             gaps: [],
             flats: [],
-            targets: []
+            targets: [],
+            overkill: []
         };
         this.lastTargets = result.targets;
+        this.lastOverkill = result.overkill;
 
         if (context) {
             this.applyAbility(action, after, result, context);
@@ -1195,7 +1200,15 @@ class BotActionScorer {
                 name === 'damage' && found.unit && found.unit.card
                     ? preventsAllDamage(found.unit.card)
                     : false;
-            dealDamage(found, prevented ? 0 : Math.max(0, amount - armor));
+            const dealt = prevented ? 0 : Math.max(0, amount - armor);
+            if (found.unit && result.overkill) {
+                const lifeLeft = found.unit.life - found.unit.damage;
+                if (lifeLeft > 0 && dealt > lifeLeft) {
+                    result.overkill.push({ card: found.unit.card, dealt, lifeLeft });
+                }
+            }
+
+            dealDamage(found, dealt);
         } else if (RemovingActions.includes(name) && found.unit) {
             found.side.units.splice(found.side.units.indexOf(found.unit), 1);
             if (DestroyingActions.includes(name)) {
