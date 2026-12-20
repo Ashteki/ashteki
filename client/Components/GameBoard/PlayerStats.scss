@@ -209,14 +209,18 @@
 // Text the bar hides before it wraps (useCollapseLevel in PlayerStats.jsx). It's collapsed to no
 // width rather than removed, so its scrollWidth still gives the width it needs.
 .player-stats {
+    // The Manual Mode and Settings labels (.button-text) carry their spacing as &nbsp; rather
+    // than a margin, so collapsing them leaves no gap.
     .active-player-text,
-    .player-name .username {
+    .player-name .username,
+    .button-text {
         display: inline-block;
         white-space: nowrap;
         vertical-align: bottom;
     }
 
     &.hide-active-player .active-player-text,
+    &.hide-button-text .button-text,
     &.hide-names .player-name .username {
         max-width: 0;
         overflow: hidden;

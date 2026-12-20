@@ -35,6 +35,7 @@ const UNCROWDED_MARGIN = 16;
 // second line once all of it is hidden. A whole item loses its padding and border too.
 const COLLAPSE_STAGES = [
     { selector: '.active-player-text', wholeItem: true },
+    { selector: '.button-text', wholeItem: false },
     { selector: '.ping-text', wholeItem: false },
     { selector: '.player-name .username', wholeItem: false }
 ];
@@ -332,7 +333,8 @@ const PlayerStats = ({
     let statsClass = classNames('panel player-stats', {
         'active-player': activePlayer,
         'hide-active-player': collapseLevel > 0,
-        'hide-names': collapseLevel > 2
+        'hide-button-text': collapseLevel > 1,
+        'hide-names': collapseLevel > 3
     });
 
     let firstPlayerToken = firstPlayer ? (
@@ -454,7 +456,9 @@ const PlayerStats = ({
                                 onClick={onManualModeClick}
                             >
                                 <FontAwesomeIcon icon={faWrench}></FontAwesomeIcon>
-                                {!leftMode && <span className='ms-1'> Manual Mode</span>}
+                                {!leftMode && (
+                                    <span className='button-text'>&nbsp;&nbsp;Manual Mode</span>
+                                )}
                             </a>
                             &nbsp;
                             <a href='#' className='pe-1 ps-1' title='Show manual command list'>
@@ -465,7 +469,7 @@ const PlayerStats = ({
 
                     <div className='state'>
                         <a href='#' onClick={onSettingsClick} className='pe-1 ps-1'>
-                            {!leftMode && <span className='ms-1'>Settings </span>}
+                            {!leftMode && <span className='button-text'>Settings&nbsp;</span>}
                             <FontAwesomeIcon icon={faCogs}></FontAwesomeIcon>
                         </a>
                     </div>
@@ -492,7 +496,7 @@ const PlayerStats = ({
                         <GameCountMenu />
                         &nbsp;|&nbsp;
                         <ServerStatus
-                            compact={collapseLevel > 1}
+                            compact={collapseLevel > 2}
                             connected={gameConnected}
                             connecting={gameConnecting}
                             serverType='Game server'
@@ -504,7 +508,7 @@ const PlayerStats = ({
             {showServerStatus && (
                 <div className='state chat-status'>
                     <ServerStatus
-                        compact={collapseLevel > 1}
+                        compact={collapseLevel > 2}
                         connected={gameConnected}
                         connecting={gameConnecting}
                         serverType='Game server'
