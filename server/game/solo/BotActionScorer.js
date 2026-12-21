@@ -702,8 +702,10 @@ class BotActionScorer {
         }
 
         if (gameAction.name === 'summon') {
+            // room on the battlefield in the model, after the ally whose ability this is takes
+            // its space (a herder onto a battlefield with room for one gets no hatchling)
             const conjuration = this.conjuration(gameAction);
-            if (conjuration && !this.player.isBattlefieldFull()) {
+            if (conjuration && hasRoom(model.me, this.player)) {
                 model.me.units.push(newUnit(conjuration, this.harm()));
                 if (this.summonUses()) {
                     // as an ally's abilities count when it is played
