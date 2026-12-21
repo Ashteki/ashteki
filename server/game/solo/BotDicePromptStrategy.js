@@ -25,6 +25,11 @@ class BotDicePromptStrategy {
             // each damage it prevents), never more than the damage pending
             const legal = prompt.selector.getAllLegalTargets(prompt.context);
             selectPool = ownDiceToLower(legal, Math.min(numDice, pendingDamage(prompt.context)));
+        } else if (prompt.properties.owner === 'self' && resolvesDice(prompt)) {
+            // dice whose powers it resolves (Rayward Recruit, Blessing of Lightning: exhausted
+            // divine dice): as many of the legal dice as the prompt takes, as the action scorer
+            // counted them
+            diceToResolve(prompt).forEach((die) => prompt.selectDie(die));
         } else if (prompt.properties.owner === 'self') {
             // choose basic dice
             selectPool = this.player.dice.filter((d) => d.level === Level.Basic);
@@ -80,6 +85,20 @@ function pendingDamage(context) {
 
 function lowersDice(prompt) {
     return [].concat(prompt.properties.gameAction || []).some((action) => isLowering(action));
+}
+
+function resolvesDice(prompt) {
+    const actions = [].concat(prompt.properties.gameAction || []);
+    return actions.length > 0 && actions.every((action) => action.name === 'resolveDie');
+}
+
+// the legal dice, as many as the prompt takes: a single-die prompt has no numDice in its
+// properties, only in its selector
+function diceToResolve(prompt) {
+    const legal = prompt.selector.getAllLegalTargets(prompt.context);
+    const limit = prompt.selector.numDice;
+    const count = typeof limit === 'function' ? limit(prompt.context) : limit;
+    return legal.slice(0, count > 0 ? count : 1);
 }
 
 function rerollsDice(prompt) {
