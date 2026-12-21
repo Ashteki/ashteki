@@ -65,6 +65,7 @@ describe('Bot first five', function () {
             game.selectDeck('bot2', this.runner.expandDeck(deck));
             game.gameFirstPlayer = game.getPlayerByName('bot1');
             game.initialise();
+            this.game = game;
             return this.hands.bot1;
         };
 
@@ -100,6 +101,42 @@ describe('Bot first five', function () {
         expect(hand).toContain('summon-turtle-guard');
         expect(hand).toContain('excavate');
         expect(hand.filter((id) => Books.includes(id)).length).toBe(3);
+    });
+
+    it('leaves chained cards out of its first five, even when the deck marks them', function () {
+        // Meteor, River Skald and Golden Veil are on the Chained List
+        const chained = ['meteor', 'river-skald', 'golden-veil'];
+        const marked = ['meteor', 'river-skald', 'reverberate'];
+        const deck = Object.assign({}, TestDeck, {
+            cards: [...TestDeck.cards, ...chained.map((id) => ({ id, count: 3 }))].map((c) =>
+                Object.assign({}, c, { ff: marked.includes(c.id) })
+            )
+        });
+
+        for (const profile of ['default', 'baseline', 'ffOwn', 'ffRandom']) {
+            for (let i = 0; i < 5; i++) {
+                const hand = this.firstFive(deck, profile);
+
+                expect(hand.length).toBe(5);
+                expect(hand.filter((id) => chained.includes(id))).toEqual([]);
+            }
+        }
+
+        expect(this.firstFive(deck, 'baseline')).toContain('reverberate');
+    });
+
+    it('says in the chat which chained cards it leaves out of its first five', function () {
+        const deck = Object.assign({}, TestDeck, {
+            cards: [...TestDeck.cards, { id: 'meteor', count: 3, ff: true }]
+        });
+        this.firstFive(deck, 'default');
+
+        const log = this.game.getPlainTextLog();
+        expect(log).toContain('bot1: Meteor is chained, so removing from first five');
+        expect(log.split('Meteor is chained').length - 1).toBe(2); // once for each bot
+
+        this.firstFive(TestDeck, 'default');
+        expect(this.game.getPlainTextLog()).not.toContain('is chained');
     });
 
     it('leaves out a book its dice pool cannot pay for', function () {

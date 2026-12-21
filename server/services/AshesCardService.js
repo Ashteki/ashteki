@@ -3,6 +3,7 @@ const monk = require('monk');
 const logger = require('../log.js');
 const { loadCards } = require('./CardDataLoader');
 const { isRestricted } = require('./ReleaseDates');
+const { ChainedList } = require('../game/chained');
 
 class AshesCardService {
     /**
@@ -99,18 +100,7 @@ class AshesCardService {
     }
 
     getChainedList() {
-        return [
-            'eras-end',
-            'explosive-growth',
-            'golden-veil',
-            'hypnotize',
-            'meteor',
-            'psychic-vampire',
-            'river-skald',
-            'silver-paladin',
-            'summon-shining-hydra',
-            'take-to-the-skies'
-        ];
+        return ChainedList;
     }
 }
 

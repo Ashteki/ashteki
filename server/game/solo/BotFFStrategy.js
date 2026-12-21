@@ -1,4 +1,6 @@
+const _ = require('underscore');
 const { CardType } = require('../../constants');
+const { isChained } = require('../chained');
 
 // the most ready spells the bot chooses for its first five, leaving room for units to play in
 // round 1
@@ -13,6 +15,9 @@ const TypeOrder = [CardType.Ally, CardType.ActionSpell, CardType.Upgrade, CardTy
  * the others, up to MaxSpells and its spellboard; then units, the cheapest first; then other
  * spells, reaction spells last. Only cards its dice pool can pay for are chosen; the prompt
  * fills any slots left at random.
+ *
+ * Cards on the Chained List (game/chained.js) are never in the bot's first five, whatever the
+ * deck marks: it leaves them out of the cards it chooses and of those it fills in at random.
  *
  * The profile's firstFive setting: 'choose' keeps the cards the deck marks as its first five
  * and chooses the rest; 'own' ignores the marks and chooses all five; 'random' ignores the
@@ -31,20 +36,63 @@ class BotFFStrategy {
             prompt.menuCommand(player, 'clear');
         }
 
-        if (mode === 'choose' || mode === 'own') {
-            const selected = () => prompt.selectedCards[player.name];
-            for (const card of this.choose(selected())) {
-                if (selected().length >= 5) {
-                    break;
-                }
+        const selected = () => prompt.selectedCards[player.name];
+        this.announceChained();
 
-                // the prompt refuses a card a uniqueness rule rules out
-                prompt.onCardClicked(player, card);
-            }
+        // the Chained List: a chained card the deck marks comes out again (clicked off)
+        for (const card of selected().filter((c) => isChained(c.id))) {
+            prompt.onCardClicked(player, card);
+        }
+
+        if (mode === 'choose' || mode === 'own') {
+            this.selectAll(prompt, this.choose(selected()));
+        }
+
+        // the prompt fills the slots left at random; with a chained card in the deck, which it
+        // might draw, the bot fills them at random itself
+        if (player.deck.some((c) => isChained(c.id))) {
+            const names = new Set(selected().map((c) => c.name));
+            this.selectAll(
+                prompt,
+                _.shuffle(player.deck).filter((c) => {
+                    const fresh = !names.has(c.name) && !isChained(c.id);
+                    names.add(c.name);
+                    return fresh;
+                })
+            );
         }
 
         // done - fill any slots left with random cards
         prompt.handleDoneCommand(player);
+    }
+
+    // the bot says in the game chat, once for each chained card its deck holds, that it leaves
+    // the card out of its first five
+    announceChained() {
+        const player = this.player;
+        const names = new Set(
+            [...player.hand, ...player.deck].filter((c) => isChained(c.id)).map((c) => c.name)
+        );
+        for (const name of names) {
+            player.game.gameChat.addChatMessage(
+                '{0} {1}',
+                player,
+                `${name} is chained, so removing from first five`
+            );
+        }
+    }
+
+    // selects the cards in order until five are selected
+    selectAll(prompt, cards) {
+        const player = this.player;
+        for (const card of cards) {
+            if (prompt.selectedCards[player.name].length >= 5) {
+                break;
+            }
+
+            // the prompt refuses a card a uniqueness rule rules out
+            prompt.onCardClicked(player, card);
+        }
     }
 
     /**
@@ -56,7 +104,7 @@ class BotFFStrategy {
         const names = new Set(selected.map((c) => c.name));
         const candidates = [];
         for (const card of player.deck) {
-            if (!names.has(card.name) && this.payable(card)) {
+            if (!names.has(card.name) && !isChained(card.id) && this.payable(card)) {
                 names.add(card.name);
                 candidates.push(card);
             }

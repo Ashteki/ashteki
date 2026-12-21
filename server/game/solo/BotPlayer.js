@@ -1,4 +1,5 @@
 const { Level, Magic } = require('../../constants');
+const BotChained = require('./BotChained');
 const BotController = require('./BotController');
 const BotDefenceStrategy = require('./BotDefenceStrategy');
 const BotDicePromptStrategy = require('./BotDicePromptStrategy');
@@ -31,7 +32,10 @@ class BotPlayer extends DummyPlayer {
      * @returns {Object|null} the one to use, or null to pass
      */
     chooseTriggeredAbility(choices) {
-        return this.reactionPolicy.choose(choices);
+        // the Chained List: no chained reaction spell from hand in the first round
+        return this.reactionPolicy.choose(
+            choices.filter((context) => !BotChained.breaksRule(this, context.ability, context))
+        );
     }
 
     /**
@@ -68,7 +72,10 @@ class BotPlayer extends DummyPlayer {
             : usableCards;
         return usable
             .reduce((agg, card) => agg.concat(card.getLegalActions(this, ignoredRequirements)), [])
-            .filter((action) => this.hasSomethingToTarget(action));
+            .filter(
+                (action) =>
+                    this.hasSomethingToTarget(action) && !BotChained.breaksRule(this, action)
+            );
     }
 
     // the alterations the bot controls on its units and phoenixborn, whatever their owner: an
