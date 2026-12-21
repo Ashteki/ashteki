@@ -81,6 +81,15 @@ const InGameSettings = ({ formProps }) => {
                 onBlur={formProps.handleBlur}
             />
             <Form.Check
+                id='fullLayout'
+                name='gameOptions.fullLayout'
+                label='Use full layout (piles and hand on the board)'
+                type='switch'
+                checked={!!formProps.values.gameOptions.fullLayout}
+                onChange={formProps.handleChange}
+                onBlur={formProps.handleBlur}
+            />
+            <Form.Check
                 id='hoverZoom'
                 name='gameOptions.noCardZoom'
                 label='Zoom cards on hover'

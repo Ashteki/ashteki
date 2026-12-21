@@ -80,7 +80,7 @@ const initialValues = {
         noCardZoom: false,
         noStickyZoom: false,
         leftMode: true,
-        compactLayout: true,
+        fullLayout: false,
         manualAlts: false
     }
 };

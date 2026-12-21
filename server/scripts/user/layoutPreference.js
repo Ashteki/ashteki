@@ -1,16 +1,18 @@
 // Counts users by game board layout settings, both in settings.optionSettings. Read only.
 //   leftMode: the prompt and card log in a column on the left (left mode), or on the right
 //     beside the chat (right mode).
-//   compactLayout: the piles and the opponent's hand in the stats bars rather than on the board.
+//   fullLayout: the piles and the opponent's hand on the board (the full layout) rather than in
+//     the stats bars (the compact layout, the default). It replaced compactLayout, whose saved
+//     values are ignored since compact became the default.
 //
 // Usage: node server/scripts/user/layoutPreference.js [days] [--names]
 //   days: also count only users who played a game in the last this many days (default 90)
-//   --names: also list the usernames of users in right mode and of users with compact layout
-//     off, marking those active in that time
+//   --names: also list the usernames of users in right mode and of users with the full layout,
+//     marking those active in that time
 // Set MONGO_URL to choose the database (default: the local one).
 //
 // A user who never saved a value gets the default from server/settings.js (left mode, compact
-// layout on), so "not set" counts as the default.
+// layout), so "not set" counts as the default.
 const monk = require('monk');
 
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
@@ -21,9 +23,10 @@ const db = monk(mongoUrl);
 const users = db.get('users');
 const games = db.get('games');
 
+// Each setting's label for its default value and for the other one.
 const settings = [
-    { field: 'leftMode', on: 'left mode', off: 'right mode' },
-    { field: 'compactLayout', on: 'compact layout on', off: 'compact layout off' }
+    { field: 'leftMode', defaultValue: true, usual: 'left mode', other: 'right mode' },
+    { field: 'fullLayout', defaultValue: false, usual: 'compact layout', other: 'full layout' }
 ];
 
 // Group users by a setting's value: true, false or missing.
@@ -44,15 +47,16 @@ function report(setting, groups) {
         counts[String(group._id)] = group.count;
     }
 
-    const on = counts.true + counts['not set'];
-    const off = counts.false;
-    const total = on + off;
+    const chose = counts[String(setting.defaultValue)];
+    const usual = chose + counts['not set'];
+    const other = counts[String(!setting.defaultValue)];
+    const total = usual + other;
     const pct = (n) => (total ? ((100 * n) / total).toFixed(1) : '0.0') + '%';
 
-    console.log(`  ${setting.on}: ${on} (${pct(on)})`);
-    console.log(`    chose it:    ${counts.true}`);
+    console.log(`  ${setting.usual}: ${usual} (${pct(usual)})`);
+    console.log(`    chose it:    ${chose}`);
     console.log(`    the default: ${counts['not set']}`);
-    console.log(`  ${setting.off}: ${off} (${pct(off)})`);
+    console.log(`  ${setting.other}: ${other} (${pct(other)})`);
 }
 
 async function reportAll(title, match) {
@@ -78,10 +82,13 @@ async function main() {
         const active = new Set(activeNames);
         for (const setting of settings) {
             const offUsers = await users.find(
-                { [`settings.optionSettings.${setting.field}`]: false, disabled: { $ne: true } },
+                {
+                    [`settings.optionSettings.${setting.field}`]: !setting.defaultValue,
+                    disabled: { $ne: true }
+                },
                 { projection: { username: 1 }, sort: { username: 1 } }
             );
-            console.log(`\nUsers with ${setting.off} (* = played in the last ${days} days):`);
+            console.log(`\nUsers with ${setting.other} (* = played in the last ${days} days):`);
             for (const user of offUsers) {
                 console.log(`  ${active.has(user.username) ? '*' : ' '} ${user.username}`);
             }

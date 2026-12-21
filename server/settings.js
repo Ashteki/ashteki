@@ -3,7 +3,7 @@ const defaultOptionSettings = {
     confirmOneClick: true,
     allowAutoCancel: false,
     leftMode: true,
-    compactLayout: true,
+    fullLayout: false,
     bluffTimer: 0,
     alertTimer: 5,
     alwaysGroupTactics: true,

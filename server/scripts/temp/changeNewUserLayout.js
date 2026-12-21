@@ -12,7 +12,7 @@ collection
         {
             $set: {
                 'settings.optionSettings.leftMode': true,
-                'settings.optionSettings.compactLayout': true
+                'settings.optionSettings.fullLayout': false
             }
         },
         { multi: true }

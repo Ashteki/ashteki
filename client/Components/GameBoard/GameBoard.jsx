@@ -522,8 +522,10 @@ const GameBoard = () => {
     const showAlertSplash = thisPlayer.promptState.showAlert;
 
     let manualMode = currentGame.manualMode;
-    // Everyone gets the compact layout (it used to be a setting, optionSettings.compactLayout).
-    const compactLayout = true;
+    // The compact layout is the default; the full layout (piles and the opponent's hand on the
+    // board) is a setting, fullLayout. Chimera and Dragonborn games are always compact.
+    const compactLayout =
+        currentGame.isChimera || currentGame.isDragonborn || !optionSettings?.fullLayout;
     const leftMode = optionSettings?.leftMode;
 
     let cardSize = cardSizeSetting || 'normal';

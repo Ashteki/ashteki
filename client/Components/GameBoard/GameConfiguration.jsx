@@ -9,6 +9,9 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
 
     // USE ACCOUNT for temporary / in game changes, use AUTH.USER for saved / profile changes
     const leftMode = useSelector((state) => state.account.user.settings.optionSettings?.leftMode);
+    const fullLayout = useSelector(
+        (state) => state.account.user.settings.optionSettings?.fullLayout
+    );
     const selectedCardSize = useSelector((state) => state.account.user.settings.cardSize);
     const noCardZoom = useSelector(
         (state) => state.account.user.settings.optionSettings?.noCardZoom
@@ -144,6 +147,20 @@ const GameConfiguration = ({ optionSettings, onOptionSettingToggle }) => {
                                     onChange={(event) => {
                                         dispatch(
                                             changeViewSetting('leftMode', event.target.checked)
+                                        );
+                                    }}
+                                />
+                            </Form.Group>
+                            <Form.Group>
+                                <Form.Check
+                                    id='fullLayout'
+                                    name='gameOptions.fullLayout'
+                                    label='Use full layout (piles and hand on the board)'
+                                    type='switch'
+                                    checked={!!fullLayout}
+                                    onChange={(event) => {
+                                        dispatch(
+                                            changeViewSetting('fullLayout', event.target.checked)
                                         );
                                     }}
                                 />

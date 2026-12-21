@@ -420,7 +420,8 @@ const PlayerStats = ({
                     <span className='active-player-text'>Active Player</span>
                 </div>
             )}
-            {(compactLayout || solo) && (
+            {/* In the full layout the piles are on the board instead. */}
+            {compactLayout && (
                 <>
                     <div className='state'>{renderDroppableList('archives', archives)}</div>
                     <div className='state'>{renderDroppableList('deck', draw)}</div>

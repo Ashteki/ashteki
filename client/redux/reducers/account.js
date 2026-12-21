@@ -75,14 +75,21 @@ export default function (state = {}, action) {
                 accountLinked: undefined,
                 user: user
             });
-        case 'view/changeViewSetting':
-            var newState = Object.assign({}, state);
+        case 'view/changeViewSetting': {
+            // Copy rather than change in place: the game board selects optionSettings as a
+            // whole, and only redraws when it gets a new object.
+            const settings = Object.assign({}, state.user.settings);
             if (action.setting === 'cardSize') {
-                newState.user.settings.cardSize = action.value;
+                settings.cardSize = action.value;
             } else {
-                newState.user.settings.optionSettings[action.setting] = action.value;
+                settings.optionSettings = Object.assign({}, settings.optionSettings, {
+                    [action.setting]: action.value
+                });
             }
-            return newState;
+            return Object.assign({}, state, {
+                user: Object.assign({}, state.user, { settings })
+            });
+        }
     }
 
     return state;
