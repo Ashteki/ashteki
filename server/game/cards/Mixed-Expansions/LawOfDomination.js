@@ -12,7 +12,12 @@ class LawOfDomination extends Card {
                     player: 'opponent',
                     controller: 'opponent',
                     cardType: BattlefieldTypes,
-                    ignoreTargetCheck: true
+                    ignoreTargetCheck: true,
+                    // the player chooses their unit knowing the opponent's
+                    onSelectCallback: (player, card) => {
+                        this.game.addMessage('{0} chooses {1} for {2}', player, card, this);
+                        return true;
+                    }
                 },
                 mine: {
                     dependsOn: 'theirs',

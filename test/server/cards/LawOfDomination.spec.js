@@ -33,6 +33,16 @@ describe('law of Domination', function () {
             expect(this.player1).toHaveDefaultPrompt(); // no GV trigger
         });
 
+        it('tells the player which unit the opponent chose before they choose theirs', function () {
+            this.player1.clickCard(this.lawOfDomination);
+            this.player1.clickPrompt('Play this ready spell');
+            this.player2.clickCard(this.hammerKnight);
+            expect(this.player1).toHavePrompt('choose a card');
+            expect(this).toHaveRecentChatMessage(
+                'player2 chooses Hammer Knight for Law of Domination'
+            );
+        });
+
         it('two attack 0 units deal damage to each other', function () {
             this.player1.clickCard(this.lawOfDomination);
             this.player1.clickPrompt('Play this ready spell');
