@@ -125,18 +125,21 @@ describe('Bot first five', function () {
         expect(this.firstFive(deck, 'baseline')).toContain('reverberate');
     });
 
-    it('says in the chat which chained cards it leaves out of its first five', function () {
+    it('says in the chat when it takes a marked chained card out of its first five', function () {
         const deck = Object.assign({}, TestDeck, {
-            cards: [...TestDeck.cards, { id: 'meteor', count: 3, ff: true }]
+            cards: [
+                ...TestDeck.cards,
+                { id: 'meteor', count: 3, ff: true },
+                { id: 'river-skald', count: 3 }
+            ]
         });
         this.firstFive(deck, 'default');
 
         const log = this.game.getPlainTextLog();
         expect(log).toContain('bot1: Meteor is chained, so removing from first five');
         expect(log.split('Meteor is chained').length - 1).toBe(2); // once for each bot
-
-        this.firstFive(TestDeck, 'default');
-        expect(this.game.getPlainTextLog()).not.toContain('is chained');
+        // River Skald is chained but not marked, so there is nothing to say
+        expect(log).not.toContain('River Skald is chained');
     });
 
     it('leaves out a book its dice pool cannot pay for', function () {

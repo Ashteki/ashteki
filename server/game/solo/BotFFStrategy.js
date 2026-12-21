@@ -37,11 +37,15 @@ class BotFFStrategy {
         }
 
         const selected = () => prompt.selectedCards[player.name];
-        this.announceChained();
-
-        // the Chained List: a chained card the deck marks comes out again (clicked off)
+        // the Chained List: a chained card the deck marks comes out again (clicked off), and the
+        // bot says so in the game chat, as the player may expect to see it
         for (const card of selected().filter((c) => isChained(c.id))) {
             prompt.onCardClicked(player, card);
+            player.game.gameChat.addChatMessage(
+                '{0} {1}',
+                player,
+                `${card.name} is chained, so removing from first five`
+            );
         }
 
         if (mode === 'choose' || mode === 'own') {
@@ -64,22 +68,6 @@ class BotFFStrategy {
 
         // done - fill any slots left with random cards
         prompt.handleDoneCommand(player);
-    }
-
-    // the bot says in the game chat, once for each chained card its deck holds, that it leaves
-    // the card out of its first five
-    announceChained() {
-        const player = this.player;
-        const names = new Set(
-            [...player.hand, ...player.deck].filter((c) => isChained(c.id)).map((c) => c.name)
-        );
-        for (const name of names) {
-            player.game.gameChat.addChatMessage(
-                '{0} {1}',
-                player,
-                `${name} is chained, so removing from first five`
-            );
-        }
     }
 
     // selects the cards in order until five are selected
