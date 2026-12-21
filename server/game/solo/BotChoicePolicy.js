@@ -119,7 +119,7 @@ class BotChoicePolicy {
                     return { card, score: this.scoreSwap(card, context, statsOf(card)) };
                 }
 
-                const effect = returnsFromPile(actions, card)
+                const effect = returnsFromPile(actions, card, context)
                     ? 'help'
                     : fixedEffect ||
                       this.getEffect(actions, this.contextFor(context, targetName, card));
@@ -596,14 +596,20 @@ function swappedStats(card, stats) {
 
 BotChoicePolicy.swappedStats = swappedStats;
 
-// whether the actions only return the card to its owner's hand from a pile (the discard pile),
-// not from play: a card gained (Moon's Blessing's ready spell), where a unit returned from play
-// is harmed. Read from where the card is, as the action's locations are reset to their defaults
-// (play area and spellboard) when the engine checks the ability
-function returnsFromPile(actions, card) {
+// whether the actions only return the card to its owner's hand from a pile (the discard pile,
+// or the deck), not from play: a card gained (Moon's Blessing's ready spell, Glory Aspirant's
+// card from the deck), where a unit returned from play is harmed. Read from where the card is,
+// as the action's locations are reset to their defaults (play area and spellboard) when the
+// engine checks the ability; a move's destination too, so it is read from the card's own
+// properties for the context
+function returnsFromPile(actions, card, context) {
     return (
         actions.length > 0 &&
-        actions.every((a) => a.name === 'returnToHand') &&
+        actions.every(
+            (a) =>
+                a.name === 'returnToHand' ||
+                (a.name === 'move' && context && a.propertyFactory(context).destination === 'hand')
+        ) &&
         !['play area', 'spellboard'].includes(card.location)
     );
 }
