@@ -32,6 +32,48 @@ describe('Bot Action Spells', function () {
         });
     });
 
+    describe('a play condition', function () {
+        beforeEach(function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: [],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    phoenixborn: 'dimona-odinstar',
+                    inPlay: [],
+                    spellboard: [],
+                    dicepool: ['charm', 'charm', 'illusion', 'illusion'],
+                    hand: ['take-to-the-skies'],
+                    archives: ['divinity-mount']
+                }
+            });
+        });
+
+        it('is not played for nothing: Take to the Skies with its phoenixborn ready', function () {
+            // past round 1, where the Chained List holds Take to the Skies back anyway
+            this.game.round = 2;
+            this.player1.endTurn();
+
+            expect(this.takeToTheSkies.location).toBe('hand');
+            expect(this.divinityMount.location).toBe('archives');
+        });
+
+        it('is played when it holds: Take to the Skies with its phoenixborn exhausted', function () {
+            this.game.round = 2;
+            this.dimonaOdinstar.tokens.exhaustion = 1;
+            this.player1.endTurn();
+
+            expect(this.takeToTheSkies.location).toBe('discard');
+            expect(this.divinityMount.location).toBe('play area');
+        });
+    });
+
     describe('Steady gaze priority', function () {
         beforeEach(function () {
             this.setupTest({

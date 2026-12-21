@@ -431,6 +431,14 @@ class BotActionScorer {
                 result.gaps.push('no play ability');
                 return;
             }
+
+            // a play condition that fails leaves the spell doing nothing when it is played
+            // (Take to the Skies with its phoenixborn ready): known to do nothing
+            const condition = ability.properties.condition;
+            if (condition && !condition(ability.createContext(this.player))) {
+                result.known = true;
+                return;
+            }
         }
 
         this.applyAbility(ability, model, result);
