@@ -83,7 +83,7 @@ const InGameSettings = ({ formProps }) => {
             <Form.Check
                 id='fullLayout'
                 name='gameOptions.fullLayout'
-                label='Use full layout (piles and hand on the board)'
+                label='Use full layout (all card piles and hand on the board)'
                 type='switch'
                 checked={!!formProps.values.gameOptions.fullLayout}
                 onChange={formProps.handleChange}
