@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faMinusCircle,
@@ -42,10 +42,9 @@ const followPointer = (event, onMove, onEnd) => {
 };
 
 // Where the panel goes when it opened by itself for a choice (first five, say), wherever it was
-// dragged to before: over the play area, as wide as the player's own Phoenixborn row (discard to
-// spellboard) or the play area when that isn't there. It can reach down over that row, but stops
-// above the hand, so cards can be moved between the pile and the hand. Dragging it puts it back
-// to its usual width.
+// dragged to before: over the play area and nearly as wide. It can reach down over the Phoenixborn
+// row, but stops above the hand, so cards can be moved between the pile and the hand. Moving or
+// resizing it ends this (and moving it puts it back to its usual width).
 const overBoardLayout = () => {
     const board = document.querySelector('.board-inner');
     if (!board) {
@@ -53,19 +52,6 @@ const overBoardLayout = () => {
     }
 
     const rect = board.getBoundingClientRect();
-    let left = rect.left + 5;
-    let width = rect.width - 10;
-
-    const spellboard = document.querySelector('.our-side .player-home-row-container .spellboard');
-    const firstPile = spellboard?.closest('.player-home-row-container').firstElementChild;
-    if (firstPile) {
-        const rowLeft = firstPile.getBoundingClientRect().left;
-        const rowWidth = spellboard.getBoundingClientRect().right - rowLeft;
-        if (rowWidth > 300) {
-            left = rowLeft;
-            width = Math.min(rowWidth, rect.right - rowLeft);
-        }
-    }
 
     // The last row on the player's side holds the hand (it's empty for some spectators).
     const ourRows = document.querySelectorAll('.player-home-row.our-side');
@@ -74,10 +60,10 @@ const overBoardLayout = () => {
     const top = rect.top + 5;
 
     return {
-        left,
+        left: rect.left + 5,
         top,
-        width,
-        overBoardWidth: true,
+        width: rect.width - 10,
+        overBoard: true,
         maxHeight: Math.max(bottom - top - 5, MIN_HEIGHT)
     };
 };
@@ -133,7 +119,7 @@ const MovablePanel = ({
     const key = `${name}-${side}`;
     const popupRef = useRef(null);
 
-    // { left, top, width, height, maxHeight, overBoardWidth }, all optional.
+    // { left, top, width, height, maxHeight, overBoard }, all optional.
     const [layout, setLayout] = useState(
         () => (placeOverBoard && overBoardLayout()) || savedLayout(key) || {}
     );
@@ -154,6 +140,31 @@ const MovablePanel = ({
         }
     }, [layout.left]);
 
+    // The board can still be settling when the panel opens over it (an automatic card size is
+    // worked out from the space the board has), so follow it until the panel is moved or resized.
+    useEffect(() => {
+        if (!layout.overBoard) {
+            return;
+        }
+
+        const follow = () => {
+            const next = overBoardLayout();
+            if (next) {
+                setLayout((last) => (last.overBoard ? next : last));
+            }
+        };
+        const observer = new ResizeObserver(follow);
+        for (const element of document.querySelectorAll('.board-inner, .player-home-row')) {
+            observer.observe(element);
+        }
+
+        window.addEventListener('resize', follow);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', follow);
+        };
+    }, [layout.overBoard]);
+
     const save = () => {
         const { left, top, width, height } = layoutRef.current;
         localStorage.setItem(key, JSON.stringify({ left, top, width, height }));
@@ -170,14 +181,14 @@ const MovablePanel = ({
             event,
             (dx, dy) =>
                 setLayout((last) => {
-                    // A panel placed over the board goes back to its usual width when moved.
-                    const { overBoardWidth, maxHeight, ...rest } = last;
-                    const width = overBoardWidth ? undefined : rest.width;
+                    // A panel placed over the board goes back to its usual width and height limit
+                    // when moved.
+                    const width = last.overBoard ? undefined : last.width;
                     const panelWidth = width ?? Math.min(start.width, 800);
 
                     return {
-                        ...rest,
                         width,
+                        height: last.height,
                         left: clamp(start.left + dx, MARGIN, window.innerWidth - panelWidth),
                         top: clamp(start.top + dy, MARGIN, window.innerHeight - 50)
                     };
