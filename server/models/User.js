@@ -62,7 +62,13 @@ class User {
     }
 
     get permissions() {
-        return this.userData.permissions || [];
+        // Older accounts have permissions: null. Keep the object on the user so that
+        // setting a permission (user.permissions.isSupporter = true) isn't lost.
+        if (!this.userData.permissions) {
+            this.userData.permissions = {};
+        }
+
+        return this.userData.permissions;
     }
 
     get email() {

@@ -376,10 +376,18 @@ class UserService extends EventEmitter {
             isSupporter
         );
 
+        // Older accounts have permissions: null, and Mongo can't $set a field inside null,
+        // so give them an empty permissions object first.
         return this.users
             .update(
-                { username: user.username },
-                { $set: { 'permissions.isSupporter': isSupporter } }
+                { username: user.username, permissions: { $type: 'null' } },
+                { $set: { permissions: {} } }
+            )
+            .then(() =>
+                this.users.update(
+                    { username: user.username },
+                    { $set: { 'permissions.isSupporter': isSupporter } }
+                )
             )
             .catch((err) => {
                 logger.error('Error setting patreon supporter status: ', err);
