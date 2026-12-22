@@ -184,13 +184,14 @@
 }
 
 // Small screens: less space around each item, and pile links show the first four letters of
-// their names ("Conj" for Conjurations). Same width as the game chat's (GameBoard.jsx).
+// their names ("Conj" for Conjurations). Same width as the game chat's (GameBoard.jsx). Not in
+// the full layout, which keeps the bar as it was.
 .short-title {
     display: none;
 }
 
 @media (max-width: 1199.98px) {
-    .player-stats {
+    .player-stats:not(.full-layout) {
         .state {
             padding-left: 4px;
             padding-right: 4px;

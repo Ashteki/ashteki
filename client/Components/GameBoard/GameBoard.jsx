@@ -51,18 +51,18 @@ const placeholderPlayer = {
     dice: []
 };
 
-// The chat has a column of its own on a wide window. On a narrow one, in left mode it closes,
-// whatever the player chose, though they can open it again; in right mode it takes the card log's
-// place above the prompt, costing no width, so it stays as the player chose. When the window is
-// (or becomes) wide it opens, unless the player last closed it with the chat button: that choice
-// is kept on this device.
+// The chat button's choice is kept on this device. In the full layout the chat only opens and
+// closes with that button. In the compact layout's left mode it also closes when the window is
+// (or becomes) narrow, though the player can open it again, and opens when it becomes wide unless
+// the player last closed it. In the compact layout's right mode a narrow window puts the chat
+// above the prompt, costing no width, so it stays as the player chose.
 const CHAT_OPEN_KEY = 'gameChatOpen';
 const WIDE_SCREEN = 1200;
 const NO_OPTION_SETTINGS = {};
 
 const isWideScreen = () => window.innerWidth >= WIDE_SCREEN;
-const chatOpenAtWidth = (wide, leftMode) =>
-    (wide || !leftMode) && localStorage.getItem(CHAT_OPEN_KEY) !== 'false';
+const chatChoice = () => localStorage.getItem(CHAT_OPEN_KEY) !== 'false';
+const chatOpenAtWidth = (wide, followsWidth) => (wide || !followsWidth) && chatChoice();
 
 const GameBoard = () => {
     const dispatch = useDispatch();
@@ -70,10 +70,18 @@ const GameBoard = () => {
 
     const optionSettings =
         useSelector((state) => state.account.user.settings.optionSettings) || NO_OPTION_SETTINGS;
-    const leftModeSetting = !!optionSettings.leftMode;
+    const currentGame = useSelector((state) => state.lobby.currentGame);
+    // The compact layout is the default; the full layout (piles and the opponent's hand on the
+    // board) is a setting, fullLayout. Chimera and Dragonborn games are always compact.
+    const compactLayout =
+        !!currentGame?.isChimera || !!currentGame?.isDragonborn || !optionSettings.fullLayout;
+    // On a narrow window the chat joins the prompt's column in right mode, and closes in left
+    // mode (see CHAT_OPEN_KEY).
+    const chatJoinsPrompt = compactLayout && !optionSettings.leftMode;
+    const chatFollowsWidth = compactLayout && !!optionSettings.leftMode;
     const [wideScreen, setWideScreen] = useState(isWideScreen);
     const [showChatLog, setShowChatLog] = useState(() =>
-        chatOpenAtWidth(isWideScreen(), leftModeSetting)
+        chatOpenAtWidth(isWideScreen(), chatFollowsWidth)
     );
     // The last message id seen with the chat open, to count what's arrived since.
     const [chatSeenTo, setChatSeenTo] = useState(0);
@@ -83,7 +91,6 @@ const GameBoard = () => {
     const [showWinSplash, setShowWinSplash] = useState(true);
     const [showModal, setShowModal] = useState(false);
 
-    const currentGame = useSelector((state) => state.lobby.currentGame);
     const cardSizeSetting = useSelector((state) => state.account.user.settings.cardSize);
     // With the 'auto' card size, the board's space decides the size (see cardSizes.mjs).
     const [boardElement, setBoardElement] = useState(null);
@@ -113,13 +120,15 @@ const GameBoard = () => {
             if (isWideScreen() !== wide) {
                 wide = !wide;
                 setWideScreen(wide);
-                setShowChatLog(chatOpenAtWidth(wide, leftModeSetting));
+                if (chatFollowsWidth) {
+                    setShowChatLog(chatOpenAtWidth(wide, chatFollowsWidth));
+                }
             }
         };
 
         window.addEventListener('resize', onResize);
         return () => window.removeEventListener('resize', onResize);
-    }, [leftModeSetting]);
+    }, [chatFollowsWidth]);
 
     const messages = currentGame?.messages || [];
     const lastMessageId = messages.length ? messages[messages.length - 1].mid : 0;
@@ -522,10 +531,6 @@ const GameBoard = () => {
     const showAlertSplash = thisPlayer.promptState.showAlert;
 
     let manualMode = currentGame.manualMode;
-    // The compact layout is the default; the full layout (piles and the opponent's hand on the
-    // board) is a setting, fullLayout. Chimera and Dragonborn games are always compact.
-    const compactLayout =
-        currentGame.isChimera || currentGame.isDragonborn || !optionSettings?.fullLayout;
     const leftMode = optionSettings?.leftMode;
 
     let cardSize = cardSizeSetting || 'normal';
@@ -555,9 +560,10 @@ const GameBoard = () => {
     const opponentDiceRow = cardSize === 'small' || (cardSize === 'normal' && compactLayout);
     const ownDiceRow = spectating && compactLayout && opponentDiceRow;
 
-    // The chat is a column of its own on the right, except in right mode on a narrow window,
-    // where it shares the sidebar's column, above the prompt (and the card log is hidden).
-    const chatInSidebar = !leftMode && !wideScreen;
+    // The chat is a column of its own on the right, except in right mode in the compact layout on
+    // a narrow window, where it shares the sidebar's column, above the prompt (and the card log is
+    // hidden).
+    const chatInSidebar = chatJoinsPrompt && !wideScreen;
     const chatPanel = showChatLog && (
         <div className='gamechat'>
             <GameChat

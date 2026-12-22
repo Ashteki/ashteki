@@ -44,10 +44,13 @@ const COLLAPSE_STAGES = [
  * How many of COLLAPSE_STAGES the bar hides: the fewest that let its items fit on one line, or
  * all of them if nothing does. Hidden text is collapsed to no width rather than removed, so its
  * scrollWidth still says how wide it would be, and the bar measures the same whatever it hides.
+ * Only the compact layout collapses the bar: with enabled false it hides nothing and lets the
+ * bar wrap, as it did before.
  * @param {React.RefObject<HTMLElement>} barRef
+ * @param {boolean} enabled
  * @returns {number}
  */
-const useCollapseLevel = (barRef) => {
+const useCollapseLevel = (barRef, enabled) => {
     const [level, setLevel] = useState(0);
     // Kept alongside the state so measure only sets it when it changes: setting the same value
     // from a layout effect that runs after every render can still re-render, and loop.
@@ -56,6 +59,15 @@ const useCollapseLevel = (barRef) => {
     const measure = useCallback(() => {
         const bar = barRef.current;
         if (!bar) {
+            return;
+        }
+
+        if (!enabled) {
+            if (levelRef.current !== 0) {
+                levelRef.current = 0;
+                setLevel(0);
+            }
+
             return;
         }
 
@@ -113,7 +125,7 @@ const useCollapseLevel = (barRef) => {
             levelRef.current = nowLevel;
             setLevel(nowLevel);
         }
-    }, [barRef]);
+    }, [barRef, enabled]);
 
     // Items change width with the game state, and the bar with the window.
     useLayoutEffect(measure);
@@ -177,7 +189,7 @@ const PlayerStats = ({
 
     const showServerStatus = leftMode && side === 'top' && !isReplay;
     const barRef = useRef(null);
-    const collapseLevel = useCollapseLevel(barRef);
+    const collapseLevel = useCollapseLevel(barRef, compactLayout);
 
     const cardPiles = player.cardPiles;
 
@@ -332,6 +344,7 @@ const PlayerStats = ({
 
     let statsClass = classNames('panel player-stats', {
         'active-player': activePlayer,
+        'full-layout': !compactLayout,
         'hide-active-player': collapseLevel > 0,
         'hide-button-text': collapseLevel > 1,
         'hide-names': collapseLevel > 3
