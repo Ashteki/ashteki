@@ -219,6 +219,7 @@
             "magicCost": {
                 "illusion:power": 1
             },
+            "text": "You may play this spell after a player declares attackers. Reduce a target unit's attack value by 2 for the remainder of the turn.",
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/nullify.jpg"
         }
     ]

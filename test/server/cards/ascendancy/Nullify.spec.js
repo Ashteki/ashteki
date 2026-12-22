@@ -41,7 +41,8 @@ describe('Nullify reaction spell', function () {
         expect(this.ironWorker.attack).toBe(attack);
     });
 
-    it('does not trigger on own attack', function () {
+    it('can be played on own attack', function () {
+        const attack = this.ironWorker.attack;
         this.player1.endTurn();
 
         this.player2.clickPrompt('Attack');
@@ -49,8 +50,12 @@ describe('Nullify reaction spell', function () {
         this.player2.clickCard(this.fluteMage);
         this.player2.clickPrompt('Done');
 
-        expect(this.player2).not.toHavePrompt('Any Reactions to attackers being declared?');
+        expect(this.player2).toHavePrompt('Any Reactions to attackers being declared?');
+        this.player2.clickCard(this.nullify);
+        this.player2.clickCard(this.ironWorker);
+
+        expect(this.nullify.location).toBe('discard');
+        expect(this.ironWorker.attack).toBe(attack - 2);
         expect(this.player1).toHavePrompt('Choose a blocker');
-        expect(this.nullify.location).toBe('hand');
     });
 });

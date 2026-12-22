@@ -6,8 +6,7 @@ class Nullify extends Card {
         this.reaction({
             title: 'Nullify',
             when: {
-                onAttackersDeclared: (event, context) =>
-                    event.attackingPlayer === context.player.opponent
+                onAttackersDeclared: () => true
             },
             target: {
                 cardType: BattlefieldTypes,
