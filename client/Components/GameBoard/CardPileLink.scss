@@ -112,38 +112,6 @@
     border-radius: 4px;
     border: #333 solid 1pt;
     cursor: pointer;
-
-    .panel {
-        z-index: $layer-card-menu;
-        background-color: rgba(0, 0, 0, 0.85);
-        position: fixed;
-        max-width: 800px;
-        min-width: 200px;
-
-        a {
-            display: inline-block;
-            margin: 0 10px 8px 0;
-            text-decoration: none;
-
-            &:hover {
-                color: $info;
-                cursor: pointer;
-            }
-        }
-
-        .panel {
-            margin-bottom: 0;
-            padding: 5px;
-        }
-
-        .panel-title {
-            margin: 5px 5px;
-        }
-
-        .drop-target {
-            height: calc(100% - 50px);
-        }
-    }
 }
 
 .card-pile-link.archives {
@@ -157,50 +125,3 @@
 .card-pile-link.selectable {
     box-shadow: 0 0 10px 1px fade-out(lighten($primary, 60%), 0.1);
 }
-
-.discard,
-.archives,
-.purged,
-.hand-popup {
-    .panel {
-        min-height: 146px;
-        z-index: $layer-card-menu !important;
-
-        //     .inner {
-        //         @include calculate-tiled-card-prop(width, 5, width, $scrollbar-width);
-        //         padding: 4px;
-        //     }
-    }
-}
-
-// .draw {
-//     .panel {
-//         z-index: $layer-card-menu;
-//         @include calculate-tiled-card-prop(width, 7, width, $scrollbar-width + 10);
-//         @include calculate-tiled-card-prop(height, 3, height);
-
-//         .inner {
-//             @include calculate-tiled-card-prop(width, 7, width, $scrollbar-width);
-//         }
-//     }
-// }
-
-// .hand {
-//     .panel {
-//         z-index: $layer-card-menu;
-// @include calculate-tiled-card-prop(width, 6, width, $scrollbar-width + 10);
-// @include calculate-tiled-card-prop(height, 1, height);
-
-// .inner {
-//     @include calculate-tiled-card-prop(width, 6, width, $scrollbar-width);
-// }
-//     }
-// }
-
-// .additional-cards {
-//     .panel {
-//         .inner {
-//             @include calculate-tiled-card-prop(min-width, 2, height, $scrollbar-width);
-//         }
-//     }
-// }

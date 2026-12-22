@@ -117,51 +117,7 @@
         height: $keyteki-card-height;
     }
 
-    .panel {
-        z-index: $layer-card-menu;
-        background-color: rgba(0, 0, 0, 0.85);
-        position: fixed;
-        max-width: 800px;
-        min-width: 200px;
-
-        a {
-            display: inline-block;
-            margin: 0 10px 8px 0;
-            text-decoration: none;
-
-            &:hover {
-                color: $info;
-                cursor: pointer;
-            }
-        }
-
-        .panel {
-            margin-bottom: 0;
-            padding: 5px;
-        }
-
-        .panel-title {
-            margin: 5px 5px;
-        }
-
-        .drop-target {
-            height: calc(100% - 50px);
-        }
-    }
-
     &.purged {
         margin-left: 20px;
-    }
-}
-
-.discard {
-    .panel {
-        min-height: 146px;
-
-        // .inner {
-        //     @include calculate-tiled-card-prop(min-height, 1, height);
-        //     @include calculate-tiled-card-prop(width, 5, width, $scrollbar-width);
-        //     padding: 4px;
-        // }
     }
 }

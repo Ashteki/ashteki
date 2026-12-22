@@ -3,13 +3,77 @@
 @import 'bootstrap/scss/functions';
 @import 'bootstrap/scss/variables';
 
+// The panel's position and size are set by MovablePanel.jsx, and only there. Below the heading the
+// content fills whatever height is left and scrolls: `min-height: 0` lets each level shrink below
+// its content, so the panel's `max-height` (or the height it was resized to) is what counts.
 .movable-panel {
+    position: fixed;
     z-index: $layer-card-menu;
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    max-width: 800px;
+    min-height: 150px;
+    margin-bottom: 0;
+    overflow: hidden;
+    // A pile link is clickable all over, and the panel opens inside it.
+    cursor: auto;
 
-    // Set by MovablePanel.jsx from the space left on screen.
-    .panel-body {
-        max-height: var(--panel-body-max-height, none);
+    > .panel-heading {
+        flex: none;
+        cursor: move;
+        touch-action: none;
+        user-select: none;
     }
+
+    .movable-panel-content {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+
+        > .panel-body,
+        > .drop-target,
+        > .drop-target > .panel-body {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        > .drop-target {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+    }
+
+    .panel-body a {
+        display: inline-block;
+        margin: 0 10px 8px 0;
+        text-decoration: none;
+
+        &:hover {
+            color: $info;
+            cursor: pointer;
+        }
+    }
+}
+
+.movable-panel-grip {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 16px;
+    height: 16px;
+    cursor: nwse-resize;
+    touch-action: none;
+    background: linear-gradient(
+        135deg,
+        transparent 0 45%,
+        rgba(255, 255, 255, 0.5) 45% 55%,
+        transparent 55% 65%,
+        rgba(255, 255, 255, 0.5) 65% 75%,
+        transparent 75%
+    );
 }
 
 .panel-heading {
@@ -49,7 +113,6 @@
 .panel-body {
     padding: 15px;
     overflow-y: auto;
-    height: 100%;
 }
 
 .zoom-buttons {

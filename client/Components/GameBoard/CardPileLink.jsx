@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import classNames from 'classnames';
 
 import CardPilePopup from './CardPilePopup';
 import CardImage from './CardImage';
+import usePilePopup from './usePilePopup';
 
 import './CardPileLink.scss';
 
@@ -28,26 +29,7 @@ const CardPileLink = ({
     source,
     title
 }) => {
-    const [showPopup, setShowPopup] = useState(false);
-    const [manualPopup, setManualPopup] = useState(false);
-    const updatePopupVisibility = useCallback(
-        (value) => {
-            setShowPopup(value);
-        },
-        [source]
-    );
-
-    useEffect(() => {
-        if (manualPopup) {
-            return;
-        }
-
-        if (cards?.some((card) => card.selectable)) {
-            updatePopupVisibility(true);
-        } else {
-            updatePopupVisibility(false);
-        }
-    }, [cards, manualPopup, updatePopupVisibility]);
+    const { showPopup, placeOverBoard, togglePopup, closePopup } = usePilePopup(cards);
 
     // Meditating asks the player to click their draw pile.
     const canSelectPile = source === 'deck' && !!player?.canSelectDeck;
@@ -59,12 +41,16 @@ const CardPileLink = ({
     return (
         <div
             className={classNameStr}
-            onClick={() => {
+            onClick={(event) => {
+                // The popup is inside the link: a click in it (resizing it, say) isn't on the link.
+                if (event.target.closest('.movable-panel')) {
+                    return;
+                }
+
                 if (canSelectPile) {
                     onPileClick && onPileClick(source);
                 } else if (!disablePopup) {
-                    updatePopupVisibility(!showPopup);
-                    setManualPopup(!showPopup);
+                    togglePopup();
                 }
             }}
         >
@@ -89,20 +75,16 @@ const CardPileLink = ({
                     showAlphaSort={showAlphaSort}
                     onCardClick={(card) => {
                         if (closeOnClick) {
-                            updatePopupVisibility(false);
-                            setManualPopup(false);
+                            closePopup();
                         }
 
                         onCardClick && onCardClick(card);
                     }}
-                    onCloseClick={() => {
-                        updatePopupVisibility(!showPopup);
-                        setManualPopup(!showPopup);
-                    }}
+                    onCloseClick={closePopup}
                     onDragDrop={onDragDrop}
                     onMouseOut={onMouseOut}
                     onMouseOver={onMouseOver}
-                    placeOverBoard={!manualPopup}
+                    placeOverBoard={placeOverBoard}
                     onTouchMove={onTouchMove}
                     popupLocation={popupLocation}
                     popupMenu={popupMenu}

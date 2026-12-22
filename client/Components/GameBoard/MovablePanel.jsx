@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useDrag } from 'react-dnd';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faMinusCircle,
@@ -9,29 +8,37 @@ import {
     faTimes
 } from '@fortawesome/free-solid-svg-icons';
 
-import { ItemTypes } from '../../constants';
 import PopupDefaults from './PopupDefaults';
 
 import './MovablePanel.scss';
-import { Resizable } from 're-resizable';
 
-// Room for the panel heading, so the body's height can be limited to what fits on screen.
-const HEADING_HEIGHT = 45;
-const MIN_BODY_HEIGHT = 150;
+const MIN_WIDTH = 200;
+const MIN_HEIGHT = 150;
+// The gap kept between the panel and the edges of the window.
+const MARGIN = 10;
 
-const px = (value) => (value === undefined ? undefined : parseFloat(value));
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
-// Limit the panel body to the space between the panel's top and the bottom of the window (or
-// its bottom edge, when it has one), so a long list scrolls inside the panel.
-const withMaxHeight = (style) => {
-    const top = px(style.top) ?? 10;
-    const bottom = px(style.bottom) ?? 10;
-    const bodyHeight = Math.max(
-        window.innerHeight - top - bottom - HEADING_HEIGHT,
-        MIN_BODY_HEIGHT
-    );
+// Follow a pointer from pointerdown until it is let go, calling onMove with how far it has moved.
+// The pointer is captured, so the panel keeps following it when it leaves the element.
+const followPointer = (event, onMove, onEnd) => {
+    const target = event.currentTarget;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    event.preventDefault();
+    target.setPointerCapture(event.pointerId);
 
-    return { ...style, '--panel-body-max-height': `${bodyHeight}px` };
+    const move = (moveEvent) => onMove(moveEvent.clientX - startX, moveEvent.clientY - startY);
+    const end = () => {
+        target.removeEventListener('pointermove', move);
+        target.removeEventListener('pointerup', end);
+        target.removeEventListener('pointercancel', end);
+        onEnd();
+    };
+
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', end);
+    target.addEventListener('pointercancel', end);
 };
 
 // Where the panel goes when it opened by itself for a choice (first five, say), wherever it was
@@ -39,7 +46,7 @@ const withMaxHeight = (style) => {
 // spellboard) or the play area when that isn't there. It can reach down over that row, but stops
 // above the hand, so cards can be moved between the pile and the hand. Dragging it puts it back
 // to its usual width.
-const overBoardStyle = () => {
+const overBoardLayout = () => {
     const board = document.querySelector('.board-inner');
     if (!board) {
         return null;
@@ -67,32 +74,49 @@ const overBoardStyle = () => {
     const top = rect.top + 5;
 
     return {
-        position: 'fixed',
         left,
         top,
         width,
-        maxWidth: 'none',
-        '--panel-body-max-height': `${Math.max(
-            bottom - top - 5 - HEADING_HEIGHT,
-            MIN_BODY_HEIGHT
-        )}px`
+        overBoardWidth: true,
+        maxHeight: Math.max(bottom - top - 5, MIN_HEIGHT)
     };
 };
 
-// A saved position can come from a bigger window: keep at least part of the panel on screen.
-const onScreen = (style) => {
-    const result = { ...style };
-    if (typeof result.left === 'number') {
-        result.left = Math.max(0, Math.min(result.left, window.innerWidth - 150));
+// The saved position and size, kept on screen in case they came from a bigger window. Older
+// versions saved a whole style object: only its numbers are used.
+const savedLayout = (key) => {
+    let saved;
+    try {
+        saved = JSON.parse(localStorage.getItem(key));
+    } catch {
+        return null;
     }
 
-    if (typeof result.top === 'number') {
-        result.top = Math.max(0, Math.min(result.top, window.innerHeight - 150));
+    if (typeof saved?.left !== 'number' || typeof saved?.top !== 'number') {
+        return null;
     }
 
-    return result;
+    const layout = {
+        left: clamp(saved.left, 0, window.innerWidth - 150),
+        top: clamp(saved.top, 0, window.innerHeight - 150)
+    };
+    if (typeof saved.width === 'number' && typeof saved.height === 'number') {
+        layout.width = saved.width;
+        layout.height = saved.height;
+    }
+
+    return layout;
 };
 
+/**
+ * A panel over the board that is moved by dragging its heading and resized from its bottom right
+ * corner. Its size is set only here, on the panel; the content below the heading fills what's left
+ * and scrolls (MovablePanel.scss).
+ *
+ * Until it's been moved the panel opens where PopupDefaults puts it (its `top` or `bottom`), and
+ * the first layout effect turns that into a `left` and `top`, so moving and limiting the height
+ * work from the top left corner.
+ */
 const MovablePanel = ({
     children,
     name,
@@ -107,126 +131,153 @@ const MovablePanel = ({
     title
 }) => {
     const key = `${name}-${side}`;
-
-    const [position, setPosition] = useState(() => {
-        const boardStyle = placeOverBoard && overBoardStyle();
-        if (boardStyle) {
-            return boardStyle;
-        }
-
-        const savedStyle = localStorage.getItem(key);
-        const style = (savedStyle && JSON.parse(savedStyle)) || PopupDefaults[key];
-
-        return withMaxHeight(onScreen(Object.assign({ top: 10 }, style)));
-    });
     const popupRef = useRef(null);
 
-    // this function limits the x/y so that the popup is not lost off the edges
-    const getStyle = (offset) => {
-        const style = {
-            left: Math.max(offset.x, 10),
-            top: Math.max(offset.y, 10),
-            position: 'fixed'
-        };
+    // { left, top, width, height, maxHeight, overBoardWidth }, all optional.
+    const [layout, setLayout] = useState(
+        () => (placeOverBoard && overBoardLayout()) || savedLayout(key) || {}
+    );
+    const layoutRef = useRef(layout);
+    layoutRef.current = layout;
 
-        const popupWidth = popupRef.current?.getBoundingClientRect().width;
-
-        // lost off the window to the right
-        if (popupWidth && style.left + popupWidth > window.innerWidth) {
-            style.left = window.innerWidth - popupWidth;
+    useLayoutEffect(() => {
+        if (layout.left === undefined) {
+            // A panel near the right edge is squeezed to the room left there: its content's width
+            // says how much room it wants.
+            const panel = popupRef.current;
+            const rect = panel.getBoundingClientRect();
+            const width = Math.min(Math.max(rect.width, panel.scrollWidth), 800);
+            setLayout({
+                left: Math.max(Math.min(rect.left, window.innerWidth - width - MARGIN), 0),
+                top: Math.max(rect.top, MARGIN)
+            });
         }
+    }, [layout.left]);
 
-        // lost off the window to the bottom
-        if (style.top + 50 > window.innerHeight) {
-            style.top = window.innerHeight - 50;
-        }
-
-        return withMaxHeight(style);
+    const save = () => {
+        const { left, top, width, height } = layoutRef.current;
+        localStorage.setItem(key, JSON.stringify({ left, top, width, height }));
     };
 
-    const [{ isDragging, dragOffset }, drag] = useDrag({
-        type: ItemTypes.PANEL,
-        item: { name: key },
-        collect: (monitor) => {
-            return {
-                isDragging: monitor.isDragging(),
-                dragOffset: monitor.getSourceClientOffset()
-            };
-        },
-        end: (_, monitor) => {
-            const offset = monitor.getSourceClientOffset();
-            if (!offset) {
-                return;
-            }
-            const style = getStyle(offset);
-
-            localStorage.setItem(`${key}`, JSON.stringify(style));
+    const onHeadingPointerDown = (event) => {
+        // The heading's buttons are clicked, not dragged.
+        if (event.button !== 0 || event.target.closest('a, button')) {
+            return;
         }
-    });
 
-    useEffect(() => {
-        if (isDragging && dragOffset) {
-            let style = getStyle(dragOffset);
+        const start = popupRef.current.getBoundingClientRect();
+        followPointer(
+            event,
+            (dx, dy) =>
+                setLayout((last) => {
+                    // A panel placed over the board goes back to its usual width when moved.
+                    const { overBoardWidth, maxHeight, ...rest } = last;
+                    const width = overBoardWidth ? undefined : rest.width;
+                    const panelWidth = width ?? Math.min(start.width, 800);
 
-            setPosition(style);
+                    return {
+                        ...rest,
+                        width,
+                        left: clamp(start.left + dx, MARGIN, window.innerWidth - panelWidth),
+                        top: clamp(start.top + dy, MARGIN, window.innerHeight - 50)
+                    };
+                }),
+            save
+        );
+    };
+
+    const onGripPointerDown = (event) => {
+        if (event.button !== 0) {
+            return;
         }
-    }, [dragOffset, isDragging]);
 
-    let content = (
-        <div ref={popupRef} className='panel panel-primary movable-panel' style={position}>
-            <Resizable
-                enable={{
-                    top: false,
-                    right: false,
-                    bottom: false,
-                    left: false,
-                    topRight: false,
-                    bottomRight: true,
-                    bottomLeft: false,
-                    topLeft: false
-                }}
-                maxWidth={position.width ? undefined : 800}
-                minWidth={200}
-                minHeight={150}
+        event.stopPropagation();
+        const start = popupRef.current.getBoundingClientRect();
+        followPointer(
+            event,
+            (dx, dy) =>
+                setLayout((last) => ({
+                    left: last.left,
+                    top: last.top,
+                    width: clamp(
+                        start.width + dx,
+                        MIN_WIDTH,
+                        window.innerWidth - start.left - MARGIN
+                    ),
+                    height: clamp(
+                        start.height + dy,
+                        MIN_HEIGHT,
+                        window.innerHeight - start.top - MARGIN
+                    )
+                })),
+            save
+        );
+    };
+
+    let style;
+    if (layout.left === undefined) {
+        const defaults = PopupDefaults[key] || {};
+        style = defaults.top || defaults.bottom ? { ...defaults } : { ...defaults, top: MARGIN };
+    } else {
+        style = {
+            left: layout.left,
+            top: layout.top,
+            maxHeight:
+                layout.maxHeight ?? Math.max(window.innerHeight - layout.top - MARGIN, MIN_HEIGHT)
+        };
+    }
+
+    if (layout.width !== undefined) {
+        style.width = layout.width;
+        style.maxWidth = 'none';
+    }
+
+    if (layout.height !== undefined) {
+        style.height = layout.height;
+    }
+
+    return (
+        <div ref={popupRef} className='panel panel-primary movable-panel' style={style}>
+            <div
+                className='panel-heading'
+                onClick={(event) => event.stopPropagation()}
+                onPointerDown={onHeadingPointerDown}
             >
-                <div
-                    ref={drag}
-                    className='panel-heading'
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    {onMinusClick && (
-                        <span className='zoom-buttons'>
-                            <a className='zoom-minus' onClick={onMinusClick}>
-                                <FontAwesomeIcon icon={faMinusCircle} />
-                            </a>
-                            /
-                            <a className='zoom-plus' onClick={onPlusClick}>
-                                <FontAwesomeIcon icon={faPlusCircle} />
-                            </a>
-                        </span>
-                    )}
-                    {showAlphaSort && (
-                        <span className='alpha-buttons'>
-                            <a className='alpha-button' onClick={onAlphaClick}>
-                                <FontAwesomeIcon
-                                    icon={alphaSort ? faSortNumericDown : faSortAlphaDown}
-                                />
-                            </a>
-                        </span>
-                    )}
-                    <span className='text-center'>{title}</span>
-                    <span className='float-end'>
-                        <a className='close-button' onClick={onCloseClick}>
-                            <FontAwesomeIcon icon={faTimes} />
+                {onMinusClick && (
+                    <span className='zoom-buttons'>
+                        <a className='zoom-minus' onClick={onMinusClick}>
+                            <FontAwesomeIcon icon={faMinusCircle} />
+                        </a>
+                        /
+                        <a className='zoom-plus' onClick={onPlusClick}>
+                            <FontAwesomeIcon icon={faPlusCircle} />
                         </a>
                     </span>
-                </div>
-                {children}
-            </Resizable>
+                )}
+                {showAlphaSort && (
+                    <span className='alpha-buttons'>
+                        <a className='alpha-button' onClick={onAlphaClick}>
+                            <FontAwesomeIcon
+                                icon={alphaSort ? faSortNumericDown : faSortAlphaDown}
+                            />
+                        </a>
+                    </span>
+                )}
+                <span className='text-center'>{title}</span>
+                <span className='float-end'>
+                    <a className='close-button' onClick={onCloseClick}>
+                        <FontAwesomeIcon icon={faTimes} />
+                    </a>
+                </span>
+            </div>
+            <div className='movable-panel-content'>{children}</div>
+            <div
+                className='movable-panel-grip'
+                onClick={(event) => event.stopPropagation()}
+                onPointerDown={onGripPointerDown}
+            />
         </div>
     );
-
-    return content;
 };
 
 MovablePanel.displayName = 'MovablePanel';

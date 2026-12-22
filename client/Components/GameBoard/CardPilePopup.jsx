@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import classNames from 'classnames';
 
 import CardTiledList from './CardTiledList';
 import Droppable from './Droppable';
@@ -67,10 +66,6 @@ const CardPilePopup = ({
         cardList = <CardTiledList cards={cardsSorted} {...listProps} />;
     }
 
-    let popupClass = classNames('panel-body', {
-        'our-side': popupLocation === 'bottom'
-    });
-
     let linkIndex = 0;
 
     let popupMenuToRender = popupMenu && (
@@ -107,11 +102,9 @@ const CardPilePopup = ({
             side={popupLocation}
         >
             <Droppable onDragDrop={onDragDrop} source={source} manualMode={manualMode}>
-                <div className={popupClass} onClick={(event) => event.stopPropagation()}>
+                <div className='panel-body' onClick={(event) => event.stopPropagation()}>
                     {popupMenuToRender}
-                    {/* <div className={innerClass}> */}
                     {cardList}
-                    {/* </div> */}
                 </div>
             </Droppable>
         </MovablePanel>

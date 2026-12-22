@@ -4,10 +4,10 @@ import classNames from 'classnames';
 import Card from './Card';
 import CardPilePopup from './CardPilePopup';
 
+import usePilePopup from './usePilePopup';
+
 import './CardPile.scss';
 import { useState } from 'react';
-import { useEffect } from 'react';
-import { useCallback } from 'react';
 import { sizeDown, sizeUp } from '../../util';
 
 const CardPile = ({
@@ -36,8 +36,7 @@ const CardPile = ({
     source,
     title
 }) => {
-    const [showPopup, setShowPopup] = useState(false);
-    const [manualPopup, setManualPopup] = useState(false);
+    const { showPopup, placeOverBoard, togglePopup, closePopup } = usePilePopup(cards);
     const [popupSize, setPopupSize] = useState(size);
 
     const onPlusClick = () => {
@@ -47,25 +46,6 @@ const CardPile = ({
     const onMinusClick = () => {
         setPopupSize(sizeDown(popupSize));
     };
-
-    const updatePopupVisibility = useCallback(
-        (value) => {
-            setShowPopup(value);
-        },
-        [source]
-    );
-
-    useEffect(() => {
-        if (manualPopup) {
-            return;
-        }
-
-        if (cards?.some((card) => card.selectable)) {
-            updatePopupVisibility(true);
-        } else {
-            updatePopupVisibility(false);
-        }
-    }, [cards, manualPopup, updatePopupVisibility]);
 
     let classNameStr = classNames('panel', 'card-pile', className, {
         [size]: size !== 'normal'
@@ -99,8 +79,7 @@ const CardPile = ({
                         if (player && player.canSelectDeck) {
                             onPileClicked();
                         } else {
-                            updatePopupVisibility(!showPopup);
-                            setManualPopup(!showPopup);
+                            togglePopup();
                         }
                     }}
                     onMenuItemClick={onMenuItemClick}
@@ -118,23 +97,19 @@ const CardPile = ({
                     onCardClick={(card) => {
                         // auto close
                         if (closeOnClick) {
-                            updatePopupVisibility(false);
-                            setManualPopup(false);
+                            closePopup();
                         }
 
                         // call handler
                         onCardClick && onCardClick(card);
                     }}
                     onCardAltClick={onCardAltClick}
-                    onCloseClick={() => {
-                        updatePopupVisibility(!showPopup);
-                        setManualPopup(!showPopup);
-                    }}
+                    onCloseClick={closePopup}
                     onDragDrop={onDragDrop}
                     onMenuItemClick={onMenuItemClick}
                     onMouseOut={onMouseOut}
                     onMouseOver={onMouseOver}
-                    placeOverBoard={!manualPopup}
+                    placeOverBoard={placeOverBoard}
                     onTouchMove={onTouchMove}
                     onPlusClick={onPlusClick}
                     onMinusClick={onMinusClick}
