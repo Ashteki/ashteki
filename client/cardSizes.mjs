@@ -20,6 +20,9 @@ export const AUTO_CARD_SIZE = 'auto';
  * pbRowWidth is the width of a Phoenixborn row with an empty spellboard: the opponent's in compact
  * layout (with their dice in it at large sizes), the player's in compact layout, and either in the
  * full layout (with the draw pile). Spells add to it (spellboardWidth).
+ *
+ * A player with the full layout setting in a Chimera or Dragonborn game, which is always compact,
+ * has their own piles on the board (layout.ownPilesOnBoard): their rows take the full widths.
  */
 export const CARD_SIZES = [
     {
@@ -84,7 +87,8 @@ const GROW_MARGIN = 24;
 /**
  * The home rows the board shows at a card size, top to bottom, apart from the battlefields. A row
  * of cards is as tall as the cards plus its padding; a row of dice is a fixed height.
- * @param {{ chimera?: boolean, compact?: boolean, spectating?: boolean }} layout
+ * @param {{ chimera?: boolean, compact?: boolean, spectating?: boolean,
+ *     ownPilesOnBoard?: boolean }} layout
  * @param {string} sizeName
  * @returns {({ padding: number } | { height: number })[]}
  */
@@ -176,18 +180,24 @@ export function spellboardWidth(size, spellboard) {
  * @param {{ top?: object, bottom?: object }} [spellboards] see spellboardSlots, for the opponent
  *     (top) and the player (bottom)
  */
-export function boardWidthNeeded(size, { chimera, compact, spectating }, spellboards = {}) {
+export function boardWidthNeeded(
+    size,
+    { chimera, compact, spectating, ownPilesOnBoard },
+    spellboards = {}
+) {
+    const ownFull = !compact || (ownPilesOnBoard && !spectating);
     const rowWidth = (side) => {
-        const key = !compact
-            ? 'full'
-            : side === 'top' || spectating
-            ? 'compactTop'
-            : 'compactBottom';
+        const key =
+            !compact || (side === 'bottom' && ownFull)
+                ? 'full'
+                : side === 'top' || spectating
+                ? 'compactTop'
+                : 'compactBottom';
         return size.pbRowWidth[key] + spellboardWidth(size, spellboards[side]) + 1;
     };
 
     return Math.max(
-        size.minBoardWidth[compact ? 'compact' : 'full'],
+        size.minBoardWidth[ownFull ? 'full' : 'compact'],
         // A Chimera has its own row, with no spellboard.
         chimera ? 0 : rowWidth('top'),
         rowWidth('bottom')

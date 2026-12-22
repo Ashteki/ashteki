@@ -143,6 +143,7 @@ const PlayerStats = ({
     actions,
     clockState,
     compactLayout,
+    showPiles,
     firstPlayer,
     isMe,
     leftMode,
@@ -433,8 +434,8 @@ const PlayerStats = ({
                     <span className='active-player-text'>Active Player</span>
                 </div>
             )}
-            {/* In the full layout the piles are on the board instead. */}
-            {compactLayout && (
+            {/* Otherwise the piles are on the board (see ownPilesOnBoard in GameBoard.jsx). */}
+            {showPiles && (
                 <>
                     <div className='state'>{renderDroppableList('archives', archives)}</div>
                     <div className='state'>{renderDroppableList('deck', draw)}</div>

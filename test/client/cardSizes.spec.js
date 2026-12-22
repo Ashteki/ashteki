@@ -139,6 +139,24 @@ describe('cardSizes', function () {
             );
         });
 
+        it("gives the player's own rows the full widths when their piles are on the board", function () {
+            const ownPiles = { chimera: true, compact: true, ownPilesOnBoard: true };
+            expect(boardWidthNeeded(size('normal'), ownPiles, {})).toBe(572);
+            expect(
+                boardWidthNeeded(size('normal'), ownPiles, { bottom: { slots: 5, copies: 0 } })
+            ).toBe(243 + 5 * 70 + 1);
+        });
+
+        it('ignores ownPilesOnBoard for a spectator', function () {
+            expect(
+                boardWidthNeeded(
+                    size('normal'),
+                    { ...compact, ownPilesOnBoard: true, spectating: true },
+                    {}
+                )
+            ).toBe(497);
+        });
+
         it("ignores a Chimera's spells", function () {
             expect(
                 boardWidthNeeded(

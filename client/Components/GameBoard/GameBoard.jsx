@@ -455,7 +455,7 @@ const GameBoard = () => {
                             onMouseOut={onMouseOut}
                             onMenuItemClick={onMenuItemClick}
                             player={thisPlayer}
-                            showDeckPile={!compactLayout}
+                            showDeckPile={ownPilesOnBoard}
                             showDice={spectating && compactLayout && !ownDiceRow}
                             side='bottom'
                             spells={thisPlayer.cardPiles.spells}
@@ -488,7 +488,7 @@ const GameBoard = () => {
                             side='bottom'
                             dice={thisPlayer.dice}
                             purgedPile={thisPlayer.cardPiles.purged}
-                            showArchives={!compactLayout}
+                            showArchives={ownPilesOnBoard}
                             showDice={!ownDiceRow}
                         />
                     )}
@@ -532,6 +532,10 @@ const GameBoard = () => {
 
     let manualMode = currentGame.manualMode;
     const leftMode = optionSettings?.leftMode;
+    // A player's own draw and conjuration piles are on the board in the full layout, and also in
+    // Chimera and Dragonborn games (always compact) if they chose the full layout; the opponent's
+    // stay in their stats bar there. A spectator sees what the layout gives.
+    const ownPilesOnBoard = !compactLayout || (!spectating && !!optionSettings.fullLayout);
 
     let cardSize = cardSizeSetting || 'normal';
     if (cardSizeSetting === AUTO_CARD_SIZE) {
@@ -539,7 +543,12 @@ const GameBoard = () => {
         if (boardSpace) {
             fittedCardSize.current = chooseCardSize({
                 ...boardSpace,
-                layout: { chimera: currentGame.isChimera, compact: compactLayout, spectating },
+                layout: {
+                    chimera: currentGame.isChimera,
+                    compact: compactLayout,
+                    spectating,
+                    ownPilesOnBoard
+                },
                 upgradeStacks: [
                     upgradeStack(otherPlayer.cardPiles.cardsInPlay),
                     upgradeStack(thisPlayer.cardPiles.cardsInPlay)
@@ -595,6 +604,7 @@ const GameBoard = () => {
                     activePlayer={otherPlayer.activePlayer}
                     actions={otherPlayer.actions}
                     compactLayout={compactLayout}
+                    showPiles={compactLayout}
                     firstPlayer={otherPlayer.firstPlayer}
                     phoenixborn={otherPlayer.phoenixborn}
                     player={otherPlayer}
@@ -729,6 +739,7 @@ const GameBoard = () => {
                     actions={thisPlayer.actions}
                     clockState={thisPlayer.clock}
                     compactLayout={compactLayout}
+                    showPiles={!ownPilesOnBoard}
                     firstPlayer={thisPlayer.firstPlayer}
                     isMe={!spectating}
                     leftMode={leftMode}
