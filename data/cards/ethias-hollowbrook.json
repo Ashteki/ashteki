@@ -4,6 +4,7 @@
             "name": "Ethias Hollowbrook",
             "stub": "ethias-hollowbrook",
             "type": "Phoenixborn",
+            "text": "Erase: [[side]] - [[exhaust]] - 1 [[basic]]: Remove a ready spell you control from the game. If you do, deal 2 damage to a target unit an opponent controls and deal 1 damage to that opponent's target Phoenixborn.",
             "battlefield": 5,
             "life": 18,
             "spellboard": 4,

@@ -47,6 +47,45 @@ describe('Ethias Hollowbrook Erase ability', function () {
             expect(this.coalRoarkwin.damage).toBe(1);
             expect(this.player1).toHaveDefaultPrompt();
         });
+
+        it('deals 1 damage to their phoenixborn when no unit is chosen', function () {
+            this.player1.useCardAbility(this.ethiasHollowbrook, 'Erase');
+            this.player1.clickDie(0);
+            this.player1.clickCard(this.abundance);
+            this.player1.clickDone();
+            expect(this.abundance.location).toBe('purged');
+            expect(this.hammerKnight.damage).toBe(0);
+            expect(this.coalRoarkwin.damage).toBe(1);
+            expect(this.player1).toHaveDefaultPrompt();
+        });
+    });
+
+    describe('When the opponent has no units', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    phoenixborn: 'ethias-hollowbrook',
+                    inPlay: ['iron-worker'],
+                    spellboard: ['abundance'],
+                    dicepool: ['natural', 'natural']
+                },
+                player2: {
+                    phoenixborn: 'coal-roarkwin',
+                    inPlay: [],
+                    dicepool: ['natural', 'natural']
+                }
+            });
+        });
+
+        it('still deals 1 damage to their phoenixborn', function () {
+            this.player1.useCardAbility(this.ethiasHollowbrook, 'Erase');
+            this.player1.clickDie(0);
+            this.player1.clickCard(this.abundance);
+            expect(this.abundance.location).toBe('purged');
+            expect(this.ironWorker.damage).toBe(0);
+            expect(this.coalRoarkwin.damage).toBe(1);
+            expect(this.player1).toHaveDefaultPrompt();
+        });
     });
 
     describe('Without ready spells in play', function () {

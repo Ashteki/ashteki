@@ -21,13 +21,14 @@ class EthiasHollowbrook extends Card {
             then: {
                 condition: (context) => context.preThenEvent.context.target,
                 target: {
-                    showCancel: true,
+                    optional: true,
                     activePromptTitle: 'Choose a unit to deal 2 damage to',
                     cardType: BattlefieldTypes,
                     controller: 'opponent',
                     gameAction: ability.actions.dealDamage({ amount: 2 })
                 },
                 then: {
+                    alwaysTriggers: true,
                     target: {
                         autoTarget: (context) => context.player.opponent.phoenixborn,
                         gameAction: ability.actions.dealDamage({ amount: 1 })
