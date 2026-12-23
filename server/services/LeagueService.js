@@ -2,9 +2,17 @@ const { leagueDb } = require('./db');
 
 class LeagueService {
     constructor(configService) {
-        const db = leagueDb(configService);
-        this.pairings = db.collection('pairings');
-        this.nameLinks = db.collection('namelinks');
+        this.configService = configService;
+    }
+
+    // The league database is opened on first use, so that a lobby without one (a local one, or
+    // the tests) still starts: only the league pages then fail
+    get pairings() {
+        return leagueDb(this.configService).collection('pairings');
+    }
+
+    get nameLinks() {
+        return leagueDb(this.configService).collection('namelinks');
     }
 
     async getLatest(tag) {
