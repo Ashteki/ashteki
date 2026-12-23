@@ -148,13 +148,10 @@ module.exports.init = function (server, options = {}) {
         '/api/user/:username/alts/',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async (req, res) => {
-            if (
-                !(
-                    req.user.permissions &&
-                    (req.user.permissions.canManageUsers ||
-                        req.user.permissions.canManageTournaments)
-                )
-            ) {
+            if (!(
+                req.user.permissions &&
+                (req.user.permissions.canManageUsers || req.user.permissions.canManageTournaments)
+            )) {
                 return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 

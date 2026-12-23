@@ -10,9 +10,8 @@ describe('apiRequest', function () {
     }
 
     beforeAll(async function () {
-        ({ apiRequest, setForbiddenHandler, toQueryString } = await import(
-            '../../client/redux/middleware/apiRequest.mjs'
-        ));
+        ({ apiRequest, setForbiddenHandler, toQueryString } =
+            await import('../../client/redux/middleware/apiRequest.mjs'));
     });
 
     beforeEach(function () {

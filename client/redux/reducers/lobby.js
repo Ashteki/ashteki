@@ -27,7 +27,7 @@ export default function (state = defaultState, action) {
 
             break;
         case 'LOBBY_RECONNECING':
-            (newState.connected = false), (newState.connecting = true);
+            ((newState.connected = false), (newState.connecting = true));
 
             break;
         case 'LOBBY_MESSAGE_RECEIVED':

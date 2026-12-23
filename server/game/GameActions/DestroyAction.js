@@ -44,8 +44,8 @@ class DestroyAction extends CardGameAction {
             const newDestination = ConjuredCardTypes.includes(event.card.type)
                 ? 'archives'
                 : event.purge
-                ? 'purged'
-                : 'discard';
+                  ? 'purged'
+                  : 'discard';
 
             let message = '{0} is destroyed';
             if (event.purge) {

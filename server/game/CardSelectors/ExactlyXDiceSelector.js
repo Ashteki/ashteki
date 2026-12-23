@@ -20,8 +20,8 @@ class ExactlyXDiceSelector extends BaseDieSelector {
         return numDice === 1
             ? 'Choose a die'
             : this.owner === 'self' || context.player.isDummy
-            ? 'Choose ' + numDice + ' dice'
-            : 'Choose ' + numDice + " of your opponent's dice";
+              ? 'Choose ' + numDice + ' dice'
+              : 'Choose ' + numDice + " of your opponent's dice";
     }
 
     hasEnoughSelected(selectedDice, context) {

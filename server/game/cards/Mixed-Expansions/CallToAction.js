@@ -20,8 +20,8 @@ class CallToAction extends Card {
                     type: context.target.hasToken('exhaustion')
                         ? 'exhaustion'
                         : context.target.hasToken('gravityFlux')
-                        ? 'gravityFlux'
-                        : 'exhaustion'
+                          ? 'gravityFlux'
+                          : 'exhaustion'
                 }))
             }
         });

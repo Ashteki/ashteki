@@ -170,8 +170,8 @@ const GameListItem = ({ game, onJoinOrWatchClick }) => {
     const startTime = game.finishedAt
         ? game.finishedAt
         : game.startedAt
-        ? game.startedAt
-        : game.createdAt;
+          ? game.startedAt
+          : game.createdAt;
     const timeAdvice = game.finishedAt ? 'Finished' : game.started ? 'Started' : 'Created';
     let timeDifference = dayjs().diff(dayjs(startTime));
     if (timeDifference < 0) {

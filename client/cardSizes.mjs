@@ -191,8 +191,8 @@ export function boardWidthNeeded(
             !compact || (side === 'bottom' && ownFull)
                 ? 'full'
                 : side === 'top' || spectating
-                ? 'compactTop'
-                : 'compactBottom';
+                  ? 'compactTop'
+                  : 'compactBottom';
         return size.pbRowWidth[key] + spellboardWidth(size, spellboards[side]) + 1;
     };
 

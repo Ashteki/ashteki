@@ -32,8 +32,8 @@ class ChaosGravity extends Card {
                             type: context.targets.from.hasToken('exhaustion')
                                 ? 'exhaustion'
                                 : context.targets.from.hasToken('gravityFlux')
-                                ? 'gravityFlux'
-                                : 'exhaustion'
+                                  ? 'gravityFlux'
+                                  : 'exhaustion'
                         }))
                     }
                 },

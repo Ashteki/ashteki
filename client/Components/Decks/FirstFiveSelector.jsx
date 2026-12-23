@@ -88,8 +88,8 @@ function FirstFiveSelector({ cards, onChange }) {
                     const label = inFirstFive
                         ? `Take ${entry.card.name} out of the first five`
                         : disabled
-                        ? `${entry.card.name}: the first five is full`
-                        : `Put ${entry.card.name} in the first five`;
+                          ? `${entry.card.name}: the first five is full`
+                          : `Put ${entry.card.name} in the first five`;
 
                     return (
                         <button

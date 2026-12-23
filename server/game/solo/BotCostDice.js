@@ -51,8 +51,8 @@ class BotCostDice {
             a.reserved !== b.reserved
                 ? a.reserved < b.reserved
                 : a.value !== b.value
-                ? a.value > b.value
-                : a.kept > b.kept;
+                  ? a.value > b.value
+                  : a.kept > b.kept;
 
         let best = { dice: fallback, score: score(fallback) };
         for (const dice of candidates(ready, req)) {
@@ -97,7 +97,7 @@ function candidates(dice, req) {
     const slots = [];
     const directs = req.filter((r) => !Array.isArray(r));
     // the most demanding first, so they are not left without a die
-    const rank = (r) => ({ power: 0, class: 1, basic: 2 }[r.level] || 0);
+    const rank = (r) => ({ power: 0, class: 1, basic: 2 })[r.level] || 0;
     directs
         .filter((r) => r.level !== Level.Basic)
         .sort((a, b) => rank(a) - rank(b))

@@ -81,8 +81,8 @@ function DeckCardBrowser({
                     const label = isLeader
                         ? `Use ${card.name}`
                         : full
-                        ? `${card.name}: ${maxCopies} copies in the deck`
-                        : `Add a copy of ${card.name}`;
+                          ? `${card.name}: ${maxCopies} copies in the deck`
+                          : `Add a copy of ${card.name}`;
 
                     return (
                         <div

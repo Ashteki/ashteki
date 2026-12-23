@@ -59,8 +59,8 @@ class PatreonService {
         const data = Array.isArray(payload?.data)
             ? payload.data
             : payload?.data
-            ? [payload.data]
-            : [];
+              ? [payload.data]
+              : [];
         const included = Array.isArray(payload?.included) ? payload.included : [];
         const memberships = [...data, ...included].filter((entry) => {
             return entry && (entry.type === 'member' || entry.type === 'membership');
