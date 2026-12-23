@@ -1,5 +1,3 @@
-/* eslint-env node */
-
 import './styles/index.scss';
 
 if (import.meta.env.PROD) {

@@ -14,7 +14,7 @@ Yep. This is a fork of the Keyteki source, with some retrofitting from ringteki.
 
 ### Can I contribute?
 
-Sure! The code is written in node.js(server) and react.js(client). Feel free to make suggestions, implement new cards, refactor bits of the code, raise pull requests or submit bug reports. If you are going to contribute code, try and follow the style of the existing code as much as possible and talk to dijon before engaging in any big refactors. Also bear in mind there is an .eslintrc file in the project so try to follow those rules.
+Sure! The code is written in node.js(server) and react.js(client). Feel free to make suggestions, implement new cards, refactor bits of the code, raise pull requests or submit bug reports. If you are going to contribute code, try and follow the style of the existing code as much as possible and talk to dijon before engaging in any big refactors. Also bear in mind there is an eslint.config.js file in the project so try to follow those rules.
 
 There's some info that may help getting started in the /docs folder.
 
@@ -117,8 +117,7 @@ npm test
 
 All JavaScript code included in Ashteki should pass (no errors, no warnings)
 linting by [ESLint](http://eslint.org/), according to the rules defined in
-`.eslintrc` at the root of this repo. To manually check that that is indeed the
-case install ESLint and run
+`eslint.config.js` at the root of this repo. To check, run
 
 ```
 npm run lint

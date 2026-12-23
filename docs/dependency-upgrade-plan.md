@@ -71,11 +71,12 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 - Each service currently calls `monk(mongoUrl)` separately, which gives about 7 connection pools. Replace them with one shared `MongoClient`, for example a small `server/services/db.js`. This matters on Atlas, where each tier caps the number of connections.
 - Test it by running the lobby against a copy of the production data. Check login, deck save/load, game history, replays, leagues and the admin pages. Only `test/server` covers the engine, so these paths have no automated tests.
 
-### `eslint` 8 → 9
+### `eslint` 8 → 9 (done)
 - ESLint 8 is no longer maintained.
 - v9 requires the flat config (`eslint.config.js`) in place of `.eslintrc.js` and `test/.eslintrc.js`.
 - Plugins to check for flat-config support: `react`, `react-hooks`, `prettier`, `jasmine`, and `@babel/eslint-parser`.
 - There are already about 420 lint errors, mostly Prettier formatting. It may be easier to run `npm run lint:js:fix` before switching, so the switch itself doesn't hide real problems.
+- Done: ESLint 9.39 (not 10: `eslint-plugin-react` 7.37 supports only up to 9) with `eslint.config.js`. `@babel/eslint-parser` was dropped, as ESLint's own parser reads all the code. `eslint-plugin-prettier` 5 needs Prettier 3, so Prettier went from 2.8 to 3; its formatting changes (31 places) are one commit, listed in `.git-blame-ignore-revs`. `eslint-plugin-react-hooks` 7 is configured with only its two classic rules, because its recommended set adds the React Compiler rules. The old config applied `jasmine/recommended` outside `test/`, where it did nothing, and only `no-focused-tests` in `test/`; the new one keeps the latter. Lint results are unchanged apart from the Prettier 3 formatting (the same 7 `exhaustive-deps` warnings).
 
 ## Progress
 
@@ -84,4 +85,5 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 - [x] Phase 2: jQuery, `moment`, Font Awesome core
 - [x] Remove `i18next` (the site is English only) and `ts-node`
 - [x] monk → `mongodb` 7.10 (not 8.0, which needs Node 22.24+ and came out on 2026-12-21). One shared client per URL in `server/services/db.js`, `toObjectId` where monk cast ids, `collection.stats()` (removed from the driver) replaced in `getAvatars.js`. Checked against a local MongoDB: the services, two read-only scripts, and the lobby's register, login, token refresh and deck save/load/share/delete. Not yet checked against a copy of the production data.
-- [ ] Phase 3: Sentry, Redis, ESLint 9
+- [x] ESLint 8 → 9.39 with a flat config, Prettier 2 → 3
+- [ ] Phase 3: Sentry, Redis

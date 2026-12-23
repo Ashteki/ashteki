@@ -20,7 +20,7 @@ See also `CLAUDE.md` at the repo root, which covers the same ground.
 - `test`: Jasmine (`jasmine.json`, specs in `test/**/*spec.js`)
   - One file: `npx jasmine --config=./jasmine.json test/server/cards/Absorption.spec.js`
   - By name: add `--filter="Absorption"`
-- `lint` / `lint:js:fix`: ESLint with Prettier
+- `lint` / `lint:js:fix`: ESLint 9 (flat config, `eslint.config.js`) with Prettier 3
 
 CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`, `npm test`.
 
