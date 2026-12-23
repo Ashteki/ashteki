@@ -2,7 +2,7 @@ const EventEmitter = require('events');
 
 const config = require('config');
 const logger = require('../log.js');
-const { createRedisClient } = require('../redisClient');
+const { createRedisClient, subscribe } = require('../redisClient');
 const { detectBinary } = require('../util');
 
 class GameSocket extends EventEmitter {
@@ -25,22 +25,20 @@ class GameSocket extends EventEmitter {
         const redisUrl = process.env.REDIS_URL || configService.getValue('redisUrl');
         this.subscriber = createRedisClient(redisUrl, 'node subscriber');
         this.publisher = createRedisClient(redisUrl, 'node publisher');
-        this.redis = createRedisClient(redisUrl, 'node');
 
-        this.subscriber.subscribe(this.nodeName);
-        this.subscriber.subscribe('allnodes');
-        this.subscriber.on('subscribe', this.onConnect.bind(this));
-        this.subscriber.on('message', this.onMessage.bind(this));
+        // the hello tells the lobby about this node, after a node, lobby or Redis restart
+        subscribe(
+            this.subscriber,
+            [this.nodeName, 'allnodes'],
+            (message, channel) => this.onMessage(channel, message),
+            () => this.emit('onGameSync', this.onGameSync.bind(this))
+        );
 
-        this.redis.get('cards', (err, cards) => {
-            if (err) {
-                logger.error('Error loading cards from redis', err);
-
-                return;
-            }
-
-            this.emit('onCardData', JSON.parse(cards));
-        });
+        // card data for the /addcard chat command (a subscribed client can't send other commands)
+        this.publisher
+            .get('cards')
+            .then((cards) => this.emit('onCardData', JSON.parse(cards)))
+            .catch((err) => logger.error('Error loading cards from redis', err));
     }
 
     send(command, arg) {
@@ -61,13 +59,9 @@ class GameSocket extends EventEmitter {
             return;
         }
 
-        this.publisher.publish('nodemessage', data);
-    }
-
-    onConnect(channel) {
-        if (channel === 'allnodes') {
-            this.emit('onGameSync', this.onGameSync.bind(this));
-        }
+        this.publisher
+            .publish('nodemessage', data)
+            .catch((err) => logger.error(`Could not send ${command} to the lobby`, err));
     }
 
     onGameSync(games) {

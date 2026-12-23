@@ -1,4 +1,4 @@
-const { createRedisClient } = require('./redisClient');
+const { createRedisClient, subscribe } = require('./redisClient');
 const EventEmitter = require('events');
 const logger = require('./log');
 const GameService = require('./services/AshesGameService');
@@ -23,11 +23,13 @@ class GameRouter extends EventEmitter {
         this.subscriber = createRedisClient(redisUrl, 'lobby subscriber');
         this.publisher = createRedisClient(redisUrl, 'lobby publisher');
 
-        this.subscriber.subscribe('nodemessage');
-        this.subscriber.on('message', this.onMessage.bind(this));
-        this.subscriber.on('subscribe', () => {
-            this.sendCommand('allnodes', 'LOBBYHELLO');
-        });
+        // the nodes answer a hello with theirs, and so are known again after a lobby or Redis restart
+        subscribe(
+            this.subscriber,
+            ['nodemessage'],
+            (message, channel) => this.onMessage(channel, message),
+            () => this.sendCommand('allnodes', 'LOBBYHELLO')
+        );
 
         setInterval(this.checkTimeouts.bind(this), 1000 * 60);
     }
@@ -358,16 +360,14 @@ class GameRouter extends EventEmitter {
             return;
         }
 
-        try {
-            this.publisher.publish(channel, objectStr);
-        } catch (err) {
-            logger.error(err);
-        }
+        this.publisher
+            .publish(channel, objectStr)
+            .catch((err) => logger.error(`Could not send ${command} to ${channel}`, err));
     }
 
     checkTimeouts() {
         // without Redis the lobby hears from no node: that is no sign the nodes have gone
-        if (!this.publisher.connected || !this.subscriber.connected) {
+        if (!this.publisher.isReady || !this.subscriber.isReady) {
             this.redisWasDown = true;
             return;
         }

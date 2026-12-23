@@ -1,8 +1,8 @@
-const { once } = require('events');
+const EventEmitter = require('events');
 const { setImmediate: flush } = require('timers/promises');
 const Sentry = require('@sentry/node');
 const logger = require('../../server/log');
-const { createRedisClient, retryDelay } = require('../../server/redisClient');
+const { createRedisClient, retryDelay, subscribe } = require('../../server/redisClient');
 const GameRouter = require('../../server/gamerouter');
 const Socket = require('../../server/socket');
 const Lobby = require('../../server/lobby');
@@ -18,21 +18,62 @@ describe('outages', function () {
             expect(retryDelay(100000)).toBe(5000);
         });
 
-        it('keeps reconnecting when redis cannot be reached', async function () {
+        it('keeps reconnecting when redis cannot be reached, logging it once', async function () {
             spyOn(logger, 'error');
             // nothing listens on port 1: each attempt is refused at once
             const client = createRedisClient('redis://127.0.0.1:1', 'test');
-            client.retry_totaltime = 10 * 60 * 60 * 1000;
 
-            await once(client, 'reconnecting');
-            const attempts = client.attempts;
-            client.end(false);
+            // (events.once would reject on the 'error' each failed attempt emits)
+            await new Promise((resolve) => {
+                let attempts = 0;
+                client.on('reconnecting', () => ++attempts === 2 && resolve());
+            });
+            const stillTrying = client.isOpen;
+            client.destroy();
 
-            expect(attempts).toBeGreaterThan(0);
-            // the library would give up once this passed connect_timeout
-            expect(client.retry_totaltime).toBeLessThan(10000);
+            expect(stillTrying).toBe(true);
+            expect(client.isReady).toBe(false);
             expect(logger.error).toHaveBeenCalledTimes(1);
             expect(logger.error.calls.argsFor(0)[0]).toContain('Redis (test) unavailable');
+        });
+    });
+
+    describe('a subscription', function () {
+        function fakeSubscriber() {
+            const client = new EventEmitter();
+            client.isReady = false;
+            client.subscribe = jasmine.createSpy('subscribe').and.resolveTo();
+            return client;
+        }
+
+        it('says hello once subscribed, and again each time the client reconnects', async function () {
+            const client = fakeSubscriber();
+            const onMessage = () => {};
+            const hello = jasmine.createSpy('hello');
+
+            subscribe(client, ['a', 'b'], onMessage, hello);
+            // the first connection is ready before the subscription is confirmed
+            client.emit('ready');
+            expect(hello).not.toHaveBeenCalled();
+
+            await flush();
+            expect(client.subscribe).toHaveBeenCalledWith(['a', 'b'], onMessage);
+            expect(hello).toHaveBeenCalledTimes(1);
+
+            // after a reconnection the client subscribes again before it is ready
+            client.emit('ready');
+            expect(hello).toHaveBeenCalledTimes(2);
+        });
+
+        it('says hello once when the subscription is confirmed before the first ready', async function () {
+            const client = fakeSubscriber();
+            const hello = jasmine.createSpy('hello');
+
+            subscribe(client, ['a'], () => {}, hello);
+            await flush();
+            client.emit('ready');
+
+            expect(hello).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -64,8 +105,8 @@ describe('outages', function () {
         function makeRouter() {
             const router = Object.create(GameRouter.prototype);
             router.workers = {};
-            router.publisher = { connected: true, publish: () => {} };
-            router.subscriber = { connected: true };
+            router.publisher = { isReady: true, publish: async () => {} };
+            router.subscriber = { isReady: true };
             router.emit = jasmine.createSpy('emit');
             return router;
         }
@@ -74,14 +115,14 @@ describe('outages', function () {
             const router = makeRouter();
             const longAgo = Date.now() - 10 * 60 * 1000;
             router.workers.node1 = { identity: 'node1', pingSent: longAgo, lastMessage: longAgo };
-            router.publisher.connected = false;
+            router.publisher.isReady = false;
 
             router.checkTimeouts();
             expect(router.emit).not.toHaveBeenCalled();
             expect(router.workers.node1.disconnected).toBeUndefined();
 
             // redis is back: the nodes are timed from now
-            router.publisher.connected = true;
+            router.publisher.isReady = true;
             router.checkTimeouts();
             expect(router.workers.node1.pingSent).toBeUndefined();
             router.checkTimeouts();

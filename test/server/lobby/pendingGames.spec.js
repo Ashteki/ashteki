@@ -5,16 +5,19 @@ const User = require('../../../server/models/User');
 // an in-memory stand-in for the redis client the store uses
 function fakeRedis() {
     const data = {};
+    const options = {};
     return {
         data,
-        set: (key, value, ex, seconds, cb) => {
+        options,
+        set: async (key, value, setOptions) => {
             data[key] = value;
-            cb(null, 'OK');
+            options[key] = setOptions;
+            return 'OK';
         },
-        get: (key, cb) => cb(null, data[key] === undefined ? null : data[key]),
-        del: (key, cb) => {
+        get: async (key) => (data[key] === undefined ? null : data[key]),
+        del: async (key) => {
             delete data[key];
-            cb(null, 1);
+            return 1;
         }
     };
 }
@@ -191,6 +194,12 @@ describe('pending games', function () {
             expect(this.saved).toBe(1);
             const stored = JSON.parse(this.redis.data[PendingGameStore.KEY]);
             expect(stored[0].players[0].deck.cards[0]).toEqual({ id: 'molten-gold', count: 3 });
+        });
+
+        it('expire after 10 minutes', function () {
+            expect(this.redis.options[PendingGameStore.KEY]).toEqual({
+                expiration: { type: 'EX', value: 600 }
+            });
         });
 
         it('are restored when one of their players comes back', async function () {

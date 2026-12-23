@@ -74,7 +74,7 @@ function restoreDeck(deck, cards) {
 
 class PendingGameStore {
     /**
-     * @param {object} client a redis (v3) client
+     * @param {object} client a redis client (from createRedisClient)
      */
     constructor(client) {
         this.client = client;
@@ -147,42 +147,42 @@ class PendingGameStore {
      * @param {PendingGame[]} games
      * @returns {Promise<number>} how many were saved
      */
-    save(games) {
+    async save(games) {
         const saved = games.filter((game) => !game.started).map(PendingGameStore.toSaved);
 
-        return new Promise((resolve, reject) => {
-            const done = (err) => (err ? reject(err) : resolve(saved.length));
-            if (saved.length === 0) {
-                this.client.del(KEY, done);
-            } else {
-                this.client.set(KEY, JSON.stringify(saved), 'EX', TTL_SECONDS, done);
-            }
-        });
+        if (saved.length === 0) {
+            await this.client.del(KEY);
+        } else {
+            await this.client.set(KEY, JSON.stringify(saved), {
+                expiration: { type: 'EX', value: TTL_SECONDS }
+            });
+        }
+
+        return saved.length;
     }
 
     /**
      * @returns {Promise<object[]>} the saved games, or none
      */
-    load() {
-        return new Promise((resolve) => {
-            this.client.get(KEY, (err, value) => {
-                if (err || !value) {
-                    if (err) {
-                        logger.error('Could not read the saved pending games', err);
-                    }
+    async load() {
+        let value;
+        try {
+            value = await this.client.get(KEY);
+        } catch (err) {
+            logger.error('Could not read the saved pending games', err);
+            return [];
+        }
 
-                    resolve([]);
-                    return;
-                }
+        if (!value) {
+            return [];
+        }
 
-                try {
-                    resolve(JSON.parse(value));
-                } catch (parseErr) {
-                    logger.error('Could not parse the saved pending games', parseErr);
-                    resolve([]);
-                }
-            });
-        });
+        try {
+            return JSON.parse(value);
+        } catch (parseErr) {
+            logger.error('Could not parse the saved pending games', parseErr);
+            return [];
+        }
     }
 }
 
