@@ -52,10 +52,7 @@ class Socket extends EventEmitter {
 
         const report = (err) => {
             logger.info(err);
-            Sentry.configureScope((scope) => {
-                scope.setExtra('extra', args);
-            });
-            Sentry.captureException(err);
+            Sentry.captureException(err, { extra: { extra: args } });
         };
 
         try {

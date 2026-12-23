@@ -51,10 +51,12 @@ describe('outages', function () {
                 throw failure;
             });
 
-            handlers.newgame();
+            handlers.newgame('game details');
             await flush();
 
-            expect(Sentry.captureException).toHaveBeenCalledWith(failure);
+            expect(Sentry.captureException).toHaveBeenCalledWith(failure, {
+                extra: { extra: ['game details'] }
+            });
         });
     });
 

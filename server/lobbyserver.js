@@ -15,6 +15,24 @@ const ExtractJwt = passportJwt.ExtractJwt;
 const UserService = require('./services/AshesUserService.js');
 const { version } = require('./version');
 
+// The last middleware: logs a request's error, reports it to Sentry and answers an API call
+function handleError(err, req, res, next) {
+    logger.error(err);
+
+    // as Sentry's Express error handler did: server errors only, not 4xx ones
+    const status = err.status || err.statusCode;
+    if (!status || status >= 500) {
+        // does nothing when Sentry is not set up (in development)
+        Sentry.captureException(err);
+    }
+
+    if (!res.headersSent && req.xhr) {
+        return res.status(500).send({ success: false });
+    }
+
+    next(err);
+}
+
 class LobbyServer {
     constructor(isDeveloping, expressApp) {
         this.configService = new ConfigService();
@@ -33,8 +51,6 @@ class LobbyServer {
                 dsn: process.env.SENTRY_DSN || this.configService.getValue('sentryDsn'),
                 release: version || 'Local build'
             });
-            app.use(Sentry.Handlers.requestHandler());
-            app.use(Sentry.Handlers.errorHandler());
         }
 
         var opts = {};
@@ -96,15 +112,7 @@ class LobbyServer {
         }
 
         // Define error middleware last
-        app.use(function (err, req, res, next) {
-            logger.error(err);
-
-            if (!res.headersSent && req.xhr) {
-                return res.status(500).send({ success: false });
-            }
-
-            next(err);
-        });
+        app.use(handleError);
     }
 
     run() {
@@ -127,5 +135,7 @@ class LobbyServer {
         }
     }
 }
+
+LobbyServer.handleError = handleError;
 
 module.exports = LobbyServer;

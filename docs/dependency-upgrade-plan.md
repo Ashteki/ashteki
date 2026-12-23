@@ -50,11 +50,12 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 
 ## Phase 3: infrastructure (higher risk, do one at a time)
 
-### `@sentry/node` 6 → 8+
+### `@sentry/node` 6 → 8+ (done: 11)
 - Very old, and doesn't match `@sentry/browser` 8 on the client.
 - v8 removed `Sentry.Handlers`, which `server/lobbyserver.js:36-37` uses. Replace it with `Sentry.setupExpressErrorHandler(app)`.
 - Also used in `server/gamenode/gameserver.js` and `server/socket.js`.
 - In v8, `Sentry.init` must run before other imports for auto-instrumentation to work.
+- Done: `@sentry/node` and `@sentry/browser` are both 11.29. In 11, `setupExpressErrorHandler` is deprecated in favour of the Express integration, and that integration needs Sentry loaded before Express (a runtime hook). So instead the lobby's last error middleware (now `handleError` in `lobbyserver.js`) calls `captureException` itself, for errors with no status or a 5xx one, as Sentry's handler did. The old `errorHandler` was registered before any route, so route errors never reached it. With tracing off, the inits can stay where they were: a check showed Sentry 11 still adds each request's details to its errors when Express loads first. `configureScope` (removed after 7) is now `captureException(err, { extra })`. It used to set the extra on the global scope, so one error's details stuck to later ones. The client needed no code changes. Tests: `test/server/lobbyErrors.spec.js`, and `test/server/outages.spec.js` for the socket handlers. Not yet checked against the real Sentry project.
 
 ### `redis` 3 → 4+
 - v4+ is promise-based and needs an explicit `connect()`. Pub/sub needs a dedicated subscriber connection (`client.duplicate()`).
@@ -86,4 +87,5 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 - [x] Remove `i18next` (the site is English only) and `ts-node`
 - [x] monk → `mongodb` 7.10 (not 8.0, which needs Node 22.24+ and came out on 2026-12-21). One shared client per URL in `server/services/db.js`, `toObjectId` where monk cast ids, `collection.stats()` (removed from the driver) replaced in `getAvatars.js`. Checked against a local MongoDB: the services, two read-only scripts, and the lobby's register, login, token refresh and deck save/load/share/delete. Not yet checked against a copy of the production data.
 - [x] ESLint 8 → 9.39 with a flat config, Prettier 2 → 3
-- [ ] Phase 3: Sentry, Redis
+- [x] Sentry 6 (server) and 8 (client) → 11.29
+- [ ] Phase 3: Redis
