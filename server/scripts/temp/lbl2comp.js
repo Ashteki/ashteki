@@ -1,13 +1,15 @@
-const monk = require('monk');
+const { MongoClient } = require('mongodb');
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 console.log('attached to: ' + mongoUrl);
 // console.log('args: ' + process.argv.length)
 
-let db = monk(mongoUrl);
+const client = new MongoClient(mongoUrl);
+
+const db = client.db();
 console.log('updating game type beginner to casual');
-const collection = db.get('games');
+const collection = db.collection('games');
 collection
-    .update(
+    .updateMany(
         {
             gameType: 'casual',
             label: {
@@ -32,10 +34,9 @@ collection
             $set: {
                 gameType: 'competitive'
             }
-        },
-        { multi: true }
+        }
     )
     .then((result) => {
         console.log(result);
     })
-    .then(() => db.close());
+    .then(() => client.close());

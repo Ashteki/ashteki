@@ -1,8 +1,9 @@
-const monk = require('monk');
+const { MongoClient } = require('mongodb');
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 console.log('attached to: ' + mongoUrl);
 // console.log('args: ' + process.argv.length)
-let db = monk(mongoUrl);
+const client = new MongoClient(mongoUrl);
+const db = client.db();
 let args = process.argv.slice(2);
 if (!args[1]) {
     process.exit();
@@ -10,9 +11,9 @@ if (!args[1]) {
 
 console.log('updating game tag for: ' + args[0]);
 
-const collection = db.get('games');
+const collection = db.collection('games');
 collection
-    .update(
+    .updateOne(
         {
             gameId: args[0]
         },
@@ -25,4 +26,4 @@ collection
     .then((result) => {
         console.log(result);
     })
-    .then(() => db.close());
+    .then(() => client.close());

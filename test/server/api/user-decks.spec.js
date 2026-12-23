@@ -72,8 +72,8 @@ describe('GET /api/user/:username/decks', function () {
 describe('AshesDeckService.findAllByUserName', function () {
     beforeEach(function () {
         this.collection = jasmine.createSpyObj('decks', ['find']);
-        this.collection.find.and.resolveTo([]);
-        this.service = new AshesDeckService({}, { get: () => this.collection });
+        this.collection.find.and.returnValue({ toArray: async () => [] });
+        this.service = new AshesDeckService({}, { collection: () => this.collection });
     });
 
     it('finds all the user decks, chimera included, newest first', async function () {

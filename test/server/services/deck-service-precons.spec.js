@@ -5,7 +5,7 @@ const path = require('path');
 const AshesDeckService = require('../../../server/services/AshesDeckService');
 const { preconFiles } = require('../../../server/services/PreconDataLoader');
 
-const fakeDb = { get: () => ({}) };
+const fakeDb = { collection: () => ({}) };
 
 function deck(precon_id, name, extra = {}) {
     return Object.assign(

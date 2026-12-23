@@ -4,7 +4,7 @@ const path = require('path');
 
 const AshesCardService = require('../../../server/services/AshesCardService');
 
-const fakeDb = { get: () => ({}) };
+const fakeDb = { collection: () => ({}) };
 
 function writePack(directory, file, pack) {
     fs.writeFileSync(path.join(directory, file), JSON.stringify(pack));

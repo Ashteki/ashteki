@@ -1,6 +1,6 @@
 const escapeRegex = require('../util.js').escapeRegex;
 const logger = require('../log.js');
-const monk = require('monk');
+const { mainDb, toObjectId } = require('./db');
 const crypto = require('crypto');
 const EventEmitter = require('events');
 const User = require('../models/User.js');
@@ -10,20 +10,22 @@ class UserService extends EventEmitter {
     constructor(configService) {
         super();
         this.configService = configService;
-        const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
-        let db = monk(mongoUrl);
+        const db = mainDb(configService);
 
-        this.users = db.get('users');
-        this.refreshTokens = db.get('refresh_tokens');
-        this.roles = db.get('roles');
-        this.blockList = db.get('block_list');
+        this.users = db.collection('users');
+        this.refreshTokens = db.collection('refresh_tokens');
+        this.roles = db.collection('roles');
+        this.blockList = db.collection('block_list');
     }
 
     async getAllUsers() {
-        return this.users.find().catch((err) => {
-            logger.error('Error fetching all users', err);
-            throw new Error('Error occured fetching all users');
-        });
+        return this.users
+            .find()
+            .toArray()
+            .catch((err) => {
+                logger.error('Error fetching all users', err);
+                throw new Error('Error occured fetching all users');
+            });
     }
     async getUserByUsername(username) {
         logger.debug('getting user %s', username);
@@ -33,6 +35,7 @@ class UserService extends EventEmitter {
                     $regex: new RegExp('^' + escapeRegex(username.toLowerCase()) + '$', 'i')
                 }
             })
+            .toArray()
             .then((users) => {
                 return users[0];
             })
@@ -67,6 +70,7 @@ class UserService extends EventEmitter {
             .find({
                 email: { $regex: new RegExp('^' + escapeRegex(email.toLowerCase()) + '$', 'i') }
             })
+            .toArray()
             .then((users) => {
                 return users[0];
             })
@@ -85,6 +89,7 @@ class UserService extends EventEmitter {
     async getRefreshTokens(userId) {
         return await this.refreshTokens
             .find({ userId: userId })
+            .toArray()
             .then((tokens) => {
                 if (tokens) {
                     return tokens;
@@ -100,6 +105,7 @@ class UserService extends EventEmitter {
     async getBlocklist(userId) {
         return await this.blockList
             .find({ userId: userId })
+            .toArray()
             .then((entries) => {
                 if (entries) {
                     return entries.map((e) => e.entry);
@@ -117,7 +123,7 @@ class UserService extends EventEmitter {
      * made by another server (a phone app that logged in to ashteki.com, then used locally)
      */
     async getUserById(id) {
-        let user = await this.users.findOne({ _id: id });
+        let user = await this.users.findOne({ _id: toObjectId(id) });
         if (!user) {
             return null;
         }
@@ -130,7 +136,7 @@ class UserService extends EventEmitter {
 
     async addUser(user) {
         return this.users
-            .insert(user)
+            .insertOne(user)
             .then(() => {
                 return user;
             })
@@ -159,7 +165,7 @@ class UserService extends EventEmitter {
             toSet.faveColor = user.faveColor;
         }
 
-        return this.users.update({ username: user.username }, { $set: toSet }).catch((err) => {
+        return this.users.updateOne({ username: user.username }, { $set: toSet }).catch((err) => {
             logger.error('Error setting user details', err);
 
             throw new Error('Error setting user details');
@@ -199,7 +205,7 @@ class UserService extends EventEmitter {
             lastRankedGame: user.lastRankedGame
         };
         try {
-            this.users.update({ username: user.username }, { $set: toSet });
+            this.users.updateOne({ username: user.username }, { $set: toSet });
         } catch (error) {
             logger.error('Error updating user Elo', error);
             throw new Error('Error updating user Elo');
@@ -208,7 +214,7 @@ class UserService extends EventEmitter {
 
     async addBlocklistEntry(user, entry) {
         try {
-            this.blockList.insert({ userId: user.id, entry: entry });
+            this.blockList.insertOne({ userId: user.id, entry: entry });
         } catch (err) {
             logger.warn('Failed to add blocklist entry', err);
 
@@ -218,7 +224,7 @@ class UserService extends EventEmitter {
 
     async deleteBlocklistEntry(user, entry) {
         try {
-            this.blockList.remove({ userId: user.id, entry: entry });
+            this.blockList.deleteMany({ userId: user.id, entry: entry });
         } catch (err) {
             logger.warn('Failed to remove blocklist entry', err);
 
@@ -229,7 +235,7 @@ class UserService extends EventEmitter {
     // not called except to setup event
     async updateBlockList(user) {
         this.users
-            .update(
+            .updateOne(
                 { username: user.username },
                 {
                     $set: {
@@ -250,7 +256,7 @@ class UserService extends EventEmitter {
         logger.info('entering: setResetToken');
 
         return this.users
-            .update(
+            .updateOne(
                 { username: user.username },
                 { $set: { resetToken: token, tokenExpires: tokenExpiration } }
             )
@@ -265,7 +271,7 @@ class UserService extends EventEmitter {
         logger.info('entering: setPassword');
 
         return this.users
-            .update({ username: user.username }, { $set: { password: password } })
+            .updateOne({ username: user.username }, { $set: { password: password } })
             .catch((err) => {
                 logger.error('Error setting password: ', err);
 
@@ -276,7 +282,7 @@ class UserService extends EventEmitter {
     async clearResetToken(user) {
         logger.info('entering: clearResetToken');
         return this.users
-            .update(
+            .updateOne(
                 { username: user.username },
                 { $set: { resetToken: undefined, tokenExpires: undefined } }
             )
@@ -296,7 +302,7 @@ class UserService extends EventEmitter {
         }
 
         try {
-            this.refreshTokens.remove({ userId: user.id });
+            this.refreshTokens.deleteMany({ userId: user.id });
         } catch (err) {
             logger.error('Failed to clear user sessions', err);
         }
@@ -325,7 +331,9 @@ class UserService extends EventEmitter {
             lastUsed: new Date()
         };
 
-        return this.refreshTokens.insert(toAdd);
+        await this.refreshTokens.insertOne(toAdd);
+
+        return toAdd;
     }
 
     verifyRefreshToken(username, refreshToken) {
@@ -351,7 +359,7 @@ class UserService extends EventEmitter {
             ip: ip,
             lastUsed: new Date()
         };
-        this.refreshTokens.update({ tokenId: tokenId }, { $set: toSet }).catch((err) => {
+        this.refreshTokens.updateOne({ tokenId: tokenId }, { $set: toSet }).catch((err) => {
             logger.error('Error saving token usage: ', err);
             throw new Error('Error saving token usage');
         });
@@ -359,14 +367,14 @@ class UserService extends EventEmitter {
 
     async removeRefreshToken(userId, tokenId) {
         try {
-            this.refreshTokens.remove({ tokenId: tokenId, userId: userId });
+            this.refreshTokens.deleteMany({ tokenId: tokenId, userId: userId });
         } catch (err) {
             logger.error('Failed to remove refresh token');
         }
     }
 
     async cleanupRefreshTokens() {
-        this.refreshTokens.remove({ expiry: { $lte: new Date() } });
+        this.refreshTokens.deleteMany({ expiry: { $lte: new Date() } });
     }
 
     async setSupporterStatus(user, isSupporter) {
@@ -379,12 +387,12 @@ class UserService extends EventEmitter {
         // Older accounts have permissions: null, and Mongo can't $set a field inside null,
         // so give them an empty permissions object first.
         return this.users
-            .update(
+            .updateOne(
                 { username: user.username, permissions: { $type: 'null' } },
                 { $set: { permissions: {} } }
             )
             .then(() =>
-                this.users.update(
+                this.users.updateOne(
                     { username: user.username },
                     { $set: { 'permissions.isSupporter': isSupporter } }
                 )
@@ -399,7 +407,7 @@ class UserService extends EventEmitter {
     async incrementGameCount(username, ranked) {
         const rankInc = ranked ? 1 : 0;
         return this.users
-            .update(
+            .updateOne(
                 { username: username },
                 { $inc: { gamesPlayed: 1, rankedGamesPlayed: rankInc } }
             )

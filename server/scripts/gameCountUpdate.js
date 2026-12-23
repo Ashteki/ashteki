@@ -1,10 +1,12 @@
 const _ = require('underscore');
 const GameService = require('../services/AshesGameService.js');
 const ConfigService = require('../services/ConfigService.js');
-const monk = require('monk');
+const { MongoClient } = require('mongodb');
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 
-let db = monk(mongoUrl);
+const client = new MongoClient(mongoUrl);
+
+const db = client.db();
 console.log('attached to: ' + mongoUrl);
 
 let gameService = new GameService(new ConfigService());
@@ -14,7 +16,7 @@ let args = process.argv.slice(2);
 if(_.size(args) < 2) {
     console.error('Must provide start and end date');
 
-    db.close();
+    client.close();
     return;
 }
 */
@@ -45,11 +47,11 @@ gameService.getAllGames(start, end).then((games) => {
     });
 
     console.log('users');
-    const collection = db.get('users');
+    const collection = db.collection('users');
     console.log(players);
     _.each(players, (player) => {
         console.log(player);
-        collection.update(
+        collection.updateOne(
             { username: player.name },
             {
                 $set: {

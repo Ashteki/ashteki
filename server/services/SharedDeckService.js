@@ -1,7 +1,6 @@
 const crypto = require('crypto');
-const monk = require('monk');
-
 const logger = require('../log.js');
+const { mainDb } = require('./db');
 
 // The parts of a deck a share copies: the list, not the notes, favourite or links to other sites
 const listFields = [
@@ -22,11 +21,10 @@ const listFields = [
 class SharedDeckService {
     constructor(configService, db, options = {}) {
         if (!db) {
-            const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
-            db = monk(mongoUrl);
+            db = mainDb(configService);
         }
 
-        this.shared = db.get('sharedDecks');
+        this.shared = db.collection('sharedDecks');
         this.now = options.now || (() => new Date());
         this.newId = options.newId || (() => crypto.randomUUID());
     }
@@ -53,22 +51,20 @@ class SharedDeckService {
     async share(deck) {
         const deckId = String(deck._id);
         const list = SharedDeckService.listOf(deck);
-        const [latest] = await this.shared.find(
-            { deckId: deckId },
-            { sort: { shared: -1 }, limit: 1 }
-        );
+        const latest = await this.shared.findOne({ deckId: deckId }, { sort: { shared: -1 } });
         if (latest && SharedDeckService.sameList(latest, list)) {
             return latest;
         }
 
-        return this.shared.insert(
-            Object.assign(list, {
-                shareId: this.newId(),
-                deckId: deckId,
-                username: deck.username,
-                shared: this.now()
-            })
-        );
+        const share = Object.assign(list, {
+            shareId: this.newId(),
+            deckId: deckId,
+            username: deck.username,
+            shared: this.now()
+        });
+        await this.shared.insertOne(share);
+
+        return share;
     }
 
     getByShareId(shareId) {
@@ -80,11 +76,11 @@ class SharedDeckService {
 
     // The deck's snapshots, newest first
     findByDeckId(deckId) {
-        return this.shared.find({ deckId: String(deckId) }, { sort: { shared: -1 } });
+        return this.shared.find({ deckId: String(deckId) }, { sort: { shared: -1 } }).toArray();
     }
 
     delete(shareId) {
-        return this.shared.remove({ shareId: shareId });
+        return this.shared.deleteOne({ shareId: shareId });
     }
 }
 

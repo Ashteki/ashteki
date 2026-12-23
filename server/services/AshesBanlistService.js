@@ -1,14 +1,12 @@
-const monk = require('monk');
+const { mainDb } = require('./db');
 
 class UserService {
     constructor(configService) {
-        const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
-        let db = monk(mongoUrl);
-        this.banlist = db.get('banlist');
+        this.banlist = mainDb(configService).collection('banlist');
     }
 
     async getBanList() {
-        return this.banlist.find({});
+        return this.banlist.find({}).toArray();
     }
 
     async getEntryByIp(ip) {
@@ -22,7 +20,9 @@ class UserService {
             ip: entry.ip,
             added: new Date()
         };
-        return this.banlist.insert(toAdd);
+        await this.banlist.insertOne(toAdd);
+
+        return toAdd;
     }
 }
 

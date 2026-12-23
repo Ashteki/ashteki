@@ -83,4 +83,5 @@ Packages removed: `jquery`, `jquery-migrate`, `jquery-validation`, `jquery-valid
 - [x] Phase 1: `request`, `pmx`, `uuid`, `body-parser`, `core-js`/`regenerator-runtime`
 - [x] Phase 2: jQuery, `moment`, Font Awesome core
 - [x] Remove `i18next` (the site is English only) and `ts-node`
-- [ ] Phase 3: Sentry, Redis, monk → `mongodb`, ESLint 9
+- [x] monk → `mongodb` 7.10 (not 8.0, which needs Node 22.24+ and came out on 2026-12-21). One shared client per URL in `server/services/db.js`, `toObjectId` where monk cast ids, `collection.stats()` (removed from the driver) replaced in `getAvatars.js`. Checked against a local MongoDB: the services, two read-only scripts, and the lobby's register, login, token refresh and deck save/load/share/delete. Not yet checked against a copy of the production data.
+- [ ] Phase 3: Sentry, Redis, ESLint 9

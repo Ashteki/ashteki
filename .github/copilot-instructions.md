@@ -1,6 +1,6 @@
 # Copilot instructions for the Ashteki repo
 
-Ashteki is a browser-based implementation of the Ashes Reborn / Ashes Ascendancy card game (ashteki.com). It is a fork of Keyteki, with some code brought in from Ringteki. Node.js server (Express, socket.io, MongoDB via monk, Redis), React 19 + Redux client built with Vite.
+Ashteki is a browser-based implementation of the Ashes Reborn / Ashes Ascendancy card game (ashteki.com). It is a fork of Keyteki, with some code brought in from Ringteki. Node.js server (Express, socket.io, MongoDB via the official driver, Redis), React 19 + Redux client built with Vite.
 
 See also `CLAUDE.md` at the repo root, which covers the same ground.
 

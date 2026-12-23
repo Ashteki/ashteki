@@ -1,11 +1,10 @@
-const monk = require('monk');
+const { leagueDb } = require('./db');
 
 class LeagueService {
     constructor(configService) {
-        const mongoUrl = process.env.LEAGUEDB_URL || configService.getValue('leaguedb');
-        let db = monk(mongoUrl);
-        this.pairings = db.get('pairings');
-        this.nameLinks = db.get('namelinks');
+        const db = leagueDb(configService);
+        this.pairings = db.collection('pairings');
+        this.nameLinks = db.collection('namelinks');
     }
 
     async getLatest(tag) {
@@ -13,8 +12,7 @@ class LeagueService {
             .findOne(
                 { tag: tag },
                 {
-                    sort: { _id: -1 },
-                    limit: 1
+                    sort: { _id: -1 }
                 }
             )
             .catch((err) => {
@@ -32,6 +30,7 @@ class LeagueService {
                     limit: 2
                 }
             )
+            .toArray()
             .catch((err) => {
                 console.log('Unable to fetch latest 2 pairings', err);
                 throw new Error('Unable to fetch latest 2 pairings ');
@@ -46,6 +45,7 @@ class LeagueService {
                     sort: { discordName: 1 }
                 }
             )
+            .toArray()
             .catch((err) => {
                 console.log('Unable to fetch nameLinks', err);
                 throw new Error('Unable to fetch nameLinks ');

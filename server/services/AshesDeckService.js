@@ -1,5 +1,5 @@
 const logger = require('../log.js');
-const monk = require('monk');
+const { mainDb, toObjectId } = require('./db');
 const util = require('../util.js');
 const DeckForge = require('./generator/deckForge.js');
 const Carousel = require('./generator/carousel.js');
@@ -13,11 +13,10 @@ class AshesDeckService {
      */
     constructor(configService, db, options = {}) {
         if (!db) {
-            const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
-            db = monk(mongoUrl);
+            db = mainDb(configService);
         }
 
-        this.decks = db.get('decks');
+        this.decks = db.collection('decks');
         this.deckDirectory = options.deckDirectory;
         this.now = options.now || (() => new Date());
     }
@@ -56,7 +55,7 @@ class AshesDeckService {
     }
 
     getById(id) {
-        return this.decks.findOne({ _id: id }).catch((err) => {
+        return this.decks.findOne({ _id: toObjectId(id) }).catch((err) => {
             logger.error('Unable to fetch deck', err);
             throw new Error('Unable to fetch deck ' + id);
         });
@@ -128,7 +127,7 @@ class AshesDeckService {
             searchFields.mode = { $ne: 'chimera' };
         }
 
-        return await this.decks.find(searchFields);
+        return await this.decks.find(searchFields).toArray();
     }
 
     /**
@@ -142,13 +141,14 @@ class AshesDeckService {
             query.name = { $regex: escaped, $options: 'i' };
         }
 
-        return this.decks.find(query, { sort: { lastUpdated: -1 } });
+        return this.decks.find(query, { sort: { lastUpdated: -1 } }).toArray();
     }
 
     create(deck) {
         let properties = this.getDeckProperties(deck);
 
-        return this.decks.insert(properties);
+        // insertOne gives properties its _id
+        return this.decks.insertOne(properties).then(() => properties);
     }
 
     async import(user, deck, resync = false) {
@@ -293,11 +293,11 @@ class AshesDeckService {
             lastUpdated: new Date()
         };
 
-        return this.decks.update({ _id: deck.id || deck._id }, { $set: properties });
+        return this.decks.updateOne({ _id: toObjectId(deck.id || deck._id) }, { $set: properties });
     }
 
     delete(id) {
-        return this.decks.remove({ _id: id });
+        return this.decks.deleteOne({ _id: toObjectId(id) });
     }
 
     async getNumDecksForUser(username, options) {

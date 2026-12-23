@@ -60,7 +60,7 @@
         "jszip": "^3.10.1",
         "jszip-utils": "^0.1.0",
         "lodash.debounce": "^4.0.8",
-        "monk": "^7.3.4",
+        "mongodb": "^7.10.1",
         "motion": "^12.40.0",
         "node-mailjet": "^6.0.9",
         "passport": "^0.6.0",

@@ -13,15 +13,16 @@
 //
 // A user who never saved a value gets the default from server/settings.js (left mode, compact
 // layout), so "not set" counts as the default.
-const monk = require('monk');
+const { MongoClient } = require('mongodb');
 
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 const args = process.argv.slice(2);
 const listNames = args.includes('--names');
 const days = parseInt(args.find((arg) => arg !== '--names') || '90', 10);
-const db = monk(mongoUrl);
-const users = db.get('users');
-const games = db.get('games');
+const client = new MongoClient(mongoUrl);
+const db = client.db();
+const users = db.collection('users');
+const games = db.collection('games');
 
 // Each setting's label for its default value and for the other one.
 const settings = [
@@ -31,15 +32,17 @@ const settings = [
 
 // Group users by a setting's value: true, false or missing.
 const countBy = (field, match) =>
-    users.aggregate([
-        { $match: match },
-        {
-            $group: {
-                _id: { $ifNull: [`$settings.optionSettings.${field}`, 'not set'] },
-                count: { $sum: 1 }
+    users
+        .aggregate([
+            { $match: match },
+            {
+                $group: {
+                    _id: { $ifNull: [`$settings.optionSettings.${field}`, 'not set'] },
+                    count: { $sum: 1 }
+                }
             }
-        }
-    ]);
+        ])
+        .toArray();
 
 function report(setting, groups) {
     const counts = { true: 0, false: 0, 'not set': 0 };
@@ -60,7 +63,7 @@ function report(setting, groups) {
 }
 
 async function reportAll(title, match) {
-    console.log(`\n${title}: ${await users.count(match)} users`);
+    console.log(`\n${title}: ${await users.countDocuments(match)} users`);
     for (const setting of settings) {
         report(setting, await countBy(setting.field, match));
     }
@@ -81,13 +84,15 @@ async function main() {
     if (listNames) {
         const active = new Set(activeNames);
         for (const setting of settings) {
-            const offUsers = await users.find(
-                {
-                    [`settings.optionSettings.${setting.field}`]: !setting.defaultValue,
-                    disabled: { $ne: true }
-                },
-                { projection: { username: 1 }, sort: { username: 1 } }
-            );
+            const offUsers = await users
+                .find(
+                    {
+                        [`settings.optionSettings.${setting.field}`]: !setting.defaultValue,
+                        disabled: { $ne: true }
+                    },
+                    { projection: { username: 1 }, sort: { username: 1 } }
+                )
+                .toArray();
             console.log(`\nUsers with ${setting.other} (* = played in the last ${days} days):`);
             for (const user of offUsers) {
                 console.log(`  ${active.has(user.username) ? '*' : ' '} ${user.username}`);
@@ -101,4 +106,4 @@ main()
         console.error(err);
         process.exitCode = 1;
     })
-    .finally(() => db.close());
+    .finally(() => client.close());

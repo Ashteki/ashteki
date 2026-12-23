@@ -1,6 +1,5 @@
-const monk = require('monk');
-
 const logger = require('../log.js');
+const { mainDb } = require('./db');
 const { loadCards } = require('./CardDataLoader');
 const { isRestricted } = require('./ReleaseDates');
 const { ChainedList } = require('../game/chained');
@@ -12,11 +11,10 @@ class AshesCardService {
      */
     constructor(configService, db, options = {}) {
         if (!db) {
-            const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
-            db = monk(mongoUrl);
+            db = mainDb(configService);
         }
 
-        this.alts = db.get('altarts');
+        this.alts = db.collection('altarts');
         this.cardDirectory = options.cardDirectory;
         this.now = options.now || (() => new Date());
     }
@@ -29,8 +27,13 @@ class AshesCardService {
         return this.cardData;
     }
 
-    replaceAlts(alts) {
-        return this.alts.remove({}).then(() => this.alts.insert(alts));
+    async replaceAlts(alts) {
+        await this.alts.deleteMany({});
+        if (alts.length > 0) {
+            await this.alts.insertMany(alts);
+        }
+
+        return alts;
     }
 
     getAltArts() {
@@ -43,9 +46,7 @@ class AshesCardService {
                     }
                 }
             )
-            .then((results) => {
-                return results;
-            })
+            .toArray()
             .catch((err) => {
                 logger.info(err);
             });

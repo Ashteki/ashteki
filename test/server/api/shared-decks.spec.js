@@ -33,31 +33,38 @@ async function call(routes, route, req) {
     return res;
 }
 
-// A fake sharedDecks collection that behaves like monk's for the calls the service makes
+// A fake sharedDecks collection that behaves like the MongoDB driver's for the calls the service makes
 function fakeCollection() {
     const docs = [];
     const matches = (query) => (doc) => Object.keys(query).every((k) => doc[k] === query[k]);
 
     return {
         docs,
-        find: async (query, options = {}) => {
+        find(query, options = {}) {
             let found = docs.filter(matches(query));
             if (options.sort && options.sort.shared === -1) {
                 found = [...found].sort((a, b) => b.shared - a.shared);
             }
 
-            return options.limit ? found.slice(0, options.limit) : found;
+            return { toArray: async () => found };
         },
-        findOne: async (query) => docs.find(matches(query)) || null,
-        insert: async (doc) => {
-            const stored = Object.assign({ _id: 'shared' + docs.length }, doc);
-            docs.push(stored);
-            return stored;
+        async findOne(query, options) {
+            const [found] = await this.find(query, options).toArray();
+            return found || null;
         },
-        remove: async (query) => {
-            const keep = docs.filter((d) => !matches(query)(d));
-            docs.length = 0;
-            docs.push(...keep);
+        // the driver gives the document itself its _id
+        insertOne: async (doc) => {
+            doc._id = 'shared' + docs.length;
+            docs.push(doc);
+            return { acknowledged: true, insertedId: doc._id };
+        },
+        deleteOne: async (query) => {
+            const i = docs.findIndex(matches(query));
+            if (i >= 0) {
+                docs.splice(i, 1);
+            }
+
+            return { acknowledged: true, deletedCount: i >= 0 ? 1 : 0 };
         }
     };
 }
@@ -88,7 +95,7 @@ describe('SharedDeckService', function () {
         this.ids = 0;
         this.service = new SharedDeckService(
             {},
-            { get: () => this.collection },
+            { collection: () => this.collection },
             {
                 now: () => new Date(Date.UTC(2026, 0, 1) + ++this.time * 1000),
                 newId: () => 'uuid-' + ++this.ids
@@ -177,7 +184,7 @@ describe('shared deck routes', function () {
         this.ids = 0;
         this.sharedDeckService = new SharedDeckService(
             {},
-            { get: () => this.collection },
+            { collection: () => this.collection },
             { newId: () => 'uuid-' + ++this.ids, now: () => new Date('2026-12-17T10:00:00Z') }
         );
         this.routes = deckRoutes({

@@ -1,14 +1,16 @@
-const monk = require('monk');
+const { MongoClient } = require('mongodb');
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 console.log('attached to: ' + mongoUrl);
-let db = monk(mongoUrl);
+const client = new MongoClient(mongoUrl);
+const db = client.db();
 console.log('selecting game: ' + process.argv[2]);
-const collection = db.get('games');
+const collection = db.collection('games');
 collection
     .find({ id: process.argv[2] })
+    .toArray()
     .then((result) => {
         result.forEach((game) => {
             console.log(game);
         });
     })
-    .then(() => db.close());
+    .then(() => client.close());

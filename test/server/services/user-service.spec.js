@@ -1,3 +1,5 @@
+const { ObjectId } = require('mongodb');
+
 const AshesUserService = require('../../../server/services/AshesUserService');
 
 describe('AshesUserService getUserById', function () {
@@ -24,6 +26,17 @@ describe('AshesUserService getUserById', function () {
 
         expect(await this.service.getUserById('missing')).toBeNull();
     });
+
+    it('looks the user up by the ObjectId the id stands for', async function () {
+        this.storedUser = { _id: 'user1', username: 'player1', settings: {}, permissions: {} };
+        spyOn(this.service.users, 'findOne').and.callThrough();
+
+        await this.service.getUserById('64b7f0c2a1b2c3d4e5f60718');
+
+        const query = this.service.users.findOne.calls.mostRecent().args[0];
+        expect(query._id).toBeInstanceOf(ObjectId);
+        expect(query._id.toHexString()).toBe('64b7f0c2a1b2c3d4e5f60718');
+    });
 });
 
 describe('AshesUserService setSupporterStatus', function () {
@@ -41,8 +54,8 @@ describe('AshesUserService setSupporterStatus', function () {
         }
 
         return {
-            update: async (query, update) => {
-                for (const doc of stored.filter((d) => matches(d, query))) {
+            updateOne: async (query, update) => {
+                for (const doc of stored.filter((d) => matches(d, query)).slice(0, 1)) {
                     for (const [path, value] of Object.entries(update.$set)) {
                         const [field, subField] = path.split('.');
                         if (!subField) {

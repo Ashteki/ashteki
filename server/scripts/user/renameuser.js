@@ -1,14 +1,15 @@
-const monk = require('monk');
+const { MongoClient } = require('mongodb');
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 console.log('attached to: ' + mongoUrl);
 if (process.argv[3] !== '') {
     const oldName = process.argv[2];
     const newName = process.argv[3];
-    let db = monk(mongoUrl);
+    const client = new MongoClient(mongoUrl);
+    const db = client.db();
     console.log('updating username: ' + oldName + ' to: ' + newName);
-    const collection = db.get('users');
+    const collection = db.collection('users');
     collection
-        .update(
+        .updateOne(
             { username: oldName },
             {
                 $set: {
@@ -20,39 +21,33 @@ if (process.argv[3] !== '') {
             // Updated the document with the field a equal to 2
             console.log(result);
         });
-    // .then(() => db.close());
+    // .then(() => client.close());
 
     console.log('updating game for player: ' + oldName + ' to: ' + newName);
-    const colGames = db.get('games');
+    const colGames = db.collection('games');
     colGames
-        .update(
-            { 'players.name': oldName },
-            { $set: { 'players.$.name': newName } },
-            { multi: true }
-        )
+        .updateMany({ 'players.name': oldName }, { $set: { 'players.$.name': newName } })
         .then((result) => {
             // Updated the document with the field a equal to 2
             console.log(result);
         });
-    // .then(() => db.close());
+    // .then(() => client.close());
 
     console.log('updating game winner for player: ' + oldName + ' to: ' + newName);
-    const colGames2 = db.get('games');
-    colGames2
-        .update({ winner: oldName }, { $set: { winner: newName } }, { multi: true })
-        .then((result) => {
-            // Updated the document with the field a equal to 2
-            console.log(result);
-        });
-    // .then(() => db.close());
+    const colGames2 = db.collection('games');
+    colGames2.updateMany({ winner: oldName }, { $set: { winner: newName } }).then((result) => {
+        // Updated the document with the field a equal to 2
+        console.log(result);
+    });
+    // .then(() => client.close());
 
     console.log('updating deck username for : ' + oldName + ' to: ' + newName);
-    const coldecks = db.get('decks');
+    const coldecks = db.collection('decks');
     coldecks
-        .update({ username: oldName }, { $set: { username: newName } }, { multi: true })
+        .updateMany({ username: oldName }, { $set: { username: newName } })
         .then((result) => {
             // Updated the document with the field a equal to 2
             console.log(result);
         })
-        .then(() => db.close());
+        .then(() => client.close());
 }

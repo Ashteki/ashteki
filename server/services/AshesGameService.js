@@ -1,20 +1,23 @@
-const monk = require('monk');
 const logger = require('../log.js');
+const { mainDb } = require('./db');
 const dayjs = require('dayjs');
 
 class GameService {
     constructor(configService) {
-        const mongoUrl = process.env.MONGO_URL || configService.getValue('mongo');
-        let db = monk(mongoUrl);
-        this.games = db.get('games');
-        this.replays = db.get('replays');
+        const db = mainDb(configService);
+        this.games = db.collection('games');
+        this.replays = db.collection('replays');
     }
 
     create(game) {
-        return this.games.insert(game).catch((err) => {
-            logger.error('Unable to create game', err);
-            throw new Error('Unable to create game');
-        });
+        // insertOne gives game its _id
+        return this.games
+            .insertOne(game)
+            .then(() => game)
+            .catch((err) => {
+                logger.error('Unable to create game', err);
+                throw new Error('Unable to create game');
+            });
     }
 
     update(game) {
@@ -31,7 +34,7 @@ class GameService {
             firstPlayer: game.firstPlayer,
             version: game.version
         };
-        return this.games.update({ gameId: game.gameId }, { $set: properties }).catch((err) => {
+        return this.games.updateOne({ gameId: game.gameId }, { $set: properties }).catch((err) => {
             logger.error('Unable to update game', err);
             throw new Error('Unable to update game');
         });
@@ -46,6 +49,7 @@ class GameService {
                 { 'players.name': name, startedAt: { $gt: from } },
                 { sort: { startedAt: -1 }, projection: { chat: 0 } }
             )
+            .toArray()
             .catch((err) => {
                 logger.error('Unable to get games of', name, err);
                 throw new Error('Unable to get games');
@@ -55,6 +59,7 @@ class GameService {
     getAllGames(from, to) {
         return this.games
             .find()
+            .toArray()
             .then((games) => {
                 return games.filter((game) => {
                     const start = new Date(game.startedAt);
@@ -84,6 +89,7 @@ class GameService {
                     finishedAt: -1
                 }
             })
+            .toArray()
             .catch((err) => {
                 logger.error('Unable to get all games tagged ', tag, err);
                 throw new Error('Unable to get tagged games');
@@ -134,6 +140,7 @@ class GameService {
                     finishedAt: -1
                 }
             })
+            .toArray()
             .then((results) => {
                 const output = results.reduce((agg, game) => {
                     game.players.forEach((p) => {
@@ -214,6 +221,7 @@ class GameService {
                     finishedAt: -1
                 }
             })
+            .toArray()
             .then(async (games) => {
                 // Make sure position zero is always the given username
                 for (const game of games) {
@@ -257,6 +265,7 @@ class GameService {
                     finishedAt: -1
                 }
             })
+            .toArray()
             .then((games) => {
                 let pbs = {};
                 games.forEach((game) => {
@@ -303,6 +312,7 @@ class GameService {
                     finishedAt: -1
                 }
             })
+            .toArray()
             .then((games) => {
                 let aspectRecords = {};
                 games.forEach((game) => {
