@@ -133,53 +133,64 @@ const GameLobby = ({ gameId }) => {
                         {homeDisplay && (
                             <>
                                 <div className='game-buttons'>
-                                    <PictureButton
-                                        text='2 Player'
-                                        imageClass='pvp'
-                                        onClick={() => handleNewGameClick(gameTypes.pvp)}
-                                    />
-                                    <PictureButton
-                                        text='Dragonborn'
-                                        imageClass='dragonborn'
-                                        onClick={() => handleNewGameClick(gameTypes.dragonborn)}
-                                    />
-                                    <PictureButton
-                                        text='Chimera'
-                                        imageClass='chimera'
-                                        onClick={() => handleNewGameClick(gameTypes.chimera)}
-                                    />
-                                    <PictureButton
-                                        text='League'
-                                        header='Discord'
-                                        headerClass='discord'
-                                        imageClass='league'
-                                        onClick={() => handleNewGameClick(gameTypes.league)}
-                                    />
-                                    {showBot && (
+                                    <div className='game-button-group'>
                                         <PictureButton
-                                            text='Bound Soul'
-                                            // later, by who it is open to: 'Premium' for
-                                            // supporters, no header for everyone
-                                            header='Alpha Test'
-                                            imageClass='bot'
-                                            onClick={() => handleNewGameClick(gameTypes.bot)}
+                                            text='2 Player'
+                                            imageClass='pvp'
+                                            onClick={() => handleNewGameClick(gameTypes.pvp)}
                                         />
-                                    )}
-                                    <PictureButton
-                                        text='Decks'
-                                        imageClass='decks-link'
-                                        onClick={() => navigate('/decks')}
-                                    />
-                                    <PictureButton
-                                        text='Results'
-                                        imageClass='records-link'
-                                        onClick={() => navigate('/results')}
-                                    />
-                                    <PictureButton
-                                        text='Replay'
-                                        imageClass='replay'
-                                        onClick={() => handleReplayClick('replay')}
-                                    />
+                                        <PictureButton
+                                            text='League'
+                                            header='Discord'
+                                            headerClass='discord'
+                                            imageClass='league'
+                                            onClick={() => handleNewGameClick(gameTypes.league)}
+                                        />
+                                        <PictureButton
+                                            text='Replay'
+                                            imageClass='replay'
+                                            onClick={() => handleReplayClick('replay')}
+                                        />
+                                    </div>
+                                    <div className='game-button-group'>
+                                        <PictureButton
+                                            text='Dragonborn'
+                                            imageClass='dragonborn'
+                                            onClick={() => handleNewGameClick(gameTypes.dragonborn)}
+                                        />
+                                        <PictureButton
+                                            text='Chimera'
+                                            imageClass='chimera'
+                                            onClick={() => handleNewGameClick(gameTypes.chimera)}
+                                        />
+                                        {showBot && (
+                                            <PictureButton
+                                                text='Bound Soul'
+                                                // later, by who it is open to: 'Premium' for
+                                                // supporters, no header for everyone
+                                                header='Alpha Test'
+                                                imageClass='bot'
+                                                onClick={() => handleNewGameClick(gameTypes.bot)}
+                                            />
+                                        )}
+                                    </div>
+                                    <div className='game-button-group'>
+                                        <PictureButton
+                                            text='Cards'
+                                            imageClass='cards-link'
+                                            onClick={() => navigate('/cards')}
+                                        />
+                                        <PictureButton
+                                            text='Decks'
+                                            imageClass='decks-link'
+                                            onClick={() => navigate('/decks')}
+                                        />
+                                        <PictureButton
+                                            text='Results'
+                                            imageClass='records-link'
+                                            onClick={() => navigate('/results')}
+                                        />
+                                    </div>
                                 </div>
                             </>
                         )}

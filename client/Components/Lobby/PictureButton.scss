@@ -5,6 +5,16 @@
     gap: 10px;
     margin-top: 4px;
     margin-bottom: 8px;
+
+    // the home screen's buttons, in groups that wrap as a whole
+    &:has(> .game-button-group) {
+        column-gap: 30px;
+    }
+}
+
+.game-button-group {
+    display: flex;
+    gap: 10px;
 }
 
 .image-button {
@@ -142,6 +152,12 @@
     background-position: 40% 40%;
     background-size: 150%;
 
+}
+
+.cards-link {
+    background-image: url('https://cdn.ashes.live/images/cards/dealers-choice.jpg');
+    background-position: 50% 40%;
+    background-size: 150%;
 }
 
 .records-link {
