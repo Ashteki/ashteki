@@ -39,7 +39,7 @@ module.exports = [
         }
     },
     {
-        files: ['**/*.mjs', '**/*.jsx', 'client/**/*.js', 'vite.config.*'],
+        files: ['**/*.mjs', '**/*.jsx', 'client/**/*.js', 'vite.config.*', 'index.js'],
         languageOptions: { sourceType: 'module' }
     },
     {
