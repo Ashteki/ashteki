@@ -153,7 +153,7 @@ const PendingGame = () => {
             return 'Waiting for players to select decks';
         }
 
-        if (currentGame.owner === user.username) {
+        if (currentGame.owner === user?.username) {
             return 'Ready to begin, click start to begin the game';
         }
 
