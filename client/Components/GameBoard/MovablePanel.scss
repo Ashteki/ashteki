@@ -1,7 +1,5 @@
 @import '../../styles/variables';
 @import '../../styles/colours';
-@import 'bootstrap/scss/functions';
-@import 'bootstrap/scss/variables';
 
 // The panel's position and size are set by MovablePanel.jsx, and only there. Below the heading the
 // content fills whatever height is left and scrolls: `min-height: 0` lets each level shrink below

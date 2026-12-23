@@ -29,6 +29,18 @@ export default defineConfig(({ mode }) => ({
         'process.env.VERSION': JSON.stringify(VERSION),
         'import.meta.env.VERSION': JSON.stringify(VERSION)
     },
+    css: {
+        preprocessorOptions: {
+            scss: {
+                // Bootstrap 5 still uses @import, global functions and the old colour functions,
+                // which Sass now warns about, again for each stylesheet that imports it. Silence
+                // the warnings from dependencies, and the @import one for our own stylesheets:
+                // they can't move to @use while Bootstrap's variables are overridden by @import.
+                quietDeps: true,
+                silenceDeprecations: ['import']
+            }
+        }
+    },
     build: {
         outDir: 'dist',
         emptyOutDir: true,

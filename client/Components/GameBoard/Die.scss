@@ -1,7 +1,7 @@
+@use 'sass:color';
+
 @import '../../styles/variables';
 @import '../../styles/colours';
-@import 'bootstrap/scss/functions';
-@import 'bootstrap/scss/variables';
 
 @mixin dice-colors($text, $background) {
     color: $text;
@@ -198,7 +198,7 @@
 
         &.controlled {
             box-shadow: $controlledBox,
-                0 0 10px 1px fadeout(lighten($primary, 60%), 10%);
+                0 0 10px 1px color.adjust($primary, $lightness: 60%, $alpha: -0.1);
         }
     }
 

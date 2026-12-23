@@ -1,7 +1,7 @@
+@use 'sass:color';
+
 @import '../../styles/variables';
 @import '../../styles/colours';
-@import 'bootstrap/scss/functions';
-@import 'bootstrap/scss/variables';
 
 /**
   * Generates the specified property based on the calculation of:
@@ -123,5 +123,5 @@
 }
 
 .card-pile-link.selectable {
-    box-shadow: 0 0 10px 1px fade-out(lighten($primary, 60%), 0.1);
+    box-shadow: 0 0 10px 1px color.adjust($primary, $lightness: 60%, $alpha: -0.1);
 }
