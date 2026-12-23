@@ -2,6 +2,7 @@ const { CardType } = require('../../constants');
 const Dice = require('../dice');
 const BotActionScorer = require('./BotActionScorer');
 const BotCostDice = require('./BotCostDice');
+const BotPowerPayoff = require('./BotPowerPayoff');
 
 /**
  * The bot's reactions and interrupts: which, if any, of the triggered abilities an ability
@@ -42,6 +43,16 @@ class BotReactionPolicy {
      * @returns {Object[]} the dice to spend
      */
     chooseCostDice(diceReq, context) {
+        const chosen = this.chooseMatchingDice(diceReq, context);
+        if (chosen.length !== Dice.getRequiredCount(diceReq)) {
+            return chosen;
+        }
+
+        // with powerPayoffs: a power die for a focus ability that needs one spent
+        return BotPowerPayoff.choose(this.player, diceReq, context, chosen);
+    }
+
+    chooseMatchingDice(diceReq, context) {
         const profile = this.player.profile || {};
         const dice = Dice.matchDice(this.player.dice, diceReq, true);
         const reserved = profile.reserveReactionDice

@@ -13,6 +13,7 @@ const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
 const BotControllerHarm = require('./BotControllerHarm');
 const BotFocus = require('./BotFocus');
+const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 const { abilityCount, preventsAllDamage } = require('./BotCombat');
 
 // What an action the bot could take is worth: the change it should make to the board
@@ -138,6 +139,9 @@ class BotActionScorer {
         };
         this.lastTargets = result.targets;
         this.lastOverkill = result.overkill;
+        // with turnEffects: whether the action is an attack boost for the turn (Full Moon), which
+        // the turn policy uses only with an attack (BotTurnPolicy.boostFor)
+        this.lastTurnBoost = false;
 
         if (context) {
             this.applyAbility(action, after, result, context);
@@ -160,10 +164,11 @@ class BotActionScorer {
         // worth taking for fear of losing it
         const weights = this.weights();
         const nothing =
-            this.playerTargets() &&
-            result.extra === 0 &&
-            !result.unknown &&
-            evaluate(after, weights) === evaluate(before, weights);
+            (result.wasted && result.extra === 0) ||
+            (this.playerTargets() &&
+                result.extra === 0 &&
+                !result.unknown &&
+                evaluate(after, weights) === evaluate(before, weights));
         const cardCost = this.applyCosts(action, after, context);
         if (!context && this.summonUses() && expires(action) && !nothing) {
             const bonus = this.player.profile.expiringUse;
@@ -1262,6 +1267,24 @@ class BotActionScorer {
             this.policy.isStatSwap([gameAction], context, null, card)
         ) {
             this.applySwap(found.unit, result);
+        } else if (
+            name === 'applyLastingEffect' &&
+            found.unit &&
+            found.side === model.me &&
+            this.turnEffects() &&
+            turnAttackBoost(gameAction) !== null
+        ) {
+            // with turnEffects: an attack boost for the turn (Full Moon) is worth what it adds
+            // to the bot's attack this turn, nothing once its main action is spent
+            this.lastTurnBoost = true;
+            const gain = this.player.actions.main
+                ? this.fleetingAttackGain(card, turnAttackBoost(gameAction))
+                : 0;
+            result.extra += gain;
+            if (gain <= 0) {
+                // nothing comes of it, so the use is not worth taking for fear of losing it
+                result.wasted = true;
+            }
         } else if (name === 'applyLastingEffect') {
             // the policy chose this card because the effect helps or harms it as wanted
             result.extra += EffectBonus;
@@ -1313,6 +1336,10 @@ class BotActionScorer {
         return !!(this.player.profile && this.player.profile.focusAbilities);
     }
 
+    turnEffects() {
+        return !!(this.player.profile && this.player.profile.turnEffects);
+    }
+
     fleetingAlterations() {
         return !!(this.player.profile && this.player.profile.fleetingAlterations);
     }
@@ -1333,42 +1360,7 @@ class BotActionScorer {
      * @param {number} attack - the alteration's change to its attack
      */
     fleetingAttackGain(card, attack) {
-        const profile = this.player.profile;
-        if (!profile.plannedAttack || attack <= 0 || !card.canAttack()) {
-            return 0;
-        }
-
-        const BotAttackPlanner = require('./BotAttackPlanner');
-        const planner = new BotAttackPlanner(this.player, {
-            pbDamage: profile.pbDamageWeight,
-            pbDamageByLife: profile.pbDamageByLife,
-            blockCost: profile.blockCost,
-            attackerExhaustion: profile.attackerExhaustion,
-            lethalGuard: profile.lethalGuard,
-            groupTactics: profile.groupTactics,
-            unitAbility: profile.unitAbilityValue
-        });
-        const others = this.player.unitsInPlay.filter(
-            (u) => u !== card && u.canAttack() && u.attack > 0
-        );
-        const best = (attackers) =>
-            Math.max(
-                0,
-                ...[...planner.unitAttacks(attackers), ...planner.pbAttacks(attackers)].map(
-                    (option) => option.score
-                )
-            );
-        const without = best(card.attack > 0 ? [...others, card] : others);
-        // the unit as it would attack: the planner reads its attack, the rest from the card
-        const boosted = Object.create(card, {
-            attack: { value: Math.max(0, card.attack + attack), enumerable: true }
-        });
-        // the unit is worth what it is without the alteration, which is gone by the end of the
-        // round: losing it costs no more for the attack it was given
-        const value = planner.value.bind(planner);
-        planner.value = (unit) => value(unit === boosted ? card : unit);
-        const gain = best([...others, boosted]) - without;
-        return Math.max(0, gain) * (profile.attackWeight || 1);
+        return attackGain(this.player, card, attack);
     }
 
     // an alteration's printed changes (+2, -1) to the unit's attack and life

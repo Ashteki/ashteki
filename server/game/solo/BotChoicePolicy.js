@@ -5,6 +5,7 @@ const SequentialForEachAction = require('../GameActions/SequentialForEachAction'
 const { preventsAllDamage, preventsOnce } = require('./BotCombat');
 const BotControllerHarm = require('./BotControllerHarm');
 const BotFocus = require('./BotFocus');
+const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
 // out what the options are; this class only ranks them.
@@ -123,6 +124,13 @@ class BotChoicePolicy {
                     return { card, score: BotFocus.hasFocusAbility(card) ? 1 : -1 };
                 }
 
+                const boost = this.turnBoostOn(actions, context, targetName, card);
+                if (boost !== null) {
+                    // with turnEffects: an attack boost for the turn goes on the unit it adds most
+                    // to an attack this turn
+                    return { card, score: attackGain(this.player, card, boost) };
+                }
+
                 if (this.statSwaps() && this.isStatSwap(actions, context, targetName, card)) {
                     return { card, score: this.scoreSwap(card, context, statsOf(card)) };
                 }
@@ -188,6 +196,35 @@ class BotChoicePolicy {
 
     focusAbilities() {
         return !!(this.player.profile && this.player.profile.focusAbilities);
+    }
+
+    /**
+     * With turnEffects: the attack an attack boost for the turn (Full Moon, Strengthen) gives
+     * the bot's own unit as its target, or null when the actions are no such boost or the card
+     * is not the bot's unit.
+     */
+    turnBoostOn(actions, context, targetName, card) {
+        if (
+            !(this.player.profile && this.player.profile.turnEffects) ||
+            !context ||
+            card.controller !== this.player ||
+            !BattlefieldTypes.includes(card.type)
+        ) {
+            return null;
+        }
+
+        const lasting = actions.find((a) => a.name === 'applyLastingEffect');
+        if (!lasting) {
+            return null;
+        }
+
+        try {
+            lasting.update(this.contextFor(context, targetName || 'target', card));
+        } catch (error) {
+            return null;
+        }
+
+        return turnAttackBoost(lasting);
     }
 
     /**

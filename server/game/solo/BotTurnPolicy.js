@@ -71,6 +71,11 @@ class BotTurnPolicy {
         }
 
         const action = this.chooseAction(tried);
+        const boostFirst = this.boostBeforeSide(action, window);
+        if (boostFirst) {
+            return boostFirst;
+        }
+
         const attackFirst = this.attackBefore(action, window);
         if (attackFirst) {
             return attackFirst;
@@ -94,6 +99,13 @@ class BotTurnPolicy {
         }
 
         if (window.canAttack()) {
+            // with turnEffects, a held boost that adds to the attack comes just before it (one
+            // that makes an attack worth making, when none is, too)
+            const boost = this.boostFor();
+            if (boost) {
+                return { type: 'action', action: boost };
+            }
+
             const attack = this.chooseAttack();
             if (attack) {
                 return attack;
@@ -331,16 +343,73 @@ class BotTurnPolicy {
             return null;
         }
 
+        // with turnEffects, a held attack boost counts for the attack it would be used with:
+        // its weight is what it adds to the best attack (already times attackWeight)
+        const boost = this.boostFor();
         const attack = this.chooseAttack();
-        if (!attack) {
+        if (!attack && !boost) {
             return null;
         }
 
-        if (attack.score * weight + this.removalRisk(attack) >= action.weight) {
-            return attack;
+        const score =
+            (attack ? attack.score * weight + this.removalRisk(attack) : 0) +
+            (boost ? boost.weight : 0);
+        if (score >= action.weight) {
+            return boost ? { type: 'action', action: boost } : attack;
         }
 
         return this.chooseFreeAttack();
+    }
+
+    /**
+     * With the turnEffects profile setting, an attack boost for the turn (Full Moon, Strengthen:
+     * the scorer marks them) is held back from the actions the bot takes, as it is gone at the
+     * end of the turn: the bot uses it only just before an attack it adds to (boostFor).
+     * Massive Growth, a fleeting alteration, lasts the round, so is not held.
+     * @param {Object[]} wanted - the actions the bot wants, best first
+     * @returns {Object[]} those it may take now, best first
+     */
+    holdBoosts(wanted) {
+        this.heldBoosts = [];
+        if (!(this.player.profile && this.player.profile.turnEffects)) {
+            return wanted;
+        }
+
+        const boosts = this.turnBoosts || new Set();
+        this.heldBoosts = wanted.filter((action) => boosts.has(action));
+        return wanted.filter((action) => !boosts.has(action));
+    }
+
+    /**
+     * With turnEffects: a held attack boost worth more than the side action the bot would take
+     * instead (Harold Westraven's ability), while the main action is there for the attack it is
+     * for, comes first: both need the side action.
+     * @returns {{type: 'action', action: Object}|null}
+     */
+    boostBeforeSide(action, window) {
+        const boost = this.boostFor();
+        if (
+            !boost ||
+            !action ||
+            usesMainAction(action) ||
+            !usesSideAction(action) ||
+            !this.player.actions.main ||
+            !window.canAttack() ||
+            boost.weight <= action.weight
+        ) {
+            return null;
+        }
+
+        return { type: 'action', action: boost };
+    }
+
+    /**
+     * The held attack boost to use before attacking, the one that adds most to the best attack
+     * (its weight), or null. Each use plans the attack again with the unit boosted, so a second
+     * boost is weighed against that.
+     */
+    boostFor() {
+        return (this.heldBoosts || [])[0] || null;
     }
 
     /**
@@ -400,8 +469,10 @@ class BotTurnPolicy {
     }
 
     chooseAction(tried) {
-        const wanted = this.holdForLater(
-            this.holdSideUnits(this.wantedActions(this.player.getAllActions(), tried))
+        const wanted = this.holdBoosts(
+            this.holdForLater(
+                this.holdSideUnits(this.wantedActions(this.player.getAllActions(), tried))
+            )
         );
         const simulation = BotSimulation.settings(this.player);
         if (simulation && this.player.actions.main && wanted.some(usesMainAction)) {
@@ -511,6 +582,8 @@ class BotTurnPolicy {
         // units its damage overkills, for wastedDamageLater
         this.chosenTargets = new Map();
         this.chosenOverkill = new Map();
+        // the attack boosts for the turn, for turnEffects (holdBoosts)
+        this.turnBoosts = new Set();
         if (this.player.profile && this.player.profile.scoredActions) {
             // the brain still rules out actions that cannot resolve; the scorer ranks the rest
             params.legalActions
@@ -519,6 +592,9 @@ class BotTurnPolicy {
                     a.weight = this.scorer.score(a);
                     this.chosenTargets.set(a, this.scorer.lastTargets || []);
                     this.chosenOverkill.set(a, this.scorer.lastOverkill || []);
+                    if (this.scorer.lastTurnBoost) {
+                        this.turnBoosts.add(a);
+                    }
                 });
         }
 
@@ -690,6 +766,11 @@ function diceReq(action, player) {
     return (action.cost || [])
         .filter((cost) => typeof cost.getDiceReq === 'function')
         .flatMap((cost) => cost.getDiceReq(context));
+}
+
+// whether the action uses the side action
+function usesSideAction(action) {
+    return (action.cost || []).some((cost) => cost.actionType === 'side');
 }
 
 function usesMainAction(action) {

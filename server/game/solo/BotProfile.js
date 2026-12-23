@@ -121,6 +121,20 @@ const Profiles = {
         // as a ready spell of its own; a second copy of a spell with no focus ability adds
         // nothing. nosuchmethod's report (December 2026): Resonance on Summon Vampire Bat Swarm
         focusAbilities: true,
+        // paying for a focused spell whose focus ability needs a power die of its magic spent
+        // (Summon Cerulean Diver's 1 damage, Summon Mind Fog Owl's charm power), the bot pays
+        // with a ready one of those, when the payoff has an opposing unit to act on
+        // (BotPowerPayoff). nosuchmethod's report (December 2026): a focused Cerulean Diver book
+        // used twice with sympathy class dice, 2 sympathy power dice ready
+        powerPayoffs: true,
+        // an attack boost for the turn (Full Moon, Strengthen: an effect that only raises the
+        // attack of one of the bot's units until the end of the turn) is paired with an attack:
+        // held back, then used just before an attack it adds to, on the unit it adds most to, and
+        // scored by that gain (BotAttackGain), nothing once the main action is spent; not a flat
+        // bonus. Massive Growth lasts the round, so is scored as before (fleetingAlterations).
+        // nosuchmethod's report (December 2026): Full Moon used three times after the main
+        // action, with no attack to follow
+        turnEffects: true,
         // a unit put into play with the side action (an ally, a summon) is held back unless it
         // attacks this turn, in the best attack, as players play one for the tempo of an
         // attacker the opponent did not see coming; when the bot would pass with its main action
@@ -321,6 +335,9 @@ const Experiments = {
     groupTacticsIgnored: { groupTactics: false },
     // focus counted for any ready spell, Resonance on any of them, as before focusAbilities
     focusFlat: { focusAbilities: false },
+    // cost dice the lowest that match, focus payoffs or not, as before powerPayoffs
+    powerPayoffsIgnored: { powerPayoffs: false },
+    turnEffectsFlat: { turnEffects: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
     // at random (ffRandom), to measure BotFFStrategy's choice against the decks' and chance
     ffOwn: { firstFive: 'own' },

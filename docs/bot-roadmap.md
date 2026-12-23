@@ -152,6 +152,8 @@ Results are the experiment's wins against the default of the time (Adventuring P
 | 2026-12-20 | wastedDamageLater (on by the user's choice)                                                                          | 50% close / 50% close (the case is rare)                         |
 | 2026-12-23 | groupTactics (nosuchmethod: 5 Raptor Hatchlings out and no attack; a bug fix)                                        | not benchmarked; `groupTacticsIgnored`                           |
 | 2026-12-23 | focusAbilities (nosuchmethod: Resonance on Summon Vampire Bat Swarm; a bug fix)                                      | not benchmarked; `focusFlat`                                     |
+| 2026-12-23 | powerPayoffs (nosuchmethod: focused Cerulean Diver book paid with class dice, no ping)                               | not benchmarked; `powerPayoffsIgnored`                           |
+| 2026-12-23 | turnEffects (nosuchmethod: Full Moon after the main action; paired with an attack)                                   | not benchmarked; `turnEffectsFlat`                               |
 
 ### Not in default
 
