@@ -96,3 +96,50 @@
     }
 
 }
+// Tables that fit a phone's width: text may wrap there (wider screens keep cells on one line),
+// with smaller text and padding. table-responsive scrolls whatever still doesn't fit inside
+// the table rather than the page.
+.results-page {
+    .nowrap-sm {
+        white-space: nowrap;
+    }
+
+    @media screen and (max-width: 576px) {
+        .container {
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .table {
+            font-size: 0.8rem;
+            overflow-wrap: break-word;
+
+            // names and deck names may break anywhere, as a long username has no spaces
+            td:not(:first-child):not(.game-links) {
+                overflow-wrap: anywhere;
+            }
+
+            > :not(caption) > * > * {
+                padding: 0.25rem;
+            }
+        }
+
+        .nowrap-sm {
+            white-space: normal;
+        }
+
+        .inset {
+            padding-left: 10px !important;
+        }
+
+        .game-links {
+            a {
+                display: block;
+            }
+
+            .link-separator {
+                display: none;
+            }
+        }
+    }
+}

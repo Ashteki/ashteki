@@ -38,11 +38,11 @@ function Stats() {
     const statRow = (pbid, stat) => {
         return (
             <tr key={'stat-' + pbid}>
-                <td style={{ whiteSpace: 'nowrap' }}>{stat.name}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{stat.wins}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{stat.losses}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{stat.total}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{stat.winRate}%</td>
+                <td className='nowrap-sm'>{stat.name}</td>
+                <td className='nowrap-sm'>{stat.wins}</td>
+                <td className='nowrap-sm'>{stat.losses}</td>
+                <td className='nowrap-sm'>{stat.total}</td>
+                <td className='nowrap-sm'>{stat.winRate}%</td>
             </tr>
         );
     };
@@ -84,18 +84,20 @@ function Stats() {
             statisticRows.length === 0 ? (
                 <div>You have no recorded games.</div>
             ) : (
-                <table className='table table-striped table-totals table-dark'>
-                    <thead>
-                        <tr>
-                            <th>Phoenixborn</th>
-                            <th>Wins</th>
-                            <th>Losses</th>
-                            <th>Total</th>
-                            <th>Win Rate</th>
-                        </tr>
-                    </thead>
-                    <tbody>{statisticRows}</tbody>
-                </table>
+                <div className='table-responsive'>
+                    <table className='table table-striped table-totals table-dark'>
+                        <thead>
+                            <tr>
+                                <th>Phoenixborn</th>
+                                <th>Wins</th>
+                                <th>Losses</th>
+                                <th>Total</th>
+                                <th>Win Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>{statisticRows}</tbody>
+                    </table>
+                </div>
             );
 
         content = (

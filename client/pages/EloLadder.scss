@@ -19,3 +19,12 @@
         width: 200px;
     }
 }
+@media screen and (max-width: 576px) {
+    .elo-ladder-list {
+        columns: 1;
+
+        .elo-username {
+            width: 70%;
+        }
+    }
+}

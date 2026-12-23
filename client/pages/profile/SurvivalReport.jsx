@@ -29,12 +29,10 @@ function SurvivalReport() {
     const gameRecord = (score) => {
         return (
             <tr>
-                <td style={{ whiteSpace: 'nowrap' }} className='inset'>
-                    {score.phoenixborn}
-                </td>
-                <td style={{ whiteSpace: 'nowrap' }}>{score.deckName}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{score.score}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{dayjs(score.date).format('DD-MMM-YYYY')}</td>
+                <td className='inset nowrap-sm'>{score.phoenixborn}</td>
+                <td className='nowrap-sm'>{score.deckName}</td>
+                <td className='nowrap-sm'>{score.score}</td>
+                <td className='nowrap-sm'>{dayjs(score.date).format('DD-MMM-YYYY')}</td>
             </tr>
         );
     };
@@ -43,7 +41,7 @@ function SurvivalReport() {
         return (
             <>
                 <tr key={'stat-' + key}>
-                    <td style={{ whiteSpace: 'nowrap' }} colSpan='4'>
+                    <td className='nowrap-sm' colSpan='4'>
                         {stat.deckName}
                     </td>
                 </tr>
@@ -74,19 +72,21 @@ function SurvivalReport() {
         statisticRows.length === 0 ? (
             <div>You have no recorded survival games - yet!</div>
         ) : (
-            <table className='table table-striped table-dark'>
-                <thead>
-                    <tr>
-                        <th className='inset'>Phoenixborn</th>
-                        <th>Deck</th>
+            <div className='table-responsive'>
+                <table className='table table-striped table-dark'>
+                    <thead>
+                        <tr>
+                            <th className='inset'>Phoenixborn</th>
+                            <th>Deck</th>
 
-                        <th>Score</th>
+                            <th>Score</th>
 
-                        <th>Date</th>
-                    </tr>
-                </thead>
-                <tbody>{statisticRows}</tbody>
-            </table>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>{statisticRows}</tbody>
+                </table>
+            </div>
         );
 
     return <div className='profile full-height'>{table}</div>;

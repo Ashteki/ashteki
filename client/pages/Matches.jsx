@@ -117,92 +117,112 @@ const Matches = () => {
             {games && games.length === 0 ? (
                 <div>You have no recorded games.</div>
             ) : (
-                <table className='table table-striped table-dark'>
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>My Deck</th>
-                            <th>Opponent</th>
-                            <th>Winner</th>
-                            <th>Ranked</th>
-                            <th>Blood Pts</th>
-                            <th>More</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {games &&
-                            games.map((game) => {
-                                const startedAt = dayjs(game.startedAt);
-                                const finishedAt = dayjs(game.finishedAt);
-                                const duration = dayjs.duration(finishedAt.diff(startedAt));
-                                const winnerIndex = game.winner ? computeWinnerIndex(game) : -1;
-                                let soloLevel = '';
-                                if (game.solo && game.players[1]?.level) {
-                                    soloLevel =
-                                        ' (' +
-                                        game.players[1]?.level +
-                                        game.players[1]?.stage +
-                                        ')';
-                                }
+                <div className='table-responsive'>
+                    <table className='table table-striped table-dark game-list'>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>My Deck</th>
+                                <th>Opponent</th>
+                                <th>Winner</th>
+                                <th className='d-none d-sm-table-cell'>Ranked</th>
+                                <th className='d-none d-sm-table-cell'>Blood Pts</th>
+                                <th>More</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {games &&
+                                games.map((game) => {
+                                    const startedAt = dayjs(game.startedAt);
+                                    const finishedAt = dayjs(game.finishedAt);
+                                    const duration = dayjs.duration(finishedAt.diff(startedAt));
+                                    const winnerIndex = game.winner ? computeWinnerIndex(game) : -1;
+                                    let soloLevel = '';
+                                    if (game.solo && game.players[1]?.level) {
+                                        soloLevel =
+                                            ' (' +
+                                            game.players[1]?.level +
+                                            game.players[1]?.stage +
+                                            ')';
+                                    }
 
-                                return (
-                                    <tr key={game.gameId}>
-                                        <td>
-                                            {dayjs(game.startedAt).format('YYYY-MM-DD HH:mm')}
-                                            <br />
-                                            <b>{game.label}</b>
-                                        </td>
-                                        <td>{game.players[0].deck}</td>
-                                        <td style={{ whiteSpace: 'nowrap' }}>
-                                            {game.players[1]?.name} {soloLevel}
-                                            <br />
-                                            {game.players[1]?.deck}
-                                        </td>
-                                        <td>
-                                            {computeWinner(game)}
-                                            <br />({game.winReason})
-                                        </td>
-                                        <td style={{ whiteSpace: 'nowrap' }}>
-                                            {game.gameType === 'competitive' ? 'Y' : ''}
-                                        </td>
-                                        <td style={{ whiteSpace: 'nowrap' }}>
-                                            {game.players[winnerIndex]?.wounds}
-                                        </td>
-                                        <td style={{ whiteSpace: 'nowrap' }}>
-                                            {game.chat && (
-                                                <a
-                                                    href={gameApiRoot + game.gameId + '/chat'}
-                                                    target='blank'
-                                                >
-                                                    Game Chat
-                                                </a>
-                                            )}
-                                            {game.saveReplay && (
-                                                <>
-                                                    &nbsp;|&nbsp;
+                                    return (
+                                        <tr key={game.gameId}>
+                                            <td>
+                                                {dayjs(game.startedAt).format('YYYY-MM-DD HH:mm')}
+                                                <br />
+                                                <b>{game.label}</b>
+                                                {game.gameType === 'competitive' && (
+                                                    <div className='d-sm-none'>Ranked</div>
+                                                )}
+                                            </td>
+                                            <td>{game.players[0].deck}</td>
+                                            <td className='nowrap-sm'>
+                                                {game.players[1]?.name} {soloLevel}
+                                                <br />
+                                                {game.players[1]?.deck}
+                                            </td>
+                                            <td>
+                                                {computeWinner(game)}
+                                                <br />({game.winReason})
+                                                {winnerIndex >= 0 && (
+                                                    <div className='d-sm-none'>
+                                                        {game.players[winnerIndex]?.wounds} blood
+                                                        pts
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td className='d-none d-sm-table-cell text-nowrap'>
+                                                {game.gameType === 'competitive' ? 'Y' : ''}
+                                            </td>
+                                            <td className='d-none d-sm-table-cell text-nowrap'>
+                                                {game.players[winnerIndex]?.wounds}
+                                            </td>
+                                            <td className='nowrap-sm game-links'>
+                                                {game.chat && (
                                                     <a
-                                                        href='#'
-                                                        onClick={() => {
-                                                            dispatch(loadGameReplay(game.gameId));
-                                                            navigate('/');
-                                                        }}
+                                                        href={gameApiRoot + game.gameId + '/chat'}
+                                                        target='blank'
                                                     >
-                                                        Load replay
+                                                        Game Chat
                                                     </a>
-                                                    &nbsp;|&nbsp;
-                                                    <a href='#' onClick={() => downloadFile(game)}>
-                                                        Download replay
-                                                    </a>
-                                                </>
-                                            )}
-                                            <br />
-                                            {duration.get('hours')}h {duration.get('minutes')}m
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                    </tbody>
-                </table>
+                                                )}
+                                                {game.saveReplay && (
+                                                    <>
+                                                        <span className='link-separator'>
+                                                            &nbsp;|&nbsp;
+                                                        </span>
+                                                        <a
+                                                            href='#'
+                                                            onClick={() => {
+                                                                dispatch(
+                                                                    loadGameReplay(game.gameId)
+                                                                );
+                                                                navigate('/');
+                                                            }}
+                                                        >
+                                                            Load replay
+                                                        </a>
+                                                        <span className='link-separator'>
+                                                            &nbsp;|&nbsp;
+                                                        </span>
+                                                        <a
+                                                            href='#'
+                                                            onClick={() => downloadFile(game)}
+                                                        >
+                                                            Download replay
+                                                        </a>
+                                                    </>
+                                                )}
+                                                <br />
+                                                {duration.get('hours')}h {duration.get('minutes')}m
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                        </tbody>
+                    </table>
+                </div>
             )}
         </div>
     );
