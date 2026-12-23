@@ -3,7 +3,6 @@ import _ from 'underscore';
 const defaultState = {
     games: [],
     users: [],
-    messages: [],
     windowBlurred: false
 };
 
@@ -92,10 +91,6 @@ export default function (state = defaultState, action) {
         case 'CANCEL_NEWGAME':
             newState.newGame = false;
             newState.newGameType = undefined;
-
-            break;
-        case 'CLEAR_CHAT_STATUS':
-            newState.lobbyError = false;
 
             break;
         case 'CLEAR_GAMESTATE':
@@ -239,25 +234,6 @@ function handleMessage(action, state) {
             break;
         case 'gameerror':
             newState.gameError = action.args[0];
-
-            break;
-        case 'lobbychat':
-            newState.messages = [...state.messages, action.args[0]];
-            break;
-        case 'nochat':
-            newState.lobbyError = true;
-
-            break;
-        case 'lobbymessages':
-            newState.messages = action.args[0];
-
-            break;
-        case 'removemessage':
-            var message = newState.messages.find((message) => message._id === action.args[0]);
-            message.deletedBy = action.args[1];
-            message.deleted = true;
-
-            newState.messages = [].concat(newState.messages);
 
             break;
         case 'banner':

@@ -138,10 +138,7 @@ const messages = [
     'users',
     'newuser',
     'userleft',
-    'lobbychat',
-    'nochat',
     'passworderror',
-    'lobbymessages',
     'banner',
     'botaccess',
     'cleargamestate',
@@ -208,10 +205,6 @@ export function connectLobby() {
 
         socket.on('nodestatus', (status) => {
             dispatch(nodeStatusReceived(status));
-        });
-
-        socket.on('removemessage', (messageId, deletedBy) => {
-            dispatch(lobbyMessageReceived('removemessage', messageId, deletedBy));
         });
 
         setInterval(() => {

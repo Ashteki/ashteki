@@ -19,12 +19,6 @@ export function receiveBannerNotice(notice) {
     };
 }
 
-export function clearChatStatus() {
-    return {
-        type: 'CLEAR_CHAT_STATUS'
-    };
-}
-
 export function setWindowBlur(type) {
     return {
         type: `WINDOW_${type.toUpperCase()}`
