@@ -37,6 +37,9 @@ class BotAttackPlanner {
      * @param {boolean} [weights.lethalGuard] - rule out an attack that leaves the bot's
      *   phoenixborn open to a lethal attack on the opponent's next turn (exposesLethal), unless
      *   the attack itself wins the game
+     * @param {boolean} [weights.groupTactics] - count the attack Group Tactics gives the units
+     *   in a phoenixborn attack of 3 or more (each Raptor Hatchling 0 + 2), so a unit with no
+     *   attack but Group Tactics may join one; the opponent's too, in exposesLethal
      */
     constructor(player, weights = {}) {
         this.player = player;
@@ -47,6 +50,7 @@ class BotAttackPlanner {
         this.blockCost = !!weights.blockCost;
         this.attackerExhaustion = weights.attackerExhaustion || false;
         this.lethalGuard = !!weights.lethalGuard;
+        this.groupTacticsOn = !!weights.groupTactics;
         this.rules = new DefenceRules();
         // with the deathTriggers profile setting: what units dying in an attack gives the bot
         this.triggers = BotDeathTriggers.forPlayer(player);
@@ -56,14 +60,17 @@ class BotAttackPlanner {
      * @returns {{type: 'attack', target: Object, attackers: Object[], score: number}|null}
      */
     chooseAttack() {
-        const attackers = this.player.unitsInPlay.filter((u) => u.canAttack() && u.attack > 0);
+        // a unit with no attack can still add to a phoenixborn attack through Group Tactics
+        const attackers = this.player.unitsInPlay.filter(
+            (u) => u.canAttack() && (u.attack > 0 || this.groupTactics(u) > 0)
+        );
         if (attackers.length === 0) {
             return null;
         }
 
         // unit attacks first, so they win ties: they make the phoenixborn guard or lose a unit
         const options = this.guardLethal([
-            ...this.unitAttacks(attackers),
+            ...this.unitAttacks(attackers.filter((u) => u.attack > 0)),
             ...this.pbAttacks(attackers)
         ]);
         const best = options.sort((a, b) => b.score - a.score)[0];
@@ -99,9 +106,12 @@ class BotAttackPlanner {
 
         const life = remainingLife(pb);
         const kills = option.kills || [];
-        const threats = this.opponent.unitsInPlay.filter(
-            (u) => !u.exhausted && u.attack > 0 && !kills.includes(u)
-        );
+        const threats = this.withGroupTactics(
+            this.opponent.unitsInPlay.filter(
+                (u) =>
+                    !u.exhausted && (u.attack > 0 || this.groupTactics(u) > 0) && !kills.includes(u)
+            )
+        ).filter((u) => u.attack > 0);
         if (threats.length === 0) {
             return false;
         }
@@ -163,6 +173,15 @@ class BotAttackPlanner {
         return unitValue(unit, this.unitAbilityWeight);
     }
 
+    // with groupTactics: the attack a unit's Group Tactics adds in an attack of 3 or more
+    groupTactics(unit) {
+        return this.groupTacticsOn ? groupTactics(unit) : 0;
+    }
+
+    withGroupTactics(attackers) {
+        return this.groupTacticsOn ? withGroupTactics(attackers) : attackers;
+    }
+
     get opponent() {
         return this.player.opponent;
     }
@@ -174,12 +193,19 @@ class BotAttackPlanner {
     pbAttacks(attackers) {
         const pb = this.opponent.phoenixborn;
         const blockers = this.blockers();
-        // every set of attackers, up to 6 of them (64 sets)
-        const pool = [...attackers].sort((a, b) => b.attack - a.attack).slice(0, 6);
+        // every set of attackers, up to 6 of them (64 sets), the biggest as they could attack
+        const potential = (u) => u.attack + this.groupTactics(u);
+        const pool = [...attackers].sort((a, b) => potential(b) - potential(a)).slice(0, 6);
         const options = [];
         for (let mask = 1; mask < 1 << pool.length; mask++) {
             const chosen = pool.filter((_, i) => mask & (1 << i));
-            const result = this.simulatePbAttack(chosen, blockers);
+            const fighting = this.withGroupTactics(chosen);
+            if (fighting.some((u) => u.attack <= 0)) {
+                // a unit that would attack with no attack only exhausts itself
+                continue;
+            }
+
+            const result = this.simulatePbAttack(fighting, blockers);
             const damage = Math.min(result.damage, remainingLife(pb));
             const lethal = result.damage >= remainingLife(pb);
             const score =
@@ -335,7 +361,9 @@ class BotAttackPlanner {
     opponentCanAttack() {
         return (
             !this.opponent.passedMain &&
-            this.opponent.unitsInPlay.some((u) => !u.exhausted && u.attack > 0)
+            this.opponent.unitsInPlay.some(
+                (u) => !u.exhausted && (u.attack > 0 || this.groupTactics(u) > 0)
+            )
         );
     }
 
@@ -441,7 +469,9 @@ class BotAttackPlanner {
             return 0;
         }
 
-        const attackers = this.player.unitsInPlay.filter((u) => u.attack > 0);
+        const attackers = this.withGroupTactics(
+            this.player.unitsInPlay.filter((u) => u.attack > 0 || this.groupTactics(u) > 0)
+        ).filter((u) => u.attack > 0);
         const blockers = this.opponent.unitsInPlay;
         const now = this.simulatePbAttack(attackers, blockers).damage;
         const after = this.simulatePbAttack(
@@ -471,5 +501,34 @@ class BotAttackPlanner {
         return taken * this.pbDamageWeight;
     }
 }
+
+// the attack a unit's Group Tactics adds when it attacks with 2 or more others
+function groupTactics(unit) {
+    return typeof unit.getKeywordValue === 'function' ? unit.getKeywordValue('grouptactics') : 0;
+}
+
+/**
+ * The units as they would fight in one attack: with 3 or more attackers, each with Group Tactics
+ * stands in with that much more attack (the bot always takes it, and so do players). A stand-in
+ * reads everything else from its card; the planner keeps the cards themselves in its options.
+ */
+function withGroupTactics(attackers) {
+    if (attackers.length < 3) {
+        return attackers;
+    }
+
+    return attackers.map((unit) => {
+        const bonus = groupTactics(unit);
+        if (!bonus) {
+            return unit;
+        }
+
+        return Object.create(unit, {
+            attack: { value: unit.attack + bonus, enumerable: true }
+        });
+    });
+}
+
+BotAttackPlanner.groupTactics = groupTactics;
 
 module.exports = BotAttackPlanner;

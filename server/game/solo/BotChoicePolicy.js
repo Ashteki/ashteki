@@ -4,6 +4,7 @@ const Die = require('../Die');
 const SequentialForEachAction = require('../GameActions/SequentialForEachAction');
 const { preventsAllDamage, preventsOnce } = require('./BotCombat');
 const BotControllerHarm = require('./BotControllerHarm');
+const BotFocus = require('./BotFocus');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
 // out what the options are; this class only ranks them.
@@ -113,8 +114,15 @@ class BotChoicePolicy {
         const damage = this.damageAmount(actions, context);
         const hits = damage ? 1 + this.followUpHits(actions, context, targetName) : 0;
         const statsOf = (card) => (this.statSwaps() && stats && stats(card)) || card;
+        // with focusAbilities: Resonance goes on a spell its extra focus does something for
+        const focusing =
+            this.focusAbilities() && context && BotFocus.focusesAnother(context.source);
         return cards
             .map((card) => {
+                if (focusing) {
+                    return { card, score: BotFocus.hasFocusAbility(card) ? 1 : -1 };
+                }
+
                 if (this.statSwaps() && this.isStatSwap(actions, context, targetName, card)) {
                     return { card, score: this.scoreSwap(card, context, statsOf(card)) };
                 }
@@ -176,6 +184,10 @@ class BotChoicePolicy {
 
     statSwaps() {
         return !!(this.player.profile && this.player.profile.statSwaps);
+    }
+
+    focusAbilities() {
+        return !!(this.player.profile && this.player.profile.focusAbilities);
     }
 
     /**

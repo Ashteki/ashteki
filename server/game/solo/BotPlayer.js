@@ -1,5 +1,6 @@
 const { Level, Magic } = require('../../constants');
 const BotChained = require('./BotChained');
+const BotFocus = require('./BotFocus');
 const BotController = require('./BotController');
 const BotDefenceStrategy = require('./BotDefenceStrategy');
 const BotDicePromptStrategy = require('./BotDicePromptStrategy');
@@ -74,7 +75,10 @@ class BotPlayer extends DummyPlayer {
             .reduce((agg, card) => agg.concat(card.getLegalActions(this, ignoredRequirements)), [])
             .filter(
                 (action) =>
-                    this.hasSomethingToTarget(action) && !BotChained.breaksRule(this, action)
+                    this.hasSomethingToTarget(action) &&
+                    !BotChained.breaksRule(this, action) &&
+                    // with focusAbilities: no Resonance without a spell with a focus ability
+                    !BotFocus.wasted(this, action.card)
             );
     }
 

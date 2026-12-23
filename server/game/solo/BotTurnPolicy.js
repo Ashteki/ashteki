@@ -293,18 +293,22 @@ class BotTurnPolicy {
      */
     attacksThisTurn(unit, mainWeight) {
         const profile = this.player.profile || {};
-        if (!this.player.actions.main || !profile.plannedAttack || !(unit.attack > 0)) {
+        // a unit with no attack may attack in a group, through Group Tactics
+        const { groupTactics } = BotAttackPlanner;
+        const mayAttack = (u) => u.attack > 0 || (profile.groupTactics && groupTactics(u) > 0);
+        if (!this.player.actions.main || !profile.plannedAttack || !mayAttack(unit)) {
             return false;
         }
 
         const planner = this.attackPlanner(profile);
         const attackers = [
-            ...this.player.unitsInPlay.filter((u) => u.canAttack() && u.attack > 0),
+            ...this.player.unitsInPlay.filter((u) => u.canAttack() && mayAttack(u)),
             unit
         ];
-        const best = [...planner.unitAttacks(attackers), ...planner.pbAttacks(attackers)].sort(
-            (a, b) => b.score - a.score
-        )[0];
+        const best = [
+            ...planner.unitAttacks(attackers.filter((u) => u.attack > 0)),
+            ...planner.pbAttacks(attackers)
+        ].sort((a, b) => b.score - a.score)[0];
         if (!best || best.score <= 0 || !best.attackers.includes(unit)) {
             return false;
         }
@@ -370,6 +374,7 @@ class BotTurnPolicy {
             blockCost: profile.blockCost,
             attackerExhaustion: profile.attackerExhaustion,
             lethalGuard: profile.lethalGuard,
+            groupTactics: profile.groupTactics,
             unitAbility: profile.unitAbilityValue
         });
     }

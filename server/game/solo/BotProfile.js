@@ -111,6 +111,16 @@ const Profiles = {
         // Durah's game 2: the bot's only unit attacked an exhausted unit, and an unblocked 3
         // attack took its last 3 life
         lethalGuard: true,
+        // a phoenixborn attack of 3 or more units counts the attack Group Tactics gives (each
+        // Raptor Hatchling 0 + 2), and a unit with no attack but Group Tactics may join one
+        // (BotAttackPlanner withGroupTactics); also the opponent's in exposesLethal.
+        // nosuchmethod's report (December 2026): 5 Raptor Hatchlings out and no attack at all
+        groupTactics: true,
+        // Resonance is played only on a ready spell with a focus ability, which its extra focus
+        // does something for (BotFocus), and scored as that focus and the 2 dice it readies, not
+        // as a ready spell of its own; a second copy of a spell with no focus ability adds
+        // nothing. nosuchmethod's report (December 2026): Resonance on Summon Vampire Bat Swarm
+        focusAbilities: true,
         // a unit put into play with the side action (an ally, a summon) is held back unless it
         // attacks this turn, in the best attack, as players play one for the tempo of an
         // attacker the opponent did not see coming; when the bot would pass with its main action
@@ -307,6 +317,10 @@ const Experiments = {
     discardFree: { discardCosts: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
+    // units with no attack never attack, Group Tactics or not, as before groupTactics
+    groupTacticsIgnored: { groupTactics: false },
+    // focus counted for any ready spell, Resonance on any of them, as before focusAbilities
+    focusFlat: { focusAbilities: false },
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
     // at random (ffRandom), to measure BotFFStrategy's choice against the decks' and chance
     ffOwn: { firstFive: 'own' },

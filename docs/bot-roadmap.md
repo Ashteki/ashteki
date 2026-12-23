@@ -150,6 +150,8 @@ Results are the experiment's wins against the default of the time (Adventuring P
 | 2026-12-20 | exhaustedTargetsLater                                                                                                | 50% close / 48% close                                            |
 | 2026-12-20 | fleetingAlterations                                                                                                  | 49% close / 50% close (few decks have Massive Growth)            |
 | 2026-12-20 | wastedDamageLater (on by the user's choice)                                                                          | 50% close / 50% close (the case is rare)                         |
+| 2026-12-23 | groupTactics (nosuchmethod: 5 Raptor Hatchlings out and no attack; a bug fix)                                        | not benchmarked; `groupTacticsIgnored`                           |
+| 2026-12-23 | focusAbilities (nosuchmethod: Resonance on Summon Vampire Bat Swarm; a bug fix)                                      | not benchmarked; `focusFlat`                                     |
 
 ### Not in default
 

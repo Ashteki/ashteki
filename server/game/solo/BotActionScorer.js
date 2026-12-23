@@ -12,6 +12,7 @@ const BotChoicePolicy = require('./BotChoicePolicy');
 const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
 const BotControllerHarm = require('./BotControllerHarm');
+const BotFocus = require('./BotFocus');
 const { abilityCount, preventsAllDamage } = require('./BotCombat');
 
 // What an action the bot could take is worth: the change it should make to the board
@@ -31,6 +32,9 @@ const SummonSpellShare = 0.5;
 const FirstRoundSpell = 2;
 // what a second copy of a ready spell (focus) adds
 const FocusValue = 1;
+// the exhausted dice Resonance readies as it comes into play: there are always 2, as its cost
+// exhausts 3
+const ResonanceDice = 2;
 // what each of an ally's abilities adds to its attack and life, up to MaxAllyAbilities of them
 const AllyAbilityValue = 1;
 const MaxAllyAbilities = 2;
@@ -446,8 +450,23 @@ class BotActionScorer {
 
     applyReadySpell(card, model, result) {
         result.known = true;
+        if (this.focusAbilities() && BotFocus.focusesAnother(card)) {
+            // Resonance takes no place of its own: it focuses the spell it goes under, which
+            // counts if the spell has a focus ability, and readies 2 dice (its own cost's)
+            if (BotFocus.focusTargets(this.player, card).length > 0) {
+                result.extra += FocusValue;
+            }
+
+            model.me.dice += ResonanceDice;
+            return;
+        }
+
         if (model.me.spells.has(card.name)) {
-            result.extra += FocusValue;
+            // with focusAbilities, a second copy of a spell with no focus ability adds nothing
+            if (!this.focusAbilities() || BotFocus.hasFocusAbility(card)) {
+                result.extra += FocusValue;
+            }
+
             return;
         }
 
@@ -1290,6 +1309,10 @@ class BotActionScorer {
         }
     }
 
+    focusAbilities() {
+        return !!(this.player.profile && this.player.profile.focusAbilities);
+    }
+
     fleetingAlterations() {
         return !!(this.player.profile && this.player.profile.fleetingAlterations);
     }
@@ -1322,6 +1345,7 @@ class BotActionScorer {
             blockCost: profile.blockCost,
             attackerExhaustion: profile.attackerExhaustion,
             lethalGuard: profile.lethalGuard,
+            groupTactics: profile.groupTactics,
             unitAbility: profile.unitAbilityValue
         });
         const others = this.player.unitsInPlay.filter(
