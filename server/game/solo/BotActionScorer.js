@@ -3,6 +3,7 @@ const { BattlefieldTypes, CardType, Level, Magic } = require('../../constants');
 const PlayAllyAction = require('../BaseActions/PlayAllyAction');
 const PlayReadySpellAction = require('../BaseActions/PlayReadySpellAction');
 const PreventDamageAction = require('../GameActions/PreventDamageAction');
+const SequentialAction = require('../GameActions/SequentialAction');
 const ChosenDiscardCost = require('../Costs/chosendiscardcost');
 const ThenAbility = require('../ThenAbility');
 const AbilityTargetDie = require('../AbilityTargets/AbilityTargetDie');
@@ -606,6 +607,26 @@ class BotActionScorer {
         Object.assign(result, outer);
     }
 
+    // whether an action attaches a conjured alteration with none left in the conjuration pile (Rin
+    // Northfell's Ice Buff), or is a sequence of only those (Clashing Tempers)
+    attachesNothing(gameAction, context) {
+        if (gameAction instanceof SequentialAction) {
+            readProperties(gameAction, context);
+            const inner = gameAction.gameActions || [];
+            return inner.length > 0 && inner.every((a) => this.attachesNothing(a, context));
+        }
+
+        if (gameAction.name !== 'attachConjuredAlteration') {
+            return false;
+        }
+
+        readProperties(gameAction, context);
+        return (
+            !!gameAction.conjuredAlteration &&
+            !this.player.archives.some((c) => c.id === gameAction.conjuredAlteration)
+        );
+    }
+
     payoffCosts() {
         return !!(this.player.profile && this.player.profile.payoffCosts);
     }
@@ -1106,7 +1127,15 @@ class BotActionScorer {
     }
 
     applyTarget(target, context, model, result) {
-        const gameActions = [].concat(target.properties.gameAction || []);
+        const allActions = [].concat(target.properties.gameAction || []);
+        const gameActions = allActions.filter((a) => !this.attachesNothing(a, context));
+        if (allActions.length > 0 && gameActions.length === 0) {
+            // the engine lets the ability be used all the same
+            result.known = true;
+            result.skipped = true;
+            return;
+        }
+
         if (
             this.player.profile &&
             this.player.profile.rerollValue &&
