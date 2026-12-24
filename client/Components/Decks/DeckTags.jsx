@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Overlay, Popover } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -13,13 +13,23 @@ import {
     matchTags,
     removeTag,
     tagChoice,
-    tagColour
+    tagColour,
+    tagColours
 } from './deckTagRules.mjs';
 import './DeckTags.scss';
 
-const TagDot = ({ name }) => (
-    <span className='deck-tag-dot' style={{ backgroundColor: tagColour(name) }}></span>
-);
+// The colours of the user's tags, from the tag counts
+const useTagColours = () => {
+    const tagCounts = useSelector((state) => state.cards.deckTags);
+    return useMemo(() => tagColours((tagCounts?.tags || []).map((t) => t.name)), [tagCounts]);
+};
+
+const TagDot = ({ name }) => {
+    const colours = useTagColours();
+    return (
+        <span className='deck-tag-dot' style={{ backgroundColor: tagColour(name, colours) }}></span>
+    );
+};
 
 // A deck's tags, as small labels in a deck list row
 export const DeckTagLabels = ({ tags }) => {

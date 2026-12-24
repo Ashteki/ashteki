@@ -76,24 +76,60 @@ export function matchTags(knownTags, typed) {
     return { matches, isNew };
 }
 
-// Each tag's colour, picked from its name so it is always the same. All are light enough for the
-// dark background.
-const colours = [
-    '#d9a520',
-    '#2fa3c7',
-    '#3fb877',
-    '#d9559f',
-    '#9b6fe0',
-    '#e07a3f',
-    '#5b8def',
-    '#b8c23a'
+// Tag colours. The first ten are the most different hues, so a player with few tags gets the
+// clearest ones; the second ten are lighter, darker or duller. Each has at least 3:1 contrast
+// with the tag background (#2a2430), as a small mark needs.
+export const tagPalette = [
+    '#e6194b', // red
+    '#3cb44b', // green
+    '#ffe119', // yellow
+    '#4f7cff', // blue
+    '#f58231', // orange
+    '#b45af2', // purple
+    '#42d4f4', // cyan
+    '#f032e6', // magenta
+    '#bfef45', // lime
+    '#fabed4', // pink
+    '#2fb5a5', // teal
+    '#dcbeff', // lavender
+    '#b5763a', // brown
+    '#fffac8', // beige
+    '#d0487a', // raspberry
+    '#aaffc3', // mint
+    '#a8a832', // olive
+    '#ffd8b1', // apricot
+    '#8a9bb5', // slate
+    '#a9a9a9' // grey
 ];
 
-export function tagColour(name) {
-    let hash = 0;
-    for (const ch of String(name).toLowerCase()) {
-        hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+const tagKey = (name) => String(name).toLowerCase();
+
+// The colour of each of the user's tags, by its place among them in alphabetical order (as the
+// server sorts them), so the first 20 are all different. Adding a tag can move the colours of the
+// tags after it.
+export function tagColours(tagNames) {
+    const keys = [...new Set(tagNames.map(tagKey))].sort((a, b) =>
+        a.localeCompare(b, 'en', { sensitivity: 'base' })
+    );
+
+    return new Map(keys.map((key, i) => [key, tagPalette[i % tagPalette.length]]));
+}
+
+// A tag's colour from tagColours, or, for a tag not in them yet (one just made, before the
+// counts come back), a colour from its name
+export function tagColour(name, colours) {
+    const colour = colours?.get(tagKey(name));
+    if (colour) {
+        return colour;
     }
 
-    return colours[hash % colours.length];
+    // FNV-1a, then mixed, so that every letter of the name counts
+    let hash = 0x811c9dc5;
+    for (const ch of tagKey(name)) {
+        hash = Math.imul(hash ^ ch.codePointAt(0), 0x01000193) >>> 0;
+    }
+    hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0;
+    hash = (hash ^ (hash >>> 16)) >>> 0;
+
+    return tagPalette[hash % tagPalette.length];
 }

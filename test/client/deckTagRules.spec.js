@@ -98,9 +98,61 @@ describe('deck tags', function () {
         });
     });
 
-    it('gives a tag the same colour whatever its case', function () {
-        expect(tags.tagColour('Testing')).toBe(tags.tagColour('testing'));
-        expect(tags.tagColour('Testing')).toMatch(/^#[0-9a-f]{6}$/);
+    describe('tag colours', function () {
+        // WCAG relative luminance and contrast ratio
+        const luminance = (hex) => {
+            const [r, g, b] = [1, 3, 5].map((i) => {
+                const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+                return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => {
+            const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+            return (hi + 0.05) / (lo + 0.05);
+        };
+
+        it('has 20 different colours, each visible on the tag background', function () {
+            expect(new Set(tags.tagPalette).size).toBe(20);
+            for (const colour of tags.tagPalette) {
+                expect(contrast(colour, '#2a2430')).withContext(colour).toBeGreaterThanOrEqual(3);
+            }
+        });
+
+        it("colours the user's tags in alphabetical order, ignoring case", function () {
+            const colours = tags.tagColours(['testing', 'Casual', 'Tournament']);
+
+            expect(tags.tagColour('Casual', colours)).toBe(tags.tagPalette[0]);
+            expect(tags.tagColour('Testing', colours)).toBe(tags.tagPalette[1]);
+            expect(tags.tagColour('tournament', colours)).toBe(tags.tagPalette[2]);
+        });
+
+        it('gives the first 20 tags different colours, then starts again', function () {
+            const names = Array.from({ length: 21 }, (_, i) => `tag ${String(i).padStart(2, '0')}`);
+            const colours = tags.tagColours(names);
+
+            expect(new Set(names.slice(0, 20).map((n) => tags.tagColour(n, colours))).size).toBe(
+                20
+            );
+            expect(tags.tagColour('tag 20', colours)).toBe(tags.tagPalette[0]);
+        });
+
+        it('counts a tag spelt two ways once', function () {
+            const colours = tags.tagColours(['Testing', 'testing', 'Zed']);
+            expect(tags.tagColour('Zed', colours)).toBe(tags.tagPalette[1]);
+        });
+
+        it('gives a tag not among them a palette colour from its name, whatever its case', function () {
+            const colours = tags.tagColours(['Casual']);
+            expect(tags.tagPalette).toContain(tags.tagColour('Brand new', colours));
+            expect(tags.tagColour('Brand new', colours)).toBe(tags.tagColour('brand NEW'));
+        });
+
+        it('spreads names over the palette', function () {
+            const names = Array.from({ length: 200 }, (_, i) => `deck group ${i}`);
+            const used = new Set(names.map((n) => tags.tagColour(n)));
+            expect(used.size).toBe(20);
+        });
     });
 
     describe('in the cards reducer', function () {
