@@ -5,10 +5,22 @@ import { Tab, Tabs, TabList, TabPanel } from 'react-tabs';
 import 'react-tabs/style/react-tabs.css';
 import './SelectDeckModal.scss';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
-import { loadDecks, loadMyChimeraDecks } from '../../redux/actions/deck.js';
+import { loadDeckTags, loadDecks, loadMyChimeraDecks } from '../../redux/actions/deck.js';
 import DeckFilter from '../Decks/DeckFilter.jsx';
 import debounce from 'lodash.debounce';
 import DeckGrid from '../Decks/DeckGrid.jsx';
+import { DeckTagChips } from '../Decks/DeckTags.jsx';
+import { AllDecks, choiceFilters, validChoice } from '../Decks/deckTagRules.mjs';
+
+// The tag chip chosen last time, which the picker opens on
+const TAG_CHOICE_KEY = 'deckPickerTag';
+const savedTagChoice = () => {
+    try {
+        return localStorage.getItem(TAG_CHOICE_KEY) || AllDecks;
+    } catch {
+        return AllDecks;
+    }
+};
 
 const SelectDeckModal = ({
     gameFormat,
@@ -62,14 +74,42 @@ const SelectDeckModal = ({
     const [pbFilter, setPbFilter] = useState('');
     const [nameFilter, setNameFilter] = useState('');
     const [showFaves, setShowFaves] = useState(false);
+    const [tagChoice, setTagChoice] = useState(savedTagChoice);
+    const deckTags = useSelector((state) => state.cards.deckTags);
     const dispatch = useDispatch();
     let showChooseForMe = true;
+    // the chimera decks have the favourites switch, the others the tag chips
+    const isChimeraList = newGameType === 'chimera' && !playerIsMe;
+
+    useEffect(() => {
+        if (!isChimeraList) {
+            dispatch(loadDeckTags());
+        }
+    }, [dispatch, isChimeraList]);
+
+    // a remembered tag that no deck has any more shows all decks
+    useEffect(() => {
+        if (deckTags) {
+            setTagChoice((choice) => validChoice(choice, deckTags));
+        }
+    }, [deckTags]);
+
+    const onTagChoice = (choice) => {
+        setTagChoice(choice);
+        try {
+            localStorage.setItem(TAG_CHOICE_KEY, choice);
+        } catch {
+            // the choice just isn't remembered
+        }
+    };
 
     useEffect(() => {
         const filter = [
             { name: 'pb', value: pbFilter },
             { name: 'name', value: nameFilter },
-            { name: 'favourite', value: showFaves }
+            ...(isChimeraList
+                ? [{ name: 'favourite', value: showFaves }]
+                : choiceFilters(tagChoice))
         ];
         const pagingDetails = {
             pageSize: 50,
@@ -79,12 +119,12 @@ const SelectDeckModal = ({
             filter: filter
         };
 
-        if (newGameType === 'chimera' && !playerIsMe) {
+        if (isChimeraList) {
             dispatch(loadMyChimeraDecks(pagingDetails));
         } else {
             dispatch(loadDecks(pagingDetails));
         }
-    }, [nameFilter, pbFilter, showFaves, dispatch, newGameType, playerIsMe]);
+    }, [nameFilter, pbFilter, showFaves, tagChoice, dispatch, isChimeraList]);
 
     let onNameChange = debounce((event) => {
         event.preventDefault();
@@ -119,9 +159,9 @@ const SelectDeckModal = ({
                     <DeckFilter
                         onNameChange={onNameChange}
                         onPbChange={onPbChange}
-                        handleFaveChange={handleFaveChange}
                         showButtons={false}
                     />
+                    <DeckTagChips choice={tagChoice} onChange={onTagChoice} />
 
                     <DeckList onDeckSelected={onDeckSelected} decks={myDecks} showWinRate={true} />
                 </TabPanel>

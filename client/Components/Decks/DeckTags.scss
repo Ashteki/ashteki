@@ -1,0 +1,172 @@
+@import '../../styles/variables';
+@import '../../styles/colours';
+
+.deck-tag-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 4px;
+}
+
+.deck-tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid #3a3340;
+    background-color: #1c1820;
+    color: $body-color;
+    font-size: 13px;
+
+    &:hover {
+        border-color: #5a5262;
+    }
+
+    &.active {
+        background-color: $primary;
+        border-color: #3d5fae;
+        color: $white;
+    }
+
+    .deck-tag-count {
+        color: #a39cab;
+    }
+
+    &.active .deck-tag-count {
+        color: #c9d3ec;
+    }
+
+    .deck-tag-heart {
+        color: #e0566b;
+        font-size: 11px;
+    }
+}
+
+.deck-tag-dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.deck-tag-labels {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.deck-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background-color: #2a2430;
+    color: $body-color;
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+
+.deck-tag-editor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+
+    .deck-tag {
+        font-size: 13px;
+        padding: 2px 2px 2px 10px;
+    }
+}
+
+.deck-tag-remove {
+    border: none;
+    background: none;
+    color: #a39cab;
+    padding: 0 6px;
+    min-height: 22px;
+
+    &:hover {
+        color: $white;
+    }
+}
+
+.deck-tag-add {
+    min-height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px dashed #5a5262;
+    background: none;
+    color: $body-color;
+    font-size: 13px;
+
+    &:hover {
+        border-color: #8a8490;
+    }
+}
+
+.deck-tag-popover {
+    width: 260px;
+    background-color: #221d26;
+    border-color: #4a4252;
+
+    .popover-arrow::after {
+        border-bottom-color: #221d26;
+    }
+
+    .popover-body {
+        padding: 10px;
+        color: $body-color;
+    }
+
+    .form-control {
+        background-color: #15111a;
+        border-color: #3a3340;
+        color: $body-color;
+    }
+}
+
+.deck-tag-options {
+    max-height: 240px;
+    overflow-y: auto;
+    margin-top: 6px;
+}
+
+.deck-tag-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover {
+        background-color: #2a2430;
+    }
+}
+
+.deck-tag-hint {
+    padding: 6px;
+    font-size: 13px;
+    color: #a39cab;
+}
+
+.deck-tag-create {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 8px 6px 4px;
+    border: none;
+    border-top: 1px solid #3a3340;
+    background: none;
+    color: #8fb0ff;
+    font-size: 13px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}

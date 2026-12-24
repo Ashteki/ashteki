@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import DeckSummary from './DeckSummary';
-import { deleteDeck, clearApiStatus, duplicateDeck } from '../../redux/actions';
+import { deleteDeck, clearApiStatus, duplicateDeck, loadDeckTags } from '../../redux/actions';
 import { useDispatch, useSelector } from 'react-redux';
 import ApiStatus from '../Site/ApiStatus';
 import { Decks } from '../../redux/types';
@@ -24,17 +24,20 @@ const ViewDeck = ({ deck, editMode, allowEdit, onDuplicate }) => {
         // highlight cards with dice type
         setMagicHover(die.magic);
     };
-    const handleDeleteClick = () => {
+    // deleting or copying a deck changes the counts on the tag chips
+    const handleDeleteClick = async () => {
         if (confirm('Are you sure you want to delete this deck?')) {
-            dispatch(deleteDeck(deck));
+            await dispatch(deleteDeck(deck));
+            dispatch(loadDeckTags());
         }
     };
     const handleEditClick = () => {
         navigate(`/decks/edit?deckId=${encodeURIComponent(deck._id)}`);
     };
-    const handleDuplicateClick = () => {
-        dispatch(duplicateDeck(deck));
+    const handleDuplicateClick = async () => {
         onDuplicate && onDuplicate();
+        await dispatch(duplicateDeck(deck));
+        dispatch(loadDeckTags());
     };
 
     const apiState = useSelector((state) => {
@@ -63,6 +66,7 @@ const ViewDeck = ({ deck, editMode, allowEdit, onDuplicate }) => {
                     deck={deck}
                     allowEdit={allowEdit}
                     allowFave={!editMode}
+                    allowTags={allowEdit && !editMode && !!deck.username && deck.mode !== 'chimera'}
                     editMode={editMode}
                     onEdit={handleEditClick}
                     onCopy={handleDuplicateClick}

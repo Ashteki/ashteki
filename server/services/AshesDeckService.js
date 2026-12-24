@@ -6,6 +6,10 @@ const Carousel = require('./generator/carousel.js');
 const { loadPrecons } = require('./PreconDataLoader.js');
 const { isRestricted } = require('./ReleaseDates.js');
 
+// limits on a deck's tags (see normalizeTags)
+const MaxTags = 20;
+const MaxTagLength = 30;
+
 class AshesDeckService {
     /**
      * Users' decks are in MongoDB. Precons come from the data/decks files, read once and kept in
@@ -97,6 +101,8 @@ class AshesDeckService {
         let nameSearch = '';
         let pbSearch = '';
         let faveSearch = false;
+        let tagSearch = '';
+        let untaggedSearch = false;
         if (options && options.filter) {
             for (let filterObject of options.filter || []) {
                 if (filterObject.name === 'name') {
@@ -107,6 +113,12 @@ class AshesDeckService {
                 }
                 if (filterObject.name === 'favourite') {
                     faveSearch = filterObject.value === 'true';
+                }
+                if (filterObject.name === 'tag' && typeof filterObject.value === 'string') {
+                    tagSearch = filterObject.value;
+                }
+                if (filterObject.name === 'untagged') {
+                    untaggedSearch = filterObject.value === 'true';
                 }
             }
         }
@@ -120,6 +132,12 @@ class AshesDeckService {
         }
         if (faveSearch) {
             searchFields['favourite'] = true;
+        }
+        if (tagSearch !== '') {
+            searchFields.tags = tagSearch;
+        }
+        if (untaggedSearch) {
+            searchFields['tags.0'] = { $exists: false };
         }
         if (isChimera) {
             searchFields.mode = 'chimera';
@@ -142,6 +160,42 @@ class AshesDeckService {
         }
 
         return this.decks.find(query, { sort: { lastUpdated: -1 } }).toArray();
+    }
+
+    /**
+     * How many of the user's decks (not chimera decks) there are in all, untagged and favourite,
+     * and how many have each tag, the tags in alphabetical order.
+     */
+    async getTagCounts(userName) {
+        const userDecks = { username: userName, mode: { $ne: 'chimera' } };
+        const [rows, total, untagged, favourites] = await Promise.all([
+            this.decks
+                .aggregate([
+                    { $match: userDecks },
+                    { $unwind: '$tags' },
+                    { $group: { _id: '$tags', count: { $sum: 1 } } }
+                ])
+                .toArray(),
+            this.decks.countDocuments(userDecks),
+            this.decks.countDocuments({ ...userDecks, 'tags.0': { $exists: false } }),
+            this.decks.countDocuments({ ...userDecks, favourite: true })
+        ]);
+        const tags = rows
+            .map((row) => ({ name: row._id, count: row.count }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }));
+
+        return { total, untagged, favourites, tags };
+    }
+
+    /**
+     * Replaces a deck's tags. Unlike update, this leaves lastUpdated alone, so tagging a deck
+     * doesn't move it in the deck list.
+     */
+    setTags(id, tags) {
+        return this.decks.updateOne(
+            { _id: toObjectId(id) },
+            { $set: { tags: AshesDeckService.normalizeTags(tags) } }
+        );
     }
 
     create(deck) {
@@ -272,7 +326,10 @@ class AshesDeckService {
                 restricted: deck.restricted
             });
         } else {
-            properties = Object.assign(properties, { username: deck.username });
+            properties = Object.assign(properties, {
+                username: deck.username,
+                tags: AshesDeckService.normalizeTags(deck.tags)
+            });
         }
         return properties;
     }
@@ -352,5 +409,33 @@ class AshesDeckService {
         return deck;
     }
 }
+
+/**
+ * A deck's tags as they are saved: strings, trimmed, with each run of spaces made one, at most
+ * MaxTagLength characters, without blanks or repeats (ignoring case: the first spelling stays),
+ * and at most MaxTags of them. Anything that isn't an array of strings gives no tags.
+ */
+AshesDeckService.normalizeTags = function (tags) {
+    if (!Array.isArray(tags)) {
+        return [];
+    }
+
+    const result = [];
+    const seen = new Set();
+    for (const tag of tags) {
+        if (typeof tag !== 'string') {
+            continue;
+        }
+
+        const name = tag.trim().replace(/\s+/g, ' ').slice(0, MaxTagLength).trim();
+        const key = name.toLowerCase();
+        if (name && !seen.has(key) && result.length < MaxTags) {
+            seen.add(key);
+            result.push(name);
+        }
+    }
+
+    return result;
+};
 
 module.exports = AshesDeckService;

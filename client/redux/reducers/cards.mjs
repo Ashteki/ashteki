@@ -128,6 +128,15 @@ const cardsSlice = createSlice({
                 changeDeck(state, action.response.deckId, (deck) => {
                     deck.favourite = action.response.isFave;
                 });
+            })
+            .addCase(Decks.DeckTagsReceived, (state, action) => {
+                const { total, untagged, favourites, tags } = action.response;
+                state.deckTags = { total, untagged, favourites, tags };
+            })
+            .addCase(Decks.DeckTagsSet, (state, action) => {
+                changeDeck(state, action.response.deckId, (deck) => {
+                    deck.tags = action.response.tags;
+                });
             });
     }
 });

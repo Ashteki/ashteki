@@ -275,6 +275,39 @@ module.exports.init = function (server, options = {}) {
         })
     );
 
+    // How many of the user's decks have each tag, for the deck list's tag buttons
+    server.get(
+        '/api/decks/tags',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const counts = await deckService.getTagCounts(req.user.username);
+
+            res.send({ success: true, ...counts });
+        })
+    );
+
+    // Replaces one of the user's deck's tags
+    server.put(
+        '/api/decks/:id/tags',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const deck = await deckService.getById(req.params.id);
+
+            if (!deck) {
+                return res.status(404).send({ message: 'No such deck' });
+            }
+
+            if (deck.username !== req.user.username) {
+                return res.status(401).send({ message: 'Unauthorized' });
+            }
+
+            const tags = AshesDeckService.normalizeTags(req.body.tags);
+            await deckService.setTags(req.params.id, tags);
+
+            res.send({ success: true, deckId: deck._id, tags });
+        })
+    );
+
     server.get(
         '/api/decks/:id',
         passport.authenticate('jwt', { session: false }),

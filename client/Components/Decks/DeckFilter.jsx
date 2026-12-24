@@ -71,25 +71,28 @@ const DeckFilter = ({
                         </Form.Control>
                     </Form.Group>
 
-                    <Form.Group as={Col} controlId='favourite' xs='1' className='fave-hdr'>
-                        <FontAwesomeIcon icon={faHeart} title='Favourites' />
-                        <Form.Check // prettier-ignore
-                            type='switch'
-                            id='custom-switch'
-                            onChange={handleFaveChange}
-                        />
-                    </Form.Group>
+                    {/* the user's decks pages show favourites as a tag chip instead */}
+                    {handleFaveChange && (
+                        <Form.Group as={Col} controlId='favourite' xs='1' className='fave-hdr'>
+                            <FontAwesomeIcon icon={faHeart} title='Favourites' />
+                            <Form.Check // prettier-ignore
+                                type='switch'
+                                id='custom-switch'
+                                onChange={handleFaveChange}
+                            />
+                        </Form.Group>
+                    )}
                     {showButtons && (
                         <>
-                            <Form.Group as={Col} controlId='pageSize' xs='1'>
-                                <Form.Select
-                                    onChange={(e) => onPageSizeChange && onPageSizeChange(e)}
-                                >
-                                    <option value='10'>10</option>
-                                    <option value='20'>20</option>
-                                    <option value='30'>30</option>
-                                </Form.Select>
-                            </Form.Group>
+                            {onPageSizeChange && (
+                                <Form.Group as={Col} controlId='pageSize' xs='1'>
+                                    <Form.Select onChange={onPageSizeChange}>
+                                        <option value='10'>10</option>
+                                        <option value='20'>20</option>
+                                        <option value='30'>30</option>
+                                    </Form.Select>
+                                </Form.Group>
+                            )}
                             <Form.Group as={Col} xs='3'>
                                 {mode !== 'chimera' && (
                                     <Link className='btn btn-primary' to='/decks/import'>

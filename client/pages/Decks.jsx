@@ -5,7 +5,7 @@ import DeckList from '../Components/Decks/DeckList';
 import ViewDeck from '../Components/Decks/ViewDeck';
 import ApiStatus from '../Components/Site/ApiStatus';
 import { Decks } from '../redux/types';
-import { clearApiStatus, loadDecks, selectDeck } from '../redux/actions';
+import { clearApiStatus, loadDeckTags, loadDecks, selectDeck } from '../redux/actions';
 import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
 import DeckTypeInfo from '../Components/Decks/DeckTypeInfo';
 import DeckFilter from '../Components/Decks/DeckFilter';
@@ -13,6 +13,9 @@ import debounce from 'lodash.debounce';
 import './Decks.scss';
 import { PaginationControl } from 'react-bootstrap-pagination-control';
 import DeckListEx from '../Components/Decks/DeckListEx';
+import { DeckTagChips } from '../Components/Decks/DeckTags.jsx';
+import { AllDecks, choiceFilters, validChoice } from '../Components/Decks/deckTagRules.mjs';
+import { Form } from 'react-bootstrap';
 
 const DecksComponent = () => {
     const dispatch = useDispatch();
@@ -64,24 +67,37 @@ const DecksComponent = () => {
     const ascendancyDecks = available(allDecks.ascendancyDecks);
     const [pbFilter, setPbFilter] = useState('');
     const [nameFilter, setNameFilter] = useState('');
-    const [showFaves, setShowFaves] = useState(false);
+    const [tagChoice, setTagChoice] = useState(AllDecks);
     const [pageNumber, setPageNumber] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
-    const { numDecks, selectedDeck, deckReload } = useSelector(
+    const { numDecks, selectedDeck, deckReload, deckTags } = useSelector(
         (state) => ({
             numDecks: state.cards.numDecks,
             selectedDeck: state.cards.selectedDeck,
-            deckReload: state.cards.deckReload
+            deckReload: state.cards.deckReload,
+            deckTags: state.cards.deckTags
         }),
         shallowEqual
     );
+
+    // ViewDeck and DeckHeader load the counts again when a deck is copied, deleted or favourited
+    useEffect(() => {
+        dispatch(loadDeckTags());
+    }, [dispatch, deckReload]);
+
+    // a tag that no deck has any more (its last deck untagged or deleted) shows all decks again
+    useEffect(() => {
+        if (deckTags) {
+            setTagChoice((choice) => validChoice(choice, deckTags));
+        }
+    }, [deckTags]);
 
     useEffect(() => {
         const filter = [
             { name: 'pb', value: pbFilter },
             { name: 'name', value: nameFilter },
-            { name: 'favourite', value: showFaves }
+            ...choiceFilters(tagChoice)
         ];
         const pagingDetails = {
             pageSize: pageSize,
@@ -95,7 +111,7 @@ const DecksComponent = () => {
     }, [
         nameFilter,
         pbFilter,
-        showFaves,
+        tagChoice,
         dispatch,
         deckReload,
         standaloneDecks,
@@ -113,8 +129,9 @@ const DecksComponent = () => {
         setPbFilter(event.target.value);
     };
 
-    const handleFaveChange = () => {
-        setShowFaves(!showFaves);
+    const onTagChoice = (choice) => {
+        setTagChoice(choice);
+        setPageNumber(1);
     };
     const onPageClick = (page) => {
         setPageNumber(page);
@@ -181,10 +198,9 @@ const DecksComponent = () => {
                                     <DeckFilter
                                         onNameChange={onNameChange}
                                         onPbChange={onPbChange}
-                                        handleFaveChange={handleFaveChange}
                                         showButtons={true}
-                                        onPageSizeChange={(e) => setPageSize(e.target.value)}
                                     />
+                                    <DeckTagChips choice={tagChoice} onChange={onTagChoice} />
                                 </Col>
                             </Row>
                             <Row>
@@ -206,6 +222,20 @@ const DecksComponent = () => {
                                                 }}
                                                 ellipsis={1}
                                             />
+                                            <Form.Select
+                                                size='sm'
+                                                className='page-size'
+                                                aria-label='Decks per page'
+                                                value={pageSize}
+                                                onChange={(e) => {
+                                                    setPageSize(Number(e.target.value));
+                                                    setPageNumber(1);
+                                                }}
+                                            >
+                                                <option value='10'>10 per page</option>
+                                                <option value='20'>20 per page</option>
+                                                <option value='30'>30 per page</option>
+                                            </Form.Select>
                                         </div>
                                     )}
                                 </Col>

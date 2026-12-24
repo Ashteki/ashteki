@@ -57,7 +57,8 @@ export function duplicateDeck(deck) {
     const newDeck = Object.assign({}, deck);
     newDeck._id = null;
     newDeck.name = deck.name + ' (Copy)';
-    var str = getDeckJson(newDeck);
+    // a copy of one of the user's decks keeps its tags
+    var str = getDeckJson(newDeck, { tags: deck.tags });
 
     return {
         types: ['DUPLICATE_DECK', 'DECK_DUPLICATED'],
@@ -97,8 +98,29 @@ export function setFavourite(deck, value) {
     };
 }
 
-function getDeckJson(deck) {
+// How many of the user's decks have each tag, for the tag chips
+export function loadDeckTags() {
+    return {
+        types: [Decks.RequestDeckTags, Decks.DeckTagsReceived],
+        APIParams: { url: '/api/decks/tags', cache: false }
+    };
+}
+
+// Replaces one of the user's deck's tags. Resolves to the response, with the saved tags as `tags`.
+export function setDeckTags(deck, tags) {
+    return {
+        types: [Decks.SetDeckTags, Decks.DeckTagsSet],
+        APIParams: {
+            url: `/api/decks/${encodeURIComponent(deck._id)}/tags`,
+            type: 'PUT',
+            data: JSON.stringify({ tags })
+        }
+    };
+}
+
+function getDeckJson(deck, extra = {}) {
     const saveDeck = {
+        ...extra,
         deckName: deck.name,
         phoenixborn: formatCards(deck.phoenixborn),
         cards: formatCards(deck.cards),

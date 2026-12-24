@@ -6,6 +6,7 @@ import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { selectDeck } from '../../redux/actions';
 import { PatreonStatus } from '../../types';
 import DeckDice from './DeckDice';
+import { DeckTagLabels } from './DeckTags.jsx';
 import './DeckList.scss';
 
 const DeckList = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection }) => {
@@ -68,6 +69,7 @@ const DeckList = ({ decks, onDeckSelected, showWinRate, allowInvalidSelection })
                                     {icon}
                                     <br />
                                     {dice}
+                                    <DeckTagLabels tags={d.tags} />
                                     {d.premium && !allowPremium && (
                                         <div className='premium-lozenge'>
                                             <FontAwesomeIcon icon={faLock} />
