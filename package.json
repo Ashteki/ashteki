@@ -62,7 +62,7 @@
         "lodash.debounce": "^4.0.8",
         "mongodb": "^6.22.0",
         "motion": "^12.40.0",
-        "node-mailjet": "^6.0.9",
+        "node-mailjet": "^6.0.11",
         "passport": "^0.6.0",
         "passport-jwt": "^4.0.0",
         "prop-types": "^15.6.0",
