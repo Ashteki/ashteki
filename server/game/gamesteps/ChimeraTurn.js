@@ -34,7 +34,9 @@ class ChimeraTurn extends DummyTurn {
                 this.player.behaviourRoll = d12Roll;
                 const context = this.game.getFrameworkContext(this.player);
 
-                const rolledRageDie = result.event.childEvent.dice[0];
+                // the die as rolled: a full pool of non-basic dice is reset to basic
+                // (and gains a Red Rains token) before this step runs
+                const rolledRageDie = result.event.childEvent.diceCopyAfterRoll[0];
                 const clonedRageDie = result.event.childEvent.diceCopy[0];
                 // get actions from behaviour card and queue
                 const behaviour = this.player.behaviour.getBehaviour(

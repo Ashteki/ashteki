@@ -29,7 +29,7 @@ describe('Chimera dice interations', function () {
             this.player2.dicepool[0].level = 'power';
             this.player2.dicepool[1].level = 'power';
             this.player2.dicepool[2].level = 'power';
-            this.player2.dicepool[3].level = 'power';
+            // Corpse of Viros raises the fourth at the start of its turn
             expect(this.huntingInstincts.facedown).toBe(true);
         });
 
@@ -40,8 +40,14 @@ describe('Chimera dice interations', function () {
             this.player1.endTurn();
             // informs real player of behaviour roll
 
-            expect(this.player2.dicepool.every((d) => d.level === 'basic'));
+            expect(this.player2.dicepool.every((d) => d.level === 'basic')).toBe(true);
             expect(this.player2.phoenixborn.redRains).toBe(1);
+            // the alert shows the die as rolled (power), not as reset (basic)
+            const rollControl = this.player1
+                .currentPrompt()
+                .controls.find((c) => c.type === 'targeting');
+            expect(rollControl.source.level).toBe('basic');
+            expect(rollControl.targets[0].level).toBe('power');
             this.player1.clickPrompt('Ok');
 
             expect(this.huntingInstincts.facedown).toBe(false);
