@@ -1091,12 +1091,13 @@ class Lobby {
 
         logger.info(`${socket.user.username} closed game ${game.id} (${game.name}) forcefully`);
 
-        if (!game.started) {
-            delete this.games[game.id];
-        } else {
+        // a started game is closed on its node too, but leaves the lobby now: a node that
+        // doesn't have the game (or has gone) never answers, and the game would stay listed
+        if (game.started) {
             this.router.closeGame(game);
         }
 
+        delete this.games[game.id];
         this.broadcastGameMessage('removegame', game);
     }
 
