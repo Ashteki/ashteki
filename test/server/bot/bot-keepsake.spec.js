@@ -25,8 +25,16 @@ describe('Bot Keepsake', function () {
         beforeEach(setup(0));
 
         it('does not use it, as it would deal no damage', function () {
+            // Surprise! is used, so nothing fills it
+            this.victoriaGlassfire.exhaust();
             this.player1.endTurn();
             expect(this.keepsake.location).toBe('spellboard');
+        });
+
+        it('fills it with Surprise!, then uses it to destroy a unit', function () {
+            this.player1.endTurn();
+            expect(this.keepsake.location).toBe('discard');
+            expect(this.ironWorker.location).toBe('discard');
         });
     });
 

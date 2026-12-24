@@ -1,5 +1,7 @@
 const { Level } = require('../../constants');
 const BotDiceLowering = require('./BotDiceLowering');
+const { BoardModel } = require('./BotEvaluation');
+const BotReroll = require('./BotReroll');
 
 class BotDicePromptStrategy {
     constructor(player) {
@@ -10,7 +12,7 @@ class BotDicePromptStrategy {
     execute(prompt) {
         let selectPool = [];
         // select dice depending on what it's for
-        const numDice = prompt.properties.numDice;
+        const numDice = diceCount(prompt);
         if (prompt.properties.owner === 'self' && lowersDice(prompt) && forced(prompt)) {
             // a die it must lower (Star Prison on its unit: a class die each turn, or the
             // prison is discarded only when it has none): any legal die, class before power
@@ -25,6 +27,26 @@ class BotDicePromptStrategy {
             // each damage it prevents), never more than the damage pending
             const legal = prompt.selector.getAllLegalTargets(prompt.context);
             selectPool = ownDiceToLower(legal, Math.min(numDice, pendingDamage(prompt.context)));
+        } else if (
+            prompt.properties.owner === 'self' &&
+            rerollsDice(prompt) &&
+            forced(prompt) &&
+            opponentRerolls(this.player)
+        ) {
+            // its own dice it must re-roll (after Surprise!), the lowest levels first
+            const legal = prompt.selector.getAllLegalTargets(prompt.context);
+            selectPool = BotReroll.ownDice(legal, numDice);
+        } else if (
+            prompt.properties.owner === 'opponent' &&
+            rerollsDice(prompt) &&
+            opponentRerolls(this.player)
+        ) {
+            // the opposing dice worth re-rolling, as the action scorer counted them (costs are
+            // paid before targets are chosen, so the bot's ready dice are those it has left)
+            const legal = prompt.selector.getAllLegalTargets(prompt.context);
+            const model = BoardModel.fromPlayer(this.player);
+            const own = this.player.dice.filter((die) => !die.exhausted);
+            selectPool = BotReroll.choose(this.player, legal, own, numDice, model).dice;
         } else if (prompt.properties.owner === 'self' && resolvesDice(prompt)) {
             // dice whose powers it resolves (Rayward Recruit, Blessing of Lightning: exhausted
             // divine dice): as many of the legal dice as the prompt takes, as the action scorer
@@ -51,6 +73,16 @@ class BotDicePromptStrategy {
         // prompt.source is card
         prompt.fireOnSelect();
     }
+}
+
+// how many dice the prompt takes: some cards give it as a function (Shadow Spirit's Trickery)
+function diceCount(prompt) {
+    const count = prompt.properties.numDice;
+    return typeof count === 'function' ? count(prompt.context) : count;
+}
+
+function opponentRerolls(player) {
+    return !!(player.profile && player.profile.opponentRerolls);
 }
 
 // a prompt that must take exactly its number of dice when it can: no choice is left to make

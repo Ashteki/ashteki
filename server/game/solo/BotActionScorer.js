@@ -15,6 +15,8 @@ const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./B
 const BotControllerHarm = require('./BotControllerHarm');
 const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
+const BotReroll = require('./BotReroll');
+const Dice = require('../dice');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 const { abilityCount, preventsAllDamage } = require('./BotCombat');
 
@@ -480,6 +482,7 @@ class BotActionScorer {
         }
 
         model.me.spells.add(card.name);
+        result.extra += BotReroll.tokenSpellValue(this.player, card, model);
         if (this.summonUses()) {
             result.extra += this.summonUsesValue(card);
             return;
@@ -661,7 +664,10 @@ class BotActionScorer {
         let step = then;
         if (typeof then === 'function') {
             try {
-                step = then(context);
+                // the dice the step before chose, for a step that counts them (Surprise!)
+                step = then(
+                    this.opponentRerolls() ? diceContext(context, result.chosenDice) : context
+                );
             } catch (error) {
                 this.unreadThen(result, 'then step built from the step before');
                 return;
@@ -1126,6 +1132,37 @@ class BotActionScorer {
         result.known = true;
     }
 
+    opponentRerolls() {
+        return !!(this.player.profile && this.player.profile.opponentRerolls);
+    }
+
+    /**
+     * With opponentRerolls: a target that re-rolls the opponent's dice (Surprise!), with the dice
+     * BotReroll chooses, as the bot's dice prompt then does. The re-roll of its own dice that
+     * follows is worked out here too, as how many to choose depends on it, and added when the
+     * 'then' step is read.
+     */
+    applyOpponentReroll(target, context, model, result) {
+        const cost = ((context.ability && context.ability.cost) || [])
+            .filter((c) => typeof c.getDiceReq === 'function')
+            .flatMap((c) => c.getDiceReq(context));
+        const ready = this.player.dice.filter((die) => !die.exhausted);
+        const spent = Dice.matchDice(ready, cost, true);
+        const choice = BotReroll.choose(
+            this.player,
+            target.selector.getAllLegalTargets(context),
+            ready.filter((die) => !spent.includes(die)),
+            target.properties.numDice,
+            model
+        );
+        result.extra +=
+            choice.value - BotReroll.tokensForgone(this.player, choice.dice.length, model);
+        result.ownReroll = choice.ownValue;
+        result.chosenDice = choice.dice;
+        result.skipped = choice.dice.length === 0;
+        result.known = true;
+    }
+
     applyTarget(target, context, model, result) {
         const allActions = [].concat(target.properties.gameAction || []);
         const gameActions = allActions.filter((a) => !this.attachesNothing(a, context));
@@ -1133,6 +1170,22 @@ class BotActionScorer {
             // the engine lets the ability be used all the same
             result.known = true;
             result.skipped = true;
+            return;
+        }
+
+        const rerolls =
+            this.opponentRerolls() &&
+            target instanceof AbilityTargetDie &&
+            gameActions.length > 0 &&
+            gameActions.every((a) => a.name === 'rerollDice');
+        if (rerolls && target.properties.owner === 'opponent') {
+            this.applyOpponentReroll(target, context, model, result);
+            return;
+        }
+
+        if (rerolls && target.properties.owner === 'self' && result.ownReroll !== undefined) {
+            result.extra += result.ownReroll;
+            result.known = true;
             return;
         }
 

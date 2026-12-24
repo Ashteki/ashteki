@@ -196,6 +196,16 @@ const Profiles = {
         // nosuchmethod's report (December 2026): Shattering Fist discarded Ice Buff with only a
         // concealed Stormwind Sniper to hit, so nothing took the 3 wounds
         payoffCosts: true,
+        // the opponent's dice an ability re-rolls (Victoria Glassfire's Surprise!) are its power
+        // dice, then class, as many as are worth the bot's own re-roll that follows (its basic
+        // dice first), and the ability is scored by those dice (BotReroll). nosuchmethod's report
+        // (December 2026): Bound Soul used Surprise! each round and re-rolled 0 dice
+        opponentRerolls: true,
+        // Keepsake's status tokens count for half the damage they would do, when a re-roll gains
+        // them and when the spell is set out with an ability in play to fill it; the bot sets it
+        // out before it re-rolls (BotReroll). nosuchmethod's report (December 2026): Keepsake was
+        // set out after Surprise! and never got a token
+        tokenSpells: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -339,6 +349,10 @@ const Experiments = {
     // a first step that pays for the next counts as a gain when it cannot be read, as before
     // payoffCosts
     payoffIgnored: { payoffCosts: false },
+    // Surprise! scored a flat 1 and re-rolling nothing, as before opponentRerolls
+    rerollsFlat: { opponentRerolls: false },
+    // Keepsake a ready spell like any other, as before tokenSpells
+    tokensIgnored: { tokenSpells: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // units with no attack never attack, Group Tactics or not, as before groupTactics
