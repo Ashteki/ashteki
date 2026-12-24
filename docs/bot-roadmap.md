@@ -154,6 +154,7 @@ Results are the experiment's wins against the default of the time (Adventuring P
 | 2026-12-23 | focusAbilities (nosuchmethod: Resonance on Summon Vampire Bat Swarm; a bug fix)                                      | not benchmarked; `focusFlat`                                     |
 | 2026-12-23 | powerPayoffs (nosuchmethod: focused Cerulean Diver book paid with class dice, no ping)                               | not benchmarked; `powerPayoffsIgnored`                           |
 | 2026-12-23 | turnEffects (nosuchmethod: Full Moon after the main action; paired with an attack)                                   | not benchmarked; `turnEffectsFlat`                               |
+| 2026-12-24 | payoffCosts (nosuchmethod: Shattering Fist discarded Ice Buff with nothing to wound)                                 | not benchmarked; `payoffIgnored`                                 |
 
 ### Not in default
 

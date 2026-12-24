@@ -4,6 +4,7 @@ const Die = require('../Die');
 const SequentialForEachAction = require('../GameActions/SequentialForEachAction');
 const { preventsAllDamage, preventsOnce } = require('./BotCombat');
 const BotControllerHarm = require('./BotControllerHarm');
+const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 
@@ -124,6 +125,10 @@ class BotChoicePolicy {
                     return { card, score: BotFocus.hasFocusAbility(card) ? 1 : -1 };
                 }
 
+                if (this.discardsAlteration(actions, card)) {
+                    return { card, score: this.scoreAlterationDiscard(card) };
+                }
+
                 const boost = this.turnBoostOn(actions, context, targetName, card);
                 if (boost !== null) {
                     // with turnEffects: an attack boost for the turn goes on the unit it adds most
@@ -149,6 +154,52 @@ class BotChoicePolicy {
                 return { card, score };
             })
             .sort((a, b) => b.score - a.score);
+    }
+
+    payoffCosts() {
+        return !!(this.player.profile && this.player.profile.payoffCosts);
+    }
+
+    // with payoffCosts: whether the actions take an alteration off its unit or phoenixborn
+    discardsAlteration(actions, card) {
+        return (
+            this.payoffCosts() &&
+            actions.length > 0 &&
+            actions.every((a) => BotAlterationLoss.DiscardingActions.includes(a.name)) &&
+            BotAlterationLoss.isAttached(card)
+        );
+    }
+
+    /**
+     * What an alteration leaving play does for its unit or phoenixborn: 'help' when it harmed it
+     * (Regress), 'harm' when it helped it (Ice Buff) or the bot cannot tell.
+     */
+    alterationDiscardEffect(upgrade) {
+        if (BotAlterationLoss.onUnit(upgrade)) {
+            const change = BotAlterationLoss.valueWithout(upgrade, (e) =>
+                this.attachedEffectWeight(e)
+            );
+            if (change !== 0) {
+                return change > 0 ? 'help' : 'harm';
+            }
+        }
+
+        return this.classifyAlteration(upgrade) === 'harm' ? 'help' : 'harm';
+    }
+
+    /**
+     * With payoffCosts: an alteration to discard, judged by the unit it is on, not as a card of
+     * its controller's: the bot is glad to lose a harmful one (Regress) from its own unit, and
+     * gives up the helpful one its unit misses least when it has to.
+     */
+    scoreAlterationDiscard(upgrade) {
+        const wanted =
+            (upgrade.parent.controller === this.player) ===
+            (this.alterationDiscardEffect(upgrade) === 'help');
+        const size = BotAlterationLoss.onUnit(upgrade)
+            ? Math.abs(BotAlterationLoss.valueWithout(upgrade, (e) => this.attachedEffectWeight(e)))
+            : 0;
+        return wanted ? 10 + size : -10 - size;
     }
 
     // the damage a dealDamage action (named 'damage') deals, when it is a fixed number; read

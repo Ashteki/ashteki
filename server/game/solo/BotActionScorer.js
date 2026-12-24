@@ -12,6 +12,7 @@ const BotChoicePolicy = require('./BotChoicePolicy');
 const BotCoverage = require('./BotCoverage');
 const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./BotEvaluation');
 const BotControllerHarm = require('./BotControllerHarm');
+const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 const { abilityCount, preventsAllDamage } = require('./BotCombat');
@@ -170,7 +171,9 @@ class BotActionScorer {
                 !result.unknown &&
                 evaluate(after, weights) === evaluate(before, weights));
         const cardCost = this.applyCosts(action, after, context);
-        if (!context && this.summonUses() && expires(action) && !nothing) {
+        // with payoffCosts, a use whose cost pays for nothing is not worth taking for fear of
+        // losing it
+        if (!context && this.summonUses() && expires(action) && !nothing && !result.noPayoff) {
             const bonus = this.player.profile.expiringUse;
             result.extra += typeof bonus === 'number' ? bonus : ExpiringUse;
         }
@@ -591,12 +594,25 @@ class BotActionScorer {
         }
 
         if (readThen) {
+            const before = result.paid && this.payoffCosts() ? this.standing(model, result) : null;
             this.applyThen(then, context, model, result, depth + 1);
+            if (before !== null && this.standing(model, result) <= before) {
+                result.noPayoff = true;
+            }
         } else if (result.followedBy) {
             result.gaps.push('then step left out');
         }
 
         Object.assign(result, outer);
+    }
+
+    payoffCosts() {
+        return !!(this.player.profile && this.player.profile.payoffCosts);
+    }
+
+    // what the ability has done so far, to tell whether a further step adds anything
+    standing(model, result) {
+        return evaluate(model, this.weights()) + result.extra + (result.unknown ? UnknownScore : 0);
     }
 
     // a 'then' step not read; when a harmful choice paid for it, the whole ability is unknown
@@ -1198,7 +1214,84 @@ class BotActionScorer {
         const targetContext = this.policy.contextFor(context, target.name, best.card);
         for (const gameAction of gameActions) {
             readProperties(gameAction, targetContext);
-            this.applyCardAction(gameAction, best.card, targetContext, model, result);
+            if (paid && this.payoffCosts()) {
+                this.applyPaidCost(gameAction, best.card, targetContext, model, result);
+            } else {
+                this.applyCardAction(gameAction, best.card, targetContext, model, result);
+            }
+        }
+    }
+
+    /**
+     * With payoffCosts: a harmful first step that pays for the 'then' steps, counted as a cost
+     * they must outweigh. One the scorer cannot read costs a little; it is not a gain, as an
+     * effect it cannot read otherwise is.
+     */
+    applyPaidCost(gameAction, card, context, model, result) {
+        const name = gameAction.name;
+        if (
+            card.type === CardType.ReadySpell &&
+            card.location === 'spellboard' &&
+            BotAlterationLoss.DiscardingActions.includes(name)
+        ) {
+            // one of its own ready spells (Ethias Hollowbrook's Erase); another copy stays
+            if (this.player.spellboard.filter((c) => c.name === card.name).length === 1) {
+                model.me.spells.delete(card.name);
+            } else {
+                result.extra -= FocusValue;
+            }
+
+            result.known = true;
+            return;
+        }
+
+        const unknown = result.unknown;
+        this.applyCardAction(gameAction, card, context, model, result);
+        if (result.unknown && !unknown) {
+            result.unknown = false;
+            result.extra -= UnknownScore;
+            result.known = true;
+        }
+    }
+
+    /**
+     * With payoffCosts: an alteration discarded from its unit or phoenixborn, by what the unit
+     * is without it. A harmful fleeting one (Regress) on the bot's own unit is gone at the end
+     * of the round anyway, so losing it is worth only what it adds to an attack this round.
+     */
+    applyAlterationDiscard(upgrade, model, result) {
+        const found = model.find(upgrade.parent);
+        if (!found) {
+            unread(result, 'discard of an alteration on a card not on the board');
+            return;
+        }
+
+        result.known = true;
+        const mine = found.side === model.me;
+        const helped = this.policy.alterationDiscardEffect(upgrade) === 'help';
+        const flat = mine === helped ? EffectBonus : -EffectBonus;
+        if (!found.unit) {
+            result.extra += flat;
+            result.flats.push('alteration discarded from a phoenixborn');
+            return;
+        }
+
+        const change = BotAlterationLoss.changeWithout(upgrade);
+        if (mine && helped && this.fleetingAlterations() && isFleeting(upgrade)) {
+            result.extra += this.fleetingAttackGain(found.unit.card, change.attack);
+            return;
+        }
+
+        found.unit.attack = Math.max(0, found.unit.attack + change.attack);
+        found.unit.life += change.life;
+        if (change.readies) {
+            found.unit.exhausted = false;
+        }
+
+        if (change.attack === 0 && change.life === 0 && !change.readies) {
+            // no change the model has a number for
+            result.extra += flat;
+            result.flats.push('alteration discarded');
         }
     }
 
@@ -1216,6 +1309,11 @@ class BotActionScorer {
             result.extra += EffectBonus;
             result.flats.push('die attached');
             result.known = true;
+            return;
+        }
+
+        if (this.policy.discardsAlteration([gameAction], card)) {
+            this.applyAlterationDiscard(card, model, result);
             return;
         }
 

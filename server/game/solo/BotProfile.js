@@ -189,6 +189,13 @@ const Profiles = {
         // a cost that discards a card from hand (Summon Black Coil, Ransom) costs as a card
         // played from hand does, 0.25 a card (BotActionScorer.discardCost); the user's request
         discardCosts: true,
+        // a harmful first step that pays for the steps after it is a cost they must outweigh,
+        // and with nothing to gain from them the play is not worth making; an alteration
+        // discarded is judged by what its unit is without it (BotAlterationLoss), so losing a
+        // helpful one (Ice Buff) costs and losing a harmful one (Regress) gains, payoff or not.
+        // nosuchmethod's report (December 2026): Shattering Fist discarded Ice Buff with only a
+        // concealed Stormwind Sniper to hit, so nothing took the 3 wounds
+        payoffCosts: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -329,6 +336,9 @@ const Experiments = {
     alterationsIgnored: { alterationActions: false },
     // discard costs count nothing, as before discardCosts
     discardFree: { discardCosts: false },
+    // a first step that pays for the next counts as a gain when it cannot be read, as before
+    // payoffCosts
+    payoffIgnored: { payoffCosts: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // units with no attack never attack, Group Tactics or not, as before groupTactics
