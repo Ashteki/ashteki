@@ -28,8 +28,8 @@ const cardTypeIcons = {
 
 const deckTypes = [
     { value: 'player', label: 'Player cards' },
-    { value: 'chimera', label: 'Chimera Cards' },
-    { value: 'dragonborn', label: 'Dragonborn Cards' }
+    { value: 'dragonborn', label: 'Dragonborn Cards' },
+    { value: 'chimera', label: 'Chimera Cards' }
 ];
 
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
