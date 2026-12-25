@@ -6,7 +6,7 @@ import './Decks.scss';
 
 // The decks page: its headings, which are links, above the section for the current URL
 const Decks = ({ children }) => (
-    <div className='decks-container full-height'>
+    <div className='full-height'>
         <div className='lobby-card'>
             <ButtonGroup as='nav' role='navigation' className='decks-sections' aria-label='Decks'>
                 <NavLink className='btn btn-primary' to='/decks' end>
