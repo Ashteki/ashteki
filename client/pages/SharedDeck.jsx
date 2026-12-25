@@ -66,7 +66,7 @@ function SharedDeck({ shareId }) {
     const isChimera = deck.mode === 'chimera';
     const handleCopy = async () => {
         setCopying(true);
-        const response = await dispatch(saveDeck({ ...deck, _id: undefined }));
+        const response = await dispatch(saveDeck({ ...deck, _id: undefined }, { shareId }));
         setCopying(false);
         if (response) {
             navigate(isChimera ? '/decks/chimera' : '/decks');

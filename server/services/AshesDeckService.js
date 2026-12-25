@@ -10,6 +10,10 @@ const { isRestricted } = require('./ReleaseDates.js');
 const MaxTags = 20;
 const MaxTagLength = 30;
 
+// Decks are read without the id of the deck they were copied from: they are sent to their owner and
+// to games, and another user's deck id isn't theirs to know (see docs/published-decks.md)
+const deckProjection = { 'copiedFrom.deckId': 0 };
+
 class AshesDeckService {
     /**
      * Users' decks are in MongoDB. Precons come from the data/decks files, read once and kept in
@@ -59,10 +63,12 @@ class AshesDeckService {
     }
 
     getById(id) {
-        return this.decks.findOne({ _id: toObjectId(id) }).catch((err) => {
-            logger.error('Unable to fetch deck', err);
-            throw new Error('Unable to fetch deck ' + id);
-        });
+        return this.decks
+            .findOne({ _id: toObjectId(id) }, { projection: deckProjection })
+            .catch((err) => {
+                logger.error('Unable to fetch deck', err);
+                throw new Error('Unable to fetch deck ' + id);
+            });
     }
 
     getByAshesLiveUuid(id) {
@@ -145,7 +151,7 @@ class AshesDeckService {
             searchFields.mode = { $ne: 'chimera' };
         }
 
-        return await this.decks.find(searchFields).toArray();
+        return await this.decks.find(searchFields, { projection: deckProjection }).toArray();
     }
 
     /**
@@ -198,11 +204,31 @@ class AshesDeckService {
         );
     }
 
-    create(deck) {
-        let properties = this.getDeckProperties(deck);
+    /**
+     * Saves a new deck. share is the snapshot it was copied from, if it was: the deck keeps a record
+     * of it (copiedFrom), which update leaves alone. The record has the deck and user as well as the
+     * shareId because the snapshot can be deleted.
+     */
+    async create(deck, share) {
+        const properties = this.getDeckProperties(deck);
+        if (share) {
+            properties.copiedFrom = {
+                shareId: share.shareId,
+                deckId: share.deckId,
+                username: share.username
+            };
+        }
 
         // insertOne gives properties its _id
-        return this.decks.insertOne(properties).then(() => properties);
+        await this.decks.insertOne(properties);
+
+        if (share) {
+            // as deckProjection does
+            const { shareId, username } = properties.copiedFrom;
+            return { ...properties, copiedFrom: { shareId, username } };
+        }
+
+        return properties;
     }
 
     async import(user, deck, resync = false) {

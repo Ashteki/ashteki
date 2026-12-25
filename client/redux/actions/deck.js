@@ -137,8 +137,9 @@ function getDeckJson(deck, extra = {}) {
     return JSON.stringify(saveDeck);
 }
 
-export function saveDeck(deck) {
-    var str = getDeckJson(deck);
+// extra: more fields for the request, e.g. the shareId of the shared deck a new deck is a copy of
+export function saveDeck(deck, extra) {
+    var str = getDeckJson(deck, extra);
 
     return {
         types: [Decks.SaveDeck, Decks.DeckSaved],

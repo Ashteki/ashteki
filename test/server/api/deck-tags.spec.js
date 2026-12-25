@@ -81,7 +81,7 @@ describe('AshesDeckService tags', function () {
             ]
         });
 
-        expect(this.collection.find).toHaveBeenCalledWith({
+        expect(this.collection.find.calls.mostRecent().args[0]).toEqual({
             username: 'someone',
             mode: { $ne: 'chimera' },
             tags: 'Tournament'
@@ -93,7 +93,7 @@ describe('AshesDeckService tags', function () {
             filter: [{ name: 'tag', value: { $ne: '' } }]
         });
 
-        expect(this.collection.find).toHaveBeenCalledWith({
+        expect(this.collection.find.calls.mostRecent().args[0]).toEqual({
             username: 'someone',
             mode: { $ne: 'chimera' }
         });
@@ -104,7 +104,7 @@ describe('AshesDeckService tags', function () {
             filter: [{ name: 'untagged', value: 'true' }]
         });
 
-        expect(this.collection.find).toHaveBeenCalledWith({
+        expect(this.collection.find.calls.mostRecent().args[0]).toEqual({
             username: 'someone',
             mode: { $ne: 'chimera' },
             'tags.0': { $exists: false }

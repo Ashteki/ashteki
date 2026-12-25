@@ -524,7 +524,14 @@ module.exports.init = function (server, options = {}) {
 
             if (!req.body.uuid) {
                 let deck = Object.assign(req.body, { username: req.user.username });
-                const result = await deckService.create(deck);
+                // a copy of a shared deck names its snapshot; where that came from is looked up
+                // here, not taken from the request
+                const shareId = req.body.shareId;
+                const share =
+                    shareId && typeof shareId === 'string'
+                        ? await sharedDeckService.getByShareId(shareId)
+                        : null;
+                const result = await deckService.create(deck, share);
                 res.send({ success: true, deck: result });
             } else {
                 // this is an import/update request

@@ -1,4 +1,5 @@
 const decks = require('../../../server/api/decks');
+const AshesDeckService = require('../../../server/services/AshesDeckService');
 const SharedDeckService = require('../../../server/services/SharedDeckService');
 
 // Registers the deck routes on a fake server: routes['POST /api/decks/:id/share'] is the handler
@@ -350,5 +351,92 @@ describe('shared deck routes', function () {
             expect(res.status).toHaveBeenCalledWith(401);
             expect(this.collection.docs.length).toBe(1);
         });
+    });
+});
+
+describe('copying a shared deck', function () {
+    beforeEach(async function () {
+        this.shared = fakeCollection();
+        this.sharedDeckService = new SharedDeckService(
+            {},
+            { collection: () => this.shared },
+            { newId: () => 'uuid-1' }
+        );
+        await this.sharedDeckService.share(makeDeck());
+
+        this.decks = jasmine.createSpyObj('decks', ['insertOne', 'updateOne', 'findOne', 'find']);
+        this.decks.insertOne.and.callFake(async (doc) => {
+            doc._id = 'copy1';
+        });
+        this.decks.updateOne.and.resolveTo({});
+        this.decks.findOne.and.resolveTo(null);
+        this.decks.find.and.returnValue({ toArray: async () => [] });
+        this.deckService = new AshesDeckService({}, { collection: () => this.decks });
+        const routes = deckRoutes({
+            deckService: this.deckService,
+            cardService: { getAllCards: async () => ({}) },
+            sharedDeckService: this.sharedDeckService
+        });
+        this.save = (body) =>
+            call(routes, 'POST /api/decks', {
+                user: { username: 'copier' },
+                body: { deckName: 'Burn', ...body }
+            });
+        this.stored = () => this.decks.insertOne.calls.mostRecent().args[0];
+    });
+
+    it('records the snapshot, deck and user it came from', async function () {
+        await this.save({ shareId: 'uuid-1' });
+
+        expect(this.stored().username).toBe('copier');
+        expect(this.stored().copiedFrom).toEqual({
+            shareId: 'uuid-1',
+            deckId: 'deck1',
+            username: 'owner'
+        });
+    });
+
+    it("does not send the copier the original deck's id", async function () {
+        const res = await this.save({ shareId: 'uuid-1' });
+
+        const { deck } = res.send.calls.mostRecent().args[0];
+        expect(deck._id).toBe('copy1');
+        expect(deck.copiedFrom).toEqual({ shareId: 'uuid-1', username: 'owner' });
+
+        const projection = { 'copiedFrom.deckId': 0 };
+        await this.deckService.getById('copy1');
+        expect(this.decks.findOne.calls.mostRecent().args[1]).toEqual({ projection });
+        await this.deckService.findByUserName('copier');
+        expect(this.decks.find.calls.mostRecent().args[1]).toEqual({ projection });
+    });
+
+    it('ignores a source the client makes up', async function () {
+        await this.save({ copiedFrom: { shareId: 'x', deckId: 'y', username: 'z' } });
+
+        expect(this.stored().copiedFrom).toBeUndefined();
+    });
+
+    it('still saves the deck when the snapshot is gone', async function () {
+        await this.sharedDeckService.delete('uuid-1');
+        const res = await this.save({ shareId: 'uuid-1' });
+
+        expect(res.send.calls.mostRecent().args[0].success).toBe(true);
+        expect(this.stored().copiedFrom).toBeUndefined();
+    });
+
+    it('ignores a share id that is not a string', async function () {
+        spyOn(this.sharedDeckService, 'getByShareId').and.callThrough();
+        await this.save({ shareId: { $ne: '' } });
+
+        expect(this.sharedDeckService.getByShareId).not.toHaveBeenCalled();
+        expect(this.stored().copiedFrom).toBeUndefined();
+    });
+
+    it('leaves the record alone when the copy is edited', async function () {
+        await this.deckService.update({ id: 'copy1', deckName: 'Mine', copiedFrom: null });
+
+        const { $set } = this.decks.updateOne.calls.mostRecent().args[1];
+        expect($set.name).toBe('Mine');
+        expect('copiedFrom' in $set).toBe(false);
     });
 });
