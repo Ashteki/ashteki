@@ -11,7 +11,13 @@ import DeckHeader from '../Components/Decks/DeckHeader';
 import LikeDeckButton from '../Components/Decks/LikeDeckButton';
 import DeckSummary from '../Components/Decks/DeckSummary';
 import { hydrateDeck } from '../Components/Decks/deckBuilder.mjs';
-import { deleteDeckShare, loadSharedDeck, removePublishedDeck, saveDeck } from '../redux/actions';
+import {
+    deleteDeckShare,
+    loadSharedDeck,
+    removePublishedDeck,
+    saveDeck,
+    setPlayDeck
+} from '../redux/actions';
 
 // A deck someone has shared (/decks/shared?id=...): a snapshot anyone can see, and copy to their
 // own decks if they are logged in
@@ -24,6 +30,7 @@ function SharedDeck({ shareId }) {
     const cards = useSelector((state) => state.cards.cards);
     const user = useSelector((state) => state.account.user);
     const hasToken = useSelector((state) => !!state.auth.token);
+    const isPlaying = useSelector((state) => !!state.lobby.currentGame?.started);
 
     useEffect(() => {
         if (!shareId) {
@@ -84,6 +91,11 @@ function SharedDeck({ shareId }) {
         }
     };
 
+    const handlePlay = () => {
+        dispatch(setPlayDeck({ shareId, name: deck.name || 'Unnamed deck' }));
+        navigate('/play');
+    };
+
     const isOwner = !!user && user.username === shared.username;
     const isListed = shared.published && !shared.withdrawn;
     const remove = async (question, action) => {
@@ -115,6 +127,11 @@ function SharedDeck({ shareId }) {
                     Shared {deck.username && `by ${deck.username} `}on{' '}
                     {dayjs(deck.shared).format('D MMMM YYYY')}.{' '}
                     {deck.basedOn && `Based on a deck by ${deck.basedOn}. `}
+                    {user && !isPlaying && shared.published && deck.status.legalToPlay && (
+                        <Button variant='success' size='sm' onClick={handlePlay}>
+                            Play this deck
+                        </Button>
+                    )}{' '}
                     {user ? (
                         <Button variant='primary' size='sm' onClick={handleCopy} disabled={copying}>
                             Copy to my decks

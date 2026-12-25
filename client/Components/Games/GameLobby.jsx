@@ -11,7 +11,12 @@ import discordTextLogo from '../../assets/img/discord-logo-white.svg';
 
 import './GameLobby.scss';
 import { useEffect } from 'react';
-import { startNewGame, joinPasswordGame, sendSocketMessage } from '../../redux/actions';
+import {
+    startNewGame,
+    joinPasswordGame,
+    sendSocketMessage,
+    setPlayDeck
+} from '../../redux/actions';
 import { useRef } from 'react';
 import PictureButton from '../Lobby/PictureButton';
 import LeaguePairings from './LeaguePairings';
@@ -20,6 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import { gameTypes } from '../../util';
 import { toast } from 'react-toastify';
 import { canPlayBot } from '../../botAccess.mjs';
+import { playDeckAction } from '../../playDeck.mjs';
 
 const GameLobby = ({ gameId }) => {
     const dispatch = useDispatch();
@@ -34,12 +40,13 @@ const GameLobby = ({ gameId }) => {
         filterDefaults[filter.name] = true;
     }
 
-    const { games, newGame, currentGame, passwordGame } = useSelector(
+    const { games, newGame, currentGame, passwordGame, playDeck } = useSelector(
         (state) => ({
             games: state.lobby.games,
             newGame: state.lobby.newGame,
             currentGame: state.lobby.currentGame,
-            passwordGame: state.lobby.passwordGame
+            passwordGame: state.lobby.passwordGame,
+            playDeck: state.lobby.playDeck
         }),
         shallowEqual
     );
@@ -89,6 +96,24 @@ const GameLobby = ({ gameId }) => {
         }
     }, [currentGame, dispatch, gameId, games]);
 
+    // "Play this deck": selects the deck once the user is in a game
+    const username = user?.username;
+    useEffect(() => {
+        const action = playDeck ? playDeckAction(currentGame, username) : 'wait';
+        if (action === 'wait') {
+            return;
+        }
+
+        dispatch(setPlayDeck(undefined));
+        if (action === 'select') {
+            dispatch(
+                sendSocketMessage('selectdeck', currentGame.id, true, playDeck.shareId, false)
+            );
+        } else {
+            toast.info(`${playDeck.name} can't be played in this format.`);
+        }
+    }, [playDeck, currentGame, username, dispatch]);
+
     const handleNewGameClick = (gameType) => {
         if (!user) {
             return;
@@ -126,6 +151,18 @@ const GameLobby = ({ gameId }) => {
                                     Please log in to be able to start a new game
                                 </AlertPanel>
                             </div>
+                        )}
+                        {playDeck && !replayLoad && !currentGame && (
+                            <AlertPanel type='info'>
+                                Playing with {playDeck.name}: start or join a game and it will be
+                                selected for you.{' '}
+                                <button
+                                    className='btn btn-secondary btn-sm'
+                                    onClick={() => dispatch(setPlayDeck(undefined))}
+                                >
+                                    Cancel
+                                </button>
+                            </AlertPanel>
                         )}
                         {!homeDisplay && !showPairings && (
                             <div className='lobby-header'>{newGameText}</div>

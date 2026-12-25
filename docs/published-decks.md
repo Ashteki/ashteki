@@ -115,7 +115,10 @@ case. What the owner's delete does depends on the snapshot:
   screen (`WinLoseSplash.jsx`).
 - The lobby only lets players choose stored decks that are their own. Before this step, anyone with
   a private deck's id could play it.
-- Not built: a "Play this deck" button on the published deck's page.
+- "Play this deck" on a published deck's page takes the player to the lobby and keeps the deck
+  (`playDeck` in the lobby state) until they are in a game that hasn't started, one they create or
+  join, and then selects it (`client/playDeck.mjs`). Formats with their own decks, such as precon,
+  refuse it with a message.
 
 ## 4. Likes
 

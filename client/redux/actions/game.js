@@ -69,6 +69,15 @@ export function cancelNewGame() {
     };
 }
 
+// The published deck ({ shareId, name }) to select in the next game the user creates or joins, or
+// undefined for none (client/playDeck.mjs)
+export function setPlayDeck(deck) {
+    return {
+        type: 'SET_PLAY_DECK',
+        deck: deck
+    };
+}
+
 export function clearGameState() {
     return {
         type: 'CLEAR_GAMESTATE'

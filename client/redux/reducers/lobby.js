@@ -93,6 +93,10 @@ export default function (state = defaultState, action) {
             newState.newGameType = undefined;
 
             break;
+        case 'SET_PLAY_DECK':
+            newState.playDeck = action.deck;
+
+            break;
         case 'CLEAR_GAMESTATE':
             newState.newGame = false;
             newState.currentGame = undefined;

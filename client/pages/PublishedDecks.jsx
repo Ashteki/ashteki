@@ -16,9 +16,9 @@ const PublishedDecks = () => {
         <Col lg={{ span: 8, offset: 2 }} className='full-height'>
             <Panel title='Published decks'>
                 <p>
-                    Decks that players have published. To play one, choose it from the Published or
-                    Liked tab when you select a deck for a game. To add yours, open it in your
-                    decks, share it and choose Publish.
+                    Decks that players have published. To play one, open it and choose Play this
+                    deck, or pick it when you select a deck for a game. To add yours, open it in
+                    your decks, share it and choose Publish.
                 </p>
                 <Tabs>
                     <TabList>
