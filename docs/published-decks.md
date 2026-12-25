@@ -7,11 +7,11 @@ snapshot of a deck's list that later edits don't change.
 | Step | What                                                | Status   |
 | ---- | --------------------------------------------------- | -------- |
 | 1    | Record where a copied deck came from (`copiedFrom`) | Built    |
-| 2    | Publishing, withdrawing and a public decks page     | Proposed |
+| 2    | Publishing, withdrawing and a public decks page     | Built    |
 | 3    | Playing a published deck from the deck picker       | Proposed |
 | 4    | Likes, with a "Liked" section in the deck picker    | Proposed |
 
-Field names below, other than `copiedFrom`, are suggestions.
+Names used in steps 3 and 4 are suggestions.
 
 ## 1. Where a copy came from
 
@@ -37,20 +37,32 @@ copiedFrom: {
 
 ## 2. Publishing
 
-**Opt-in.** The share dialog gets a "List publicly" choice, stored on the snapshot (`published`, a
-date). Existing shares stay unlisted: their owners shared a link, not a public deck.
+**Opt-in.** The share dialog's Publish button lists a snapshot at `/decks/published`, which needs no
+login. A shared link that isn't published stays known only to those who have it. A published deck
+must be complete (one Phoenixborn, 30 cards, 10 dice; the server doesn't check the other deck
+rules), have no restricted cards and not be a chimera deck.
 
-**One entry per deck.** Resharing an edited deck makes a new snapshot, so copies, plays and likes
-are grouped by the original `deckId`, and the list shows the deck's latest published snapshot. An
-older snapshot stays usable for those who liked it, with a "newer version available" note.
+Fields on the snapshot (`sharedDecks`):
 
-**The page.** Filter by Phoenixborn; sort by popular or newest, so new decks get seen. A deck with
-restricted cards isn't listed, as shared decks already behave.
+- `published`: when it was published. The deck's last published snapshot is the one listed.
+- `withdrawn`: when it was withdrawn.
+- `anonymous`: the owner's name isn't shown. `username` stays, to know whose it is.
+- `copiedFrom`: the deck's own record when it was published, for "based on a deck by X". Following
+  the `shareId`s leads back to the original, as long as those snapshots exist.
 
-**Copies of copies.** If a copy is published, its immediate source gets the credit for being copied
-("based on X's deck"). To keep the original as well, a snapshot should carry its deck's
-`copiedFrom` from this step on. Until then the chain can only be followed through decks that still
-exist.
+**One entry per deck.** Resharing an edited deck makes a new snapshot, so copies are counted by the
+original `deckId`. An older version's page links to the listed one.
+
+**The page** filters by name and Phoenixborn and sorts by popular, most copied or newest. A deck is
+left out while it has restricted cards.
+
+| Route                                      | For                                                |
+| ------------------------------------------ | -------------------------------------------------- |
+| `GET /api/published-decks`                 | Anyone: `name`, `pb`, `sort`, `page`, `pageSize`   |
+| `PUT /api/shared-decks/:shareId/published` | The owner: publish, or publish again               |
+| `DELETE /api/shared-decks/:shareId`        | The owner: stop sharing or withdraw                |
+| `DELETE /api/shared-decks/:shareId/owner`  | The owner: take their name off a withdrawn deck    |
+| `DELETE /api/published-decks/:shareId`     | Moderators (`canManageUsers`): remove for everyone |
 
 ### Popularity
 
@@ -60,10 +72,11 @@ exist.
 | Plays  | People use it            | Copies may have been edited since |
 | Likes  | An endorsement           | Likely to be few                  |
 
-- Rank by distinct players who copied or played the deck, and show likes separately.
-- Count each user once per deck, and never the owner.
-- Rank on recent activity (say the last 60 days), with an all-time option, so early decks don't stay
-  on top forever.
+- Only copies count so far. "Popular now" ranks by the players who copied a deck in the last 60 days
+  and "Most copied" by all of them. Equal decks are newest first.
+- Each player counts once per deck, and the owner never does.
+- Copies are counted from the decks that exist, so a player who deletes their copy stops counting.
+- With step 3, rank by distinct players who copied or played the deck. Show likes separately.
 - Don't show win rates: samples are small and depend on who is playing.
 
 ### Withdrawing
@@ -71,21 +84,22 @@ exist.
 A popular deck shouldn't vanish because its owner tidied up, or players would keep copies just in
 case. What the owner's delete does depends on the snapshot:
 
-| Snapshot                                              | Result                                   |
-| ----------------------------------------------------- | ---------------------------------------- |
-| Never published                                       | Deleted, as now                          |
-| Published, not copied, played or liked by anyone else | Deleted                                  |
-| Published and used by others                          | Withdrawn: kept, with a `withdrawn` date |
+| Snapshot                             | Result                                   |
+| ------------------------------------ | ---------------------------------------- |
+| Never published                      | Deleted                                  |
+| Published, not copied by anyone else | Deleted                                  |
+| Published and copied by others       | Withdrawn: kept, with a `withdrawn` date |
 
-A withdrawn deck leaves the public list, search and rankings, and its link stops working, except for
-players who liked, played or copied it: they can still view, play and copy it. Its counts are kept,
-so publishing it again restores them.
-
-- The button on a published deck says "Withdraw", and both it and publishing explain that players
-  already using the deck keep access.
-- The owner can have their name removed from a withdrawn deck. That has to cover the username in
-  its copies' `copiedFrom` too.
-- Moderators can remove a deck for everyone, for example for an offensive name.
+- A withdrawn deck isn't listed and its page is not found, except for its owner and players who
+  have a copy of it. Publishing it again restores it with its copies.
+- Withdrawing the listed version does the same to the deck's older published versions, or one of
+  those would be listed in its place. Withdrawing an older version leaves the listed one alone.
+- The owner can take their name off a withdrawn deck. That also takes it off the `copiedFrom` of its
+  copies and of decks based on it, and publishing the deck again doesn't put it back on those.
+- An owner who has deleted the deck itself can still withdraw it, from its published page.
+- A moderator's removal deletes every shared version of the deck, copied or not. It doesn't stop the
+  owner publishing the deck again, or change players' own copies.
+- Steps 3 and 4 should make playing and liking a deck count as using it, as copying does.
 
 ## 3. Playing without copying
 

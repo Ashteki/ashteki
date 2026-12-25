@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Col } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import dayjs from 'dayjs';
 
 import AlertPanel from '../Components/Site/AlertPanel.jsx';
@@ -9,7 +10,7 @@ import Panel from '../Components/Site/Panel';
 import DeckHeader from '../Components/Decks/DeckHeader';
 import DeckSummary from '../Components/Decks/DeckSummary';
 import { hydrateDeck } from '../Components/Decks/deckBuilder.mjs';
-import { loadSharedDeck, saveDeck } from '../redux/actions';
+import { deleteDeckShare, loadSharedDeck, removePublishedDeck, saveDeck } from '../redux/actions';
 
 // A deck someone has shared (/decks/shared?id=...): a snapshot anyone can see, and copy to their
 // own decks if they are logged in
@@ -21,6 +22,7 @@ function SharedDeck({ shareId }) {
     const [copying, setCopying] = useState(false);
     const cards = useSelector((state) => state.cards.cards);
     const user = useSelector((state) => state.account.user);
+    const hasToken = useSelector((state) => !!state.auth.token);
 
     useEffect(() => {
         if (!shareId) {
@@ -30,7 +32,14 @@ function SharedDeck({ shareId }) {
         let current = true;
         setShared(undefined);
         setFailed(false);
-        dispatch(loadSharedDeck(shareId)).then((response) => {
+        const load = async () => {
+            // without the login first: most decks don't need it, and an expired one would send the
+            // viewer to the login page
+            let response = await dispatch(loadSharedDeck(shareId));
+            if (current && !response && hasToken) {
+                response = await dispatch(loadSharedDeck(shareId, true));
+            }
+
             if (!current) {
                 return;
             }
@@ -40,12 +49,13 @@ function SharedDeck({ shareId }) {
             } else {
                 setFailed(true);
             }
-        });
+        };
+        load();
 
         return () => {
             current = false;
         };
-    }, [shareId, dispatch]);
+    }, [shareId, hasToken, dispatch]);
 
     const deck = useMemo(() => shared && hydrateDeck(shared, cards), [shared, cards]);
 
@@ -73,19 +83,70 @@ function SharedDeck({ shareId }) {
         }
     };
 
+    const isOwner = !!user && user.username === shared.username;
+    const isListed = shared.published && !shared.withdrawn;
+    const remove = async (question, action) => {
+        if (!confirm(question)) {
+            return;
+        }
+
+        if (await dispatch(action)) {
+            navigate('/decks/published');
+        } else {
+            toast.error('The deck could not be removed');
+        }
+    };
+    const handleWithdraw = () =>
+        remove(
+            'Withdraw this deck from the published decks? Players who have copied it can still see it.',
+            deleteDeckShare(shareId)
+        );
+    const handleRemove = () =>
+        remove(
+            'Remove this deck, and every shared version of it, for everyone? This cannot be undone.',
+            removePublishedDeck(shareId)
+        );
+
     return (
         <Col lg={{ span: 8, offset: 2 }} className='full-height'>
-            <Panel title='Shared deck'>
+            <Panel title={isListed ? 'Published deck' : 'Shared deck'}>
                 <p>
-                    Shared by {deck.username} on {dayjs(deck.shared).format('D MMMM YYYY')}.{' '}
+                    Shared {deck.username && `by ${deck.username} `}on{' '}
+                    {dayjs(deck.shared).format('D MMMM YYYY')}.{' '}
+                    {deck.basedOn && `Based on a deck by ${deck.basedOn}. `}
                     {user ? (
                         <Button variant='primary' size='sm' onClick={handleCopy} disabled={copying}>
                             Copy to my decks
                         </Button>
                     ) : (
                         <span>Log in to copy it to your decks.</span>
+                    )}{' '}
+                    {isOwner && isListed && (
+                        <Button variant='secondary' size='sm' onClick={handleWithdraw}>
+                            Withdraw
+                        </Button>
+                    )}{' '}
+                    {!isOwner && shared.published && user?.permissions?.canManageUsers && (
+                        <Button variant='danger' size='sm' onClick={handleRemove}>
+                            Remove for everyone
+                        </Button>
                     )}
                 </p>
+                {deck.withdrawn && (
+                    <p>
+                        This deck has been withdrawn. Only its owner and the players who copied it
+                        can see it.
+                    </p>
+                )}
+                {deck.listedShareId && (
+                    <p>
+                        There is a{' '}
+                        <Link to={`/decks/shared?id=${encodeURIComponent(deck.listedShareId)}`}>
+                            newer version
+                        </Link>{' '}
+                        of this deck.
+                    </p>
+                )}
                 <div className='lobby-card'>
                     <DeckHeader deck={deck} />
                     <DeckSummary deck={deck} editMode={true} />

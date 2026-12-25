@@ -38,7 +38,15 @@ export const Decks = Object.freeze({
     DeleteDeckShare: 'DELETE_DECK_SHARE',
     DeckShareDeleted: 'DECK_SHARE_DELETED',
     RequestSharedDeck: 'REQUEST_SHARED_DECK',
-    SharedDeckReceived: 'SHARED_DECK_RECEIVED'
+    SharedDeckReceived: 'SHARED_DECK_RECEIVED',
+    PublishDeck: 'PUBLISH_DECK',
+    DeckPublished: 'DECK_PUBLISHED',
+    HideDeckOwner: 'HIDE_DECK_OWNER',
+    DeckOwnerHidden: 'DECK_OWNER_HIDDEN',
+    RequestPublishedDecks: 'REQUEST_PUBLISHED_DECKS',
+    PublishedDecksReceived: 'PUBLISHED_DECKS_RECEIVED',
+    RemovePublishedDeck: 'REMOVE_PUBLISHED_DECK',
+    PublishedDeckRemoved: 'PUBLISHED_DECK_REMOVED'
 });
 
 export const UserAction = Object.freeze({

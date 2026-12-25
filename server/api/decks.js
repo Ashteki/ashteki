@@ -9,6 +9,18 @@ const AshesCardService = require('../services/AshesCardService.js');
 const SharedDeckService = require('../services/SharedDeckService.js');
 const configService = new ConfigService();
 
+const publishedSorts = ['popular', 'alltime', 'newest'];
+const maxPageSize = 50;
+
+const sumCounts = (entries) => (entries || []).reduce((sum, entry) => sum + entry.count, 0);
+
+// For routes that don't need a login but do more for a logged-in user (req.user). A token that has
+// expired is still refused, so the client gets a new one.
+const optionalLogin = (req, res, next) =>
+    req.headers.authorization
+        ? passport.authenticate('jwt', { session: false })(req, res, next)
+        : next();
+
 const defaultDeckService = new AshesDeckService(configService);
 const gameService = new AshesGameService(configService);
 
@@ -20,7 +32,10 @@ module.exports.init = function (server, options = {}) {
 
     // The names of the deck's cards that aren't released (or are restricted by hand)
     async function restrictedCardNames(deck) {
-        const cards = (await cardService.getAllCards()) || {};
+        return restrictedNames(deck, (await cardService.getAllCards()) || {});
+    }
+
+    function restrictedNames(deck, cards) {
         const entries = [
             ...(deck.phoenixborn || []),
             ...(deck.cards || []),
@@ -52,7 +67,66 @@ module.exports.init = function (server, options = {}) {
         return deck;
     }
 
-    const shareSummary = (share) => ({ shareId: share.shareId, shared: share.shared });
+    // A snapshot as its owner sees it in the share dialog
+    const shareSummary = (share) => {
+        const summary = { shareId: share.shareId, shared: share.shared };
+        for (const field of ['published', 'withdrawn', 'anonymous']) {
+            if (share[field]) {
+                summary[field] = share[field];
+            }
+        }
+
+        return summary;
+    };
+
+    // A snapshot as everyone sees it: not its deckId, which is enough to play the owner's deck
+    const publicShare = (share) => {
+        const deck = SharedDeckService.listOf(share);
+        Object.assign(deck, { shareId: share.shareId, shared: share.shared });
+        if (!share.anonymous) {
+            deck.username = share.username;
+        }
+        if (share.published) {
+            deck.published = share.published;
+        }
+        if (share.withdrawn) {
+            deck.withdrawn = share.withdrawn;
+        }
+        if (share.copiedFrom?.username) {
+            deck.basedOn = share.copiedFrom.username;
+        }
+
+        return deck;
+    };
+
+    // A withdrawn snapshot is only for its owner and the players who have a copy of it
+    async function canView(share, user) {
+        if (!share.withdrawn) {
+            return true;
+        }
+
+        return (
+            !!user &&
+            (user.username === share.username || (await deckService.hasCopy(share, user.username)))
+        );
+    }
+
+    // The user's own snapshot, or else sends the error response and returns undefined
+    async function getOwnShare(req, res) {
+        const share = await sharedDeckService.getByShareId(req.params.shareId);
+
+        if (!share) {
+            res.status(404).send({ success: false, message: 'No such shared deck' });
+            return;
+        }
+
+        if (share.username !== req.user.username) {
+            res.status(401).send({ success: false, message: 'Unauthorized' });
+            return;
+        }
+
+        return share;
+    }
 
     // Shares a snapshot of one of the user's decks, or gives the latest one if the deck is the same
     server.post(
@@ -97,6 +171,7 @@ module.exports.init = function (server, options = {}) {
     // A shared deck, for anyone with the link: no login needed
     server.get(
         '/api/shared-decks/:shareId',
+        optionalLogin,
         wrapAsync(async function (req, res) {
             const notFound = () =>
                 res.status(404).send({ success: false, message: 'No such shared deck' });
@@ -105,37 +180,175 @@ module.exports.init = function (server, options = {}) {
             }
 
             const share = await sharedDeckService.getByShareId(req.params.shareId);
-            if (!share || (await restrictedCardNames(share)).length > 0) {
+            if (
+                !share ||
+                (await restrictedCardNames(share)).length > 0 ||
+                !(await canView(share, req.user))
+            ) {
                 return notFound();
             }
 
-            const deck = SharedDeckService.listOf(share);
-            Object.assign(deck, {
-                shareId: share.shareId,
-                username: share.username,
-                shared: share.shared
-            });
+            const deck = publicShare(share);
+            if (share.published) {
+                // the version of the deck that is listed now, if it isn't this one
+                const [listed] = await sharedDeckService.findPublishedByDeckId(share.deckId);
+                if (listed && listed.shareId !== share.shareId) {
+                    deck.listedShareId = listed.shareId;
+                }
+            }
+
             res.send({ success: true, deck: deck });
         })
     );
 
-    // Stops sharing a snapshot: its link no longer works
-    server.delete(
-        '/api/shared-decks/:shareId',
+    // Lists one of the user's snapshots in the published decks
+    server.put(
+        '/api/shared-decks/:shareId/published',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
-            const share = await sharedDeckService.getByShareId(req.params.shareId);
+            const share = await getOwnShare(req, res);
+            if (!share) {
+                return;
+            }
 
+            const refuse = (message) => res.send({ success: false, message });
+            if (share.mode === 'chimera') {
+                return refuse('Chimera decks cannot be published');
+            }
+
+            // the full rules are the client's (deckBuilder.mjs); this keeps unfinished decks out
+            if (
+                sumCounts(share.phoenixborn) !== 1 ||
+                sumCounts(share.cards) !== 30 ||
+                sumCounts(share.dicepool) !== 10
+            ) {
+                return refuse('Only a complete deck can be published: 30 cards and 10 dice');
+            }
+
+            const restricted = await restrictedCardNames(share);
+            if (restricted.length > 0) {
+                return refuse(
+                    'This deck has cards that are not released yet, so it cannot be published: ' +
+                        restricted.join(', ')
+                );
+            }
+
+            const copiedFrom = await deckService.getCopiedFrom(share.deckId);
+            await sharedDeckService.publish(share.shareId, copiedFrom);
+            res.send({ success: true, shareId: share.shareId });
+        })
+    );
+
+    // Takes the user's name off a deck they have withdrawn, wherever it is shown
+    server.delete(
+        '/api/shared-decks/:shareId/owner',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await getOwnShare(req, res);
+            if (!share) {
+                return;
+            }
+
+            const listed = await sharedDeckService.findPublishedByDeckId(share.deckId);
+            if (!share.withdrawn || listed.length > 0) {
+                return res.send({ success: false, message: 'Withdraw the deck first' });
+            }
+
+            await sharedDeckService.hideOwner(share.deckId);
+            await deckService.hideCopiedOwner(share.deckId);
+            res.send({ success: true, shareId: share.shareId });
+        })
+    );
+
+    // The published decks, for anyone: no login needed. Each deck's latest published snapshot.
+    server.get(
+        '/api/published-decks',
+        wrapAsync(async function (req, res) {
+            const text = (value) => (typeof value === 'string' ? value : '');
+            const name = text(req.query.name).trim().toLowerCase();
+            const pb = text(req.query.pb);
+            const sort = publishedSorts.includes(req.query.sort) ? req.query.sort : 'popular';
+            const pageSize = Math.min(Math.max(parseInt(req.query.pageSize) || 20, 1), maxPageSize);
+            const page = Math.max(parseInt(req.query.page) || 1, 1);
+
+            const cards = (await cardService.getAllCards()) || {};
+            const listed = (await sharedDeckService.findListed()).filter(
+                (share) =>
+                    (!pb || share.phoenixborn[0].id === pb) &&
+                    (!name || share.name?.toLowerCase().includes(name)) &&
+                    restrictedNames(share, cards).length === 0
+            );
+            const copiers = await deckService.findCopiers(listed.map((share) => share.deckId));
+            const ranked = SharedDeckService.rank(listed, copiers, sort, Date.now());
+
+            res.send({
+                success: true,
+                numDecks: ranked.length,
+                decks: ranked
+                    .slice((page - 1) * pageSize, page * pageSize)
+                    .map(({ share, copies }) => ({ ...publicShare(share), copies }))
+            });
+        })
+    );
+
+    // Removes a published deck for everyone, every version of it: for moderators
+    server.delete(
+        '/api/published-decks/:shareId',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            if (!req.user.permissions || !req.user.permissions.canManageUsers) {
+                return res.status(403).send({ success: false, message: 'Forbidden' });
+            }
+
+            const share = await sharedDeckService.getByShareId(req.params.shareId);
             if (!share) {
                 return res.status(404).send({ success: false, message: 'No such shared deck' });
             }
 
-            if (share.username !== req.user.username) {
-                return res.status(401).send({ success: false, message: 'Unauthorized' });
+            for (const { shareId } of await sharedDeckService.findByDeckId(share.deckId)) {
+                await sharedDeckService.delete(shareId);
             }
 
-            await sharedDeckService.delete(share.shareId);
-            res.send({ success: true, deckId: share.deckId, shareId: share.shareId });
+            logger.info(
+                `${req.user.username} removed the published deck ${share.name} of ${share.username}`
+            );
+            res.send({ success: true, shareId: share.shareId });
+        })
+    );
+
+    // Stops sharing a snapshot: its link no longer works. A published one that other players have
+    // copied is withdrawn instead, so they can still see it. Stopping the listed one does the same
+    // to the deck's older published snapshots, or one of those would be listed in its place.
+    server.delete(
+        '/api/shared-decks/:shareId',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await getOwnShare(req, res);
+            if (!share) {
+                return;
+            }
+
+            let removing = [share];
+            if (share.published && !share.withdrawn) {
+                const listed = await sharedDeckService.findPublishedByDeckId(share.deckId);
+                if (listed[0]?.shareId === share.shareId) {
+                    removing = listed;
+                }
+            }
+
+            const response = { success: true, deckId: share.deckId, shareId: share.shareId };
+            for (const old of removing) {
+                if (old.published && (await deckService.hasCopy(old))) {
+                    if (!old.withdrawn) {
+                        await sharedDeckService.withdraw(old.shareId);
+                    }
+                    response.withdrawn = true;
+                } else {
+                    await sharedDeckService.delete(old.shareId);
+                }
+            }
+
+            res.send(response);
         })
     );
 
@@ -527,10 +740,14 @@ module.exports.init = function (server, options = {}) {
                 // a copy of a shared deck names its snapshot; where that came from is looked up
                 // here, not taken from the request
                 const shareId = req.body.shareId;
-                const share =
+                let share =
                     shareId && typeof shareId === 'string'
                         ? await sharedDeckService.getByShareId(shareId)
                         : null;
+                // a copy lets its owner see a withdrawn snapshot, so it takes one to record another
+                if (share && !(await canView(share, req.user))) {
+                    share = null;
+                }
                 const result = await deckService.create(deck, share);
                 res.send({ success: true, deck: result });
             } else {

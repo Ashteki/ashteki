@@ -242,7 +242,7 @@ export function loadDeckShares(deck) {
     };
 }
 
-// Stops sharing a snapshot
+// Stops sharing a snapshot. The response has withdrawn: true if players who copied it keep it.
 export function deleteDeckShare(shareId) {
     return {
         types: [Decks.DeleteDeckShare, Decks.DeckShareDeleted],
@@ -250,11 +250,54 @@ export function deleteDeckShare(shareId) {
     };
 }
 
-// A shared deck, which anyone can see
-export function loadSharedDeck(shareId) {
+// Lists a snapshot in the published decks
+export function publishDeckShare(shareId) {
+    return {
+        types: [Decks.PublishDeck, Decks.DeckPublished],
+        APIParams: {
+            url: `/api/shared-decks/${encodeURIComponent(shareId)}/published`,
+            type: 'PUT'
+        }
+    };
+}
+
+// Takes the user's name off a deck they have withdrawn
+export function hideDeckOwner(shareId) {
+    return {
+        types: [Decks.HideDeckOwner, Decks.DeckOwnerHidden],
+        APIParams: {
+            url: `/api/shared-decks/${encodeURIComponent(shareId)}/owner`,
+            type: 'DELETE'
+        }
+    };
+}
+
+// A page of the published decks. options: { name, pb, sort, page, pageSize }
+export function loadPublishedDecks(options) {
+    return {
+        types: [Decks.RequestPublishedDecks, Decks.PublishedDecksReceived],
+        skipAuth: true,
+        APIParams: { url: '/api/published-decks', data: options, cache: false }
+    };
+}
+
+// For moderators: removes a published deck for everyone
+export function removePublishedDeck(shareId) {
+    return {
+        types: [Decks.RemovePublishedDeck, Decks.PublishedDeckRemoved],
+        APIParams: {
+            url: `/api/published-decks/${encodeURIComponent(shareId)}`,
+            type: 'DELETE'
+        }
+    };
+}
+
+// A shared deck, which anyone can see unless it was withdrawn: then only its owner and the players
+// who copied it can, so it needs asUser
+export function loadSharedDeck(shareId, asUser = false) {
     return {
         types: [Decks.RequestSharedDeck, Decks.SharedDeckReceived],
-        skipAuth: true,
+        skipAuth: !asUser,
         APIParams: { url: `/api/shared-decks/${encodeURIComponent(shareId)}`, cache: false }
     };
 }

@@ -15,6 +15,7 @@ export const LeftMenu = [
     { path: '/', title: 'Play' },
     { path: '/cards', title: 'Cards', showOnlyWhenLoggedIn: false },
     { path: '/decks', title: 'Decks', showOnlyWhenLoggedIn: true },
+    { path: '/decks/published', title: 'Published' },
     {
         path: '/decks/chimera',
         title: 'Chimera',

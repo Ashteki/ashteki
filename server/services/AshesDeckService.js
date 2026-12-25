@@ -212,11 +212,10 @@ class AshesDeckService {
     async create(deck, share) {
         const properties = this.getDeckProperties(deck);
         if (share) {
-            properties.copiedFrom = {
-                shareId: share.shareId,
-                deckId: share.deckId,
-                username: share.username
-            };
+            properties.copiedFrom = { shareId: share.shareId, deckId: share.deckId };
+            if (!share.anonymous) {
+                properties.copiedFrom.username = share.username;
+            }
         }
 
         // insertOne gives properties its _id
@@ -224,11 +223,77 @@ class AshesDeckService {
 
         if (share) {
             // as deckProjection does
-            const { shareId, username } = properties.copiedFrom;
-            return { ...properties, copiedFrom: { shareId, username } };
+            const copiedFrom = { ...properties.copiedFrom };
+            delete copiedFrom.deckId;
+            return { ...properties, copiedFrom };
         }
 
         return properties;
+    }
+
+    // Where a deck was copied from, with the deckId that getById leaves out. For the server only.
+    async getCopiedFrom(id) {
+        const deck = await this.decks.findOne(
+            { _id: toObjectId(id) },
+            { projection: { copiedFrom: 1 } }
+        );
+
+        return deck?.copiedFrom;
+    }
+
+    /**
+     * The players with copies of the given decks: [{ deckId, username, latest }], one for each deck
+     * and player, latest being when they last copied it.
+     */
+    async findCopiers(deckIds) {
+        this.indexCopies();
+        const rows = await this.decks
+            .aggregate([
+                { $match: { 'copiedFrom.deckId': { $in: deckIds } } },
+                {
+                    $group: {
+                        _id: { deckId: '$copiedFrom.deckId', username: '$username' },
+                        latest: { $max: '$created' }
+                    }
+                }
+            ])
+            .toArray();
+
+        return rows.map((row) => ({ ...row._id, latest: row.latest }));
+    }
+
+    // Whether a player (or anyone other than the owner, without one) has a copy of the snapshot
+    async hasCopy(share, username) {
+        const copy = await this.decks.findOne(
+            {
+                'copiedFrom.deckId': share.deckId,
+                'copiedFrom.shareId': share.shareId,
+                username: username || { $ne: share.username }
+            },
+            { projection: { _id: 1 } }
+        );
+
+        return !!copy;
+    }
+
+    // Takes the original owner's name off the copies of a deck
+    hideCopiedOwner(deckId) {
+        return this.decks.updateMany(
+            { 'copiedFrom.deckId': String(deckId) },
+            { $unset: { 'copiedFrom.username': '' } }
+        );
+    }
+
+    // Few decks are copies, and the public list looks for them on each request. Created on first
+    // use; creating an index that exists does nothing.
+    indexCopies() {
+        if (!this.copiesIndexed) {
+            this.copiesIndexed = true;
+            this.decks.createIndex({ 'copiedFrom.deckId': 1 }, { sparse: true }).catch((err) => {
+                this.copiesIndexed = false;
+                logger.error('Unable to index copied decks', err);
+            });
+        }
     }
 
     async import(user, deck, resync = false) {

@@ -32,6 +32,7 @@ import CardStatsAdmin from './pages/CardStatsAdmin';
 import ChimeraPage from './pages/ChimeraPage';
 import LinkDeck from './Components/Decks/LinkDeck';
 import SharedDeck from './pages/SharedDeck';
+import PublishedDecks from './pages/PublishedDecks';
 
 const AppRoutes = ({ currentGame, user }) => {
     const [searchParams] = useSearchParams();
@@ -82,6 +83,7 @@ const AppRoutes = ({ currentGame, user }) => {
             <Route path='/decks/edit' element={<EditDeck deckId={getParam('deckId')} />} />
             <Route path='/decks/import' element={<ImportDeck />} />
             <Route path='/decks/link' element={<LinkDeck />} />
+            <Route path='/decks/published' element={<PublishedDecks />} />
             <Route path='/decks/shared' element={<SharedDeck shareId={getParam('id')} />} />
             <Route
                 path='/decks/chimera'
