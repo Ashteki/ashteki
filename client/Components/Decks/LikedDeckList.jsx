@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
-import PublishedDeckRow from './PublishedDeckRow';
+import PublishedDeckEntries from './PublishedDeckEntries';
 import { hydrateDeck } from './deckBuilder.mjs';
 import { loadLikedDecks } from '../../redux/actions';
-import './DeckList.scss';
 
 // The published decks the user likes, latest like first, withdrawn ones too. onDeckSelected is as
 // for PublishedDeckList.
@@ -45,19 +44,13 @@ const LikedDeckList = ({ onDeckSelected }) => {
     if (decks.length === 0) {
         return (
             <div>
-                You haven&apos;t liked any decks yet. Open a published deck to like it, or like one
-                after playing it.
+                You haven&apos;t liked any decks yet. Like one in the published decks, or after
+                playing it.
             </div>
         );
     }
 
-    return (
-        <div className='deck-list'>
-            {decks.map((deck) => (
-                <PublishedDeckRow key={deck.shareId} deck={deck} onDeckSelected={onDeckSelected} />
-            ))}
-        </div>
-    );
+    return <PublishedDeckEntries decks={decks} allLiked onDeckSelected={onDeckSelected} />;
 };
 
 LikedDeckList.displayName = 'LikedDeckList';

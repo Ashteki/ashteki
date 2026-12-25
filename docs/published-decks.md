@@ -54,7 +54,9 @@ Fields on the snapshot (`sharedDecks`):
 original `deckId`. An older version's page links to the listed one.
 
 **The page** filters by name and Phoenixborn and sorts by popular, most used, most liked or newest. A deck is
-left out while it has restricted cards.
+left out while it has restricted cards. Decks are shown with their cards, as the precons are
+(`DeckListEx.jsx`, through `PublishedDeckEntries.jsx`), and a logged-in player can play, like or clone
+one from the list; cloning records `copiedFrom` as copying it from its page does. The deck picker has compact rows.
 
 | Route                                      | For                                                |
 | ------------------------------------------ | -------------------------------------------------- |
@@ -117,10 +119,11 @@ case. What the owner's delete does depends on the snapshot:
   screen (`WinLoseSplash.jsx`).
 - The lobby only lets players choose stored decks that are their own. Before this step, anyone with
   a private deck's id could play it.
-- "Play this deck" on a published deck's page takes the player to the lobby and keeps the deck
-  (`playDeck` in the lobby state) until they are in a game that hasn't started, one they create or
-  join, and then selects it (`client/playDeck.mjs`). Formats with their own decks, such as precon,
-  refuse it with a message.
+- "Play this deck", in the list and on a published deck's page, takes the player to the lobby and
+  keeps the deck (`playDeck` in the lobby state) until they are in a game that hasn't started, one
+  they create or join, and then selects it (`client/playDeck.mjs`). A format the deck can't be played
+  in, such as precon, refuses it with a message. The precon lists have the button too, and
+  `playDeck.mjs` has the formats each precon group can be played in.
 
 ## 4. Likes
 
@@ -132,7 +135,8 @@ case. What the owner's delete does depends on the snapshot:
   they can still see, play and copy it. Taking back the like gives that up, unless they copied or
   played it too.
 - A player who can still see a withdrawn deck can like it, to get it into their Liked list.
-- Like buttons (`LikeDeckButton.jsx`) are on the deck's page and the game over screen. Liked decks
+- Like buttons (`LikeDeckButton.jsx`) are in the list, on the deck's page and on the game over screen.
+  The list finds which decks the player likes with one `GET /api/liked-decks`. Liked decks
   are a tab of the Published section and of the deck picker (`LikedDeckList.jsx`), and show when a deck
   was withdrawn or has a newer version. A deck with restricted cards is left out until they are
   released.

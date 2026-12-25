@@ -33,4 +33,22 @@ describe('playDeckAction', function () {
             expect(playDeckAction(game({ gameFormat }), 'alice')).toBe('refuse');
         }
     });
+
+    it('selects a precon where its group can be played', function () {
+        const action = (gameFormat, group) => playDeckAction(game({ gameFormat }), 'alice', group);
+
+        for (const group of ['ascendancy', 'reborn', 'pve']) {
+            expect(action('precon', group)).toBe('select');
+            expect(action('constructed', group)).toBe('select');
+            expect(action('onecollection', group)).toBe('refuse');
+        }
+        for (const group of ['aparty', 'dualduel', 'firstadventure']) {
+            expect(action('constructed', group)).toBe('select');
+            expect(action('standard', group)).toBe('select');
+            expect(action('precon', group)).toBe('refuse');
+        }
+        expect(action('onecollection', 'onecollection')).toBe('select');
+        expect(action('survival', 'onecollection')).toBe('select');
+        expect(action('constructed', 'onecollection')).toBe('refuse');
+    });
 });

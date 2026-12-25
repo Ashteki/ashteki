@@ -6,17 +6,17 @@ import LikedDeckList from '../Components/Decks/LikedDeckList';
 import PublishedDeckList from '../Components/Decks/PublishedDeckList';
 
 // The Published section of the decks page (/decks/published): the decks players have published, for
-// anyone to see, and the ones the user likes. A deck opens on its shared deck page, where it can be
-// liked and copied.
+// anyone to see, and the ones the user likes. A logged-in user can play, like and clone them here or on
+// a deck's own page.
 const PublishedDecks = () => {
     const hasToken = useSelector((state) => !!state.auth.token);
 
     return (
         <>
             <p>
-                Decks that players have published. To play one, open it and choose Play this deck,
-                or pick it when you select a deck for a game. To add yours, open it in My Decks,
-                share it and choose Publish.
+                Decks that players have published. To play one, choose Play this deck, or pick it
+                when you select a deck for a game. To add yours, open it in My Decks, share it and
+                choose Publish.
             </p>
             <Tabs>
                 <TabList>

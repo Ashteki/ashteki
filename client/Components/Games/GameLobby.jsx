@@ -99,7 +99,9 @@ const GameLobby = ({ gameId }) => {
     // "Play this deck": selects the deck once the user is in a game
     const username = user?.username;
     useEffect(() => {
-        const action = playDeck ? playDeckAction(currentGame, username) : 'wait';
+        const action = playDeck
+            ? playDeckAction(currentGame, username, playDeck.preconGroup)
+            : 'wait';
         if (action === 'wait') {
             return;
         }
@@ -107,7 +109,13 @@ const GameLobby = ({ gameId }) => {
         dispatch(setPlayDeck(undefined));
         if (action === 'select') {
             dispatch(
-                sendSocketMessage('selectdeck', currentGame.id, true, playDeck.shareId, false)
+                sendSocketMessage(
+                    'selectdeck',
+                    currentGame.id,
+                    true,
+                    playDeck.id,
+                    !!playDeck.preconGroup
+                )
             );
         } else {
             toast.info(`${playDeck.name} can't be played in this format.`);
@@ -154,8 +162,10 @@ const GameLobby = ({ gameId }) => {
                         )}
                         {playDeck && !replayLoad && !currentGame && (
                             <AlertPanel type='info'>
-                                Playing with {playDeck.name}: start or join a game and it will be
-                                selected for you.{' '}
+                                Playing with {playDeck.name}: start or join a{' '}
+                                {playDeck.preconGroup === 'onecollection' &&
+                                    'One Collection Battlebox or solo '}
+                                game and it will be selected for you.{' '}
                                 <button
                                     className='btn btn-secondary btn-sm'
                                     onClick={() => dispatch(setPlayDeck(undefined))}

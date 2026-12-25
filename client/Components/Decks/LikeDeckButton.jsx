@@ -7,15 +7,27 @@ import { toast } from 'react-toastify';
 import { likeDeck, loadDeckLike, unlikeDeck } from '../../redux/actions';
 
 // Likes a published deck, or takes the like back. For a logged-in user; it shows nothing when they
-// can't like the deck (their own, or one that isn't published).
-const LikeDeckButton = ({ shareId, withdrawn, className = 'btn btn-primary btn-sm' }) => {
+// can't like the deck (their own, or one that isn't published). It loads the user's like itself unless
+// a list gives it as initialLike, { canLike, liked, likes }, where liked is undefined until known.
+const LikeDeckButton = ({
+    shareId,
+    withdrawn,
+    initialLike,
+    className = 'btn btn-primary btn-sm'
+}) => {
     const dispatch = useDispatch();
-    const [like, setLike] = useState();
+    const [loaded, setLike] = useState();
+    const like = loaded || initialLike;
+    const isGiven = !!initialLike;
     const [busy, setBusy] = useState(false);
 
     useEffect(() => {
         let current = true;
         setLike(undefined);
+        if (isGiven) {
+            return;
+        }
+
         dispatch(loadDeckLike(shareId)).then((response) => {
             if (current) {
                 setLike(response);
@@ -25,7 +37,7 @@ const LikeDeckButton = ({ shareId, withdrawn, className = 'btn btn-primary btn-s
         return () => {
             current = false;
         };
-    }, [shareId, dispatch]);
+    }, [shareId, isGiven, dispatch]);
 
     if (!like?.canLike) {
         return null;
@@ -56,7 +68,7 @@ const LikeDeckButton = ({ shareId, withdrawn, className = 'btn btn-primary btn-s
         <button
             className={className}
             onClick={handleClick}
-            disabled={busy}
+            disabled={busy || like.liked === undefined}
             aria-pressed={like.liked}
             title={like.liked ? 'Take your like back' : 'Like this deck, and keep it in Liked'}
         >

@@ -5,10 +5,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import debounce from 'lodash.debounce';
 
 import DeckFilter from './DeckFilter';
-import PublishedDeckRow from './PublishedDeckRow';
+import PublishedDeckEntries from './PublishedDeckEntries';
 import { hydrateDeck } from './deckBuilder.mjs';
 import { loadPublishedDecks } from '../../redux/actions';
-import './DeckList.scss';
 import '../../pages/Decks.scss';
 
 const pageSize = 20;
@@ -83,17 +82,13 @@ const PublishedDeckList = ({ onDeckSelected }) => {
             {failed && <div>The published decks could not be loaded.</div>}
             {!failed && !decks && <div>Loading decks...</div>}
             {decks?.length === 0 && <div>No published decks found.</div>}
-            <div className='deck-list'>
-                {decks &&
-                    decks.map((deck) => (
-                        <PublishedDeckRow
-                            key={deck.shareId}
-                            deck={deck}
-                            sort={result.sort}
-                            onDeckSelected={onDeckSelected}
-                        />
-                    ))}
-            </div>
+            {decks && (
+                <PublishedDeckEntries
+                    decks={decks}
+                    sort={result.sort}
+                    onDeckSelected={onDeckSelected}
+                />
+            )}
             {result?.numDecks > pageSize && (
                 <div className='pagination-wrapper'>
                     <PaginationControl

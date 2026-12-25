@@ -69,8 +69,9 @@ export function cancelNewGame() {
     };
 }
 
-// The published deck ({ shareId, name }) to select in the next game the user creates or joins, or
-// undefined for none (client/playDeck.mjs)
+// The published or precon deck to select in the next game the user creates or joins, or undefined for
+// none (client/playDeck.mjs): { id, name, preconGroup }, where id is a published deck's shareId and
+// preconGroup a precon's groupName
 export function setPlayDeck(deck) {
     return {
         type: 'SET_PLAY_DECK',

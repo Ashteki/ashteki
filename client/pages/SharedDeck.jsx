@@ -92,7 +92,7 @@ function SharedDeck({ shareId }) {
     };
 
     const handlePlay = () => {
-        dispatch(setPlayDeck({ shareId, name: deck.name || 'Unnamed deck' }));
+        dispatch(setPlayDeck({ id: shareId, name: deck.name || 'Unnamed deck' }));
         navigate('/play');
     };
 
