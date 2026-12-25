@@ -17,6 +17,9 @@ const GameStateWriter = require('./GameStateWriter');
 const PlayerStateWriter = require('./PlayerStateWriter');
 const StateDiffer = require('./StateDiffer');
 
+// how long a player who connects before their game has arrived is kept waiting for it
+const GAME_WAIT_MS = 10 * 1000;
+
 class GameServer {
     constructor() {
         this.configService = new ConfigService();
@@ -28,6 +31,8 @@ class GameServer {
         }
 
         this.games = {};
+        // connections whose game has not arrived yet, with their timers (waitForGame)
+        this.waitingSockets = new Map();
         // Set LOG_STATE_SIZE to log how big each game state update is
         this.logStateSize = !!process.env.LOG_STATE_SIZE;
 
@@ -437,6 +442,8 @@ class GameServer {
         if (pendingGame.rematch) {
             game.addAlert('info', 'The rematch is ready');
         }
+
+        this.connectWaitingSockets();
     }
 
     /**
@@ -452,6 +459,7 @@ class GameServer {
         game.watch('TBA', user);
 
         this.sendGameState(game);
+        this.connectWaitingSockets();
     }
 
     onGameSync(callback) {
@@ -526,8 +534,7 @@ class GameServer {
 
         let game = this.findGameForUser(ioSocket.request.user.username);
         if (!game) {
-            logger.info(`No game for ${ioSocket.request.user.username} disconnecting`);
-            ioSocket.disconnect();
+            this.waitForGame(ioSocket);
             return;
         }
 
@@ -564,6 +571,39 @@ class GameServer {
         socket.registerEvent('playerTyping', this.onPlayerTyping.bind(this));
         socket.registerEvent('requestgamestate', this.onRequestGameState.bind(this));
         socket.on('disconnect', this.onSocketDisconnected.bind(this));
+    }
+
+    /**
+     * The lobby sends a game here over Redis and its players over their own connections, both at
+     * once, so a player can get here before the game. Disconnecting them would leave them in the
+     * lobby: socket.io clients don't reconnect when it is the server that disconnects.
+     */
+    waitForGame(ioSocket) {
+        const { username } = ioSocket.request.user;
+        logger.info(`No game for ${username} yet, waiting for it`);
+
+        const timer = setTimeout(() => {
+            this.waitingSockets.delete(ioSocket);
+            logger.info(`No game for ${username} disconnecting`);
+            ioSocket.disconnect();
+        }, GAME_WAIT_MS);
+        this.waitingSockets.set(ioSocket, timer);
+
+        ioSocket.once('disconnect', () => {
+            clearTimeout(timer);
+            this.waitingSockets.delete(ioSocket);
+        });
+    }
+
+    // Connects the waiting players and spectators whose game is now here
+    connectWaitingSockets() {
+        for (const [ioSocket, timer] of [...this.waitingSockets]) {
+            if (this.findGameForUser(ioSocket.request.user.username)) {
+                clearTimeout(timer);
+                this.waitingSockets.delete(ioSocket);
+                this.onConnection(ioSocket);
+            }
+        }
     }
 
     onSocketDisconnected(socket, reason) {
