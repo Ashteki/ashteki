@@ -35,8 +35,8 @@ copiedFrom: {
 
 ## 2. Publishing
 
-**Opt-in.** The share dialog's Publish button lists a snapshot at `/decks/published`, which needs no
-login. A shared link that isn't published stays known only to those who have it. A published deck
+**Opt-in.** The share dialog's Publish button lists a snapshot at `/decks/published`, the
+Published section of the decks page, which needs no login. A shared link that isn't published stays known only to those who have it. A published deck
 must be complete (one Phoenixborn, 30 cards, 10 dice; the server doesn't check the other deck
 rules), have no restricted cards and not be a chimera deck.
 
@@ -131,7 +131,7 @@ case. What the owner's delete does depends on the snapshot:
   played it too.
 - A player who can still see a withdrawn deck can like it, to get it into their Liked list.
 - Like buttons (`LikeDeckButton.jsx`) are on the deck's page and the game over screen. Liked decks
-  are a tab of the Published page and of the deck picker (`LikedDeckList.jsx`), and show when a deck
+  are a tab of the Published section and of the deck picker (`LikedDeckList.jsx`), and show when a deck
   was withdrawn or has a newer version. A deck with restricted cards is left out until they are
   released.
 - A moderator's removal deletes the deck's likes.

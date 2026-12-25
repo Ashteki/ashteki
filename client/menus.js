@@ -1,6 +1,7 @@
 /**
  * @typedef MenuItem
  * @property {string} [path] The url path
+ * @property {string[]} [subPaths] Other paths that show this item as the current one
  * @property {string} title The title to show to the user
  * @property {boolean} [showOnlyWhenLoggedIn] Whether or not this menu item only shows for logged in users
  * @property {boolean} [showOnlyWhenLoggedOut] Whether or not this menu item only shows for logged out users
@@ -14,8 +15,19 @@
 export const LeftMenu = [
     { path: '/', title: 'Play' },
     { path: '/cards', title: 'Cards', showOnlyWhenLoggedIn: false },
-    { path: '/decks', title: 'Decks', showOnlyWhenLoggedIn: true },
-    { path: '/decks/published', title: 'Published' },
+    {
+        path: '/decks',
+        subPaths: ['/decks/published', '/decks/precons'],
+        title: 'Decks',
+        showOnlyWhenLoggedIn: true
+    },
+    // My Decks needs a login, so without one the decks page opens on the published decks
+    {
+        path: '/decks/published',
+        subPaths: ['/decks', '/decks/precons'],
+        title: 'Decks',
+        showOnlyWhenLoggedOut: true
+    },
     {
         path: '/decks/chimera',
         title: 'Chimera',

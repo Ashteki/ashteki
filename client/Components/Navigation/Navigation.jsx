@@ -129,12 +129,16 @@ const Navigation = (props) => {
                 return <></>;
             }
 
+            const isCurrent = [menuItem.path, ...(menuItem.subPaths || [])].includes(
+                window.location.pathname
+            );
+
             return (
                 <Nav.Link
                     key={menuItem.path || menuItem.title}
                     href={menuItem.path}
                     as={Link}
-                    className={window.location.pathname === menuItem.path ? 'active' : ''}
+                    className={isCurrent ? 'active' : ''}
                 >
                     {menuItem.title}
                 </Nav.Link>

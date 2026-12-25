@@ -29,3 +29,17 @@
     max-width: 1380px;
     margin: 0 auto;
 }
+
+.decks-sections {
+    gap: 4px;
+    margin-bottom: 12px;
+
+    .nav-link {
+        font-size: 1.25rem;
+        color: #fff;
+    }
+
+    .nav-link:not(.active):hover {
+        background-color: #333;
+    }
+}
