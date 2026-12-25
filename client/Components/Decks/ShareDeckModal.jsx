@@ -77,6 +77,30 @@ const ShareDeckModal = ({ deck, onClose }) => {
         copyLink(share.shareId);
     };
 
+    // Shares the deck as it is now and publishes that snapshot. No question first: the text above
+    // the button says what publishing does.
+    const handleShareAndPublish = async () => {
+        setBusy(true);
+        setError(undefined);
+        const response = await dispatch(shareDeck(deck));
+        if (!response) {
+            setError(true);
+        } else if (statuses[response.share.shareId] === 'listed') {
+            // an unchanged deck gives the same snapshot again
+            toast.info('This version of the deck is already published');
+        } else {
+            if (await dispatch(publishDeckShare(response.share.shareId))) {
+                toast.success('Published the deck');
+            } else {
+                setError('publish');
+            }
+
+            await loadShares();
+        }
+
+        setBusy(false);
+    };
+
     const handleDelete = async (shareId, published) => {
         const question = published
             ? 'Withdraw this deck from the published decks? Players who have copied, played or liked it keep it; for everyone else its link stops working.'
@@ -142,12 +166,24 @@ const ShareDeckModal = ({ deck, onClose }) => {
                 {deck.mode !== 'chimera' && (
                     <p>
                         Only people with the link see a shared deck, unless you publish it: then it
-                        is listed in the published decks, for everyone to see, play and copy.
+                        is listed in the published decks, with your name, for everyone to see, play
+                        and copy. You can withdraw it later, but players who have copied, played or
+                        liked it by then keep it.
                     </p>
                 )}
                 <Button variant='primary' onClick={handleShare} disabled={busy}>
                     Share and copy link
-                </Button>
+                </Button>{' '}
+                {deck.mode !== 'chimera' && (
+                    <Button
+                        variant='success'
+                        title='Publish the deck as it is now'
+                        onClick={handleShareAndPublish}
+                        disabled={busy || !shares}
+                    >
+                        Publish
+                    </Button>
+                )}
                 {errorText && <div className='text-danger mt-2'>{errorText}</div>}
                 <h5 className='mt-3'>Shared links</h5>
                 {!shares && <div>Loading...</div>}

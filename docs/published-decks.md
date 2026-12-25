@@ -35,10 +35,12 @@ copiedFrom: {
 
 ## 2. Publishing
 
-**Opt-in.** The share dialog's Publish button lists a snapshot at `/decks/published`, the
-Published section of the decks page, which needs no login. A shared link that isn't published stays known only to those who have it. A published deck
-must be complete (one Phoenixborn, 30 cards, 10 dice; the server doesn't check the other deck
-rules), have no restricted cards and not be a chimera deck.
+**Opt-in.** The share dialog's Publish button takes a snapshot of the deck as it is and publishes it
+in one click; the snapshots listed below it have their own. A published deck is listed at
+`/decks/published`, the Published section of the decks page, which needs no login. A shared link that
+isn't published stays known only to those who have it. A published deck must be complete (one
+Phoenixborn, 30 cards, 10 dice; the server doesn't check the other deck rules), have no restricted
+cards and not be a chimera deck.
 
 Fields on the snapshot (`sharedDecks`):
 
