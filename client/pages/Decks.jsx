@@ -1,5 +1,5 @@
 import React from 'react';
-import { Nav } from 'react-bootstrap';
+import { ButtonGroup } from 'react-bootstrap';
 import { NavLink } from 'react-router-dom';
 
 import './Decks.scss';
@@ -8,17 +8,17 @@ import './Decks.scss';
 const Decks = ({ children }) => (
     <div className='decks-container full-height'>
         <div className='lobby-card'>
-            <Nav variant='pills' className='decks-sections' aria-label='Decks'>
-                <Nav.Link as={NavLink} to='/decks/published'>
+            <ButtonGroup as='nav' role='navigation' className='decks-sections' aria-label='Decks'>
+                <NavLink className='btn btn-primary' to='/decks/published'>
                     Published
-                </Nav.Link>
-                <Nav.Link as={NavLink} to='/decks' end>
+                </NavLink>
+                <NavLink className='btn btn-primary' to='/decks' end>
                     My Decks
-                </Nav.Link>
-                <Nav.Link as={NavLink} to='/decks/precons'>
+                </NavLink>
+                <NavLink className='btn btn-primary' to='/decks/precons'>
                     Precons
-                </Nav.Link>
-            </Nav>
+                </NavLink>
+            </ButtonGroup>
             {children}
         </div>
     </div>

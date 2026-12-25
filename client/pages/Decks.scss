@@ -31,15 +31,22 @@
 }
 
 .decks-sections {
-    gap: 4px;
+    display: flex;
+    width: fit-content;
     margin-bottom: 12px;
 
-    .nav-link {
-        font-size: 1.25rem;
-        color: #fff;
+    .btn {
+        font-size: 1.1rem;
+        white-space: nowrap;
+
+        @media (max-width: 576px) {
+            font-size: 0.95rem;
+        }
     }
 
-    .nav-link:not(.active):hover {
-        background-color: #333;
+    // as the selected buttons of the card filters (CardFilters.scss)
+    .btn.active {
+        background-color: #2a55b7;
+        border-color: #2a55b7;
     }
 }
