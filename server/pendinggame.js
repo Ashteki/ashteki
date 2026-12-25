@@ -476,6 +476,7 @@ class PendingGame {
             needsPassword: !!this.password,
             owner: this.owner.getDetails(),
             players,
+            rematch: this.rematch,
             showHand: this.showHand,
             openHands: this.openHands,
             spectators,
