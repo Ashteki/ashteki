@@ -45,6 +45,14 @@ export const Decks = Object.freeze({
     DeckOwnerHidden: 'DECK_OWNER_HIDDEN',
     RequestPublishedDecks: 'REQUEST_PUBLISHED_DECKS',
     PublishedDecksReceived: 'PUBLISHED_DECKS_RECEIVED',
+    RequestDeckLike: 'REQUEST_DECK_LIKE',
+    DeckLikeReceived: 'DECK_LIKE_RECEIVED',
+    LikeDeck: 'LIKE_DECK',
+    DeckLiked: 'DECK_LIKED',
+    UnlikeDeck: 'UNLIKE_DECK',
+    DeckUnliked: 'DECK_UNLIKED',
+    RequestLikedDecks: 'REQUEST_LIKED_DECKS',
+    LikedDecksReceived: 'LIKED_DECKS_RECEIVED',
     RemovePublishedDeck: 'REMOVE_PUBLISHED_DECK',
     PublishedDeckRemoved: 'PUBLISHED_DECK_REMOVED'
 });

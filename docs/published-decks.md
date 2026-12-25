@@ -4,14 +4,12 @@ Lets players publish decks, see which ones are popular, play them without copyin
 them. It builds on deck sharing (`SharedDeckService`, collection `sharedDecks`), where a share is a
 snapshot of a deck's list that later edits don't change.
 
-| Step | What                                                | Status   |
-| ---- | --------------------------------------------------- | -------- |
-| 1    | Record where a copied deck came from (`copiedFrom`) | Built    |
-| 2    | Publishing, withdrawing and a public decks page     | Built    |
-| 3    | Playing a published deck from the deck picker       | Built    |
-| 4    | Likes, with a "Liked" section in the deck picker    | Proposed |
-
-Names used in step 4 are suggestions.
+| Step | What                                                | Status |
+| ---- | --------------------------------------------------- | ------ |
+| 1    | Record where a copied deck came from (`copiedFrom`) | Built  |
+| 2    | Publishing, withdrawing and a public decks page     | Built  |
+| 3    | Playing a published deck from the deck picker       | Built  |
+| 4    | Likes, with a "Liked" section in the deck picker    | Built  |
 
 ## 1. Where a copy came from
 
@@ -53,7 +51,7 @@ Fields on the snapshot (`sharedDecks`):
 **One entry per deck.** Resharing an edited deck makes a new snapshot, so copies are counted by the
 original `deckId`. An older version's page links to the listed one.
 
-**The page** filters by name and Phoenixborn and sorts by popular, most copied or newest. A deck is
+**The page** filters by name and Phoenixborn and sorts by popular, most used, most liked or newest. A deck is
 left out while it has restricted cards.
 
 | Route                                      | For                                                |
@@ -77,7 +75,7 @@ left out while it has restricted cards.
 - Each player counts once per deck, and the owner and the computer's players never do.
 - Copies are counted from the decks that exist, so a player who deletes their copy stops counting,
   unless they also played the deck. Games played with a copy don't count again: copies get edited.
-- Show likes separately (step 4).
+- Likes are shown separately, with an order of their own ("Most liked"): they don't affect the others.
 - Don't show win rates: samples are small and depend on who is playing.
 
 ### Withdrawing
@@ -100,7 +98,6 @@ case. What the owner's delete does depends on the snapshot:
 - An owner who has deleted the deck itself can still withdraw it, from its published page.
 - A moderator's removal deletes every shared version of the deck, copied or not. It doesn't stop the
   owner publishing the deck again, or change players' own copies.
-- Step 4 should make liking a deck count as using it.
 
 ## 3. Playing without copying
 
@@ -118,13 +115,25 @@ case. What the owner's delete does depends on the snapshot:
   screen (`WinLoseSplash.jsx`).
 - The lobby only lets players choose stored decks that are their own. Before this step, anyone with
   a private deck's id could play it.
-- Not built: a "Play this deck" button on the published deck's page. A withdrawn deck isn't in the
-  picker either, so its players need to copy it to go on using it, except in a rematch. Step 4's
-  "Liked" section is the place for those.
+- Not built: a "Play this deck" button on the published deck's page.
 
 ## 4. Likes
 
-- One like per user per deck, login required, not on your own decks. It can be taken back.
-- Liked decks get their own section in the deck picker, so a like also works as a bookmark. That
-  gives players a reason to like decks, and no need to copy one just to keep it.
-- A like records the snapshot liked as well as the deck, so the player keeps that version.
+- One like per player for a deck, login required, not for their own decks. It can be taken back.
+- `DeckLikeService` keeps them in the `deckLikes` collection: `{ deckId, shareId, username, liked }`.
+  Counts are by `deckId`. The `shareId` is the version the player liked, which is the one they keep;
+  liking a newer version moves the like to it.
+- Liking a deck counts as using it, so a deck someone likes is withdrawn rather than deleted, and
+  they can still see, play and copy it. Taking back the like gives that up, unless they copied or
+  played it too.
+- A player who can still see a withdrawn deck can like it, to get it into their Liked list.
+- Like buttons (`LikeDeckButton.jsx`) are on the deck's page and the game over screen. Liked decks
+  are a tab of the Published page and of the deck picker (`LikedDeckList.jsx`), and show when a deck
+  was withdrawn or has a newer version. A deck with restricted cards is left out until they are
+  released.
+- A moderator's removal deletes the deck's likes.
+
+| Route (login required)                                 |                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------ |
+| `GET`, `PUT`, `DELETE /api/shared-decks/:shareId/like` | The user's like: each responds with `canLike`, `liked` and `likes` |
+| `GET /api/liked-decks`                                 | The decks the user likes, latest first                             |

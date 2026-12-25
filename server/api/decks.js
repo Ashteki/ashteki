@@ -7,10 +7,11 @@ const logger = require('../log.js');
 const AshesGameService = require('../services/AshesGameService');
 const AshesCardService = require('../services/AshesCardService.js');
 const SharedDeckService = require('../services/SharedDeckService.js');
+const DeckLikeService = require('../services/DeckLikeService.js');
 const PublishedDeckService = require('../services/PublishedDeckService.js');
 const configService = new ConfigService();
 
-const publishedSorts = ['popular', 'alltime', 'newest'];
+const publishedSorts = ['popular', 'alltime', 'liked', 'newest'];
 const maxPageSize = 50;
 
 const sumCounts = (entries) => (entries || []).reduce((sum, entry) => sum + entry.count, 0);
@@ -25,13 +26,20 @@ const optionalLogin = (req, res, next) =>
 const defaultDeckService = new AshesDeckService(configService);
 const defaultGameService = new AshesGameService(configService);
 
-// options.deckService, sharedDeckService, cardService and gameService are for tests
+// options.deckService, sharedDeckService, cardService, gameService and likeService are for
+// tests
 module.exports.init = function (server, options = {}) {
     const deckService = options.deckService || defaultDeckService;
     const sharedDeckService = options.sharedDeckService || new SharedDeckService(configService);
     const cardService = options.cardService || new AshesCardService(configService);
     const gameService = options.gameService || defaultGameService;
-    const publishedDecks = new PublishedDeckService(sharedDeckService, deckService, gameService);
+    const likeService = options.likeService || new DeckLikeService(configService);
+    const publishedDecks = new PublishedDeckService(
+        sharedDeckService,
+        deckService,
+        gameService,
+        likeService
+    );
 
     // The names of the deck's cards that aren't released (or are restricted by hand)
     async function restrictedCardNames(deck) {
@@ -166,6 +174,7 @@ module.exports.init = function (server, options = {}) {
 
             const deck = publicShare(share);
             if (share.published) {
+                deck.likes = (await likeService.count([share.deckId])).get(share.deckId) || 0;
                 // the version of the deck that is listed now, if it isn't this one
                 const [listed] = await sharedDeckService.findPublishedByDeckId(share.deckId);
                 if (listed && listed.shareId !== share.shareId) {
@@ -254,16 +263,124 @@ module.exports.init = function (server, options = {}) {
                     (!name || share.name?.toLowerCase().includes(name)) &&
                     PublishedDeckService.restrictedNames(share, cards).length === 0
             );
-            const users = await publishedDecks.findUsers(listed);
-            const ranked = SharedDeckService.rank(listed, users, sort, Date.now());
+            const [users, likes] = await Promise.all([
+                publishedDecks.findUsers(listed),
+                likeService.count(listed.map((share) => share.deckId))
+            ]);
+            const ranked = SharedDeckService.rank(listed, users, likes, sort, Date.now());
 
             res.send({
                 success: true,
                 numDecks: ranked.length,
                 decks: ranked
                     .slice((page - 1) * pageSize, page * pageSize)
-                    .map(({ share, players }) => ({ ...publicShare(share), players }))
+                    .map(({ share, ...counts }) => ({ ...publicShare(share), ...counts }))
             });
+        })
+    );
+
+    // Finds the snapshot for the like routes, or else sends the error response
+    async function getLikeable(req, res) {
+        const share = await sharedDeckService.getByShareId(req.params.shareId);
+        if (!share || !(await publishedDecks.canView(share, req.user))) {
+            res.status(404).send({ success: false, message: 'No such shared deck' });
+            return;
+        }
+
+        return share;
+    }
+
+    // What the like button shows. A user who takes back a like can lose sight of a withdrawn deck.
+    async function likeState(share, user) {
+        const isOther = !!share.published && share.username !== user.username;
+        return {
+            success: true,
+            canLike: isOther && (await publishedDecks.canView(share, user)),
+            liked: await likeService.isLiked(share, user.username),
+            likes: (await likeService.count([share.deckId])).get(share.deckId) || 0
+        };
+    }
+
+    server.get(
+        '/api/shared-decks/:shareId/like',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await getLikeable(req, res);
+            if (share) {
+                res.send(await likeState(share, req.user));
+            }
+        })
+    );
+
+    // Likes a published deck. A like for another version of it moves to this one.
+    server.put(
+        '/api/shared-decks/:shareId/like',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await getLikeable(req, res);
+            if (!share) {
+                return;
+            }
+
+            if (!share.published || share.username === req.user.username) {
+                return res.send({
+                    success: false,
+                    message: "Only other players' published decks can be liked"
+                });
+            }
+
+            await likeService.like(share, req.user.username);
+            res.send(await likeState(share, req.user));
+        })
+    );
+
+    server.delete(
+        '/api/shared-decks/:shareId/like',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await getLikeable(req, res);
+            if (!share) {
+                return;
+            }
+
+            await likeService.unlike(share, req.user.username);
+            res.send(await likeState(share, req.user));
+        })
+    );
+
+    // The decks the user likes, latest like first, in the version they liked and withdrawn or not
+    server.get(
+        '/api/liked-decks',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const liked = await likeService.findByUserName(req.user.username);
+            const deckIds = liked.map((like) => like.deckId);
+            const [shares, listed, likes, cards] = await Promise.all([
+                sharedDeckService.findByShareIds(liked.map((like) => like.shareId)),
+                sharedDeckService.findListed(),
+                likeService.count(deckIds),
+                cardService.getAllCards()
+            ]);
+            const shareOf = new Map(shares.map((share) => [share.shareId, share]));
+            const listedOf = new Map(listed.map((share) => [share.deckId, share.shareId]));
+
+            const decks = liked
+                .map((like) => shareOf.get(like.shareId))
+                .filter(
+                    (share) =>
+                        share &&
+                        PublishedDeckService.restrictedNames(share, cards || {}).length === 0
+                )
+                .map((share) => {
+                    const deck = { ...publicShare(share), likes: likes.get(share.deckId) || 0 };
+                    const listedShareId = listedOf.get(share.deckId);
+                    if (listedShareId && listedShareId !== share.shareId) {
+                        deck.listedShareId = listedShareId;
+                    }
+
+                    return deck;
+                });
+            res.send({ success: true, decks });
         })
     );
 
@@ -284,6 +401,7 @@ module.exports.init = function (server, options = {}) {
             for (const { shareId } of await sharedDeckService.findByDeckId(share.deckId)) {
                 await sharedDeckService.delete(shareId);
             }
+            await likeService.deleteByDeckId(share.deckId);
 
             logger.info(
                 `${req.user.username} removed the published deck ${share.name} of ${share.username}`

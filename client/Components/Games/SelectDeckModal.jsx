@@ -8,6 +8,7 @@ import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { loadDeckTags, loadDecks, loadMyChimeraDecks } from '../../redux/actions/deck.js';
 import DeckFilter from '../Decks/DeckFilter.jsx';
 import debounce from 'lodash.debounce';
+import LikedDeckList from '../Decks/LikedDeckList.jsx';
 import PublishedDeckList from '../Decks/PublishedDeckList.jsx';
 import DeckGrid from '../Decks/DeckGrid.jsx';
 import { DeckTagChips } from '../Decks/DeckTags.jsx';
@@ -141,6 +142,9 @@ const SelectDeckModal = ({
         setShowFaves(!showFaves);
     };
 
+    // the lobby takes a published deck's shareId as its id
+    const onPublishedSelected = (deck) => onDeckSelected({ ...deck, _id: deck.shareId });
+
     let deckList = null;
     let setIndex = 0;
     if (['constructed', 'hl2pvp'].includes(gameFormat) || (isSolo && playerIsMe)) {
@@ -149,6 +153,7 @@ const SelectDeckModal = ({
                 <TabList>
                     <Tab>My Decks</Tab>
                     <Tab>Published</Tab>
+                    <Tab>Liked</Tab>
                     <Tab>Ascendancy Precons</Tab>
                     <Tab>Reborn Precons</Tab>
                     <Tab>Red Rains Precons</Tab>
@@ -168,10 +173,10 @@ const SelectDeckModal = ({
                     <DeckList onDeckSelected={onDeckSelected} decks={myDecks} showWinRate={true} />
                 </TabPanel>
                 <TabPanel>
-                    <PublishedDeckList
-                        // the lobby takes a published deck's shareId as its id
-                        onDeckSelected={(deck) => onDeckSelected({ ...deck, _id: deck.shareId })}
-                    />
+                    <PublishedDeckList onDeckSelected={onPublishedSelected} />
+                </TabPanel>
+                <TabPanel>
+                    <LikedDeckList onDeckSelected={onPublishedSelected} />
                 </TabPanel>
                 <TabPanel>
                     <Button onClick={() => onChooseForMe(11)}>Choose for me</Button>

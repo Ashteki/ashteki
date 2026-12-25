@@ -50,7 +50,8 @@ describe('choosing a deck in the lobby', function () {
             publishedDecks: new PublishedDeckService(
                 { getByShareId: async (id) => (id === shareId ? this.share : null) },
                 deckService,
-                { hasPlayedShare: async (share, username) => isUser(share, username) }
+                { hasPlayedShare: async (share, username) => isUser(share, username) },
+                { isLiked: async () => false }
             )
         });
         this.lobby.cards = this.cards;

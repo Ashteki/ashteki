@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import AlertPanel from '../Components/Site/AlertPanel.jsx';
 import Panel from '../Components/Site/Panel';
 import DeckHeader from '../Components/Decks/DeckHeader';
+import LikeDeckButton from '../Components/Decks/LikeDeckButton';
 import DeckSummary from '../Components/Decks/DeckSummary';
 import { hydrateDeck } from '../Components/Decks/deckBuilder.mjs';
 import { deleteDeckShare, loadSharedDeck, removePublishedDeck, saveDeck } from '../redux/actions';
@@ -98,7 +99,7 @@ function SharedDeck({ shareId }) {
     };
     const handleWithdraw = () =>
         remove(
-            'Withdraw this deck from the published decks? Players who have copied or played it can still use it.',
+            'Withdraw this deck from the published decks? Players who have copied, played or liked it keep it.',
             deleteDeckShare(shareId)
         );
     const handleRemove = () =>
@@ -121,6 +122,14 @@ function SharedDeck({ shareId }) {
                     ) : (
                         <span>Log in to copy it to your decks.</span>
                     )}{' '}
+                    {user && !isOwner && shared.published && (
+                        <LikeDeckButton shareId={shareId} withdrawn={!!shared.withdrawn} />
+                    )}
+                    {(!user || isOwner) && shared.likes > 0 && (
+                        <span>
+                            {shared.likes} like{shared.likes === 1 ? '' : 's'}.
+                        </span>
+                    )}{' '}
                     {isOwner && isListed && (
                         <Button variant='secondary' size='sm' onClick={handleWithdraw}>
                             Withdraw
@@ -134,8 +143,8 @@ function SharedDeck({ shareId }) {
                 </p>
                 {deck.withdrawn && (
                     <p>
-                        This deck has been withdrawn. Only its owner and the players who have copied
-                        or played it can see it.
+                        This deck has been withdrawn. Only its owner and the players who have
+                        copied, played or liked it can see it.
                     </p>
                 )}
                 {deck.listedShareId && (

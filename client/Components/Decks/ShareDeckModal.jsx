@@ -79,7 +79,7 @@ const ShareDeckModal = ({ deck, onClose }) => {
 
     const handleDelete = async (shareId, published) => {
         const question = published
-            ? 'Withdraw this deck from the published decks? Players who have copied or played it can still use it; for everyone else its link stops working.'
+            ? 'Withdraw this deck from the published decks? Players who have copied, played or liked it keep it; for everyone else its link stops working.'
             : 'Stop sharing this link? Anyone who has it will no longer see the deck.';
         if (!confirm(question)) {
             return;
@@ -95,7 +95,7 @@ const ShareDeckModal = ({ deck, onClose }) => {
     const handlePublish = async (shareId) => {
         if (
             !confirm(
-                'List this deck in the published decks, with your name, for everyone to see, play and copy? You can withdraw it later, but players who have copied or played it by then can still use it.'
+                'List this deck in the published decks, with your name, for everyone to see, play and copy? You can withdraw it later, but players who have copied, played or liked it by then keep it.'
             )
         ) {
             return;

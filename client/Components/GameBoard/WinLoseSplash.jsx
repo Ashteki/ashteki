@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import { clearGameReplay, saveDeck, sendGameMessage } from '../../redux/actions';
 import Panel from '../Site/Panel';
+import LikeDeckButton from '../Decks/LikeDeckButton';
 import CardImage from './CardImage';
 import cardsLogo from '../../assets/img/ShowHandIcon.png';
 
@@ -98,6 +99,12 @@ const WinLoseSplash = ({ game, onCloseClick }) => {
                     </div>
                 </div>
                 <div className='buttonDiv'>
+                    {myDeck?.shareId && (
+                        <LikeDeckButton
+                            shareId={myDeck.shareId}
+                            className='btn game-btn splash-button btn-default'
+                        />
+                    )}
                     {myDeck?.shareId && (
                         <button
                             onClick={onCopyClick}

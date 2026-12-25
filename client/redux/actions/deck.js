@@ -281,6 +281,40 @@ export function loadPublishedDecks(options) {
     };
 }
 
+// The user's like of a published deck. These three respond with { canLike, liked, likes }.
+export function loadDeckLike(shareId) {
+    return {
+        types: [Decks.RequestDeckLike, Decks.DeckLikeReceived],
+        APIParams: { url: likeUrl(shareId), cache: false }
+    };
+}
+
+export function likeDeck(shareId) {
+    return {
+        types: [Decks.LikeDeck, Decks.DeckLiked],
+        APIParams: { url: likeUrl(shareId), type: 'PUT' }
+    };
+}
+
+export function unlikeDeck(shareId) {
+    return {
+        types: [Decks.UnlikeDeck, Decks.DeckUnliked],
+        APIParams: { url: likeUrl(shareId), type: 'DELETE' }
+    };
+}
+
+function likeUrl(shareId) {
+    return `/api/shared-decks/${encodeURIComponent(shareId)}/like`;
+}
+
+// The published decks the user likes
+export function loadLikedDecks() {
+    return {
+        types: [Decks.RequestLikedDecks, Decks.LikedDecksReceived],
+        APIParams: { url: '/api/liked-decks', cache: false }
+    };
+}
+
 // For moderators: removes a published deck for everyone
 export function removePublishedDeck(shareId) {
     return {

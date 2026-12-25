@@ -124,6 +124,10 @@ class SharedDeckService {
             .toArray();
     }
 
+    findByShareIds(shareIds) {
+        return this.shared.find({ shareId: { $in: shareIds } }).toArray();
+    }
+
     // Every snapshot of the decks that was ever published, withdrawn or not
     findVersions(deckIds) {
         return this.shared
@@ -167,12 +171,13 @@ class SharedDeckService {
     }
 
     /**
-     * Puts listed snapshots in order, giving [{ share, players }]: how many players, not counting
-     * the owner, use the deck. sort is 'newest', 'alltime' (most players) or 'popular' (most players
-     * lately, and only those are counted). Equal ones are newest first.
+     * Puts listed snapshots in order, giving [{ share, players, likes }]: how many players, not counting
+     * the owner, copied or played the deck. sort is 'newest', 'liked' (most likes), 'alltime' (most
+     * players) or 'popular' (most players lately, and only those are counted). Equal ones are newest
+     * first. likes is a Map of each deck's likes by deckId.
      * users is what PublishedDeckService.findUsers returns; a player can be in it more than once.
      */
-    static rank(shares, users, sort, now) {
+    static rank(shares, users, likes, sort, now) {
         const from = sort === 'popular' ? now - PopularDays * 24 * 60 * 60 * 1000 : 0;
         const players = new Map(shares.map((share) => [share.deckId, new Set()]));
         for (const { deckId, username, latest } of users) {
@@ -181,17 +186,24 @@ class SharedDeckService {
             }
         }
 
+        const score = (entry) => {
+            switch (sort) {
+                case 'newest':
+                    return 0;
+                case 'liked':
+                    return entry.likes;
+                default:
+                    return entry.players;
+            }
+        };
+
         return shares
             .map((share) => {
                 const names = players.get(share.deckId);
                 names.delete(share.username);
-                return { share, players: names.size };
+                return { share, players: names.size, likes: likes.get(share.deckId) || 0 };
             })
-            .sort(
-                (a, b) =>
-                    (sort === 'newest' ? 0 : b.players - a.players) ||
-                    b.share.published - a.share.published
-            );
+            .sort((a, b) => score(b) - score(a) || b.share.published - a.share.published);
     }
 }
 

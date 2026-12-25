@@ -10,6 +10,7 @@ const GameRouter = require('./gamerouter');
 const ServiceFactory = require('./services/ServiceFactory');
 const AshesDeckService = require('./services/AshesDeckService');
 const AshesGameService = require('./services/AshesGameService');
+const DeckLikeService = require('./services/DeckLikeService');
 const PublishedDeckService = require('./services/PublishedDeckService');
 const SharedDeckService = require('./services/SharedDeckService');
 const UserService = require('./services/AshesUserService');
@@ -927,7 +928,8 @@ class Lobby {
             this.publishedDecks = new PublishedDeckService(
                 new SharedDeckService(this.configService),
                 this.deckService,
-                new AshesGameService(this.configService)
+                new AshesGameService(this.configService),
+                new DeckLikeService(this.configService)
             );
         }
 

@@ -1,5 +1,6 @@
 const decks = require('../../../server/api/decks');
 const AshesDeckService = require('../../../server/services/AshesDeckService');
+const DeckLikeService = require('../../../server/services/DeckLikeService');
 const SharedDeckService = require('../../../server/services/SharedDeckService');
 
 const day = 24 * 60 * 60 * 1000;
@@ -61,8 +62,12 @@ function fakeCollection() {
             doc._id = doc._id || 'id' + docs.length;
             docs.push(doc);
         },
-        async updateOne(query, changes) {
-            const doc = docs.find((d) => matches(d, query));
+        async updateOne(query, changes, { upsert } = {}) {
+            let doc = docs.find((d) => matches(d, query));
+            if (!doc && upsert) {
+                doc = { ...query };
+                docs.push(doc);
+            }
             doc && update(doc, changes);
         },
         async updateMany(query, changes) {
@@ -72,7 +77,19 @@ function fakeCollection() {
             const index = docs.findIndex((d) => matches(d, query));
             index >= 0 && docs.splice(index, 1);
         },
-        aggregate([{ $match }]) {
+        async deleteMany(query) {
+            docs.splice(0, docs.length, ...docs.filter((d) => !matches(d, query)));
+        },
+        aggregate([{ $match }, { $group }]) {
+            if ($group.likes) {
+                const likes = new Map();
+                for (const { deckId } of docs.filter((d) => matches(d, $match))) {
+                    likes.set(deckId, (likes.get(deckId) || 0) + 1);
+                }
+
+                return { toArray: async () => [...likes].map(([_id, n]) => ({ _id, likes: n })) };
+            }
+
             const rows = new Map();
             for (const doc of docs.filter((d) => matches(d, $match))) {
                 const key = `${doc.copiedFrom.deckId}/${doc.username}`;
@@ -108,6 +125,7 @@ describe('published decks', function () {
     beforeEach(function () {
         this.sharedDocs = fakeCollection();
         this.deckDocs = fakeCollection();
+        this.likeDocs = fakeCollection();
         this.cards = {
             'jessa-na-ni': { name: 'Jessa Na Ni' },
             'aradel-summergaard': { name: 'Aradel Summergaard' },
@@ -154,6 +172,11 @@ describe('published decks', function () {
                 deckService: this.deckService,
                 sharedDeckService: this.sharedDeckService,
                 gameService,
+                likeService: new DeckLikeService(
+                    {},
+                    { collection: () => this.likeDocs },
+                    { now: () => new Date((this.time += 1000)) }
+                ),
                 cardService: { getAllCards: async () => this.cards }
             }
         );
@@ -198,6 +221,10 @@ describe('published decks', function () {
             this.call('DELETE /api/shared-decks/:shareId', username, { shareId });
         this.hideOwner = (shareId, username = 'owner') =>
             this.call('DELETE /api/shared-decks/:shareId/owner', username, { shareId });
+        this.like = (shareId, username, method = 'PUT') =>
+            this.call(`${method} /api/shared-decks/:shareId/like`, username, { shareId });
+        this.likedBy = async (username) =>
+            (await this.call('GET /api/liked-decks', username)).body.decks;
         this.list = async (query) =>
             (await this.call('GET /api/published-decks', undefined, {}, { query })).body;
         this.listedIds = async (query) => (await this.list(query)).decks.map((d) => d.shareId);
@@ -459,6 +486,103 @@ describe('published decks', function () {
             for (const copy of copies) {
                 expect(copy.copiedFrom).toEqual({ shareId: this.shareId, deckId: 'deck' });
             }
+        });
+    });
+
+    describe('likes', function () {
+        beforeEach(async function () {
+            this.deck = makeDeck('deck');
+            this.shareId = await this.addPublished(this.deck);
+        });
+
+        it('counts one like per player, which can be taken back', async function () {
+            await this.like(this.shareId, 'a');
+            await this.like(this.shareId, 'b');
+            expect((await this.like(this.shareId, 'a')).body).toEqual({
+                success: true,
+                canLike: true,
+                liked: true,
+                likes: 2
+            });
+
+            const { body } = await this.like(this.shareId, 'a', 'DELETE');
+            expect([body.liked, body.likes]).toEqual([false, 1]);
+            expect((await this.view(this.shareId)).body.deck.likes).toBe(1);
+        });
+
+        it("refuses the owner's like, and likes of decks that are not published", async function () {
+            const link = await this.addDeck(makeDeck('link'));
+
+            expect((await this.like(this.shareId, 'owner', 'GET')).body.canLike).toBe(false);
+            expect((await this.like(this.shareId, 'owner')).body.success).toBe(false);
+            expect((await this.like(link, 'a')).body.success).toBe(false);
+            expect((await this.like('nope', 'a')).status).toBe(404);
+            expect(this.likeDocs.docs).toEqual([]);
+        });
+
+        it('are shown in the list and sort it, but do not count as players', async function () {
+            const other = await this.addPublished(makeDeck('other'));
+            await this.like(this.shareId, 'a');
+
+            expect(await this.listedIds()).toEqual([other, this.shareId]);
+            const [first] = (await this.list({ sort: 'liked' })).decks;
+            expect([first.shareId, first.likes, first.players]).toEqual([this.shareId, 1, 0]);
+        });
+
+        it("lists a player's liked decks, latest first, without deck ids", async function () {
+            const other = await this.addPublished(makeDeck('other'));
+            await this.like(other, 'a');
+            await this.like(this.shareId, 'a');
+
+            const liked = await this.likedBy('a');
+            expect(liked.map((d) => d.shareId)).toEqual([this.shareId, other]);
+            expect(liked[0].deckId).toBeUndefined();
+            expect(await this.likedBy('b')).toEqual([]);
+        });
+
+        it('keep a withdrawn deck for the players who like it', async function () {
+            await this.like(this.shareId, 'a');
+            expect((await this.remove(this.shareId)).body.withdrawn).toBe(true);
+
+            expect((await this.view(this.shareId, 'a')).status).toBe(200);
+            expect((await this.likedBy('a'))[0].withdrawn).toBeDefined();
+            expect((await this.like(this.shareId, 'b')).status).toBe(404);
+
+            const { body } = await this.like(this.shareId, 'a', 'DELETE');
+            expect([body.canLike, body.liked]).toEqual([false, false]);
+            expect((await this.view(this.shareId, 'a')).status).toBe(404);
+        });
+
+        it('stay with the version liked, until the player likes a newer one', async function () {
+            await this.like(this.shareId, 'a');
+            this.deck.name = 'Better';
+            const second = await this.addPublished(this.deck);
+
+            const [liked] = await this.likedBy('a');
+            expect([liked.shareId, liked.listedShareId]).toEqual([this.shareId, second]);
+            expect((await this.like(second, 'a', 'GET')).body.liked).toBe(false);
+
+            expect((await this.like(second, 'a')).body.likes).toBe(1);
+            expect((await this.likedBy('a')).map((d) => d.shareId)).toEqual([second]);
+        });
+
+        it('go when a moderator removes the deck', async function () {
+            await this.like(this.shareId, 'a');
+            await this.call(
+                'DELETE /api/published-decks/:shareId',
+                'mod',
+                { shareId: this.shareId },
+                { permissions: { canManageUsers: true } }
+            );
+
+            expect(this.likeDocs.docs).toEqual([]);
+        });
+
+        it('hides a liked deck while it has restricted cards', async function () {
+            await this.like(this.shareId, 'a');
+            this.cards['final-cry'].restricted = true;
+
+            expect(await this.likedBy('a')).toEqual([]);
         });
     });
 

@@ -5,13 +5,15 @@ const shareIdFormat = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /**
  * Who uses published decks (docs/published-decks.md), and so who may still see and play one that
- * its owner has withdrawn. A player uses a snapshot by copying it to their decks or playing it.
+ * its owner has withdrawn. A player uses a snapshot by copying it to their decks, playing it
+ * or liking it.
  */
 class PublishedDeckService {
-    constructor(sharedDeckService, deckService, gameService) {
+    constructor(sharedDeckService, deckService, gameService, likeService) {
         this.sharedDeckService = sharedDeckService;
         this.deckService = deckService;
         this.gameService = gameService;
+        this.likeService = likeService;
     }
 
     static isShareId(id) {
@@ -38,7 +40,8 @@ class PublishedDeckService {
     async isUsed(share, username) {
         return (
             (await this.deckService.hasCopy(share, username)) ||
-            (await this.gameService.hasPlayedShare(share, username))
+            (await this.gameService.hasPlayedShare(share, username)) ||
+            (await this.likeService.isLiked(share, username))
         );
     }
 
@@ -72,7 +75,7 @@ class PublishedDeckService {
         return { ...SharedDeckService.listOf(share), _id: share.shareId, shareId: share.shareId };
     }
 
-    // The players who use the listed decks, any version of them, as SharedDeckService.rank wants them
+    // The players who copied or played the listed decks, any version of them, as SharedDeckService.rank wants them
     async findUsers(listed) {
         const deckIds = listed.map((share) => share.deckId);
         const versions = await this.sharedDeckService.findVersions(deckIds);
