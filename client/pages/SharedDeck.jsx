@@ -98,7 +98,7 @@ function SharedDeck({ shareId }) {
     };
     const handleWithdraw = () =>
         remove(
-            'Withdraw this deck from the published decks? Players who have copied it can still see it.',
+            'Withdraw this deck from the published decks? Players who have copied or played it can still use it.',
             deleteDeckShare(shareId)
         );
     const handleRemove = () =>
@@ -134,8 +134,8 @@ function SharedDeck({ shareId }) {
                 </p>
                 {deck.withdrawn && (
                     <p>
-                        This deck has been withdrawn. Only its owner and the players who copied it
-                        can see it.
+                        This deck has been withdrawn. Only its owner and the players who have copied
+                        or played it can see it.
                     </p>
                 )}
                 {deck.listedShareId && (

@@ -1829,6 +1829,10 @@ class Game extends EventEmitter {
                 p.preconId = player.deckData.precon_id;
                 p.addedThreat = this.addedThreat;
             }
+            if (player.deckData.shareId) {
+                // a published deck: its players are counted and keep it if it is withdrawn
+                p.shareId = player.deckData.shareId;
+            }
             if (player.disconnectedAt) {
                 p.disconnectedAt = player.disconnectedAt;
             }

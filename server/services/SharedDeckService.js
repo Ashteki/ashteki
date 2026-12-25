@@ -14,7 +14,7 @@ const listFields = [
     'behaviour'
 ];
 
-// how far back copies count towards the "popular" order
+// how far back use counts towards the "popular" order
 const PopularDays = 60;
 
 /**
@@ -24,7 +24,7 @@ const PopularDays = 60;
  * A snapshot can also be published, to the list of decks everyone can see (docs/published-decks.md):
  * - published: when it was. A deck's latest published snapshot is the one listed.
  * - withdrawn: when its owner withdrew it. It is no longer listed, and only its owner and the players
- *   who copied it can see it.
+ *   who use it can see it (PublishedDeckService).
  * - anonymous: its owner's name isn't shown. username stays, to know whose it is.
  * - copiedFrom: where the deck itself was copied from, if it was.
  */
@@ -124,6 +124,16 @@ class SharedDeckService {
             .toArray();
     }
 
+    // Every snapshot of the decks that was ever published, withdrawn or not
+    findVersions(deckIds) {
+        return this.shared
+            .find(
+                { deckId: { $in: deckIds }, published: { $exists: true } },
+                { projection: { shareId: 1, deckId: 1 } }
+            )
+            .toArray();
+    }
+
     // The listed snapshot of each published deck, newest first
     async findListed() {
         const published = await this.shared
@@ -157,26 +167,29 @@ class SharedDeckService {
     }
 
     /**
-     * Puts listed snapshots in order, giving [{ share, copies }]: the number of players, not
-     * counting the owner, who have a copy of the deck. sort is 'newest', 'alltime' (most copies) or
-     * 'popular' (most copies made lately, and only those are counted). Equal ones are newest first.
-     * copiers is what AshesDeckService.findCopiers returns.
+     * Puts listed snapshots in order, giving [{ share, players }]: how many players, not counting
+     * the owner, use the deck. sort is 'newest', 'alltime' (most players) or 'popular' (most players
+     * lately, and only those are counted). Equal ones are newest first.
+     * users is what PublishedDeckService.findUsers returns; a player can be in it more than once.
      */
-    static rank(shares, copiers, sort, now) {
+    static rank(shares, users, sort, now) {
         const from = sort === 'popular' ? now - PopularDays * 24 * 60 * 60 * 1000 : 0;
-        const counts = new Map(shares.map((share) => [share.deckId, 0]));
-        const owners = new Map(shares.map((share) => [share.deckId, share.username]));
-        for (const { deckId, username, latest } of copiers) {
-            if (counts.has(deckId) && username !== owners.get(deckId) && latest >= from) {
-                counts.set(deckId, counts.get(deckId) + 1);
+        const players = new Map(shares.map((share) => [share.deckId, new Set()]));
+        for (const { deckId, username, latest } of users) {
+            if (latest >= from) {
+                players.get(deckId)?.add(username);
             }
         }
 
         return shares
-            .map((share) => ({ share, copies: counts.get(share.deckId) }))
+            .map((share) => {
+                const names = players.get(share.deckId);
+                names.delete(share.username);
+                return { share, players: names.size };
+            })
             .sort(
                 (a, b) =>
-                    (sort === 'newest' ? 0 : b.copies - a.copies) ||
+                    (sort === 'newest' ? 0 : b.players - a.players) ||
                     b.share.published - a.share.published
             );
     }

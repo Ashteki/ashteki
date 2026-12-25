@@ -122,6 +122,21 @@ describe('published decks', function () {
         );
         this.deckService = new AshesDeckService({}, { collection: () => this.deckDocs });
 
+        // the games' records of published decks: { shareId, username, latest }
+        this.plays = [];
+        const gameService = {
+            hasPlayedShare: async (share, username) =>
+                this.plays.some(
+                    (play) =>
+                        play.shareId === share.shareId &&
+                        (username ? play.username === username : play.username !== share.username)
+                ),
+            findSharePlayers: async (shareIds) =>
+                this.plays.filter((play) => shareIds.includes(play.shareId))
+        };
+        this.play = (shareId, username, latest = new Date()) =>
+            this.plays.push({ shareId, username, latest });
+
         const routes = {};
         const register =
             (method) =>
@@ -138,6 +153,7 @@ describe('published decks', function () {
             {
                 deckService: this.deckService,
                 sharedDeckService: this.sharedDeckService,
+                gameService,
                 cardService: { getAllCards: async () => this.cards }
             }
         );
@@ -197,7 +213,7 @@ describe('published decks', function () {
             expect(numDecks).toBe(1);
             expect(listed[0].shareId).toBe(shareId);
             expect(listed[0].username).toBe('owner');
-            expect(listed[0].copies).toBe(0);
+            expect(listed[0].players).toBe(0);
             expect(listed[0].deckId).toBeUndefined();
             expect(listed[0]._id).toBeUndefined();
         });
@@ -281,7 +297,7 @@ describe('published decks', function () {
             const { decks: listed } = await this.list();
 
             expect(listed.map((d) => d.shareId)).toEqual([this.hot, this.fresh, this.old]);
-            expect(listed.map((d) => d.copies)).toEqual([1, 0, 0]);
+            expect(listed.map((d) => d.players)).toEqual([1, 0, 0]);
         });
 
         it('can sort by all copies or by date', async function () {
@@ -301,7 +317,33 @@ describe('published decks', function () {
             await this.copy(this.hot, 'a');
             await this.copy(this.hot, 'owner');
 
-            expect((await this.list()).decks[0].copies).toBe(1);
+            expect((await this.list()).decks[0].players).toBe(1);
+        });
+
+        it('counts players who played a deck, once with their copies', async function () {
+            this.play(this.fresh, 'x');
+            this.play(this.fresh, 'y');
+            this.play(this.fresh, 'owner');
+            this.play(this.hot, 'a');
+            this.play(this.old, 'z', new Date(Date.now() - 90 * day));
+
+            const recent = (await this.list()).decks.map((d) => [d.shareId, d.players]);
+            expect(recent).toEqual([
+                [this.fresh, 2],
+                [this.hot, 1],
+                [this.old, 0]
+            ]);
+            expect((await this.list({ sort: 'alltime' })).decks[0].players).toBe(4);
+        });
+
+        it('counts players of an older version', async function () {
+            const deck = this.deckDocs.docs.find((d) => d._id === 'new');
+            this.play(this.fresh, 'x');
+            deck.name = 'Fresher';
+            await this.publish((await this.sharedDeckService.share(deck)).shareId);
+
+            const { decks: listed } = await this.list({ name: 'fresher' });
+            expect(listed[0].players).toBe(1);
         });
 
         it('filters by name and Phoenixborn, ignoring filters that are not text', async function () {
@@ -345,6 +387,17 @@ describe('published decks', function () {
             expect(deck.withdrawn).toBeDefined();
         });
 
+        it('keeps a played deck for the players who played it', async function () {
+            this.play(this.shareId, 'player');
+            const { body } = await this.remove(this.shareId);
+
+            expect(body.withdrawn).toBe(true);
+            expect((await this.view(this.shareId, 'player')).status).toBe(200);
+            expect((await this.view(this.shareId, 'other')).status).toBe(404);
+            const copy = (await this.copy(this.shareId, 'player')).body.deck;
+            expect(copy.copiedFrom.shareId).toBe(this.shareId);
+        });
+
         it('does not let a player record a copy of a withdrawn deck to see it', async function () {
             await this.copy(this.shareId, 'copier');
             await this.remove(this.shareId);
@@ -380,7 +433,7 @@ describe('published decks', function () {
             await this.publish(this.shareId);
 
             const { decks: listed } = await this.list();
-            expect(listed.map((d) => [d.shareId, d.copies])).toEqual([[this.shareId, 1]]);
+            expect(listed.map((d) => [d.shareId, d.players])).toEqual([[this.shareId, 1]]);
         });
 
         it('gives a new link, not the withdrawn one, when the deck is shared again', async function () {

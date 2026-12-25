@@ -8,6 +8,7 @@ import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { loadDeckTags, loadDecks, loadMyChimeraDecks } from '../../redux/actions/deck.js';
 import DeckFilter from '../Decks/DeckFilter.jsx';
 import debounce from 'lodash.debounce';
+import PublishedDeckList from '../Decks/PublishedDeckList.jsx';
 import DeckGrid from '../Decks/DeckGrid.jsx';
 import { DeckTagChips } from '../Decks/DeckTags.jsx';
 import { AllDecks, choiceFilters, validChoice } from '../Decks/deckTagRules.mjs';
@@ -147,6 +148,7 @@ const SelectDeckModal = ({
             <Tabs>
                 <TabList>
                     <Tab>My Decks</Tab>
+                    <Tab>Published</Tab>
                     <Tab>Ascendancy Precons</Tab>
                     <Tab>Reborn Precons</Tab>
                     <Tab>Red Rains Precons</Tab>
@@ -164,6 +166,12 @@ const SelectDeckModal = ({
                     <DeckTagChips choice={tagChoice} onChange={onTagChoice} />
 
                     <DeckList onDeckSelected={onDeckSelected} decks={myDecks} showWinRate={true} />
+                </TabPanel>
+                <TabPanel>
+                    <PublishedDeckList
+                        // the lobby takes a published deck's shareId as its id
+                        onDeckSelected={(deck) => onDeckSelected({ ...deck, _id: deck.shareId })}
+                    />
                 </TabPanel>
                 <TabPanel>
                     <Button onClick={() => onChooseForMe(11)}>Choose for me</Button>

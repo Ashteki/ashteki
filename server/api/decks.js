@@ -7,6 +7,7 @@ const logger = require('../log.js');
 const AshesGameService = require('../services/AshesGameService');
 const AshesCardService = require('../services/AshesCardService.js');
 const SharedDeckService = require('../services/SharedDeckService.js');
+const PublishedDeckService = require('../services/PublishedDeckService.js');
 const configService = new ConfigService();
 
 const publishedSorts = ['popular', 'alltime', 'newest'];
@@ -22,32 +23,19 @@ const optionalLogin = (req, res, next) =>
         : next();
 
 const defaultDeckService = new AshesDeckService(configService);
-const gameService = new AshesGameService(configService);
+const defaultGameService = new AshesGameService(configService);
 
-// options.deckService, options.sharedDeckService and options.cardService are for tests
+// options.deckService, sharedDeckService, cardService and gameService are for tests
 module.exports.init = function (server, options = {}) {
     const deckService = options.deckService || defaultDeckService;
     const sharedDeckService = options.sharedDeckService || new SharedDeckService(configService);
     const cardService = options.cardService || new AshesCardService(configService);
+    const gameService = options.gameService || defaultGameService;
+    const publishedDecks = new PublishedDeckService(sharedDeckService, deckService, gameService);
 
     // The names of the deck's cards that aren't released (or are restricted by hand)
     async function restrictedCardNames(deck) {
-        return restrictedNames(deck, (await cardService.getAllCards()) || {});
-    }
-
-    function restrictedNames(deck, cards) {
-        const entries = [
-            ...(deck.phoenixborn || []),
-            ...(deck.cards || []),
-            ...(deck.conjurations || []),
-            ...(deck.ultimate || []),
-            ...(deck.behaviour || [])
-        ];
-
-        return entries
-            .map((entry) => cards[entry.id])
-            .filter((card) => card && card.restricted)
-            .map((card) => card.name);
+        return PublishedDeckService.restrictedNames(deck, (await cardService.getAllCards()) || {});
     }
 
     // The user's own deck, or else sends the error response and returns undefined
@@ -98,18 +86,6 @@ module.exports.init = function (server, options = {}) {
 
         return deck;
     };
-
-    // A withdrawn snapshot is only for its owner and the players who have a copy of it
-    async function canView(share, user) {
-        if (!share.withdrawn) {
-            return true;
-        }
-
-        return (
-            !!user &&
-            (user.username === share.username || (await deckService.hasCopy(share, user.username)))
-        );
-    }
 
     // The user's own snapshot, or else sends the error response and returns undefined
     async function getOwnShare(req, res) {
@@ -183,7 +159,7 @@ module.exports.init = function (server, options = {}) {
             if (
                 !share ||
                 (await restrictedCardNames(share)).length > 0 ||
-                !(await canView(share, req.user))
+                !(await publishedDecks.canView(share, req.user))
             ) {
                 return notFound();
             }
@@ -276,17 +252,17 @@ module.exports.init = function (server, options = {}) {
                 (share) =>
                     (!pb || share.phoenixborn[0].id === pb) &&
                     (!name || share.name?.toLowerCase().includes(name)) &&
-                    restrictedNames(share, cards).length === 0
+                    PublishedDeckService.restrictedNames(share, cards).length === 0
             );
-            const copiers = await deckService.findCopiers(listed.map((share) => share.deckId));
-            const ranked = SharedDeckService.rank(listed, copiers, sort, Date.now());
+            const users = await publishedDecks.findUsers(listed);
+            const ranked = SharedDeckService.rank(listed, users, sort, Date.now());
 
             res.send({
                 success: true,
                 numDecks: ranked.length,
                 decks: ranked
                     .slice((page - 1) * pageSize, page * pageSize)
-                    .map(({ share, copies }) => ({ ...publicShare(share), copies }))
+                    .map(({ share, players }) => ({ ...publicShare(share), players }))
             });
         })
     );
@@ -316,8 +292,8 @@ module.exports.init = function (server, options = {}) {
         })
     );
 
-    // Stops sharing a snapshot: its link no longer works. A published one that other players have
-    // copied is withdrawn instead, so they can still see it. Stopping the listed one does the same
+    // Stops sharing a snapshot: its link no longer works. A published one that other players
+    // use is withdrawn instead, so they can still see it. Stopping the listed one does the same
     // to the deck's older published snapshots, or one of those would be listed in its place.
     server.delete(
         '/api/shared-decks/:shareId',
@@ -338,7 +314,7 @@ module.exports.init = function (server, options = {}) {
 
             const response = { success: true, deckId: share.deckId, shareId: share.shareId };
             for (const old of removing) {
-                if (old.published && (await deckService.hasCopy(old))) {
+                if (old.published && (await publishedDecks.isUsed(old))) {
                     if (!old.withdrawn) {
                         await sharedDeckService.withdraw(old.shareId);
                     }
@@ -744,8 +720,8 @@ module.exports.init = function (server, options = {}) {
                     shareId && typeof shareId === 'string'
                         ? await sharedDeckService.getByShareId(shareId)
                         : null;
-                // a copy lets its owner see a withdrawn snapshot, so it takes one to record another
-                if (share && !(await canView(share, req.user))) {
+                // a copy lets its owner see a withdrawn snapshot, so only those who can see it record one
+                if (share && !(await publishedDecks.canView(share, req.user))) {
                     share = null;
                 }
                 const result = await deckService.create(deck, share);

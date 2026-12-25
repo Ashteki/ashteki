@@ -1,10 +1,19 @@
 const logger = require('../log.js');
 const { mainDb } = require('./db');
 const dayjs = require('dayjs');
+const DummyUser = require('../models/DummyUser');
+
+// the computer's players, who don't count as using a deck
+const dummyNames = [
+    DummyUser.CHIMERA_USERNAME,
+    DummyUser.DRAGONBORN_USERNAME,
+    DummyUser.BOT_USERNAME
+];
 
 class GameService {
-    constructor(configService) {
-        const db = mainDb(configService);
+    // db is for tests
+    constructor(configService, db) {
+        db = db || mainDb(configService);
         this.games = db.collection('games');
         this.replays = db.collection('replays');
     }
@@ -54,6 +63,62 @@ class GameService {
                 logger.error('Unable to get games of', name, err);
                 throw new Error('Unable to get games');
             });
+    }
+
+    /**
+     * Whether a player (or anyone other than the owner, without one) has played a published deck.
+     * A player in a finished game's record has the shareId of the deck if it was a published one.
+     */
+    async hasPlayedShare(share, username) {
+        this.indexSharePlays();
+        const game = await this.games.findOne(
+            {
+                players: {
+                    $elemMatch: {
+                        shareId: share.shareId,
+                        name: username || { $nin: [share.username, ...dummyNames] }
+                    }
+                }
+            },
+            { projection: { _id: 1 } }
+        );
+
+        return !!game;
+    }
+
+    /**
+     * The players of the given published snapshots: [{ shareId, username, latest }], one for each
+     * snapshot and player, latest being when the last game they played with it started.
+     */
+    async findSharePlayers(shareIds) {
+        this.indexSharePlays();
+        const used = { 'players.shareId': { $in: shareIds } };
+        const rows = await this.games
+            .aggregate([
+                { $match: used },
+                { $unwind: '$players' },
+                { $match: { ...used, 'players.name': { $nin: dummyNames } } },
+                {
+                    $group: {
+                        _id: { shareId: '$players.shareId', username: '$players.name' },
+                        latest: { $max: '$startedAt' }
+                    }
+                }
+            ])
+            .toArray();
+
+        return rows.map((row) => ({ ...row._id, latest: row.latest }));
+    }
+
+    // As AshesDeckService.indexCopies: few games have a shareId
+    indexSharePlays() {
+        if (!this.sharePlaysIndexed) {
+            this.sharePlaysIndexed = true;
+            this.games.createIndex({ 'players.shareId': 1 }, { sparse: true }).catch((err) => {
+                this.sharePlaysIndexed = false;
+                logger.error('Unable to index games with published decks', err);
+            });
+        }
     }
 
     getAllGames(from, to) {

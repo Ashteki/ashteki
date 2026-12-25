@@ -242,7 +242,7 @@ export function loadDeckShares(deck) {
     };
 }
 
-// Stops sharing a snapshot. The response has withdrawn: true if players who copied it keep it.
+// Stops sharing a snapshot. The response has withdrawn: true if players who use it keep it.
 export function deleteDeckShare(shareId) {
     return {
         types: [Decks.DeleteDeckShare, Decks.DeckShareDeleted],
@@ -293,7 +293,7 @@ export function removePublishedDeck(shareId) {
 }
 
 // A shared deck, which anyone can see unless it was withdrawn: then only its owner and the players
-// who copied it can, so it needs asUser
+// who use it can, so it needs asUser
 export function loadSharedDeck(shareId, asUser = false) {
     return {
         types: [Decks.RequestSharedDeck, Decks.SharedDeckReceived],

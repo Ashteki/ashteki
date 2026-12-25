@@ -9,6 +9,9 @@ const PendingGameStore = require('./PendingGameStore');
 const GameRouter = require('./gamerouter');
 const ServiceFactory = require('./services/ServiceFactory');
 const AshesDeckService = require('./services/AshesDeckService');
+const AshesGameService = require('./services/AshesGameService');
+const PublishedDeckService = require('./services/PublishedDeckService');
+const SharedDeckService = require('./services/SharedDeckService');
 const UserService = require('./services/AshesUserService');
 const ConfigService = require('./services/ConfigService');
 const User = require('./models/User');
@@ -33,6 +36,7 @@ class Lobby {
         this.cardService = options.cardService || ServiceFactory.cardService(options.configService);
         this.userService = options.userService || new UserService(options.configService);
         this.deckService = options.deckService || new AshesDeckService(this.configService);
+        this.publishedDecks = options.publishedDecks; // made on first use (getPublishedDecks)
         this.router = options.router || new GameRouter(this.configService);
         this.pendingGameStore =
             options.pendingGameStore ||
@@ -905,6 +909,31 @@ class Lobby {
         this.sendGameState(game);
     }
 
+    // One of the user's decks by its id, or a published deck by its shareId. Null if the user may
+    // not play it.
+    async getChosenDeck(user, deckId) {
+        if (PublishedDeckService.isShareId(deckId)) {
+            // not this.cards: whether a card is released depends on the date
+            const cards = await this.cardService.getAllCards();
+            return this.getPublishedDecks().getPlayable(deckId, user, cards);
+        }
+
+        const deck = await this.deckService.getById(deckId);
+        return deck?.username === user.username ? deck : null;
+    }
+
+    getPublishedDecks() {
+        if (!this.publishedDecks) {
+            this.publishedDecks = new PublishedDeckService(
+                new SharedDeckService(this.configService),
+                this.deckService,
+                new AshesGameService(this.configService)
+            );
+        }
+
+        return this.publishedDecks;
+    }
+
     async selectDeck(game, user, isForMe, deckId, isPrecon, chooseForMeType) {
         // get cards (need this for random deck generation)
         const cards = this.cards;
@@ -925,8 +954,12 @@ class Lobby {
                     deck = await this.deckService.getRandomChoice(user, chooseForMeType);
                     break;
                 default:
-                    deck = await this.deckService.getById(deckId);
+                    deck = await this.getChosenDeck(user, deckId);
             }
+        }
+
+        if (!deck) {
+            throw new Error(`${user.username} cannot play deck ${deckId}`);
         }
 
         // add drawdeck card prototypes to deckdata cardcount

@@ -8,10 +8,10 @@ snapshot of a deck's list that later edits don't change.
 | ---- | --------------------------------------------------- | -------- |
 | 1    | Record where a copied deck came from (`copiedFrom`) | Built    |
 | 2    | Publishing, withdrawing and a public decks page     | Built    |
-| 3    | Playing a published deck from the deck picker       | Proposed |
+| 3    | Playing a published deck from the deck picker       | Built    |
 | 4    | Likes, with a "Liked" section in the deck picker    | Proposed |
 
-Names used in steps 3 and 4 are suggestions.
+Names used in step 4 are suggestions.
 
 ## 1. Where a copy came from
 
@@ -72,11 +72,12 @@ left out while it has restricted cards.
 | Plays  | People use it            | Copies may have been edited since |
 | Likes  | An endorsement           | Likely to be few                  |
 
-- Only copies count so far. "Popular now" ranks by the players who copied a deck in the last 60 days
-  and "Most copied" by all of them. Equal decks are newest first.
-- Each player counts once per deck, and the owner never does.
-- Copies are counted from the decks that exist, so a player who deletes their copy stops counting.
-- With step 3, rank by distinct players who copied or played the deck. Show likes separately.
+- A player uses a deck by copying or playing any published version of it. "Popular now" ranks by the
+  players who did in the last 60 days and "Most used" by all of them. Equal decks are newest first.
+- Each player counts once per deck, and the owner and the computer's players never do.
+- Copies are counted from the decks that exist, so a player who deletes their copy stops counting,
+  unless they also played the deck. Games played with a copy don't count again: copies get edited.
+- Show likes separately (step 4).
 - Don't show win rates: samples are small and depend on who is playing.
 
 ### Withdrawing
@@ -84,14 +85,14 @@ left out while it has restricted cards.
 A popular deck shouldn't vanish because its owner tidied up, or players would keep copies just in
 case. What the owner's delete does depends on the snapshot:
 
-| Snapshot                             | Result                                   |
-| ------------------------------------ | ---------------------------------------- |
-| Never published                      | Deleted                                  |
-| Published, not copied by anyone else | Deleted                                  |
-| Published and copied by others       | Withdrawn: kept, with a `withdrawn` date |
+| Snapshot                           | Result                                   |
+| ---------------------------------- | ---------------------------------------- |
+| Never published                    | Deleted                                  |
+| Published, not used by anyone else | Deleted                                  |
+| Published and used by others       | Withdrawn: kept, with a `withdrawn` date |
 
-- A withdrawn deck isn't listed and its page is not found, except for its owner and players who
-  have a copy of it. Publishing it again restores it with its copies.
+- A withdrawn deck isn't listed and can't be seen or played, except by its owner and the players who
+  use it. Publishing it again restores it with its players.
 - Withdrawing the listed version does the same to the deck's older published versions, or one of
   those would be listed in its place. Withdrawing an older version leaves the listed one alone.
 - The owner can take their name off a withdrawn deck. That also takes it off the `copiedFrom` of its
@@ -99,21 +100,27 @@ case. What the owner's delete does depends on the snapshot:
 - An owner who has deleted the deck itself can still withdraw it, from its published page.
 - A moderator's removal deletes every shared version of the deck, copied or not. It doesn't stop the
   owner publishing the deck again, or change players' own copies.
-- Steps 3 and 4 should make playing and liking a deck count as using it, as copying does.
+- Step 4 should make liking a deck count as using it.
 
 ## 3. Playing without copying
 
-- The deck picker (`SelectDeckModal.jsx`) gets a "Published" tab beside the precons, with search and
-  a Phoenixborn filter. A "Play this deck" button on the public page can follow.
-- `selectDeck` in `server/lobby.js` gets snapshots as a third source, beside precons and stored
-  decks. Rematches select each player's deck again by id, so they need it too.
-- The server checks that the player may use the deck (published, or withdrawn and already used by
-  them) and that it has no restricted cards.
-- The game record's `deckid` identifies the snapshot, so its plays can be counted.
-- After the game, offer "Copy to my decks" (and "Like", from step 4).
-
-**Fix with this step:** `selectDeck` loads a stored deck by id without checking that it belongs to
-the player, so anyone who has a private deck's id can play it.
+- The deck picker (`SelectDeckModal.jsx`) has a "Published" tab beside My Decks, for constructed and
+  solo games, with the same list as the public page (`PublishedDeckList.jsx`).
+- The client sends the snapshot's `shareId` as the deck id in the `selectdeck` message. The lobby
+  tells them apart by form (a `shareId` is a UUID, a deck id an ObjectId), and the deck it makes has
+  the `shareId` as its `_id`, so a rematch finds it again.
+- `PublishedDeckService.getPlayable` decides whether the player may play it: it must be published,
+  have no restricted cards and, if withdrawn, be theirs or one they use. A link that was never
+  published can't be played without copying it.
+- The game node puts the `shareId` on the player in the finished game's record, which is how plays
+  are counted. A game that is abandoned doesn't count.
+- After the game, a player who used a published deck gets a "Copy Deck" button on the game over
+  screen (`WinLoseSplash.jsx`).
+- The lobby only lets players choose stored decks that are their own. Before this step, anyone with
+  a private deck's id could play it.
+- Not built: a "Play this deck" button on the published deck's page. A withdrawn deck isn't in the
+  picker either, so its players need to copy it to go on using it, except in a rematch. Step 4's
+  "Liked" section is the place for those.
 
 ## 4. Likes
 

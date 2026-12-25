@@ -1,6 +1,7 @@
-import React from 'react';
-import { useDispatch } from 'react-redux';
-import { clearGameReplay, sendGameMessage } from '../../redux/actions';
+import React, { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { toast } from 'react-toastify';
+import { clearGameReplay, saveDeck, sendGameMessage } from '../../redux/actions';
 import Panel from '../Site/Panel';
 import CardImage from './CardImage';
 import cardsLogo from '../../assets/img/ShowHandIcon.png';
@@ -11,6 +12,22 @@ import { faDice, faDroplet } from '@fortawesome/free-solid-svg-icons';
 
 const WinLoseSplash = ({ game, onCloseClick }) => {
     const dispatch = useDispatch();
+    const username = useSelector((state) => state.account.user?.username);
+    const [copyState, setCopyState] = useState('none');
+    // a published deck, which the player may want to keep now they have played it
+    const myDeck = !game.isReplay && username ? game.players[username]?.deckData : undefined;
+
+    const onCopyClick = async () => {
+        setCopyState('copying');
+        const { shareId } = myDeck;
+        const response = await dispatch(saveDeck({ ...myDeck, _id: undefined }, { shareId }));
+        setCopyState(response ? 'copied' : 'none');
+        if (response) {
+            toast.success(`Copied ${myDeck.name} to your decks`);
+        } else {
+            toast.error('The deck could not be copied');
+        }
+    };
 
     const onLeaveClick = () => {
         if (game.isReplay) {
@@ -81,6 +98,15 @@ const WinLoseSplash = ({ game, onCloseClick }) => {
                     </div>
                 </div>
                 <div className='buttonDiv'>
+                    {myDeck?.shareId && (
+                        <button
+                            onClick={onCopyClick}
+                            disabled={copyState !== 'none'}
+                            className='btn game-btn splash-button btn-default'
+                        >
+                            {copyState === 'copied' ? 'Deck Copied' : 'Copy Deck'}
+                        </button>
+                    )}
                     <button
                         onClick={onLeaveClick}
                         className='btn game-btn splash-button btn-default'
