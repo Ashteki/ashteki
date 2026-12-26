@@ -1,56 +1,38 @@
 import React from 'react';
+import classNames from 'classnames';
 import { Col } from 'react-bootstrap';
 
 import { getRankedLabel } from '../../util';
+import { getGameListSections } from '../../gameListSections.mjs';
 
 import './GameList.scss';
 import GameListItem from './GameListItem';
 
 const GameList = ({ games, onJoinOrWatchClick }) => {
-    const getGamesForType = (gameType, gamesForType) => {
-        const gamesToReturn = gamesForType.map((game) => (
-            <GameListItem key={game.id} game={game} onJoinOrWatchClick={onJoinOrWatchClick} />
-        ));
-
-        let gameHeaderClass = 'game-header';
-        switch (gameType) {
-            case 'casual':
-                gameHeaderClass += ' game-casual';
-                break;
-            case 'competitive':
-                gameHeaderClass += ' game-comp';
-                break;
-            default:
-                break;
-        }
-
-        return (
-            <div key={gameType}>
-                <div className={gameHeaderClass}>
-                    {getRankedLabel(gameType)} ({gamesToReturn.length})
+    return (
+        <Col className='game-list'>
+            {getGameListSections(games).map(({ gameType, waiting, games: sectionGames }) => (
+                <div key={`${gameType}-${waiting}`}>
+                    <div
+                        className={classNames('game-header', {
+                            'game-casual': gameType === 'casual',
+                            'game-comp': gameType === 'competitive'
+                        })}
+                    >
+                        {getRankedLabel(gameType)}
+                        {waiting && ' - waiting for an opponent'} ({sectionGames.length})
+                    </div>
+                    {sectionGames.map((game) => (
+                        <GameListItem
+                            key={game.id}
+                            game={game}
+                            onJoinOrWatchClick={onJoinOrWatchClick}
+                        />
+                    ))}
                 </div>
-                {gamesToReturn}
-            </div>
-        );
-    };
-
-    const groupedGames = {};
-    for (const game of games) {
-        if (!groupedGames[game.gameType]) {
-            groupedGames[game.gameType] = [game];
-        } else {
-            groupedGames[game.gameType].push(game);
-        }
-    }
-
-    const gameList = [];
-    for (const gameType of ['casual', 'competitive']) {
-        if (groupedGames[gameType]) {
-            gameList.push(getGamesForType(gameType, groupedGames[gameType]));
-        }
-    }
-
-    return <Col className='game-list'>{gameList}</Col>;
+            ))}
+        </Col>
+    );
 };
 
 GameList.displayName = 'GameList';
