@@ -2,7 +2,8 @@ const crypto = require('crypto');
 const logger = require('../log.js');
 const { mainDb } = require('./db');
 
-// The parts of a deck a share copies: the list, not the notes, favourite or links to other sites
+// The parts of a deck a share copies: the list and the description (stored as notes), not the
+// favourite, tags or links to other sites
 const listFields = [
     'name',
     'mode',
@@ -11,15 +12,16 @@ const listFields = [
     'conjurations',
     'dicepool',
     'ultimate',
-    'behaviour'
+    'behaviour',
+    'notes'
 ];
 
 // how far back use counts towards the "popular" order
 const PopularDays = 60;
 
 /**
- * Shared decks are snapshots: sharing copies the deck's list into the sharedDecks collection under
- * a random shareId, and the link shows that copy whatever happens to the deck afterwards.
+ * Shared decks are snapshots: sharing copies the deck's list and description into the sharedDecks
+ * collection under a random shareId, and the link shows that copy whatever happens to the deck afterwards.
  *
  * A snapshot can also be published, to the list of decks everyone can see (docs/published-decks.md):
  * - published: when it was. A deck's latest published snapshot is the one listed.
@@ -51,12 +53,16 @@ class SharedDeckService {
     }
 
     static sameList(a, b) {
-        return listFields.every((field) => JSON.stringify(a[field]) === JSON.stringify(b[field]));
+        // a deck without a description can have it empty or not at all
+        const text = (list, field) =>
+            JSON.stringify(field === 'notes' ? list.notes || '' : list[field]);
+
+        return listFields.every((field) => text(a, field) === text(b, field));
     }
 
     /**
-     * A snapshot of the deck as it is now. If the deck's latest snapshot has the same list, that
-     * one is returned instead of making another, unless it was withdrawn: its link is for few.
+     * A snapshot of the deck as it is now. If the deck's latest snapshot has the same list and
+     * description, that one is returned instead of making another, unless it was withdrawn: its link is for few.
      */
     async share(deck) {
         const deckId = String(deck._id);

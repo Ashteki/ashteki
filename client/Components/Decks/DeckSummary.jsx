@@ -220,7 +220,12 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                     <CardListText deckCards={combinedCards} highlight={magicHover} />
                 )}
             </div>
-            <div className='deck-card-group deck-notes'>{deck.notes}</div>
+            {deck.notes && (
+                <>
+                    <div className='basic-title'>Description</div>
+                    <div className='deck-card-group deck-notes'>{deck.notes}</div>
+                </>
+            )}
             {deck.played > 0 && (
                 <Row>
                     <Col sm='9'>

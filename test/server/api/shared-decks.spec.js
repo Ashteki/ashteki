@@ -80,7 +80,7 @@ function makeDeck(overrides = {}) {
             cards: [{ id: 'final-cry', count: 3, ff: true }],
             conjurations: [{ id: 'sleeping-widow', count: 2 }],
             dicepool: [{ magic: 'ceremonial', count: 10 }],
-            notes: 'my secret plan',
+            notes: 'Burn them early',
             favourite: true,
             ashesLiveUuid: 'abc',
             lastUpdated: new Date('2026-01-01')
@@ -104,7 +104,7 @@ describe('SharedDeckService', function () {
         );
     });
 
-    it("copies the deck's list, not its notes or other details", async function () {
+    it("copies the deck's list and description, not its other details", async function () {
         const share = await this.service.share(makeDeck());
 
         expect(share.shareId).toBe('uuid-1');
@@ -113,16 +113,16 @@ describe('SharedDeckService', function () {
         expect(share.name).toBe('Burn');
         expect(share.cards).toEqual([{ id: 'final-cry', count: 3, ff: true }]);
         expect(share.dicepool).toEqual([{ magic: 'ceremonial', count: 10 }]);
-        expect(share.notes).toBeUndefined();
+        expect(share.notes).toBe('Burn them early');
         expect(share.favourite).toBeUndefined();
         expect(share.ashesLiveUuid).toBeUndefined();
     });
 
     it('gives the latest snapshot again while the list is the same', async function () {
         const first = await this.service.share(makeDeck());
-        // a favourite or notes change doesn't change the list
+        // a favourite change doesn't change the list
         const again = await this.service.share(
-            makeDeck({ favourite: false, notes: 'new notes', lastUpdated: new Date() })
+            makeDeck({ favourite: false, lastUpdated: new Date() })
         );
 
         expect(again.shareId).toBe(first.shareId);
@@ -141,6 +141,22 @@ describe('SharedDeckService', function () {
 
         const shares = await this.service.findByDeckId('deck1');
         expect(shares.map((s) => s.shareId)).toEqual([second.shareId, first.shareId]);
+    });
+
+    it('makes a new snapshot once the description has changed', async function () {
+        const first = await this.service.share(makeDeck());
+        const second = await this.service.share(makeDeck({ notes: 'Burn them late' }));
+
+        expect(second.shareId).not.toBe(first.shareId);
+        expect(second.notes).toBe('Burn them late');
+        expect((await this.service.getByShareId(first.shareId)).notes).toBe('Burn them early');
+    });
+
+    it('takes an empty description as none', async function () {
+        const first = await this.service.share(makeDeck({ notes: undefined }));
+        const again = await this.service.share(makeDeck({ notes: '' }));
+
+        expect(again.shareId).toBe(first.shareId);
     });
 
     it('makes a new snapshot when the latest was deleted', async function () {
@@ -269,7 +285,7 @@ describe('shared deck routes', function () {
     });
 
     describe('GET /api/shared-decks/:shareId', function () {
-        it('sends the snapshot to anyone, without the notes or the deck id', async function () {
+        it('sends the snapshot to anyone, with the description but not the deck id', async function () {
             await this.sharedDeckService.share(this.deck);
             // edits after sharing don't change the link
             this.deck.cards = [{ id: 'final-cry', count: 1 }];
@@ -283,7 +299,7 @@ describe('shared deck routes', function () {
             expect(sent.deck.cards).toEqual([{ id: 'final-cry', count: 3, ff: true }]);
             expect(sent.deck.username).toBe('owner');
             expect(sent.deck.shareId).toBe('uuid-1');
-            expect(sent.deck.notes).toBeUndefined();
+            expect(sent.deck.notes).toBe('Burn them early');
             expect(sent.deck.deckId).toBeUndefined();
             expect(sent.deck._id).toBeUndefined();
         });

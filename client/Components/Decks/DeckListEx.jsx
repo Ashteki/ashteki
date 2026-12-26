@@ -33,14 +33,15 @@ const DeckListEx = ({
     const allowPremium = user?.patreon === PatreonStatus.Pledged || user?.permissions?.isSupporter;
     const isPlaying = useSelector((state) => !!state.lobby.currentGame?.started);
     const [magicHover, setMagicHover] = useState('');
-    const [notesState] = useState(new Set());
+    // the ids of the decks whose description is open
+    const [openNotes, setOpenNotes] = useState([]);
 
-    const toggleNotes = (deckId) => {
-        if (notesState.has(deckId)) {
-            notesState.delete(deckId);
-        } else {
-            notesState.add(deckId);
-        }
+    // a published deck has a shareId and no _id
+    const getId = (deck) => deck.shareId || deck._id;
+    const toggleNotes = (event, deck) => {
+        event.stopPropagation();
+        const id = getId(deck);
+        setOpenNotes((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
     };
     const onDieHover = (die) => {
         // highlight cards with dice type
@@ -59,7 +60,7 @@ const DeckListEx = ({
         event.stopPropagation();
         dispatch(
             setPlayDeck({
-                id: deck.shareId || deck._id,
+                id: getId(deck),
                 name: deck.name || 'Unnamed deck',
                 preconGroup: deck.groupName
             })
@@ -91,7 +92,7 @@ const DeckListEx = ({
                     invalid: d.status && !d.status.legalToPlay
                 });
                 return (
-                    <div key={d.shareId || d._id} className={cardClasses}>
+                    <div key={getId(d)} className={cardClasses}>
                         <div
                             className='decklistex-header card-header'
                             onClick={getHref ? undefined : (event) => doClick(event, d)}
@@ -167,11 +168,11 @@ const DeckListEx = ({
                                     />
                                 </div>
                                 {d.notes && (
-                                    <Button onClick={() => toggleNotes(d._id)}>
-                                        <FontAwesomeIcon icon={faFileLines} /> Notes...
+                                    <Button onClick={(event) => toggleNotes(event, d)}>
+                                        <FontAwesomeIcon icon={faFileLines} /> Description...
                                     </Button>
                                 )}
-                                {notesState.has(d._id) && (
+                                {d.notes && openNotes.includes(getId(d)) && (
                                     <div className='deck-card-group deck-notes'>{d.notes}</div>
                                 )}
                             </div>

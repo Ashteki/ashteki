@@ -2,7 +2,8 @@
 
 Lets players publish decks, see which ones are popular, play them without copying them, and like
 them. It builds on deck sharing (`SharedDeckService`, collection `sharedDecks`), where a share is a
-snapshot of a deck's list that later edits don't change.
+snapshot of a deck's list and description (stored as `notes`) that later edits don't change. Snapshots
+made before descriptions were shared have none; sharing or publishing the deck again adds it.
 
 | Step | What                                                | Status |
 | ---- | --------------------------------------------------- | ------ |
@@ -56,7 +57,8 @@ original `deckId`. An older version's page links to the listed one.
 **The page** filters by name and Phoenixborn and sorts by popular, most used, most liked or newest. A deck is
 left out while it has restricted cards. Decks are shown with their cards, as the precons are
 (`DeckListEx.jsx`, through `PublishedDeckEntries.jsx`), and a logged-in player can play, like or clone
-one from the list; cloning records `copiedFrom` as copying it from its page does. The deck picker has compact rows.
+one from the list; cloning records `copiedFrom` as copying it from its page does. A deck's
+description opens with a button in the list and is under the cards on its page, and a copy keeps it. The deck picker has compact rows.
 
 | Route                                      | For                                                |
 | ------------------------------------------ | -------------------------------------------------- |

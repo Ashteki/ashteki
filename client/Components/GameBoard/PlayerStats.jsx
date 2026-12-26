@@ -448,7 +448,7 @@ const PlayerStats = ({
                 <div className='state chat-status'>
                     {player.deckNotes && (
                         <div className='state'>
-                            <a href='#' className='pe-1 ps-1' title='Show deck notes'>
+                            <a href='#' className='pe-1 ps-1' title='Show deck description'>
                                 <FontAwesomeIcon icon={faStickyNote} onClick={onDeckNotesClick} />
                             </a>
                         </div>

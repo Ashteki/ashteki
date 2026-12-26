@@ -340,7 +340,7 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                 </>
                             )}
                             <TextArea
-                                label='Notes'
+                                label='Description'
                                 rows='4'
                                 value={draft.notes}
                                 onChange={setField('notes')}

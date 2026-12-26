@@ -161,7 +161,8 @@ const ShareDeckModal = ({ deck, onClose }) => {
                 <p>
                     A link shows the deck as it is when you share it, to anyone you send it to:
                     changes you make to the deck afterwards don&apos;t change the link. Share again
-                    after editing for a link to the new version. Your notes aren&apos;t shared.
+                    after editing for a link to the new version. The deck&apos;s description is
+                    shared with it.
                 </p>
                 {deck.mode !== 'chimera' && (
                     <p>

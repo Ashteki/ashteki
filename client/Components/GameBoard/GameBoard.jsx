@@ -683,7 +683,7 @@ const GameBoard = () => {
                 {showDeckNotes && thisPlayer.deckNotes && (
                     <div className='info-panel'>
                         <MovablePanel
-                            title='Deck Notes'
+                            title='Deck Description'
                             name='Notes'
                             onCloseClick={onDeckNotesClick}
                             side='bottom'
