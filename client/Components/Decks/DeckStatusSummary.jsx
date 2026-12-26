@@ -4,8 +4,8 @@ import { faTimes, faCheck } from '@fortawesome/free-solid-svg-icons';
 
 import './DeckStatusSummary.scss';
 
-const DeckStatusSummary = ({ status, showFormat, showBloodCount }) => {
-    let { basicRules, maxThree, hasConjurations, tenDice, uniques, hl2pvp } = status;
+const DeckStatusSummary = ({ status, showBloodCount }) => {
+    let { basicRules, maxThree, hasConjurations, tenDice, uniques } = status;
     // say what is wrong, when the status says (statuses from older servers don't have the counts)
     let problems = [];
     if (!basicRules && status.cardCount !== undefined) {
@@ -26,9 +26,6 @@ const DeckStatusSummary = ({ status, showFormat, showBloodCount }) => {
         { title: 'Dice count', value: tenDice },
         { title: 'Phoenixborn unique cards', value: uniques }
     ];
-    if (showFormat) {
-        items.push({ title: 'Heroic Level 2 Rules', value: hl2pvp });
-    }
     if (showBloodCount) {
         items.push({ title: 'Aspect card blood count', value: status.aspectCheck });
     }

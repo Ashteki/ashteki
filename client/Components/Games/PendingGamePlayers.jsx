@@ -122,11 +122,7 @@ const PendingGamePlayers = ({ currentGame, user }) => {
                     }
 
                     status = !(player.deck.isChimera || player.deck.isDragonborn) && (
-                        <DeckStatus
-                            deck={player.deck}
-                            status={player.deck.status}
-                            gameFormat={currentGame.gameFormat}
-                        />
+                        <DeckStatus deck={player.deck} status={player.deck.status} />
                     );
 
                     if (player.deck.isChimera) {

@@ -70,13 +70,6 @@ const GameFormatInfo = ({ gameType: gameFormat }) => {
                     difficult chimera opponent.
                 </AlertPanel>
             );
-        case 'hl2pvp':
-            return (
-                <AlertPanel type='info'>
-                    <strong>Heroic Level 2</strong> Construct a deck using the PvE campaign rules
-                    for Heroic Level 2!
-                </AlertPanel>
-            );
         case 'onecollection':
             return (
                 <AlertPanel type='info'>

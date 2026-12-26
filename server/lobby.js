@@ -20,7 +20,6 @@ const { sortBy } = require('./Array');
 const DummyUser = require('./models/DummyUser.js');
 const { chooseProfile } = require('./game/solo/BotProfile');
 const { botAccessLevel, canPlayBot } = require('./botAccess');
-const CampaignDeckValidator = require('./CampaignDeckValidator.js');
 
 // how long a player who loses the lobby connection keeps their seat in a game that has not started
 const RECONNECT_GRACE_MS = 90 * 1000;
@@ -73,7 +72,6 @@ class Lobby {
     async init() {
         // pre cache card list so the first user to the site doesn't have a slowdown
         this.cards = await this.cardService.getAllCards();
-        this.precons = await this.deckService.getPrecons();
     }
 
     // External methods
@@ -1045,12 +1043,6 @@ class Lobby {
             uniques: uniques,
             aspectCheck: aspectCheck
         };
-
-        if (game.gameFormat === 'hl2pvp') {
-            const validator = new CampaignDeckValidator(this.cards, this.precons);
-            const hl2pvp = validator.validateHL2PvP(deck).valid;
-            deck.status.hl2pvp = hl2pvp;
-        }
 
         game.selectDeck(user.username, deck, !isForMe);
     }

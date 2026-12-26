@@ -6,21 +6,15 @@ import DeckStatusSummary from './DeckStatusSummary';
 
 import './DeckStatus.scss';
 
-const DeckStatus = ({ deck, status, gameFormat }) => {
-    const formatCheck = () => {
-        return gameFormat !== 'hl2pvp' || !!status.hl2pvp;
-    };
-    const showFormat = gameFormat === 'hl2pvp';
-
-    const validFormat = formatCheck();
+const DeckStatus = ({ deck, status }) => {
     let statusName;
     let className = classNames('deck-status', {
-        invalid: !status.legalToPlay || !validFormat,
+        invalid: !status.legalToPlay,
         conjurations: !status.hasConjurations,
         valid: status.legalToPlay
     });
 
-    if (!status.legalToPlay || !validFormat) {
+    if (!status.legalToPlay) {
         statusName = 'Invalid';
     } else {
         statusName = 'Valid';
@@ -30,11 +24,7 @@ const DeckStatus = ({ deck, status, gameFormat }) => {
         <Popover id='deck-status-popover'>
             <Popover.Body>
                 <div>
-                    <DeckStatusSummary
-                        status={status}
-                        showFormat={showFormat}
-                        showBloodCount={deck.mode === 'chimera'}
-                    />
+                    <DeckStatusSummary status={status} showBloodCount={deck.mode === 'chimera'} />
                 </div>
             </Popover.Body>
         </Popover>

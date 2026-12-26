@@ -147,7 +147,7 @@ const SelectDeckModal = ({
 
     let deckList = null;
     let setIndex = 0;
-    if (['constructed', 'hl2pvp'].includes(gameFormat) || (isSolo && playerIsMe)) {
+    if (gameFormat === 'constructed' || (isSolo && playerIsMe)) {
         deckList = (
             <Tabs>
                 <TabList>

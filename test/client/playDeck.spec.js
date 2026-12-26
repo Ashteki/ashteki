@@ -23,7 +23,7 @@ describe('playDeckAction', function () {
     });
 
     it('selects the deck in formats played with any deck, solo ones too', function () {
-        for (const gameFormat of ['constructed', 'hl2pvp', 'standard', 'survival']) {
+        for (const gameFormat of ['constructed', 'standard', 'survival']) {
             expect(playDeckAction(game({ gameFormat }), 'alice')).toBe('select');
         }
     });

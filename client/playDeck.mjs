@@ -3,7 +3,7 @@
 
 // The formats played with any deck, as in the deck picker (SelectDeckModal.jsx)
 const soloFormats = ['standard', 'survival'];
-const anyDeckFormats = ['constructed', 'hl2pvp', ...soloFormats];
+const anyDeckFormats = ['constructed', ...soloFormats];
 
 // The precon groups (groupName) that can be played in other formats than those
 const preconFormats = {
