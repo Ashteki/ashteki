@@ -29,7 +29,7 @@ const DeckStatsPanel = ({ deck }) => {
         return <div className='deck-stats'>This deck has no cards yet.</div>;
     }
 
-    const { roundOne, perRound, spread, curve } = stats;
+    const { roundOne, perRound, open, spread, curve } = stats;
     const spreadTop = Math.max(...spread.magics.flatMap((row) => [row.need, row.dice]), 1);
     const curveTop = Math.max(...curve.map((column) => column.count), 1);
     const cardsName = roundOne ? `other ${stats.drawnCount} cards` : 'whole deck';
@@ -59,6 +59,13 @@ const DeckStatsPanel = ({ deck }) => {
                     {format(perRound.play)} to play {firstFiveSize} cards
                     {roundOne && `, ${perRound.use} to use the first five's ready spells`}
                     {abilityUse}
+                    {open && (
+                        <div>
+                            {open.dice} open dice after repeating costs, enough to play{' '}
+                            {open.cards < firstFiveSize && 'about '}
+                            {format(open.cards)} cards a round
+                        </div>
+                    )}
                 </StatTile>
             </div>
 

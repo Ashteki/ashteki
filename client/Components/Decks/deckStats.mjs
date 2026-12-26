@@ -6,7 +6,10 @@
 // other cards are drawn, up to five a round. To that we add the Phoenixborn's ability, used once
 // every round. These are estimates: dice gained from effects, and using the ready spells drawn
 // later, aren't counted.
-import { firstFiveSize, playerMagics } from './deckBuilder.mjs';
+//
+// The dice left after those repeating costs ("open dice"), and how many cards they pay for, are
+// from https://wiki.ashes.live/books/articles/page/exploring-the-resource-curve-in-ashes-reborn
+import { firstFiveSize, playerDiceCount, playerMagics } from './deckBuilder.mjs';
 
 const emptyCost = () => ({ total: 0, basic: 0, flexible: 0, magics: {} });
 
@@ -61,6 +64,8 @@ function costCurve(entries) {
  *   Phoenixborn's ability (phoenixborn)
  * - perRound: dice a later round takes: five cards at the average cost (play), and the same
  *   use of the first five's ready spells and the Phoenixborn's ability
+ * - open: the dice a later round has left after those uses (dice), and how many cards of average
+ *   cost they pay for (cards), up to the five drawn. Null until the first five are set
  * - spread: perRound by magic, with the dice the deck has of each. Basic and flexible costs
  *   are apart, as they need no particular dice
  * - curve: how many of the drawn cards cost 0, 1, 2, 3 or more, and X
@@ -108,6 +113,9 @@ export function deckStats(deck) {
     }
 
     const perRound = (dice) => (drawnCount ? (dice / drawnCount) * firstFiveSize : 0);
+    const averageCost = drawnCount ? drawnPlay.total / drawnCount : 0;
+    const openDice = Math.max(playerDiceCount - everyRound, 0);
+    const mostCards = Math.min(firstFiveSize, drawnCount);
     const dice = (magic) => deck.dicepool?.find((d) => d.magic === magic)?.count || 0;
 
     return {
@@ -126,8 +134,14 @@ export function deckStats(deck) {
             phoenixborn: ability.total,
             total: perRound(drawnPlay.total) + everyRound
         },
+        open: complete
+            ? {
+                  dice: openDice,
+                  cards: averageCost > 0 ? Math.min(openDice / averageCost, mostCards) : mostCards
+              }
+            : null,
         drawnCount,
-        averageCost: drawnCount ? drawnPlay.total / drawnCount : 0,
+        averageCost,
         spread: {
             magics: playerMagics
                 .map((magic) => ({

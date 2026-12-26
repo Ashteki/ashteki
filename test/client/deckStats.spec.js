@@ -55,6 +55,36 @@ describe('deckStats', function () {
         expect(stats.perRound.total).toBeCloseTo(9.6);
     });
 
+    it('gives the open dice of a later round and the cards they pay for', function () {
+        const deck = exampleDeck();
+        // 6 open dice at 1.12 a card would pay for more than the five drawn
+        expect(deckStats(deck).open).toEqual({ dice: 6, cards: 5 });
+
+        // 20 more dice over the 25 cards: 1.92 a card
+        deck.cards[6].card.magicCost = { 'charm:class': 3 };
+        expect(deckStats(deck).open.dice).toBe(6);
+        expect(deckStats(deck).open.cards).toBeCloseTo(6 / 1.92);
+
+        // the Phoenixborn's ability is a repeating cost too
+        const card = { name: 'Aradel Summergaard', effectMagicCost: { 'natural:class': 2 } };
+        deck.phoenixborn = [{ count: 1, card }];
+        expect(deckStats(deck).open.dice).toBe(4);
+
+        // repeating costs of more than ten dice leave none
+        card.effectMagicCost = { basic: 8 };
+        expect(deckStats(deck).open).toEqual({ dice: 0, cards: 0 });
+
+        deck.cards[0].ff = false;
+        expect(deckStats(deck).open).toBeNull();
+    });
+
+    it('can play all five cards when the others are free', function () {
+        const deck = exampleDeck();
+        deck.cards = [...deck.cards.slice(0, 4), entry('Free', 26, undefined, {}, true)];
+
+        expect(deckStats(deck).open).toEqual({ dice: 6, cards: 5 });
+    });
+
     it('splits a later round by magic, beside the dice in the deck', function () {
         const { magics, basic, flexible } = deckStats(exampleDeck()).spread;
         const row = (magic) => magics.find((r) => r.magic === magic);
