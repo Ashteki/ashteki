@@ -145,7 +145,7 @@ function SharedDeck({ shareId }) {
                             Withdraw
                         </Button>
                     )}
-                    {!isOwner && shared.published && user?.permissions?.canManageUsers && (
+                    {!isOwner && shared.published && user?.permissions?.canVerifyDecks && (
                         <Button variant='danger' size='sm' onClick={handleRemove}>
                             Remove for everyone
                         </Button>
