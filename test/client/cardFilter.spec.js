@@ -57,6 +57,24 @@ describe('cardFilter', function () {
         ]);
     });
 
+    it('shows a card with a parallel cost for either of its magics', function () {
+        const parallel = [
+            { name: 'Sympathy Pain', stub: 'sympathy-pain', altDice: ['charm', 'sympathy'] },
+            {
+                name: 'Hollow',
+                stub: 'hollow',
+                dice: ['illusion'],
+                altDice: ['illusion', 'sympathy']
+            }
+        ];
+        const found = (magic) => filterCards(parallel, { magics: [magic] }).map((c) => c.name);
+
+        expect(found('charm')).toEqual(['Sympathy Pain']);
+        expect(found('illusion')).toEqual(['Hollow']);
+        expect(found('sympathy')).toEqual(['Sympathy Pain', 'Hollow']);
+        expect(found('time')).toEqual([]);
+    });
+
     it('shows cards of any of the selected types, conjured alterations as conjurations', function () {
         expect(names({ types: ['Ally'] })).toEqual(['Hammer Knight']);
         expect(names({ types: ['Conjuration', 'Phoenixborn'] })).toEqual([

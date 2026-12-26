@@ -29,6 +29,9 @@ export const cardTypeFilters = [
     { value: 'Phoenixborn', label: 'Phoenixborn', types: ['Phoenixborn'] }
 ];
 
+// altDice has both magics of a parallel cost ("charm or sympathy"), which dice may leave out
+const cardMagics = (card) => [...(card.dice || []), ...(card.altDice || [])];
+
 /**
  * The cards to show. Within the magic and type filters a card matches any selected value;
  * an empty selection doesn't filter. Restricted cards are left out unless includeRestricted.
@@ -52,7 +55,7 @@ export function filterCards(
             !c.stub.includes('ultimate') &&
             !c.stub.includes('behaviour') &&
             (!search || c.name.toLowerCase().includes(search)) &&
-            (magics.length === 0 || (c.dice || []).some((d) => magics.includes(d))) &&
+            (magics.length === 0 || cardMagics(c).some((d) => magics.includes(d))) &&
             (cardTypes.size === 0 || cardTypes.has(c.type))
     );
 }

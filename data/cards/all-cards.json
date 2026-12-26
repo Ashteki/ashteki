@@ -2560,6 +2560,10 @@
             "dice": [
                 "natural"
             ],
+            "altDice": [
+                "natural",
+                "sympathy"
+            ],
             "magicCost": {
                 "basic": 1
             },
@@ -8751,7 +8755,8 @@
                 "1 [[basic]]"
             ],
             "dice": [
-                "basic"
+                "divine",
+                "natural"
             ],
             "magicCost": {
                 "basic": 1
@@ -10770,7 +10775,8 @@
                 "2 [[basic]]"
             ],
             "dice": [
-                "basic"
+                "basic",
+                "sympathy"
             ],
             "magicCost": {
                 "basic": 2
@@ -11233,6 +11239,10 @@
             "placement": "Battlefield",
             "dice": [
                 "ceremonial"
+            ],
+            "altDice": [
+                "ceremonial",
+                "sympathy"
             ],
             "effectMagicCost": {
                 "ceremonial:class / sympathy:class": 1

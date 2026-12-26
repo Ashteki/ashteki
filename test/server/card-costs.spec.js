@@ -72,4 +72,16 @@ describe('card cost data', function () {
 
         expect(wrong.map((card) => card.stub)).toEqual([]);
     });
+
+    // the card filter and the deck list's highlight read altDice
+    it('has both magics of a parallel cost in altDice', function () {
+        const wrong = cards.filter((card) =>
+            Object.keys({ ...card.magicCost, ...card.effectMagicCost })
+                .filter((key) => key.includes(' / '))
+                .flatMap((key) => key.split(' / '))
+                .some((part) => !(card.altDice || []).includes(part.split(':')[0]))
+        );
+
+        expect(wrong.map((card) => card.stub)).toEqual([]);
+    });
 });

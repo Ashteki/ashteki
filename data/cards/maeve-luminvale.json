@@ -88,6 +88,9 @@
                 "[[side]]",
                 "1 [[artifice:class]]"
             ],
+            "dice": [
+                "artifice"
+            ],
             "magicCost": {
                 "artifice:class": 1
             },
