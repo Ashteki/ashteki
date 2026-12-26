@@ -4,6 +4,7 @@
             "name": "Tash Cantasita",
             "stub": "tash-cantasita",
             "type": "Phoenixborn",
+            "text": "Steal: Once per turn, after a unit you control deals damage to an opponent's Phoenixborn by attacking, discard 1 card off the top of that opponent's draw pile. If you do, search your discard pile for an alteration spell and place it into your hand.",
             "battlefield": 5,
             "life": 18,
             "spellboard": 4,

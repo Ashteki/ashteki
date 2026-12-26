@@ -4,6 +4,7 @@
             "name": "Kanna Galeheart",
             "stub": "kanna-galeheart",
             "type": "Phoenixborn",
+            "text": "Aeromancy: [[main]] - [[exhaust]]: Look at the top 5 cards of your draw pile. You may reveal an action spell and add it to your hand. Then, shuffle your draw pile.",
             "battlefield": 7,
             "life": 17,
             "spellboard": 3

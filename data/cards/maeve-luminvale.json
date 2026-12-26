@@ -7,6 +7,7 @@
             "effectMagicCost": {
                 "artifice:class": 1
             },
+            "text": "Power Split: [[side]] - [[exhaust]] - 1 [[artifice:class]]: Choose up to 2 cards you control. Place an artifice die from your exhausted pool onto each of the chosen cards.",
             "battlefield": 6,
             "life": 17,
             "spellboard": 4
