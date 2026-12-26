@@ -83,7 +83,6 @@
                 "illusion"
             ],
             "magicCost": {
-                "basic": 1,
                 "illusion:class": 1
             },
             "attack": 1,
@@ -103,6 +102,9 @@
             "dice": [
                 "basic"
             ],
+            "magicCost": {
+                "basic": 1
+            },
             "imageStub": "https://cdn.ashteki.com/ashes/tash/precise-shot.jpg"
         },
         {
@@ -117,6 +119,9 @@
             "dice": [
                 "artifice"
             ],
+            "magicCost": {
+                "artifice:class": 1
+            },
             "effectMagicCost": {
                 "artifice:class": 1,
                 "basic": 1

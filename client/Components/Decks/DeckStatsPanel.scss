@@ -1,0 +1,128 @@
+$stat-bar: #3987e5;
+
+.deck-stats {
+    padding: 4px;
+    background-color: rgba(0, 0, 0, 0.4);
+
+    .deck-stat-tiles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    .deck-stat-tile {
+        flex: 1 1 220px;
+        padding: 8px;
+        border-radius: 4px;
+        background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .deck-stat-title {
+        font-weight: bold;
+    }
+
+    .deck-stat-total {
+        font-size: 1.8rem;
+        line-height: 1.2;
+    }
+
+    .deck-stat-detail {
+        padding: 2px 4px;
+        font-size: 0.85rem;
+        opacity: 0.8;
+    }
+
+    .deck-stat-tile .deck-stat-detail {
+        padding: 0;
+    }
+
+    .deck-stat-spread {
+        width: 100%;
+
+        th,
+        td {
+            padding: 3px 4px;
+            white-space: nowrap;
+        }
+
+        th {
+            font-weight: normal;
+        }
+
+        // the numbers
+        th:nth-last-child(-n + 2):not([scope='row']),
+        td:nth-last-child(-n + 2) {
+            width: 3.5rem;
+            text-align: right;
+        }
+
+        .deck-stat-bar-cell {
+            width: 60%;
+        }
+    }
+
+    // A magic shown as its coloured die face, as on the game board (Die.scss)
+    .deck-stat-die {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        margin-right: 6px;
+        line-height: 24px;
+        border-radius: 3px;
+        text-align: center;
+
+        [class^='phg-']::before {
+            padding-right: 0;
+        }
+    }
+
+    .deck-stat-track {
+        position: relative;
+        height: 12px;
+        // keeps the marker inside the cell at the right-hand end
+        margin-right: 2px;
+        background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .deck-stat-bar {
+        height: 100%;
+        border-radius: 0 4px 4px 0;
+        background-color: $stat-bar;
+    }
+
+    .deck-stat-marker {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 2px;
+        background-color: #fff;
+        box-shadow: 0 0 0 1px #000;
+    }
+
+    .deck-stat-curve {
+        display: flex;
+        gap: 8px;
+        max-width: 360px;
+        margin: 8px auto 0;
+        text-align: center;
+    }
+
+    .deck-stat-column {
+        flex: 1 1 0;
+    }
+
+    .deck-stat-column-plot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        height: 106px;
+        border-bottom: 1px solid #666;
+    }
+
+    .deck-stat-column-bar {
+        width: 24px;
+        border-radius: 4px 4px 0 0;
+        background-color: $stat-bar;
+    }
+}

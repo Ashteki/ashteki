@@ -8883,7 +8883,7 @@
             ],
             "effectMagicCost": {
                 "basic": 1,
-                "divince:class": 2
+                "divine:class": 2
             },
             "text": "[[main]] - [[exhaust]] - 2 [[divine:class]] - 1 [[basic]]:  Place an [[Emperor Lion]] conjuration onto your battlefield.",
             "conjurations": [

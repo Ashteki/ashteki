@@ -3,8 +3,9 @@ import { Button, Col, Dropdown, Row, ToggleButton, ToggleButtonGroup } from 'rea
 import './DeckSummary.scss';
 import CardListText from './CardListText';
 import CardListImg from './CardListImg';
+import DeckStatsPanel from './DeckStatsPanel';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faImage, faList } from '@fortawesome/free-solid-svg-icons';
+import { faChartColumn, faImage, faList } from '@fortawesome/free-solid-svg-icons';
 import { faCopy, faPen, faShareNodes, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 
 import DeckStatus from './DeckStatus';
@@ -19,7 +20,7 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
     const dispatch = useDispatch();
     const navigate = useNavigate();
 
-    const [showCardPictures, setShowCardPictures] = useState(false);
+    const [view, setView] = useState('list');
     const [showShare, setShowShare] = useState(false);
 
     if (!deck) return null;
@@ -58,33 +59,48 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
             .catch((err) => toast.error(`Could not copy deck url: ${err}`));
     };
 
+    const isChimera = deck.mode === 'chimera';
+    // the stats are about a player's ten dice, so a chimera deck has none
+    const shownView = isChimera && view === 'stats' ? 'list' : view;
     const combinedCards = deck.cards.concat(deck.conjurations);
     const cardCount = deck.cards.reduce((agg, val) => (agg += val.count), 0);
     return (
         <Col className='deck-summary'>
             {showShare && <ShareDeckModal deck={deck} onClose={() => setShowShare(false)} />}
             <div className='deck-cards-header'>
-                <ToggleButtonGroup name='radio' value={showCardPictures}>
+                <ToggleButtonGroup name='radio' value={shownView}>
                     <ToggleButton
                         key={'rad-0'}
                         id={`radio-0`}
                         type='radio'
-                        value={false}
-                        onChange={(e) => setShowCardPictures(false)}
+                        value='list'
+                        onChange={() => setView('list')}
                         className='mini'
                     >
-                        <FontAwesomeIcon icon={faList} title='Show menu' />
+                        <FontAwesomeIcon icon={faList} title='Card list' />
                     </ToggleButton>
                     <ToggleButton
                         key={'rad-1'}
                         id={`radio-1`}
                         type='radio'
-                        value={true}
-                        onChange={(e) => setShowCardPictures(true)}
+                        value='images'
+                        onChange={() => setView('images')}
                         className='mini'
                     >
-                        <FontAwesomeIcon icon={faImage} title='Show menu' />
+                        <FontAwesomeIcon icon={faImage} title='Card images' />
                     </ToggleButton>
+                    {!isChimera && (
+                        <ToggleButton
+                            key={'rad-2'}
+                            id={`radio-2`}
+                            type='radio'
+                            value='stats'
+                            onChange={() => setView('stats')}
+                            className='mini'
+                        >
+                            <FontAwesomeIcon icon={faChartColumn} title='Dice costs' />
+                        </ToggleButton>
+                    )}
                 </ToggleButtonGroup>
                 <div className='deck-header-buttons'>
                     <div className='total-box'>{cardCount}</div>
@@ -158,9 +174,10 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                 </div>
             </div>
             <div className='deck-cards'>
-                {showCardPictures ? (
+                {shownView === 'stats' && <DeckStatsPanel deck={deck} />}
+                {shownView === 'images' && (
                     <>
-                        {deck.mode !== 'chimera' && (
+                        {!isChimera && (
                             <>
                                 <div className='basic-title'>First Five</div>{' '}
                                 <CardListImg
@@ -175,7 +192,8 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                         <div className='basic-title'>Conjurations</div>
                         <CardListImg deckCards={deck.conjurations} />
                     </>
-                ) : (
+                )}
+                {shownView === 'list' && (
                     <CardListText deckCards={combinedCards} highlight={magicHover} />
                 )}
             </div>

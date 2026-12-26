@@ -4,6 +4,9 @@ const { loadCards } = require('./CardDataLoader');
 const { isRestricted } = require('./ReleaseDates');
 const { ChainedList } = require('../game/chained');
 
+// whether a card costs X dice, such as "X [[charm:class]]"
+const hasXCost = (card) => (card.cost || []).flat().some((cost) => cost.startsWith('X '));
+
 class AshesCardService {
     /**
      * Card data comes from data/cards/*.json, read once and kept in memory. Alt arts are in MongoDB.
@@ -74,8 +77,10 @@ class AshesCardService {
                             deckType: card.deckType,
                             dice: card.dice,
                             altDice: card.altDice,
-                            // the deck editor adds the dice a card needs
+                            // the deck editor adds the dice a card needs, and the deck stats
+                            // add up the costs. An X cost isn't in magicCost
                             magicCost: card.magicCost,
+                            xCost: hasXCost(card),
                             effectMagicCost: card.effectMagicCost,
                             behaviourCard: card.behaviorCard,
                             ultimateCard: card.ultimateCard,

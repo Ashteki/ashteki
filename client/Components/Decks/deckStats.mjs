@@ -1,0 +1,133 @@
+// The dice a deck costs to play, worked out from its card data. No React here, so the client
+// tests can load this module directly.
+//
+// The method is from https://wiki.ashes.live/books/articles/page/ashes-normal-coaching: the
+// first five are played in round one and their ready spells are used every round, while the
+// other cards are drawn, up to five a round. These are estimates: Phoenixborn abilities, dice
+// gained from effects, and using the ready spells drawn later aren't counted.
+import { firstFiveSize, playerMagics } from './deckBuilder.mjs';
+
+const emptyCost = () => ({ total: 0, basic: 0, flexible: 0, magics: {} });
+
+/**
+ * Adds a cost from the card data ("natural:class", "basic", or "a / b" for a parallel cost,
+ * which is flexible as either magic pays it) to a running total.
+ */
+function addCost(sum, cost, times = 1) {
+    for (const [key, count] of Object.entries(cost || {})) {
+        const dice = count * times;
+        const magic = key.split(':')[0];
+        sum.total += dice;
+        if (key.includes('/')) {
+            sum.flexible += dice;
+        } else if (magic === 'basic') {
+            sum.basic += dice;
+        } else {
+            sum.magics[magic] = (sum.magics[magic] || 0) + dice;
+        }
+    }
+}
+
+const costTotal = (cost) => Object.values(cost || {}).reduce((sum, count) => sum + count, 0);
+
+// Cards of this cost or more share the last column of the cost curve
+const curveTop = 3;
+
+function costCurve(entries) {
+    const columns = [0, 1, 2, 3].map((cost) => ({
+        label: cost === curveTop ? `${cost}+` : `${cost}`,
+        count: 0,
+        cards: []
+    }));
+    const xColumn = { label: 'X', count: 0, cards: [] };
+    for (const { card, count } of entries) {
+        const column = card.xCost
+            ? xColumn
+            : columns[Math.min(costTotal(card.magicCost), curveTop)];
+        column.count += count;
+        column.cards.push({ name: card.name, count });
+    }
+
+    return xColumn.count > 0 ? [...columns, xColumn] : columns;
+}
+
+/**
+ * The dice costs of a hydrated deck, or null for a chimera deck or one with no cards.
+ *
+ * - firstFiveCount: how many of the first five are set. Until all are, there's no roundOne,
+ *   and the other figures are for the whole deck, without the use of any ready spells.
+ * - roundOne: dice to play the first five (play) and use its ready spells (use)
+ * - perRound: dice a later round takes: five cards at the average cost (play), and the use of
+ *   the first five's ready spells
+ * - spread: perRound by magic, with the dice the deck has of each. Basic and flexible costs
+ *   are apart, as they need no particular dice
+ * - curve: how many of the drawn cards cost 0, 1, 2, 3 or more, and X
+ * - hasXCost: whether a card costs X, which counts as 0
+ * @param {object} deck
+ */
+export function deckStats(deck) {
+    if (deck.mode === 'chimera' || !deck.cards?.length) {
+        return null;
+    }
+
+    // a card marked for the first five is one copy; the game uses the first five marked
+    const firstFive = deck.cards.filter((c) => c.ff).slice(0, firstFiveSize);
+    const complete = firstFive.length === firstFiveSize;
+    const drawn = complete
+        ? deck.cards
+              .map((e) => ({ card: e.card, count: e.count - (firstFive.includes(e) ? 1 : 0) }))
+              .filter((e) => e.count > 0)
+        : deck.cards;
+    const drawnCount = drawn.reduce((sum, e) => sum + e.count, 0);
+
+    const firstFivePlay = emptyCost();
+    const use = emptyCost();
+    if (complete) {
+        for (const { card } of firstFive) {
+            addCost(firstFivePlay, card.magicCost);
+            // other types' effect costs aren't paid each round, or are the opponent's to pay
+            if (card.type === 'Ready Spell') {
+                addCost(use, card.effectMagicCost);
+            }
+        }
+    }
+
+    const drawnPlay = emptyCost();
+    for (const { card, count } of drawn) {
+        addCost(drawnPlay, card.magicCost, count);
+    }
+
+    const perRound = (dice) => (drawnCount ? (dice / drawnCount) * firstFiveSize : 0);
+    const dice = (magic) => deck.dicepool?.find((d) => d.magic === magic)?.count || 0;
+
+    return {
+        firstFiveCount: firstFive.length,
+        roundOne: complete
+            ? {
+                  play: firstFivePlay.total,
+                  use: use.total,
+                  total: firstFivePlay.total + use.total
+              }
+            : null,
+        perRound: {
+            play: perRound(drawnPlay.total),
+            use: use.total,
+            total: perRound(drawnPlay.total) + use.total
+        },
+        drawnCount,
+        averageCost: drawnCount ? drawnPlay.total / drawnCount : 0,
+        spread: {
+            magics: playerMagics
+                .map((magic) => ({
+                    magic,
+                    need: perRound(drawnPlay.magics[magic] || 0) + (use.magics[magic] || 0),
+                    dice: dice(magic)
+                }))
+                .filter((row) => row.need > 0 || row.dice > 0),
+            basic: perRound(drawnPlay.basic) + use.basic,
+            flexible: perRound(drawnPlay.flexible) + use.flexible
+        },
+        curve: costCurve(drawn),
+        hasXCost: deck.cards.some((e) => e.card.xCost)
+    };
+}

@@ -25,6 +25,12 @@ describe('AshesCardService', function () {
                     magicCost: { 'natural:class': 1, basic: 1 },
                     effectMagicCost: { 'charm:class': 1 }
                 },
+                {
+                    name: 'Farewell',
+                    stub: 'farewell',
+                    type: 'Action Spell',
+                    cost: ['[[main]]', '[[side]]', 'X [[charm:class]]']
+                },
                 { name: 'Held Back', stub: 'held-back', type: 'Ally', restricted: true }
             ]
         });
@@ -67,6 +73,7 @@ describe('AshesCardService', function () {
 
         expect(Object.keys(cards).sort()).toEqual([
             'aradel-summergaard',
+            'farewell',
             'future-card',
             'hammer-knight',
             'hammer-knight-chimera',
@@ -89,6 +96,8 @@ describe('AshesCardService', function () {
 
         expect(cards['hammer-knight'].magicCost).toEqual({ 'natural:class': 1, basic: 1 });
         expect(cards['hammer-knight'].effectMagicCost).toEqual({ 'charm:class': 1 });
+        expect(cards['hammer-knight'].xCost).toBe(false);
+        expect(cards['farewell'].xCost).toBe(true);
     });
 
     it('restricts cards in a pack before its release date', async function () {

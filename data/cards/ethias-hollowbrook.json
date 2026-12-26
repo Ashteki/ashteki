@@ -73,6 +73,9 @@
             "dice": [
                 "astral"
             ],
+            "magicCost": {
+                "astral:class": 1
+            },
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/ethersight.jpg"
         },
         {
@@ -161,6 +164,9 @@
             "dice": [
                 "astral"
             ],
+            "magicCost": {
+                "astral:class": 1
+            },
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/align.jpg"
         },
         {
