@@ -4,8 +4,10 @@ import './DeckSummary.scss';
 import CardListText from './CardListText';
 import CardListImg from './CardListImg';
 import DeckStatsPanel from './DeckStatsPanel';
+import TestDrawPanel from './TestDrawPanel';
+import { newDrawSeed } from './deckDraw.mjs';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChartColumn, faImage, faList } from '@fortawesome/free-solid-svg-icons';
+import { faChartColumn, faImage, faList, faShuffle } from '@fortawesome/free-solid-svg-icons';
 import { faCopy, faPen, faShareNodes, faTrashCan } from '@fortawesome/free-solid-svg-icons';
 
 import DeckStatus from './DeckStatus';
@@ -21,6 +23,8 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
     const navigate = useNavigate();
 
     const [view, setView] = useState('list');
+    // kept here so the draw is the same after a look at another view
+    const [drawSeed, setDrawSeed] = useState(newDrawSeed);
     const [showShare, setShowShare] = useState(false);
 
     if (!deck) return null;
@@ -60,8 +64,8 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
     };
 
     const isChimera = deck.mode === 'chimera';
-    // the stats are about a player's ten dice, so a chimera deck has none
-    const shownView = isChimera && view === 'stats' ? 'list' : view;
+    // the stats and test draw are about a player's dice and hand, so a chimera deck has neither
+    const shownView = isChimera && ['stats', 'draw'].includes(view) ? 'list' : view;
     const combinedCards = deck.cards.concat(deck.conjurations);
     const cardCount = deck.cards.reduce((agg, val) => (agg += val.count), 0);
     return (
@@ -99,6 +103,18 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                             className='mini'
                         >
                             <FontAwesomeIcon icon={faChartColumn} title='Dice costs' />
+                        </ToggleButton>
+                    )}
+                    {!isChimera && (
+                        <ToggleButton
+                            key={'rad-3'}
+                            id={`radio-3`}
+                            type='radio'
+                            value='draw'
+                            onChange={() => setView('draw')}
+                            className='mini'
+                        >
+                            <FontAwesomeIcon icon={faShuffle} title='Test draw' />
                         </ToggleButton>
                     )}
                 </ToggleButtonGroup>
@@ -175,6 +191,13 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
             </div>
             <div className='deck-cards'>
                 {shownView === 'stats' && <DeckStatsPanel deck={deck} />}
+                {shownView === 'draw' && (
+                    <TestDrawPanel
+                        deck={deck}
+                        seed={drawSeed}
+                        onShuffle={() => setDrawSeed(newDrawSeed())}
+                    />
+                )}
                 {shownView === 'images' && (
                     <>
                         {!isChimera && (

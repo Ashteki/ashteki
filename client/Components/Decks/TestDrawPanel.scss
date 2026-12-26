@@ -1,0 +1,54 @@
+@import '../../styles/variables';
+@import '../../styles/colours';
+
+.test-draw {
+    padding: 4px;
+    background-color: rgba(0, 0, 0, 0.4);
+
+    .test-draw-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+
+        .btn {
+            flex-shrink: 0;
+        }
+    }
+
+    .test-draw-note {
+        padding: 2px 4px;
+        font-size: 0.85rem;
+        opacity: 0.8;
+    }
+
+    .test-draw-title {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+        padding: 5px 8px;
+        border-radius: 4px 4px 0 0;
+        background-color: $darkblue;
+        color: white;
+    }
+
+    // more dice than the player has
+    .test-draw-over {
+        color: #f0ad4e;
+    }
+
+    // always five across, so each hand is one row
+    .test-draw-hand {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, $keyteki-card-lg-width));
+        gap: 6px;
+        padding: 6px 4px;
+    }
+
+    .test-draw-card .img-card {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 4px;
+    }
+}

@@ -32,7 +32,8 @@ function addCost(sum, cost, times = 1) {
     }
 }
 
-const costTotal = (cost) => Object.values(cost || {}).reduce((sum, count) => sum + count, 0);
+/** All the dice of a cost from the card data. */
+export const costTotal = (cost) => Object.values(cost || {}).reduce((sum, count) => sum + count, 0);
 
 // Cards of this cost or more share the last column of the cost curve
 const curveTop = 3;
