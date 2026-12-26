@@ -36,6 +36,34 @@ $stat-bar: #3987e5;
         padding: 0;
     }
 
+    .deck-stat-sum {
+        width: 100%;
+        font-size: 0.85rem;
+
+        th,
+        td {
+            padding: 1px 0;
+        }
+
+        th {
+            font-weight: normal;
+        }
+
+        td {
+            padding-left: 8px;
+            text-align: right;
+        }
+
+        .deck-stat-result {
+            border-top: 1px solid #666;
+            font-weight: bold;
+
+            th {
+                font-weight: bold;
+            }
+        }
+    }
+
     .deck-stat-spread {
         width: 100%;
 

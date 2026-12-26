@@ -8,14 +8,38 @@ const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 // one decimal place, but whole numbers without it
 const format = (number) => `${Number(number.toFixed(1))}`;
 
-const StatTile = ({ title, total, children }) => (
+const StatTile = ({ title, total, unit, children }) => (
     <div className='deck-stat-tile'>
         <div className='deck-stat-title'>{title}</div>
-        <div>
-            <span className='deck-stat-total'>{format(total)}</span> of {playerDiceCount} dice
-        </div>
-        <div className='deck-stat-detail'>{children}</div>
+        {total !== undefined && (
+            <div>
+                <span className='deck-stat-total'>{format(total)}</span> {unit}
+            </div>
+        )}
+        {children}
     </div>
+);
+
+/**
+ * The sum behind a tile's headline, a line for each part.
+ * @param {object} props
+ * @param {{ label: string, value: number, minus?: boolean, result?: boolean }[]} props.rows
+ * minus is for dice taken off, and result for the line under the sum's rule
+ */
+const StatSum = ({ rows }) => (
+    <table className='deck-stat-sum'>
+        <tbody>
+            {rows.map(({ label, value, minus, result }) => (
+                <tr key={label} className={result ? 'deck-stat-result' : undefined}>
+                    <th scope='row'>{label}</th>
+                    <td>
+                        {minus && '\u2212'}
+                        {format(value)}
+                    </td>
+                </tr>
+            ))}
+        </tbody>
+    </table>
 );
 
 /**
@@ -33,40 +57,67 @@ const DeckStatsPanel = ({ deck }) => {
     const spreadTop = Math.max(...spread.magics.flatMap((row) => [row.need, row.dice]), 1);
     const curveTop = Math.max(...curve.map((column) => column.count), 1);
     const cardsName = roundOne ? `other ${stats.drawnCount} cards` : 'whole deck';
-    const abilityUse =
-        perRound.phoenixborn > 0 && `, ${perRound.phoenixborn} for ${stats.phoenixborn}'s ability`;
+    const diceUnit = `of ${playerDiceCount} dice`;
+    // the costs paid every round, leaving out those the deck doesn't have
+    const repeating = [
+        { label: "First five's ready spells", value: perRound.use },
+        { label: `${stats.phoenixborn}'s ability`, value: perRound.phoenixborn }
+    ].filter((row) => row.value > 0);
+    // fewer than five only while the deck is being built
+    const cardsDrawn = Math.min(firstFiveSize, stats.drawnCount);
     const percent = (value, top) => `${(value / top) * 100}%`;
 
     return (
         <div className='deck-stats'>
             <div className='deck-stat-tiles'>
                 {roundOne ? (
-                    <StatTile title='Round 1: first five' total={roundOne.total}>
-                        {roundOne.play} to play, {roundOne.use} to use ready spells
-                        {abilityUse}
+                    <StatTile title='Round 1: first five' total={roundOne.total} unit={diceUnit}>
+                        <StatSum
+                            rows={[{ label: 'Play the five', value: roundOne.play }, ...repeating]}
+                        />
                     </StatTile>
                 ) : (
-                    <div className='deck-stat-tile'>
-                        <div className='deck-stat-title'>Round 1: first five</div>
+                    <StatTile title='Round 1: first five'>
                         <div className='deck-stat-detail'>
                             Set all of the first five to see their cost ({stats.firstFiveCount}/
                             {firstFiveSize} set). Until then the figures here are for the whole
                             deck, without the use of ready spells.
                         </div>
-                    </div>
+                    </StatTile>
                 )}
-                <StatTile title='Each later round' total={perRound.total}>
-                    {format(perRound.play)} to play {firstFiveSize} cards
-                    {roundOne && `, ${perRound.use} to use the first five's ready spells`}
-                    {abilityUse}
-                    {open && (
-                        <div>
-                            {open.dice} open dice after repeating costs, enough to play{' '}
-                            {open.cards < firstFiveSize && 'about '}
-                            {format(open.cards)} cards a round
-                        </div>
-                    )}
-                </StatTile>
+                {open ? (
+                    <StatTile
+                        title='Each later round'
+                        // rounded down, so it only says all of them when it is all of them
+                        total={cardsDrawn > 0 ? Math.floor(open.cards * 10) / 10 : undefined}
+                        unit={`of ${cardsDrawn} cards affordable on average`}
+                    >
+                        <StatSum
+                            rows={[
+                                { label: 'Dice', value: playerDiceCount },
+                                ...repeating.map((row) => ({ ...row, minus: true })),
+                                { label: 'Open dice for cards', value: open.dice, result: true },
+                                ...(cardsDrawn > 0
+                                    ? [
+                                          {
+                                              label: `All ${cardsDrawn} cards would take`,
+                                              value: stats.averageCost * cardsDrawn
+                                          }
+                                      ]
+                                    : [])
+                            ]}
+                        />
+                    </StatTile>
+                ) : (
+                    <StatTile title='Each later round' total={perRound.total} unit={diceUnit}>
+                        <StatSum
+                            rows={[
+                                { label: `Play ${firstFiveSize} cards`, value: perRound.play },
+                                ...repeating
+                            ]}
+                        />
+                    </StatTile>
+                )}
             </div>
 
             <div className='basic-title'>Dice spread</div>
