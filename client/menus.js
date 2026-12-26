@@ -6,6 +6,7 @@
  * @property {boolean} [showOnlyWhenLoggedIn] Whether or not this menu item only shows for logged in users
  * @property {boolean} [showOnlyWhenLoggedOut] Whether or not this menu item only shows for logged out users
  * @property {Permission} [permission] The permission required to see this menu item
+ * @property {boolean} [alwaysInBar] Whether narrow screens show this item in the navbar itself rather than in the collapsed menu
  * @property {MenuItem[]} [childItems] Child menu items
  */
 
@@ -13,20 +14,22 @@
  * @type {MenuItem[]} The list of menu items for the left side menu
  */
 export const LeftMenu = [
-    { path: '/', title: 'Play' },
-    { path: '/cards', title: 'Cards', showOnlyWhenLoggedIn: false },
+    { path: '/', title: 'Play', alwaysInBar: true },
+    { path: '/cards', title: 'Cards', showOnlyWhenLoggedIn: false, alwaysInBar: true },
     {
         path: '/decks',
         subPaths: ['/decks/published', '/decks/precons'],
         title: 'Decks',
-        showOnlyWhenLoggedIn: true
+        showOnlyWhenLoggedIn: true,
+        alwaysInBar: true
     },
     // My Decks needs a login, so without one the decks page opens on the published decks
     {
         path: '/decks/published',
         subPaths: ['/decks', '/decks/precons'],
         title: 'Decks',
-        showOnlyWhenLoggedOut: true
+        showOnlyWhenLoggedOut: true,
+        alwaysInBar: true
     },
     {
         path: '/decks/chimera',

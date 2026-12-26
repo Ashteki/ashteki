@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navbar, Nav, NavDropdown, NavbarBrand } from 'react-bootstrap';
 import { shallowEqual, useSelector } from 'react-redux';
+import classNames from 'classnames';
 
 import Link from './Link';
 import { RightMenu, ProfileMenu, LeftMenu } from '../../menus';
@@ -92,9 +93,10 @@ const Navigation = (props) => {
     /**
      * Render a list of menu items to react components
      * @param {MenuItem[]} menuItems The menu items
+     * @param {boolean} inBar Whether these are for the bar itself, not the collapsing menu
      * @returns {JSX.Element[]} The list of rendered menu items
      */
-    const renderMenuItems = (menuItems) => {
+    const renderMenuItems = (menuItems, inBar = false) => {
         return filterMenuItems(menuItems, props.user).map((menuItem) => {
             const children =
                 menuItem.childItems && filterMenuItems(menuItem.childItems, props.user);
@@ -138,7 +140,11 @@ const Navigation = (props) => {
                     key={menuItem.path || menuItem.title}
                     href={menuItem.path}
                     as={Link}
-                    className={isCurrent ? 'active' : ''}
+                    className={classNames({
+                        active: isCurrent,
+                        // Narrow screens have these in the bar instead (see bar-links)
+                        'd-none d-lg-block': menuItem.alwaysInBar && !inBar
+                    })}
                 >
                     {menuItem.title}
                 </Nav.Link>
@@ -149,6 +155,12 @@ const Navigation = (props) => {
     return (
         <Navbar variant='dark' className='navbar-sm' fixed='top' expand='lg' collapseOnSelect>
             <NavbarBrand href='/'>Ashteki</NavbarBrand>
+            <Nav className='bar-links flex-row me-auto d-lg-none'>
+                {renderMenuItems(
+                    LeftMenu.filter((item) => item.alwaysInBar),
+                    true
+                )}
+            </Nav>
             <Navbar.Toggle aria-controls='navbar' />
             <Navbar.Collapse id='navbar'>
                 <Nav>{renderMenuItems(LeftMenu)}</Nav>

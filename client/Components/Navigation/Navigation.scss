@@ -15,7 +15,7 @@
         height: $navbar-height;
     }
 
-    // Narrow screens: the brand and the menu button keep to one $navbar-height row, and the
+    // Narrow screens: the brand, the main links and the menu button keep to one $navbar-height row, and the
     // menu opens below them.
     @media (max-width: $navbar-expand-width - 0.02px) {
         padding-top: 0;
@@ -26,6 +26,11 @@
             line-height: $navbar-height - 10px;
             padding-top: 5px;
             padding-bottom: 5px;
+        }
+
+        .bar-links .nav-link {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
         }
 
         .navbar-toggler {
