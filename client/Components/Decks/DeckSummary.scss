@@ -125,7 +125,20 @@
     position: relative;
     display: flex;
     flex-direction: row;
-    gap: 10px;
+    gap: 6px;
+    // the buttons fit the summary's width, not the screen's: it can be half of a wide page
+    container-type: inline-size;
+    // a container is its own stacking context, so keep its menus above the cards below
+    z-index: 10;
+    // for a narrow summary: the width of the row without its buttons' side paddings, and how
+    // many of those there are. The ashes.live button is only there for a linked deck
+    --fit-content: 178px;
+    --fit-paddings: 14;
+
+    &:has(.ashes-live) {
+        --fit-content: 196px;
+        --fit-paddings: 16;
+    }
 
     .total-box {
         // position: absolute;
@@ -133,6 +146,39 @@
         // top: 4px;
         font-size: 20px;
         // line-height: 34px;
+    }
+
+    @container (max-width: 480px) {
+        .btn,
+        .btn.mini,
+        .deck-status {
+            min-width: 0;
+            // as large as fits on one line, leaving a small space between the two sets
+            --fit-padding: clamp(
+                4px,
+                calc((100cqw - var(--fit-content)) / var(--fit-paddings)),
+                16px
+            );
+            padding-left: var(--fit-padding);
+            padding-right: var(--fit-padding);
+        }
+
+        .deck-header-buttons {
+            gap: 2px;
+        }
+
+        .hide-narrow,
+        .deck-status-name {
+            display: none;
+        }
+
+        .deck-status {
+            margin-left: 0;
+        }
+
+        .deck-status .deck-status-icon {
+            display: inline;
+        }
     }
 }
 

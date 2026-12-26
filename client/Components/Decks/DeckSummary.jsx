@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import classNames from 'classnames';
 import { Button, Col, Dropdown, Row, ToggleButton, ToggleButtonGroup } from 'react-bootstrap';
 import './DeckSummary.scss';
 import CardListText from './CardListText';
@@ -119,7 +120,9 @@ const DeckSummary = ({ deck, editMode, allowEdit, onEdit, onCopy, onDelete, magi
                     )}
                 </ToggleButtonGroup>
                 <div className='deck-header-buttons'>
-                    <div className='total-box'>{cardCount}</div>
+                    <div className={classNames('total-box', { 'hide-narrow': !editMode })}>
+                        {cardCount}
+                    </div>
                     {deck && <DeckStatus deck={deck} status={deck.status} />}
                     {!editMode && (
                         <Dropdown title='edit' className='deck-edit-dd'>

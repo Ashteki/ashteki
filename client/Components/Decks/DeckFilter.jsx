@@ -93,7 +93,13 @@ const DeckFilter = ({
                                     </Form.Select>
                                 </Form.Group>
                             )}
-                            <Form.Group as={Col} xs='3'>
+                            {/* on a narrow screen the buttons have a line of their own */}
+                            <Form.Group
+                                as={Col}
+                                xs={12}
+                                md='auto'
+                                className='d-flex gap-1 text-nowrap mt-2 mt-md-0'
+                            >
                                 {mode !== 'chimera' && (
                                     <Link className='btn btn-primary' to='/decks/import'>
                                         <span className='phg-basic-magic'></span> Import

@@ -23,6 +23,11 @@
     display: flex;
     margin-bottom: 5px;
     gap: 8px;
+
+    // the title wraps before the favourite heart in the corner
+    &:has(.fave-icon) .deck-title {
+        padding-right: 36px;
+    }
 }
 
 .deck-header,

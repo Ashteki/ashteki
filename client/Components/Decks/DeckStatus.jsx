@@ -1,6 +1,8 @@
 import React from 'react';
 import classNames from 'classnames';
 import { Popover, OverlayTrigger } from 'react-bootstrap';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCheck, faTimes } from '@fortawesome/free-solid-svg-icons';
 
 import DeckStatusSummary from './DeckStatusSummary';
 
@@ -32,7 +34,13 @@ const DeckStatus = ({ deck, status }) => {
 
     return (
         <OverlayTrigger trigger='click' rootClose placement='auto' overlay={popover}>
-            <div className={className}>{statusName}</div>
+            <div className={className} title={statusName}>
+                <span className='deck-status-name'>{statusName}</span>
+                {/* shown instead of the name in a narrow deck summary (DeckSummary.scss) */}
+                <span className='deck-status-icon'>
+                    <FontAwesomeIcon icon={status.legalToPlay ? faCheck : faTimes} />
+                </span>
+            </div>
         </OverlayTrigger>
     );
 };
