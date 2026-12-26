@@ -44,7 +44,6 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
             .string()
             .required('You must specify a name for the game')
             .max(GameNameMaxLength, `Game name must be less than ${GameNameMaxLength} characters`),
-        password: yup.string().optional(),
         label: yup.string().optional(),
         gameTimeLimit: yup
             .number()
@@ -55,7 +54,6 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
 
     const initialValues = {
         name: `${username}'s game`,
-        password: '',
         label: '',
         allowSpectators: true,
         gameType: defaultGameType || 'casual',
@@ -300,31 +298,6 @@ const NewGame = ({ defaultGameType, defaultPrivate, defaultTimeLimit, onClosed }
                                 )}
                             </>
                         }
-                        {newGameType === 'pvp' && (
-                            <Row>
-                                <Col sm={6}>
-                                    <Form.Group className='mb-3'>
-                                        <Form.Label>{'Password'}</Form.Label>
-                                        <Form.Control
-                                            type='text'
-                                            placeholder={'Enter a password'}
-                                            autoComplete='off'
-                                            {...getStandardControlProps(formProps, 'password')}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                                <Col sm={6}>
-                                    <Form.Group className='mb-3'>
-                                        <Form.Label>{'Label (for tournaments)'}</Form.Label>
-                                        <Form.Control
-                                            type='text'
-                                            placeholder={'Enter a label'}
-                                            {...getStandardControlProps(formProps, 'label')}
-                                        />
-                                    </Form.Group>
-                                </Col>
-                            </Row>
-                        )}
                         <div className='text-center newgame-buttons'>
                             <Button
                                 variant='primary'
