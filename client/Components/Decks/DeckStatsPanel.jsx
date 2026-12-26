@@ -33,6 +33,8 @@ const DeckStatsPanel = ({ deck }) => {
     const spreadTop = Math.max(...spread.magics.flatMap((row) => [row.need, row.dice]), 1);
     const curveTop = Math.max(...curve.map((column) => column.count), 1);
     const cardsName = roundOne ? `other ${stats.drawnCount} cards` : 'whole deck';
+    const abilityUse =
+        perRound.phoenixborn > 0 && `, ${perRound.phoenixborn} for ${stats.phoenixborn}'s ability`;
     const percent = (value, top) => `${(value / top) * 100}%`;
 
     return (
@@ -41,6 +43,7 @@ const DeckStatsPanel = ({ deck }) => {
                 {roundOne ? (
                     <StatTile title='Round 1: first five' total={roundOne.total}>
                         {roundOne.play} to play, {roundOne.use} to use ready spells
+                        {abilityUse}
                     </StatTile>
                 ) : (
                     <div className='deck-stat-tile'>
@@ -55,6 +58,7 @@ const DeckStatsPanel = ({ deck }) => {
                 <StatTile title='Each later round' total={perRound.total}>
                     {format(perRound.play)} to play {firstFiveSize} cards
                     {roundOne && `, ${perRound.use} to use the first five's ready spells`}
+                    {abilityUse}
                 </StatTile>
             </div>
 
@@ -147,8 +151,10 @@ const DeckStatsPanel = ({ deck }) => {
                 {stats.hasXCost && ' Costs of X count as 0 in the totals.'}
             </div>
             <div className='deck-stat-detail'>
-                These are estimates. They leave out Phoenixborn abilities, dice gained from effects,
-                and the use of ready spells drawn later.
+                These are estimates. They leave out dice gained from effects, and the use of ready
+                spells drawn later.
+                {stats.repeats.length > 0 &&
+                    ` Abilities that can be used again in a round are counted once: ${stats.repeats.join(', ')}.`}
             </div>
         </div>
     );

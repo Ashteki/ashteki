@@ -3,8 +3,9 @@
 //
 // The method is from https://wiki.ashes.live/books/articles/page/ashes-normal-coaching: the
 // first five are played in round one and their ready spells are used every round, while the
-// other cards are drawn, up to five a round. These are estimates: Phoenixborn abilities, dice
-// gained from effects, and using the ready spells drawn later aren't counted.
+// other cards are drawn, up to five a round. To that we add the Phoenixborn's ability, used once
+// every round. These are estimates: dice gained from effects, and using the ready spells drawn
+// later, aren't counted.
 import { firstFiveSize, playerMagics } from './deckBuilder.mjs';
 
 const emptyCost = () => ({ total: 0, basic: 0, flexible: 0, magics: {} });
@@ -56,12 +57,16 @@ function costCurve(entries) {
  *
  * - firstFiveCount: how many of the first five are set. Until all are, there's no roundOne,
  *   and the other figures are for the whole deck, without the use of any ready spells.
- * - roundOne: dice to play the first five (play) and use its ready spells (use)
- * - perRound: dice a later round takes: five cards at the average cost (play), and the use of
- *   the first five's ready spells
+ * - roundOne: dice to play the first five (play), use its ready spells (use) and use the
+ *   Phoenixborn's ability (phoenixborn)
+ * - perRound: dice a later round takes: five cards at the average cost (play), and the same
+ *   use of the first five's ready spells and the Phoenixborn's ability
  * - spread: perRound by magic, with the dice the deck has of each. Basic and flexible costs
  *   are apart, as they need no particular dice
  * - curve: how many of the drawn cards cost 0, 1, 2, 3 or more, and X
+ * - phoenixborn: the Phoenixborn's name
+ * - repeats: names of those cards whose ability can be paid for again in a round, as it's
+ *   counted once
  * - hasXCost: whether a card costs X, which counts as 0
  * @param {object} deck
  */
@@ -92,6 +97,11 @@ export function deckStats(deck) {
         }
     }
 
+    const phoenixborn = deck.phoenixborn?.[0]?.card || {};
+    const ability = emptyCost();
+    addCost(ability, phoenixborn.effectMagicCost);
+    const everyRound = use.total + ability.total;
+
     const drawnPlay = emptyCost();
     for (const { card, count } of drawn) {
         addCost(drawnPlay, card.magicCost, count);
@@ -106,13 +116,15 @@ export function deckStats(deck) {
             ? {
                   play: firstFivePlay.total,
                   use: use.total,
-                  total: firstFivePlay.total + use.total
+                  phoenixborn: ability.total,
+                  total: firstFivePlay.total + everyRound
               }
             : null,
         perRound: {
             play: perRound(drawnPlay.total),
             use: use.total,
-            total: perRound(drawnPlay.total) + use.total
+            phoenixborn: ability.total,
+            total: perRound(drawnPlay.total) + everyRound
         },
         drawnCount,
         averageCost: drawnCount ? drawnPlay.total / drawnCount : 0,
@@ -120,14 +132,23 @@ export function deckStats(deck) {
             magics: playerMagics
                 .map((magic) => ({
                     magic,
-                    need: perRound(drawnPlay.magics[magic] || 0) + (use.magics[magic] || 0),
+                    need:
+                        perRound(drawnPlay.magics[magic] || 0) +
+                        (use.magics[magic] || 0) +
+                        (ability.magics[magic] || 0),
                     dice: dice(magic)
                 }))
                 .filter((row) => row.need > 0 || row.dice > 0),
-            basic: perRound(drawnPlay.basic) + use.basic,
-            flexible: perRound(drawnPlay.flexible) + use.flexible
+            basic: perRound(drawnPlay.basic) + use.basic + ability.basic,
+            flexible: perRound(drawnPlay.flexible) + use.flexible + ability.flexible
         },
         curve: costCurve(drawn),
+        phoenixborn: phoenixborn.name,
+        repeats: [phoenixborn, ...(complete ? firstFive.map((e) => e.card) : [])]
+            .filter(
+                (card) => card.effectRepeats && ['Phoenixborn', 'Ready Spell'].includes(card.type)
+            )
+            .map((card) => card.name),
         hasXCost: deck.cards.some((e) => e.card.xCost)
     };
 }

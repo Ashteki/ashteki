@@ -344,6 +344,9 @@
             "dice": [
                 "natural"
             ],
+            "effectMagicCost": {
+                "natural:class": 1
+            },
             "text": "Water Blast: [[side]] - [[exhaust]] - 1 [[natural:class]]: Deal 2 damage to a target unit.",
             "battlefield": 8,
             "life": 16,
@@ -447,6 +450,9 @@
             "release": {
                 "name": "The Goddess of Ishra",
                 "stub": "the-goddess-of-ishra"
+            },
+            "effectMagicCost": {
+                "basic": 1
             },
             "text": "Beguile: [[main]] - [[exhaust]] - 1 [[basic]]: Place 1 exhaustion token on a target unexhausted unit.",
             "battlefield": 4,
@@ -1010,6 +1016,9 @@
             "dice": [
                 "ceremonial"
             ],
+            "effectMagicCost": {
+                "ceremonial:class": 1
+            },
             "text": "Spirit Burn: [[main]] - [[exhaust]] - 1 [[ceremonial:class]]: Destroy an ally you control to deal 2 damage to a target Phoenixborn.",
             "battlefield": 5,
             "life": 16,
@@ -2174,6 +2183,9 @@
             "release": {
                 "name": "The Queen of Lightning",
                 "stub": "the-queen-of-lightning"
+            },
+            "effectMagicCost": {
+                "basic": 2
             },
             "text": "Promote: [[main]] - [[exhaust]] - 2 [[basic]]: Remove an exhausted ally you control from play. If you do, place an [[Empyrean Mount]] conjuration onto your battlefield and place that ally face down under that unit.",
             "conjurations": [
@@ -4016,6 +4028,9 @@
                 "name": "The Artist of Dreams",
                 "stub": "the-artist-of-dreams"
             },
+            "effectMagicCost": {
+                "basic": 1
+            },
             "text": "Duplicate: [[side]] - [[exhaust]] - 1 [[basic]]: Choose a conjuration you control with a life value of 1. Place a copy of that conjuration onto your battlefield. At the end of this turn, destroy that copy.",
             "battlefield": 6,
             "life": 17,
@@ -4476,6 +4491,9 @@
                 "name": "Master Set",
                 "stub": "master-set"
             },
+            "effectMagicCost": {
+                "basic": 1
+            },
             "text": "Screams of the Departed: Once per turn, after a unit is destroyed, you may spend 1 [[basic]] to deal 1 damage to a target Phoenixborn.",
             "battlefield": 4,
             "life": 19,
@@ -4801,6 +4819,9 @@
                 "name": "The Roaring Rose",
                 "stub": "the-roaring-rose"
             },
+            "effectMagicCost": {
+                "basic": 1
+            },
             "text": "Summon Glow Finch: [[side]] - [[exhaust]] - 1 [[basic]]: Place a [[Glow Finch]] conjuration onto your battlefield.",
             "conjurations": [
                 {
@@ -4917,6 +4938,9 @@
                 "name": "The Gorrenrock Survivors",
                 "stub": "the-gorrenrock-survivors"
             },
+            "effectMagicCost": {
+                "basic": 1
+            },
             "text": "Bolster: [[side]] - [[exhaust]] - 1 [[basic]]: Place 1 status token on a target unit you control and attach a [[Spark]] conjured alteration spell to that unit.",
             "conjurations": [
                 {
@@ -4956,6 +4980,9 @@
             "release": {
                 "name": "Master Set",
                 "stub": "master-set"
+            },
+            "effectMagicCost": {
+                "basic": 2
             },
             "text": "Command Strike: [[side]] - [[exhaust]] - 2 [[basic]]: Choose an unexhausted unit you control. Deal damage to a target unit equal to the chosen unit's attack value.",
             "battlefield": 4,
@@ -5403,6 +5430,9 @@
             "dice": [
                 "sympathy"
             ],
+            "effectMagicCost": {
+                "sympathy:class": 1
+            },
             "text": "Calming Melody: [[side]] - [[exhaust]] - 1 [[sympathy:class]]: Draw 1 card. You may place 1 exhaustion token on this card and 1 exhaustion token on a target Phoenixborn.",
             "battlefield": 6,
             "life": 17,
@@ -5505,6 +5535,9 @@
             "release": {
                 "name": "Master Set",
                 "stub": "master-set"
+            },
+            "effectMagicCost": {
+                "basic": 1
             },
             "text": "Shadow Target: [[side]] - [[exhaust]] - 1 [[basic]]: Choose a target opponent and place 1 exhaustion token on an unexhausted ready spell they control.",
             "battlefield": 7,
@@ -7250,6 +7283,9 @@
             "dice": [
                 "charm"
             ],
+            "effectMagicCost": {
+                "charm:class": 1
+            },
             "text": "Heart's Pull: [[side]] - [[exhaust]] - 1 [[charm:class]]: You may draw 1 card. If you do, you may choose a target player to discard 1 card off the top of their draw pile.",
             "battlefield": 5,
             "life": 20,
@@ -7411,6 +7447,9 @@
             "release": {
                 "name": "The Spirits of Memoria",
                 "stub": "the-spirits-of-memoria"
+            },
+            "effectMagicCost": {
+                "basic": 2
             },
             "text": "Gift of Wings: [[side]] - [[exhaust]] - 2 [[basic]]: Remove all exhaustion tokens from a target ally you control. It cannot be guarded against for the remainder of the turn.",
             "battlefield": 5,
@@ -11298,6 +11337,9 @@
             "dice": [
                 "illusion"
             ],
+            "effectMagicCost": {
+                "illusion:class": 1
+            },
             "text": "Surprise!: [[side]] - [[exhaust]] - 1 [[illusion:class]]: Re-roll up to 4 dice in a target opponent's active pool. Re-roll an equal number of dice in your active pool.",
             "battlefield": 5,
             "life": 18,
@@ -11552,6 +11594,9 @@
             "release": {
                 "name": "The King of Titans",
                 "stub": "the-king-of-titans"
+            },
+            "effectMagicCost": {
+                "divine:class": 1
             },
             "text": "Reincarnate: [[side]] - [[exhaust]] - 1 [[divine:class]]: Search your discard pile for an ally and place it into your hand.",
             "battlefield": 6,

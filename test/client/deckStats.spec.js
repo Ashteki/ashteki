@@ -37,7 +37,12 @@ describe('deckStats', function () {
     });
 
     it('adds up playing the first five and using its ready spells in round one', function () {
-        expect(deckStats(exampleDeck()).roundOne).toEqual({ play: 4, use: 4, total: 8 });
+        expect(deckStats(exampleDeck()).roundOne).toEqual({
+            play: 4,
+            use: 4,
+            phoenixborn: 0,
+            total: 8
+        });
     });
 
     it('costs a later round from the other cards and the first five ready spells', function () {
@@ -99,6 +104,46 @@ describe('deckStats', function () {
 
         expect(deckStats(deck).roundOne.total).toBe(8);
         expect(deckStats(deck).drawnCount).toBe(25);
+    });
+
+    it("adds the Phoenixborn's ability to every round", function () {
+        const deck = exampleDeck();
+        const card = {
+            name: 'Aradel Summergaard',
+            type: 'Phoenixborn',
+            effectMagicCost: { 'natural:class': 1 }
+        };
+        deck.phoenixborn = [{ count: 1, card }];
+        const stats = deckStats(deck);
+
+        expect(stats.phoenixborn).toBe('Aradel Summergaard');
+        expect(stats.roundOne).toEqual({ play: 4, use: 4, phoenixborn: 1, total: 9 });
+        expect(stats.perRound.phoenixborn).toBe(1);
+        expect(stats.perRound.total).toBeCloseTo(10.6);
+        expect(stats.spread.magics.find((r) => r.magic === 'natural').need).toBeCloseTo(4);
+        expect(stats.repeats).toEqual([]);
+
+        // also while the first five isn't set
+        deck.cards[0].ff = false;
+        expect(deckStats(deck).perRound.phoenixborn).toBe(1);
+    });
+
+    it('names the abilities that can be used again in a round', function () {
+        const deck = exampleDeck();
+        const card = {
+            name: 'Jessa Na Ni',
+            type: 'Phoenixborn',
+            effectMagicCost: { basic: 1 },
+            effectRepeats: true
+        };
+        deck.phoenixborn = [{ count: 1, card }];
+        deck.cards[1].card.effectRepeats = true;
+        deck.cards[4].card.effectRepeats = true;
+        const stats = deckStats(deck);
+
+        expect(stats.roundOne.phoenixborn).toBe(1);
+        expect(stats.spread.basic).toBeCloseTo(2.6);
+        expect(stats.repeats).toEqual(['Jessa Na Ni', 'Cobra']);
     });
 
     it("leaves out effect costs of cards that aren't ready spells", function () {

@@ -4,6 +4,9 @@
             "name": "Maeve Luminvale",
             "stub": "maeve-luminvale",
             "type": "Phoenixborn",
+            "effectMagicCost": {
+                "artifice:class": 1
+            },
             "battlefield": 6,
             "life": 17,
             "spellboard": 4

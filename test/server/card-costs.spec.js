@@ -36,6 +36,27 @@ describe('card cost data', function () {
         expect(wrong.map((card) => card.stub)).toEqual([]);
     });
 
+    it("has the effectMagicCost of each Phoenixborn's ability", function () {
+        const wrong = cards.filter((card) => {
+            if (card.type !== 'Phoenixborn' || !card.text) {
+                return false;
+            }
+
+            const cost = {};
+            for (const [, count, magic] of card.text.matchAll(/(\d+) \[\[(basic|\w+:\w+)\]\]/g)) {
+                cost[magic] = Number(count);
+            }
+
+            const data = card.effectMagicCost || {};
+            return (
+                Object.keys(cost).length !== Object.keys(data).length ||
+                Object.keys(cost).some((magic) => cost[magic] !== data[magic])
+            );
+        });
+
+        expect(wrong.map((card) => card.stub)).toEqual([]);
+    });
+
     it('names only real magics', function () {
         const wrong = cards.filter((card) =>
             Object.keys({ ...card.magicCost, ...card.effectMagicCost })

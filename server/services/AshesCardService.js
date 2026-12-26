@@ -82,6 +82,8 @@ class AshesCardService {
                             magicCost: card.magicCost,
                             xCost: hasXCost(card),
                             effectMagicCost: card.effectMagicCost,
+                            // the effect cost can be paid more than once a round
+                            effectRepeats: card.effectRepeats,
                             behaviourCard: card.behaviorCard,
                             ultimateCard: card.ultimateCard,
                             blood: card.blood,
