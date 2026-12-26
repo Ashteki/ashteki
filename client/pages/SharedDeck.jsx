@@ -6,7 +6,6 @@ import { toast } from 'react-toastify';
 import dayjs from 'dayjs';
 
 import AlertPanel from '../Components/Site/AlertPanel.jsx';
-import Panel from '../Components/Site/Panel';
 import DeckHeader from '../Components/Decks/DeckHeader';
 import LikeDeckButton from '../Components/Decks/LikeDeckButton';
 import DeckSummary from '../Components/Decks/DeckSummary';
@@ -18,6 +17,7 @@ import {
     saveDeck,
     setPlayDeck
 } from '../redux/actions';
+import './SharedDeck.scss';
 
 // A deck someone has shared (/decks/shared?id=...): a snapshot anyone can see, and copy to their
 // own decks if they are logged in
@@ -122,50 +122,48 @@ function SharedDeck({ shareId }) {
 
     return (
         <Col lg={{ span: 8, offset: 2 }} className='full-height'>
-            <Panel title={isListed ? 'Published deck' : 'Shared deck'}>
-                <p>
-                    Shared {deck.username && `by ${deck.username} `}on{' '}
-                    {dayjs(deck.shared).format('D MMMM YYYY')}.{' '}
-                    {deck.basedOn && `Based on a deck by ${deck.basedOn}. `}
+            <div className='lobby-card'>
+                <div className='lobby-header'>{isListed ? 'Published deck' : 'Shared deck'}</div>
+                <div className='d-flex flex-wrap justify-content-center align-items-center gap-2'>
                     {user && !isPlaying && shared.published && deck.status.legalToPlay && (
                         <Button variant='success' size='sm' onClick={handlePlay}>
                             Play this deck
                         </Button>
-                    )}{' '}
+                    )}
                     {user ? (
                         <Button variant='primary' size='sm' onClick={handleCopy} disabled={copying}>
                             Copy to my decks
                         </Button>
                     ) : (
                         <span>Log in to copy it to your decks.</span>
-                    )}{' '}
+                    )}
                     {user && !isOwner && shared.published && (
                         <LikeDeckButton shareId={shareId} withdrawn={!!shared.withdrawn} />
                     )}
-                    {(!user || isOwner) && shared.likes > 0 && (
-                        <span>
-                            {shared.likes} like{shared.likes === 1 ? '' : 's'}.
-                        </span>
-                    )}{' '}
                     {isOwner && isListed && (
                         <Button variant='danger' size='sm' onClick={handleWithdraw}>
                             Withdraw
                         </Button>
-                    )}{' '}
+                    )}
                     {!isOwner && shared.published && user?.permissions?.canManageUsers && (
                         <Button variant='danger' size='sm' onClick={handleRemove}>
                             Remove for everyone
                         </Button>
                     )}
-                </p>
+                    {(!user || isOwner) && shared.likes > 0 && (
+                        <span>
+                            {shared.likes} like{shared.likes === 1 ? '' : 's'}
+                        </span>
+                    )}
+                </div>
                 {deck.withdrawn && (
-                    <p>
+                    <p className='text-center'>
                         This deck has been withdrawn. Only its owner and the players who have
                         copied, played or liked it can see it.
                     </p>
                 )}
                 {deck.listedShareId && (
-                    <p>
+                    <p className='text-center'>
                         There is a{' '}
                         <Link to={`/decks/shared?id=${encodeURIComponent(deck.listedShareId)}`}>
                             newer version
@@ -173,11 +171,16 @@ function SharedDeck({ shareId }) {
                         of this deck.
                     </p>
                 )}
-                <div className='lobby-card'>
+                <div className='shared-deck'>
                     <DeckHeader deck={deck} />
                     <DeckSummary deck={deck} editMode={true} />
                 </div>
-            </Panel>
+                <div className='text-center'>
+                    {isListed ? 'Published' : 'Shared'} {deck.username && `by ${deck.username} `}on{' '}
+                    {dayjs(isListed ? shared.published : deck.shared).format('D MMMM YYYY')}.
+                    {deck.basedOn && ` Based on a deck by ${deck.basedOn}.`}
+                </div>
+            </div>
         </Col>
     );
 }
