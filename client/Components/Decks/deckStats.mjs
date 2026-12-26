@@ -35,6 +35,57 @@ function addCost(sum, cost, times = 1) {
 /** All the dice of a cost from the card data. */
 export const costTotal = (cost) => Object.values(cost || {}).reduce((sum, count) => sum + count, 0);
 
+// How hungry a deck is for power sides, by the percentage of its cards that need one: the first
+// row it reaches. About a quarter of the 30-card precons are low and a quarter are high.
+export const powerHungerLevels = [
+    { label: 'high', from: 33 },
+    { label: 'average', from: 20 },
+    { label: 'low', from: 0 }
+];
+
+/** The label for a percentage of cards needing a power side, rounded as it's shown. */
+export const powerHunger = (percent) =>
+    powerHungerLevels.find((level) => Math.round(percent) >= level.from).label;
+
+const costLevels = ['power', 'class', 'basic'];
+
+/**
+ * The die sides a whole deck's costs ask for, every copy counted.
+ * A parallel cost has the same level for both its magics, so it counts once at that level.
+ */
+function costSides(entries, phoenixborn) {
+    const sides = costLevels.map((level) => ({ level, play: 0, use: 0 }));
+    const add = (cost, column, times) => {
+        for (const [key, count] of Object.entries(cost || {})) {
+            const side = sides.find((s) => key.endsWith(s.level));
+            side[column] += count * times;
+        }
+    };
+    const needsPower = (cost) => Object.keys(cost || {}).some((key) => key.endsWith('power'));
+
+    const power = { count: 0, cards: [] };
+    let cardCount = 0;
+    for (const { card, count } of entries) {
+        const effectCost = card.type === 'Ready Spell' ? card.effectMagicCost : undefined;
+        add(card.magicCost, 'play', count);
+        add(effectCost, 'use', count);
+        cardCount += count;
+        if (needsPower(card.magicCost) || needsPower(effectCost)) {
+            power.count += count;
+            power.cards.push({ name: card.name, count });
+        }
+    }
+    add(phoenixborn.effectMagicCost, 'use', 1);
+
+    const percent = cardCount ? (power.count / cardCount) * 100 : 0;
+
+    return {
+        levels: sides,
+        power: { ...power, percent, hunger: powerHunger(percent) },
+        cardCount
+    };
+}
+
 // Cards of this cost or more share the last column of the cost curve
 const curveTop = 3;
 
@@ -69,6 +120,10 @@ function costCurve(entries) {
  *   cost they pay for (cards), up to the five drawn. Null until the first five are set
  * - spread: perRound by magic, with the dice the deck has of each. Basic and flexible costs
  *   are apart, as they need no particular dice
+ * - sides: for the whole deck, first five included, the power, class and basic dice in its costs
+ *   (levels: play for playing the cards, use for its ready spells and the Phoenixborn's ability),
+ *   and the cards that need a power side for either (power: count, percent, cards, and hunger,
+ *   its label from powerHungerLevels)
  * - curve: how many of the drawn cards cost 0, 1, 2, 3 or more, and X
  * - phoenixborn: the Phoenixborn's name
  * - repeats: names of those cards whose ability can be paid for again in a round, as it's
@@ -157,6 +212,7 @@ export function deckStats(deck) {
             basic: perRound(drawnPlay.basic) + use.basic + ability.basic,
             flexible: perRound(drawnPlay.flexible) + use.flexible + ability.flexible
         },
+        sides: costSides(deck.cards, phoenixborn),
         curve: costCurve(drawn),
         phoenixborn: phoenixborn.name,
         repeats: [phoenixborn, ...(complete ? firstFive.map((e) => e.card) : [])]

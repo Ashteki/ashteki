@@ -1,8 +1,8 @@
 describe('deckStats', function () {
-    let deckStats;
+    let deckStats, powerHunger;
 
     beforeAll(async function () {
-        ({ deckStats } = await import('../../client/Components/Decks/deckStats.mjs'));
+        ({ deckStats, powerHunger } = await import('../../client/Components/Decks/deckStats.mjs'));
     });
 
     const entry = (name, count, magicCost, extra = {}, ff = undefined) => ({
@@ -114,6 +114,54 @@ describe('deckStats', function () {
             { name: 'Druid', count: 2 },
             { name: 'Dear', count: 2 }
         ]);
+    });
+
+    it('counts the die sides in the costs of the whole deck', function () {
+        const deck = exampleDeck();
+        const card = {
+            name: 'Aradel Summergaard',
+            type: 'Phoenixborn',
+            effectMagicCost: { 'natural:class': 1 }
+        };
+        deck.phoenixborn = [{ count: 1, card }];
+        const { levels, power, cardCount } = deckStats(deck).sides;
+
+        expect(levels).toEqual([
+            { level: 'power', play: 0, use: 1 },
+            { level: 'class', play: 23, use: 4 },
+            { level: 'basic', play: 9, use: 0 }
+        ]);
+        expect(cardCount).toBe(30);
+        expect(power.cards).toEqual([{ name: 'Monk', count: 1 }]);
+        expect(power.percent).toBeCloseTo(100 / 30);
+    });
+
+    it('labels how hungry a deck is for power sides', function () {
+        expect(deckStats(exampleDeck()).sides.power.hunger).toBe('low');
+        expect([0, 5, 6, 9, 10, 30].map((cards) => powerHunger((cards / 30) * 100))).toEqual([
+            'low',
+            'low',
+            'average',
+            'average',
+            'high',
+            'high'
+        ]);
+    });
+
+    it('counts each copy of a card that needs a power side once', function () {
+        const both = { type: 'Ready Spell', effectMagicCost: { 'charm:power': 1 } };
+        const { levels, power } = deckStats({
+            cards: [
+                entry('Both', 2, { 'charm:power': 1 }, both),
+                entry('Parallel', 3, { 'illusion:power / time:power': 1, basic: 1 }),
+                // a unit's effect cost isn't counted
+                entry('Unit', 5, { 'charm:class': 1 }, { effectMagicCost: { 'charm:power': 1 } })
+            ]
+        }).sides;
+
+        expect(levels[0]).toEqual({ level: 'power', play: 5, use: 2 });
+        expect(power.count).toBe(5);
+        expect(power.percent).toBe(50);
     });
 
     it('is for the whole deck until all of the first five are set', function () {

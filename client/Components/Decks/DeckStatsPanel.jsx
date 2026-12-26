@@ -53,8 +53,9 @@ const DeckStatsPanel = ({ deck }) => {
         return <div className='deck-stats'>This deck has no cards yet.</div>;
     }
 
-    const { roundOne, perRound, open, spread, curve } = stats;
+    const { roundOne, perRound, open, spread, sides, curve } = stats;
     const spreadTop = Math.max(...spread.magics.flatMap((row) => [row.need, row.dice]), 1);
+    const sidesTop = Math.max(...sides.levels.map((row) => row.play + row.use), 1);
     const curveTop = Math.max(...curve.map((column) => column.count), 1);
     const cardsName = roundOne ? `other ${stats.drawnCount} cards` : 'whole deck';
     const diceUnit = `of ${playerDiceCount} dice`;
@@ -183,6 +184,47 @@ const DeckStatsPanel = ({ deck }) => {
             </table>
             <div className='deck-stat-detail'>
                 Bars show the dice each later round needs; the white line is the dice in the deck.
+            </div>
+
+            <div className='basic-title'>Dice sides: whole deck</div>
+            <div
+                className='deck-stat-power'
+                title={sides.power.cards.map((c) => `${c.count} ${c.name}`).join('\n')}
+            >
+                <span className='deck-stat-total'>{Math.round(sides.power.percent)}%</span> of cards
+                need a power side ({sides.power.count} of {sides.cardCount}):{' '}
+                <b>{sides.power.hunger}</b>
+            </div>
+            <table className='deck-stat-spread'>
+                <thead>
+                    <tr>
+                        <th scope='col'>Side</th>
+                        <th scope='col' aria-hidden='true'></th>
+                        <th scope='col'>Play</th>
+                        <th scope='col'>Use</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {sides.levels.map(({ level, play, use }) => (
+                        <tr key={level}>
+                            <th scope='row'>{capitalise(level)}</th>
+                            <td className='deck-stat-bar-cell' aria-hidden='true'>
+                                <div className='deck-stat-track'>
+                                    <div
+                                        className='deck-stat-bar'
+                                        style={{ width: percent(play + use, sidesTop) }}
+                                    />
+                                </div>
+                            </td>
+                            <td>{play}</td>
+                            <td>{use}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            <div className='deck-stat-detail'>
+                Dice in the costs of every card: to play them, and to use ready spells and the
+                Phoenixborn&apos;s ability once each.
             </div>
 
             <div className='basic-title'>Card costs: {cardsName}</div>
