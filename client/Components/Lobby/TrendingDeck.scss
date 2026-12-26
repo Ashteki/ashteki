@@ -2,6 +2,21 @@
     .lobby-header {
         padding-top: 0;
         margin-bottom: 6px;
+        display: grid;
+        grid-template-columns: 1fr auto 1fr; // keeps the title centred beside the link
+        align-items: baseline;
+    }
+
+    .trending-deck-title {
+        grid-column: 2;
+    }
+
+    .trending-deck-more {
+        justify-self: end;
+        padding-left: 6px;
+        font-size: 15px;
+        text-shadow: none;
+        white-space: nowrap;
     }
 
     .trending-deck-body {

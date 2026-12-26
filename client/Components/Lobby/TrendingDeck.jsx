@@ -70,7 +70,16 @@ const TrendingDeck = () => {
     return (
         <div className='lobby-card trending-deck'>
             <div className='lobby-header'>
-                {deck.players > 0 ? 'Trending now' : 'Newly published deck'}
+                <span className='trending-deck-title'>
+                    {deck.players > 0 ? 'Trending now' : 'Newly published deck'}
+                </span>
+                <Link
+                    className='trending-deck-more'
+                    to='/decks/published'
+                    aria-label='More published decks'
+                >
+                    More &gt;
+                </Link>
             </div>
             <div className='trending-deck-body'>
                 <div className='trending-deck-pb'>
