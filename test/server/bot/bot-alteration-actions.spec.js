@@ -92,8 +92,8 @@ describe('Bot alteration actions', function () {
                 player1: {
                     phoenixborn: 'tash-cantasita',
                     inPlay: ['iron-worker'],
-                    hand: ['hostage'],
-                    dicepool: ['illusion', 'illusion']
+                    hand: ['stasis'],
+                    dicepool: ['time', 'time']
                 },
                 player2: {
                     dummy: true,
@@ -104,12 +104,13 @@ describe('Bot alteration actions', function () {
                     dicepool: ['astral', 'astral']
                 }
             });
-            this.player1.attachUpgrade(this.hostage, this.ironWorker);
+            this.player1.attachUpgrade(this.stasis, this.ironWorker);
+            expect(this.ironWorker.upgrades).toContain(this.stasis);
         });
 
         it("is not offered the action of an alteration on the opponent's unit", function () {
             const titles = this.player2.player.getAllActions().map((a) => a.title);
-            expect(titles).not.toContain('Ransom');
+            expect(titles).not.toContain('Unchain');
         });
     });
 });

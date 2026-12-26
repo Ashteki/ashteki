@@ -4,7 +4,11 @@ class Hostage extends Card {
     setupCardAbilities(ability) {
         this.whileAttached({
             inexhaustible: true,
-            effect: [ability.effects.exhausted(), ability.effects.cannotBeAttackTarget()]
+            effect: [
+                ability.effects.exhausted(),
+                ability.effects.cannotBeAttackTarget(),
+                ability.effects.modifyRecover(-2)
+            ]
         });
 
         this.action({
@@ -17,6 +21,10 @@ class Hostage extends Card {
                 })
             ]
         });
+    }
+
+    canAttach(card, context) {
+        return super.canAttach(card, context) && card.controller !== context.player;
     }
 }
 
