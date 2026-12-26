@@ -148,7 +148,7 @@ function SharedDeck({ shareId }) {
                         </span>
                     )}{' '}
                     {isOwner && isListed && (
-                        <Button variant='secondary' size='sm' onClick={handleWithdraw}>
+                        <Button variant='danger' size='sm' onClick={handleWithdraw}>
                             Withdraw
                         </Button>
                     )}{' '}

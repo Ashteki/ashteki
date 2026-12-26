@@ -17,6 +17,10 @@ Jobs to do at some point
   - load it with `React.lazy` (and `Suspense`), so its code is a separate Vite chunk: an error at import time or a large bundle then only affects its users, not the whole site
   - an error boundary around it that falls back to the current `GameBoard` (copy `client/Components/Site/ErrorBoundary.jsx`)
   - its first PRs client-only, in its own folder; review harder anything touching shared code (`client/redux/actions/socket.js`, `game.js`, reducers) or `server/`, and never change the game state's shape: the Unity app reads the full `gamestate`
+- simplify the colours used for buttons in the lobby. `secondary` (#009648) and `success` (#28a745) are two nearly identical greens, both set in `client/styles/_colours.scss`, and can appear together on Home and in the share dialog. Decide what each colour means, e.g. `success` to play, `primary` for other main actions, grey for Cancel/Close/Copy link, `danger` to remove or withdraw:
+  - the theme's variants: `primary` navy #1c3774, `secondary` green #009648, `success` green #28a745, `danger` dark red #a90d0d, `warning` amber #ffc107 (only on the Ashes Live menu), `info` teal #17a2b8 (no buttons), `light` #f8f9fa (no buttons), `dark` translucent black (hard to see on our background). The gold, purple, grey and other image buttons (`game-btn`) are for the game board
+  - `secondary` buttons, 12 in all: Home (`GameLobby.jsx` Cancel, `LoadReplay.jsx` upload), My Decks and Chimera decks (New, in `DeckFilter.jsx`), `ImportDeck.jsx` and `LinkDeck.jsx` (submit), `ProfileMain.jsx` (avatar upload, Patreon link and unlink), `ShareDeckModal.jsx` (Remove my name, Copy link, Close), `PatreonRelinkerModal.jsx` (close). New and the two submits are main actions, so `primary` or `success` rather than grey
+  - don't just change `$secondary`: it also colours the glow around cards and dice on the game board, some message text, the profile background picker and deck summary text. Override `.btn-secondary` instead
 
 big changes
 - maybe rework the front end to drop bootstrap and use an alternative (check keyteki)
