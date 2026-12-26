@@ -78,7 +78,8 @@ function draftReducer(draft, action) {
 /**
  * Edits a deck and shows it as it stands. The text boxes are what the user edits: the deck is
  * worked out from them on each render, and saved in the stored shape. Instead of the text boxes
- * the user can show a card browser or a dice selector, which change the text.
+ * the user can show a card browser or a dice selector, which change the text, or the deck's
+ * description.
  * @param {object} props
  * @param {object} props.deck the deck to edit, in the stored shape (or hydrated)
  * @param {boolean} props.isChimera
@@ -94,8 +95,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
     const [draft, dispatch] = useReducer(draftReducer, undefined, () => initDraft(deck, cardsById));
     const [numberToAdd, setNumberToAdd] = useState('1');
     const [cardToAdd, setCardToAdd] = useState(null);
-    // 'text', 'browse' (the card browser), 'firstfive' (the first five selector) or 'dice'
-    // (the dice selector)
+    // 'text', 'browse' (the card browser), 'firstfive' (the first five selector), 'dice'
+    // (the dice selector) or 'description'
     const [mode, setMode] = useState('text');
     const [browseFilter, setBrowseFilter] = useState(() =>
         emptyFilter(isChimera ? 'chimera' : 'player')
@@ -127,7 +128,8 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
             : [
                   { value: 'firstfive', label: 'First five' },
                   { value: 'dice', label: 'Dice' }
-              ])
+              ]),
+        { value: 'description', label: 'Description' }
     ];
     const lookupCards = useMemo(() => cardPool.filter(isDeckCard), [cardPool]);
     const cardEntries = useMemo(
@@ -339,27 +341,33 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
                                     />
                                 </>
                             )}
-                            <TextArea
-                                label='Description'
-                                rows='4'
-                                value={draft.notes}
-                                onChange={setField('notes')}
-                            />
+                            {mode === 'description' && (
+                                <Form.Group controlId='deckDescription'>
+                                    <Form.Label>
+                                        Describe the deck and how to play it. The description is
+                                        included when you share or publish the deck.
+                                    </Form.Label>
+                                    <Form.Control
+                                        as='textarea'
+                                        rows={20}
+                                        value={draft.notes}
+                                        onChange={setField('notes')}
+                                    />
+                                </Form.Group>
+                            )}
 
-                            <div className='form-group'>
-                                <div className='offset-sm-3 col-sm-8'>
-                                    <button
-                                        type='submit'
-                                        className='btn btn-success'
-                                        onClick={onSaveClick}
-                                        disabled={saving}
-                                    >
-                                        Save Deck
-                                    </button>
-                                    <button className='btn btn-primary' onClick={onCancelClick}>
-                                        Cancel
-                                    </button>
-                                </div>
+                            <div className='form-group mt-3 d-flex justify-content-center gap-2'>
+                                <button
+                                    type='submit'
+                                    className='btn btn-success'
+                                    onClick={onSaveClick}
+                                    disabled={saving}
+                                >
+                                    Save Deck
+                                </button>
+                                <button className='btn btn-primary' onClick={onCancelClick}>
+                                    Cancel
+                                </button>
                             </div>
                         </Form>
                     </div>
