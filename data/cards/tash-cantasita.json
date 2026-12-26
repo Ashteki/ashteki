@@ -18,6 +18,7 @@
             "cost": [
                 "[[side]]"
             ],
+            "text": "This unit now has the following ability:\n\nLethal 2: While this unit is in battle with a Phoenixborn, the attack value of this unit is increased by 2.",
             "phoenixborn": "Tash Cantasita",
             "imageStub": "https://cdn.ashteki.com/ashes/tash/lethal-blade.jpg"
         },
@@ -36,6 +37,7 @@
             "magicCost": {
                 "illusion:class": 1
             },
+            "text": "Attach only to a unit an opponent controls. This unit is considered to be exhausted, and cannot be targeted by attacks.\n\nRansom: [[main]] - 1 [[discard]]: Discard this spell. This spell's owner draws 1 card.",
             "imageStub": "https://cdn.ashteki.com/ashes/tash/hostage.jpg"
         },
         {
@@ -52,6 +54,7 @@
             "effectMagicCost": {
                 "illusion:class": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[illusion:class]]: Place a [[Shadow Dart]] conjuration onto your battlefield.",
             "conjurations": [
                 {
                     "name": "Shadow Dart",
@@ -65,6 +68,7 @@
             "stub": "shadow-dart",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Elusive: This unit cannot be targeted by attacks.\n\nTiny: This unit cannot be blocked or guarded against by units with an attack value greater than this unit's attack value.",
             "attack": 1,
             "life": 1,
             "recover": 0,
@@ -86,6 +90,7 @@
             "magicCost": {
                 "illusion:class": 1
             },
+            "text": "~ Hidden: After an opponent has declared attackers, you may play this unit from your hand without paying its main action cost.\n\nPoised 2: When this unit comes into play, change 2 dice in your active pool to a side of your choice.",
             "attack": 1,
             "life": 1,
             "recover": 1,
@@ -106,6 +111,7 @@
             "magicCost": {
                 "basic": 1
             },
+            "text": "[[side]] - [[exhaust]]: If this spell is charged, deal 1 damage to a target unit or Phoenixborn an opponent controls.",
             "imageStub": "https://cdn.ashteki.com/ashes/tash/precise-shot.jpg"
         },
         {
@@ -127,6 +133,7 @@
                 "artifice:class": 1,
                 "basic": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[artifice:class]] - 1 [[basic]]: Place a [[Scrap Hound]] conjuration onto your battlefield.",
             "conjurations": [
                 {
                     "name": "Scrap Hound",
@@ -140,6 +147,7 @@
             "stub": "scrap-hound",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Energize: When this unit is declared as an attacker, you may place an artifice die from your exhausted pool onto a ready spell you control.\n\n* Augmented 1: Add 1 to this unit's attack value while it has an alteration spell attached to it.",
             "attack": 2,
             "life": 3,
             "recover": 0,
@@ -160,6 +168,7 @@
             "magicCost": {
                 "artifice:class": 1
             },
+            "text": "You may play this spell after an opponent declares attackers. Exhaust an artifice die on a card you control to deal 2 damage to a target attacking unit.",
             "imageStub": "https://cdn.ashteki.com/ashes/tash/tripwire.jpg"
         },
         {
@@ -180,6 +189,7 @@
                 "illusion:class": 1,
                 "basic": 1
             },
+            "text": "Lower 4 dice in a target opponent's active pool one level. Then, you may exhaust an artifice die on a card you control to deal 1 damage to all units that opponent controls.",
             "imageStub": "https://cdn.ashteki.com/ashes/tash/smoke-bomb.jpg"
         },
         {
@@ -200,6 +210,7 @@
                 "artifice:class": 1,
                 "basic": 1
             },
+            "text": "Tinker 2: When this unit comes into play, you may discard an alteration spell from your hand to draw 2 cards.\n\nRepair 1: [[side]]: Remove 1 wound token from a unit you control that is charged or has an alteration spell attached to it.",
             "attack": 1,
             "life": 3,
             "recover": 1,
@@ -223,6 +234,7 @@
                 "artifice:class": 1,
                 "basic": 1
             },
+            "text": "This unit now has the following ability:\n\nQuick Strike: While this unit is attacking, it deals its damage before units in battle with it.",
             "imageStub": "https://cdn.ashteki.com/ashes/tash/mach-bike.jpg"
         }
     ]

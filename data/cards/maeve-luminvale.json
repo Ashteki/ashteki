@@ -26,6 +26,7 @@
             "effectMagicCost": {
                 "natural:class": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[natural:class]]: Place a [[Snapseed]] conjuration onto your battlefield. If this spell is charged, place an additional [[Snapseed]] conjuration onto your battlefield.",
             "conjurations": [
                 {
                     "name": "Snapseed",
@@ -38,6 +39,7 @@
             "stub": "snapseed",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Solar Sprout: [[main]]: Discard this unit. If it was charged, place a [[Snaptrap]] conjuration onto your battlefield.\n\n* Wilt: Discard this card at the end of the round unless it has an alteration spell attached to it.",
             "attack": 0,
             "life": 1,
             "recover": 0,
@@ -54,6 +56,7 @@
             "stub": "snaptrap",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Solar Bloom: [[main]]: Discard this unit. If it was charged, place a [[Floral Tyrant]] conjuration onto your battlefield.",
             "attack": 2,
             "life": 2,
             "recover": 0,
@@ -70,6 +73,7 @@
             "stub": "floral-tyrant",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Ravaging Vines: When this unit is declared as an attacker, if it is charged, deal damage to a target unit an opponent controls equal to this unit's attack value.",
             "attack": 3,
             "life": 3,
             "recover": 0,
@@ -86,7 +90,8 @@
             ],
             "magicCost": {
                 "artifice:class": 1
-            }
+            },
+            "text": "[[side]]: If this spell has fewer than 3 status tokens on it, place 1 status token on it and raise 1 die in your active pool one level. You may place 1 exhaustion token on this spell and remove 3 status tokens from it to place an artifice die from your exhausted pool onto a card you control."
         },
         {
             "name": "Botanist",
@@ -105,6 +110,7 @@
                 "basic": 1,
                 "natural:class": 1
             },
+            "text": "Nurture: [[side]]: Attach a [[Nurtured]] conjured alteration spell to a conjuration you control.",
             "conjurations": [
                 {
                     "name": "Nurtured",
@@ -137,6 +143,7 @@
             "magicCost": {
                 "basic": 2
             },
+            "text": "This unit now has the following ability:\n\nUnstoppable 1: This unit cannot be blocked or guarded against by units with an attack or life value of 1 or less.",
             "phoenixborn": "Maeve Luminvale"
         },
         {
@@ -151,8 +158,9 @@
                 "artifice"
             ],
             "effectMagicCost": {
-                "artifice:class": 1
+                "artifice:power": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[artifice:power]]: Place a [[Capacitor Beetle]] conjuration onto your battlefield. If this spell is charged, draw 1 card.",
             "conjurations": [
                 {
                     "name": "Capacitor Beetle",
@@ -165,6 +173,7 @@
             "stub": "capacitor-beetle",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "* Volt Shift: [[side]]: Discard this unit to place an artifice die from your exhausted pool onto a card you control.",
             "attack": 1,
             "life": 2,
             "recover": 0,
@@ -184,7 +193,8 @@
             ],
             "magicCost": {
                 "artifice:class": 1
-            }
+            },
+            "text": "Draw 1 card. Place an artifice die from your exhausted pool onto a card you control. You may move an artifice die from a card you control onto another card you control."
         },
         {
             "name": "Propagate",
@@ -200,6 +210,7 @@
             "magicCost": {
                 "natural:power": 1
             },
+            "text": "You may play this spell after a conjuration you control is destroyed. Place up to 2 [[Snapseed]] conjurations onto your battlefield.",
             "conjurations": [
                 {
                     "name": "Snapseed",
@@ -221,7 +232,8 @@
             ],
             "magicCost": {
                 "natural:class": 1
-            }
+            },
+            "text": "Deal damage to a target unit an opponent controls equal to the number of unexhausted conjurations you control."
         },
         {
             "name": "Aspiring Growth",
@@ -237,7 +249,8 @@
             ],
             "magicCost": {
                 "natural:class": 1
-            }
+            },
+            "text": "This spell can only be attached to a unit with an attack value of 1 or less."
         },
         {
             "name": "Shock Gauntlet",
@@ -253,7 +266,8 @@
             ],
             "magicCost": {
                 "artifice:class": 1
-            }
+            },
+            "text": "When attaching this spell to a unit you control, you may move an artifice die from another card you control onto the attached unit. If you do, you may deal 1 damage to a target unit an opponent controls."
         }
     ]
 }

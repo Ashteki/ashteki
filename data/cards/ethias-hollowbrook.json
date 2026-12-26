@@ -28,6 +28,7 @@
             "magicCost": {
                 "basic": 2
             },
+            "text": "Place 1 exhaustion token on a target unit an opponent controls.\n\nDestroy a target exhausted unit an opponent controls.",
             "phoenixborn": "Ethias Hollowbrook",
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/silence.jpg"
         },
@@ -45,6 +46,7 @@
             "effectMagicCost": {
                 "astral:class": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[astral:class]] - 1 [[discard]]: Place a [[Black Coil]] conjuration onto your battlefield.",
             "conjurations": [
                 {
                     "name": "Black Coil",
@@ -58,6 +60,7 @@
             "stub": "black-coil",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "* Tethered 1: Reduce this unit's attack value by 1 for each card in your hand.",
             "attack": 3,
             "life": 2,
             "recover": 0,
@@ -79,6 +82,7 @@
             "magicCost": {
                 "astral:class": 1
             },
+            "text": "When this spell comes into play, place an astral die from your exhausted pool onto your Phoenixborn.\n\nAt the start of your turn, if your Phoenixborn has an astral die on it, lower 1 die in a target player's active pool one level.",
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/ethersight.jpg"
         },
         {
@@ -96,6 +100,7 @@
             "magicCost": {
                 "astral:class": 1
             },
+            "text": "This unit is considered to be exhausted.\n\nAt the start of your turn, lower 1 class die in your active pool one level. If you cannot, discard this spell.",
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/star-prison.jpg"
         },
         {
@@ -113,6 +118,7 @@
                 "illusion:class": 1,
                 "basic": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[illusion:class]] - 1 [[basic]]: Place a [[Void Phantom]] conjuration onto your battlefield.\n\nIf an opponent has no power or class dice in their active pool, you may change the activation cost of this spell to [[side]] - [[exhaust]] - 2 [[illusion:class]].",
             "conjurations": [
                 {
                     "name": "Void Phantom",
@@ -126,6 +132,7 @@
             "stub": "void-phantom",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "* Phantasmal 1: After this unit is dealt damage, if it is exhausted, prevent 1 damage from being received.",
             "attack": 3,
             "life": 1,
             "recover": 0,
@@ -150,6 +157,7 @@
                 "illusion:class": 1,
                 "basic": 1
             },
+            "text": "Solemnity 1: When this unit comes into play, if your hand is empty, you may place 1 exhaustion token on a target unit.",
             "attack": 2,
             "life": 2,
             "recover": 0,
@@ -170,6 +178,7 @@
             "magicCost": {
                 "astral:class": 1
             },
+            "text": "When this spell comes into play, draw 1 card.\n\n[[side]] - [[exhaust]]: Lower 1 non-basic die in your active pool one level to draw 1 card.",
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/align.jpg"
         },
         {
@@ -187,6 +196,7 @@
             "magicCost": {
                 "illusion:class": 1
             },
+            "text": "Attach only to a unit without an alteration spell attached. This unit now has the following ability:\n\nTerrifying 1: This unit cannot be blocked or guarded against by units with an attack value of 1 or less.",
             "imageStub": "https://cdn.ashteki.com/ashes/ethias/futility.jpg"
         },
         {
@@ -210,6 +220,7 @@
                 "illusion:class": 1,
                 "basic": 1
             },
+            "text": "Nether Strike 1: When this unit is declared as an attacker, deal 1 damage to all exhausted units a target opponent controls.\n\nAlert: Do not place exhaustion tokens on this unit as a result of its countering.",
             "attack": 2,
             "life": 4,
             "recover": 2,

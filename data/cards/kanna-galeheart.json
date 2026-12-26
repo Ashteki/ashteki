@@ -24,6 +24,7 @@
             "magicCost": {
                 "basic": 3
             },
+            "text": "Remove 1 exhaustion token from a Phoenixborn or ready spell. Lower 3 dice in a target opponent's active pool one level. Deal 1 damage to all units that opponent controls.",
             "phoenixborn": "Kanna Galeheart"
         },
         {
@@ -33,7 +34,8 @@
             "placement": "Spellboard",
             "cost": [
                 "[[side]]"
-            ]
+            ],
+            "text": "[[side]] - [[exhaust]]: If your Phoenixborn has an astral die on it, add 1 to the attack value of all units you currently control for the remainder of the turn.\n\nFocus 1: You may spend 1 [[basic]] to take 1 additional side action this turn."
         },
         {
             "name": "Eagle Trainer",
@@ -52,6 +54,7 @@
                 "astral:class": 1,
                 "basic": 1
             },
+            "text": "Call Eagle Fledgling: When this unit comes into play, place an [[Eagle Fledgling]] conjuration onto your battlefield.",
             "conjurations": [
                 {
                     "name": "Eagle Fledgling",
@@ -67,6 +70,7 @@
             "stub": "eagle-fledgling",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Uplift: When this unit comes into play, place an astral die from your exhausted pool onto it.",
             "attack": 1,
             "life": 1,
             "recover": 0,
@@ -88,6 +92,7 @@
                 "astral:class": 1,
                 "natural:class": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[astral:class]] - 1 [[natural:class]]: Place a [[Galewind Hawk]] conjuration onto your battlefield.",
             "conjurations": [
                 {
                     "name": "Galewind Hawk",
@@ -100,6 +105,7 @@
             "stub": "galewind-hawk",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Galewinds: When this unit is declared as an attacker, you may choose a natural or astral die in your exhausted pool and resolve its dice power without paying its cost.",
             "attack": 2,
             "life": 2,
             "recover": 0,
@@ -119,6 +125,7 @@
             "effectMagicCost": {
                 "astral:class": 1
             },
+            "text": "[[main]] - [[exhaust]] - 1 [[astral:class]]: Place a [[Storm Spirit]] conjuration onto your battlefield.\n\nFocus 1: If you control a card with an astral die on it, you may change the activation cost of this spell to [[side]] - [[exhaust]] - 1 [[basic]].",
             "conjurations": [
                 {
                     "name": "Storm Spirit",
@@ -131,6 +138,7 @@
             "stub": "storm-spirit",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "Hex 1: When this unit comes into play, you may lower 1 die in a target opponent's active pool one level.",
             "attack": 1,
             "life": 1,
             "recover": 0,
@@ -153,6 +161,7 @@
                 "natural:class": 1,
                 "basic": 1
             },
+            "text": "Chase 2: When this unit is declared as an attacker, if you played an action spell this turn, add 2 to this unit's attack value for the remainder of the turn.",
             "attack": 1,
             "life": 3,
             "recover": 1
@@ -171,7 +180,8 @@
             ],
             "magicCost": {
                 "astral:class": 1
-            }
+            },
+            "text": "Lower 2 dice in a target opponent's active pool one level. Then, choose a target unit or Phoenixborn that opponent controls. It cannot be declared as a blocker or guard for the remainder of the turn."
         },
         {
             "name": "Freezing Rain",
@@ -187,7 +197,8 @@
             ],
             "magicCost": {
                 "natural:class": 1
-            }
+            },
+            "text": "Place 1 exhaustion token on a target exhausted unit."
         },
         {
             "name": "Searing Bolt",
@@ -203,7 +214,8 @@
             ],
             "magicCost": {
                 "natural:class": 1
-            }
+            },
+            "text": "Deal 2 damage to a target unit an opponent controls with the highest life value of units they control."
         },
         {
             "name": "Gathering Clouds",
@@ -223,6 +235,7 @@
                 "astral:class": 1,
                 "basic": 1
             },
+            "text": "Place 2 [[Cloud Spirit]] conjurations onto your battlefield. Place an astral die from your exhausted pool onto your Phoenixborn.",
             "conjurations": [
                 {
                     "name": "Cloud Spirit",
@@ -235,6 +248,7 @@
             "stub": "cloud-spirit",
             "type": "Conjuration",
             "placement": "Battlefield",
+            "text": "* Disperse: Discard this card at the end of the round unless you control another copy of this card.",
             "attack": 1,
             "life": 1,
             "recover": 0,
