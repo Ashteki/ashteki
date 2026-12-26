@@ -1,0 +1,33 @@
+.trending-deck {
+    .lobby-header {
+        padding-top: 0;
+        margin-bottom: 6px;
+    }
+
+    .trending-deck-body {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 0;
+    }
+
+    .trending-deck-info {
+        flex: 1;
+        min-width: 0; // so a long name wraps rather than widening the panel
+        overflow-wrap: anywhere;
+    }
+
+    .trending-deck-stats {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 14px;
+    }
+
+    .trending-deck-pb .btn {
+        width: 100%;
+        min-width: 0;
+        margin-top: 6px;
+        padding-inline: 0;
+        white-space: nowrap;
+    }
+}

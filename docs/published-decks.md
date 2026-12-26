@@ -66,6 +66,10 @@ one from the list; cloning records `copiedFrom` as copying it from its page does
 | `DELETE /api/shared-decks/:shareId/owner`  | The owner: take their name off a withdrawn deck    |
 | `DELETE /api/published-decks/:shareId`     | Moderators (`canManageUsers`): remove for everyone |
 
+The home screen shows the first of "Popular now" as "Trending now" (`TrendingDeck.jsx`), or the newest
+deck, headed "Newly published deck", when no deck has been used in that time. Under it are the deck's
+games and copies in those 60 days and all its likes, leaving out zeros.
+
 ### Popularity
 
 | Signal | Shows                    | Weakness                          |
@@ -77,6 +81,9 @@ one from the list; cloning records `copiedFrom` as copying it from its page does
 - A player uses a deck by copying or playing any published version of it. "Popular now" ranks by the
   players who did in the last 60 days and "Most used" by all of them. Equal decks are newest first.
 - Each player counts once per deck, and the owner and the computer's players never do.
+- The list also gives each deck's `copies` (players who copied it) and `games` (games played with it,
+  one that two players used it in counting once), over the same time as `players` and without the
+  owner's.
 - Copies are counted from the decks that exist, so a player who deletes their copy stops counting,
   unless they also played the deck. Games played with a copy don't count again: copies get edited.
 - Likes are shown separately, with an order of their own ("Most liked"): they don't affect the others.

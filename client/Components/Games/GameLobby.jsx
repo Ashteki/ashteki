@@ -19,6 +19,7 @@ import {
 } from '../../redux/actions';
 import { useRef } from 'react';
 import PictureButton from '../Lobby/PictureButton';
+import TrendingDeck from '../Lobby/TrendingDeck';
 import LeaguePairings from './LeaguePairings';
 import LoadReplay from './LoadReplay';
 import { useNavigate } from 'react-router-dom';
@@ -255,6 +256,7 @@ const GameLobby = ({ gameId }) => {
                     <div ref={topRef}>{passwordGame && <PasswordGame />}</div>
                 </Col>
                 <Col md='6'>
+                    {homeDisplay && <TrendingDeck />}
                     <div className='lobby-card'>
                         <div className='lobby-header'>Game List</div>
 

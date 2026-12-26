@@ -87,8 +87,9 @@ class GameService {
     }
 
     /**
-     * The players of the given published snapshots: [{ shareId, username, latest }], one for each
-     * snapshot and player, latest being when the last game they played with it started.
+     * The players of the given published snapshots: [{ shareId, username, latest, games }], one for
+     * each snapshot and player: games are those they played with it, [{ id, startedAt }], and latest is
+     * when the last of them started.
      */
     async findSharePlayers(shareIds) {
         this.indexSharePlays();
@@ -101,13 +102,14 @@ class GameService {
                 {
                     $group: {
                         _id: { shareId: '$players.shareId', username: '$players.name' },
-                        latest: { $max: '$startedAt' }
+                        latest: { $max: '$startedAt' },
+                        games: { $push: { id: '$_id', startedAt: '$startedAt' } }
                     }
                 }
             ])
             .toArray();
 
-        return rows.map((row) => ({ ...row._id, latest: row.latest }));
+        return rows.map(({ _id, latest, games }) => ({ ..._id, latest, games }));
     }
 
     // As AshesDeckService.indexCopies: few games have a shareId

@@ -140,7 +140,7 @@ describe('published decks', function () {
         );
         this.deckService = new AshesDeckService({}, { collection: () => this.deckDocs });
 
-        // the games' records of published decks: { shareId, username, latest }
+        // the games' records of published decks: { shareId, username, latest, games }
         this.plays = [];
         const gameService = {
             hasPlayedShare: async (share, username) =>
@@ -152,8 +152,13 @@ describe('published decks', function () {
             findSharePlayers: async (shareIds) =>
                 this.plays.filter((play) => shareIds.includes(play.shareId))
         };
-        this.play = (shareId, username, latest = new Date()) =>
-            this.plays.push({ shareId, username, latest });
+        this.play = (shareId, username, latest = new Date(), gameId = 'game' + this.plays.length) =>
+            this.plays.push({
+                shareId,
+                username,
+                latest,
+                games: [{ id: gameId, startedAt: latest }]
+            });
 
         const routes = {};
         const register =
@@ -325,6 +330,32 @@ describe('published decks', function () {
 
             expect(listed.map((d) => d.shareId)).toEqual([this.hot, this.fresh, this.old]);
             expect(listed.map((d) => d.players)).toEqual([1, 0, 0]);
+        });
+
+        it('counts recent copies and games, or all of them when not sorted by popular', async function () {
+            await this.like(this.hot, 'b');
+            this.play(this.hot, 'a', new Date(), 'both');
+            this.play(this.hot, 'b', new Date(), 'both');
+            this.play(this.hot, 'owner');
+            this.plays.push({
+                shareId: this.hot,
+                username: 'c',
+                latest: new Date(),
+                games: [
+                    { id: 'recent', startedAt: new Date() },
+                    { id: 'long ago', startedAt: new Date(Date.now() - 90 * day) }
+                ]
+            });
+
+            const [popular] = (await this.list()).decks;
+            expect(popular.shareId).toBe(this.hot);
+            expect(popular).toEqual(
+                jasmine.objectContaining({ players: 3, copies: 1, games: 2, likes: 1 })
+            );
+
+            const all = (await this.list({ sort: 'alltime' })).decks;
+            expect(all.find((d) => d.shareId === this.hot).games).toBe(3);
+            expect(all.find((d) => d.shareId === this.old).copies).toBe(3);
         });
 
         it('can sort by all copies or by date', async function () {

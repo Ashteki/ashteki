@@ -75,7 +75,8 @@ class PublishedDeckService {
         return { ...SharedDeckService.listOf(share), _id: share.shareId, shareId: share.shareId };
     }
 
-    // The players who copied or played the listed decks, any version of them, as SharedDeckService.rank wants them
+    // The players who copied or played the listed decks, any version of them, as SharedDeckService.rank wants them:
+    // copied marks a copier, and a player has their games
     async findUsers(listed) {
         const deckIds = listed.map((share) => share.deckId);
         const versions = await this.sharedDeckService.findVersions(deckIds);
@@ -86,11 +87,12 @@ class PublishedDeckService {
         ]);
 
         return [
-            ...copiers,
-            ...players.map(({ shareId, username, latest }) => ({
+            ...copiers.map((copier) => ({ ...copier, copied: true })),
+            ...players.map(({ shareId, username, latest, games }) => ({
                 deckId: deckIdOf.get(shareId),
                 username,
-                latest
+                latest,
+                games
             }))
         ];
     }

@@ -171,19 +171,35 @@ class SharedDeckService {
     }
 
     /**
-     * Puts listed snapshots in order, giving [{ share, players, likes }]: how many players, not counting
-     * the owner, copied or played the deck. sort is 'newest', 'liked' (most likes), 'alltime' (most
-     * players) or 'popular' (most players lately, and only those are counted). Equal ones are newest
+     * Puts listed snapshots in order, giving [{ share, players, copies, games, likes }]: how many
+     * players, not counting the owner, copied or played the deck (players) and copied it (copies), and
+     * how many games they played with it. sort is 'newest', 'liked' (most likes), 'alltime' (most
+     * players) or 'popular' (most players lately, and only recent use is counted). Equal ones are newest
      * first. likes is a Map of each deck's likes by deckId.
      * users is what PublishedDeckService.findUsers returns; a player can be in it more than once.
      */
     static rank(shares, users, likes, sort, now) {
         const from = sort === 'popular' ? now - PopularDays * 24 * 60 * 60 * 1000 : 0;
-        const players = new Map(shares.map((share) => [share.deckId, new Set()]));
-        for (const { deckId, username, latest } of users) {
-            if (latest >= from) {
-                players.get(deckId)?.add(username);
+        const uses = new Map(
+            shares.map((share) => [
+                share.deckId,
+                { owner: share.username, players: new Set(), copiers: new Set(), games: new Set() }
+            ])
+        );
+        for (const { deckId, username, latest, copied, games = [] } of users) {
+            const use = uses.get(deckId);
+            if (!use || username === use.owner || !(latest >= from)) {
+                continue;
             }
+
+            use.players.add(username);
+            if (copied) {
+                use.copiers.add(username);
+            }
+            // a set, as two of the players may have used the deck in the same game
+            games
+                .filter((game) => game.startedAt >= from)
+                .forEach((game) => use.games.add(String(game.id)));
         }
 
         const score = (entry) => {
@@ -199,9 +215,14 @@ class SharedDeckService {
 
         return shares
             .map((share) => {
-                const names = players.get(share.deckId);
-                names.delete(share.username);
-                return { share, players: names.size, likes: likes.get(share.deckId) || 0 };
+                const use = uses.get(share.deckId);
+                return {
+                    share,
+                    players: use.players.size,
+                    copies: use.copiers.size,
+                    games: use.games.size,
+                    likes: likes.get(share.deckId) || 0
+                };
             })
             .sort((a, b) => score(b) - score(a) || b.share.published - a.share.published);
     }
