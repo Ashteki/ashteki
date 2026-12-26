@@ -45,8 +45,7 @@ const GameFormatInfo = ({ gameType: gameFormat }) => {
             return (
                 <AlertPanel type='info'>
                     <strong>Constructed</strong> Play with any deck from your collection, or use an
-                    AP deck, precon, or anything you want to bring. Full constructed mode is where
-                    the most optimised competitive decks get to shine.
+                    AP deck, precon, or anything you want to bring.
                 </AlertPanel>
             );
         case 'coaloff':
@@ -75,7 +74,6 @@ const GameFormatInfo = ({ gameType: gameFormat }) => {
                 <AlertPanel type='info'>
                     <strong>One Collection Battlebox</strong> NoSuchMethod&apos;s One Collection
                     Battlebox format. Pre-built decks where each pb has access to both uniques.
-                    Using all cards released at the end of the Red Rains cycle.
                 </AlertPanel>
             );
     }
