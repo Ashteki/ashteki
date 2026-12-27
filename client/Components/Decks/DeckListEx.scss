@@ -25,9 +25,23 @@
         gap: 6px;
     }
 
-    .decklistex-pb .btn {
+    .decklistex-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
         width: 100%;
-        white-space: nowrap;
+
+        &:empty {
+            display: none;
+        }
+
+        .btn {
+            white-space: nowrap;
+        }
+    }
+
+    .decklistex-header-content {
+        min-width: 0;
     }
 
     .decklistex-body {
@@ -67,6 +81,67 @@
                     .card-link {
                         color: $info !important;
                     }
+                }
+            }
+        }
+    }
+
+    // on a phone: the picture beside the deck's name and dice, then the buttons in a row, then the
+    // cards in two columns, each across the whole width
+    @media (max-width: 576px) {
+        .decklistex-header {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            padding: 8px;
+
+            // their contents are laid out in the grid
+            .decklistex-pb,
+            .decklistex-header-content {
+                display: contents;
+            }
+        }
+
+        .decklistex-info {
+            grid-column: 2;
+        }
+
+        .decklistex-buttons {
+            grid-row: 2;
+            flex-direction: row;
+
+            // more specific than the minimum width in index.scss
+            .btn:not(.dropdown-toggle):not(.mini) {
+                flex: 1 1 auto;
+                min-width: 0;
+                margin: 0;
+                padding-left: 4px;
+                padding-right: 4px;
+            }
+        }
+
+        .decklistex-buttons,
+        .decklistex-body,
+        .decklistex-header-content > .btn,
+        .deck-notes {
+            grid-column: 1 / -1;
+        }
+
+        .decklistex-body .cards {
+            display: block;
+            columns: 2;
+            column-gap: 6px;
+            font-size: 14px;
+
+            .cards-no-break {
+                min-width: 0;
+                margin-bottom: 6px;
+                break-inside: avoid;
+
+                // a long name wraps, its second line indented past the count
+                .card-list-text {
+                    white-space: normal;
+                    padding-left: 20px;
+                    text-indent: -20px;
                 }
             }
         }

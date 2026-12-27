@@ -105,28 +105,30 @@ const DeckListEx = ({
                                         </span>
                                     </div>
                                 </Zoomable>
-                                {canUse && !isPlaying && d.status?.legalToPlay && (
-                                    <Button
-                                        variant='success'
-                                        size='sm'
-                                        onClick={(event) => doPlay(event, d)}
-                                    >
-                                        <FontAwesomeIcon icon={faPlay} /> Play this deck
-                                    </Button>
-                                )}
-                                {renderButtons?.(d)}
-                                {canUse && (
-                                    <Button
-                                        size='sm'
-                                        title='Copy this deck to your decks and edit it'
-                                        onClick={(event) => doClone(event, d)}
-                                    >
-                                        <FontAwesomeIcon icon={faClone} /> Clone
-                                    </Button>
-                                )}
+                                <div className='decklistex-buttons'>
+                                    {canUse && !isPlaying && d.status?.legalToPlay && (
+                                        <Button
+                                            variant='success'
+                                            size='sm'
+                                            onClick={(event) => doPlay(event, d)}
+                                        >
+                                            <FontAwesomeIcon icon={faPlay} /> Play this deck
+                                        </Button>
+                                    )}
+                                    {renderButtons?.(d)}
+                                    {canUse && (
+                                        <Button
+                                            size='sm'
+                                            title='Copy this deck to your decks and edit it'
+                                            onClick={(event) => doClone(event, d)}
+                                        >
+                                            <FontAwesomeIcon icon={faClone} /> Clone
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                             <div className='decklistex-header-content'>
-                                <div>
+                                <div className='decklistex-info'>
                                     {getHref ? (
                                         <Link className='deck-title' to={getHref(d)}>
                                             {d.name || 'Unnamed deck'}
