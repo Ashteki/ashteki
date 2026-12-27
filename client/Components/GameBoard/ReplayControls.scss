@@ -22,3 +22,10 @@
     border-color: white;
     cursor: pointer;
 }
+
+// fixed width, so the slider keeps its size as the number changes
+.replay-speed {
+    flex: 0 0 5ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}

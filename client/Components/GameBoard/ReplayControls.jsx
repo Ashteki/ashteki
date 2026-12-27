@@ -23,6 +23,10 @@ import {
     replayTurnForward
 } from '../../redux/actions';
 
+// seconds between steps in autoplay; the slider runs from slowest (left) to fastest (right)
+const MIN_STEP_SECONDS = 1;
+const MAX_STEP_SECONDS = 2;
+
 const ReplayControls = () => {
     const dispatch = useDispatch();
     const [isPlaying, setIsPlaying] = useState(false);
@@ -157,15 +161,21 @@ const ReplayControls = () => {
             <div className='replay-controls'>
                 Speed:
                 <Form.Range
-                    name='gameOptions.bluffTimer'
-                    label='Bluff Timer'
-                    min='1'
-                    max='3'
-                    step='0.5'
-                    tooltip='on'
-                    value={stepTime / 1000}
-                    onChange={(event) => setStepTime(event.target.value * 1000)}
+                    aria-label='Replay speed'
+                    aria-valuetext={`${stepTime / 1000} seconds a step`}
+                    min={MIN_STEP_SECONDS}
+                    max={MAX_STEP_SECONDS}
+                    step='0.25'
+                    value={MIN_STEP_SECONDS + MAX_STEP_SECONDS - stepTime / 1000}
+                    onChange={(event) =>
+                        setStepTime(
+                            (MIN_STEP_SECONDS + MAX_STEP_SECONDS - event.target.value) * 1000
+                        )
+                    }
                 />
+                <span className='replay-speed' title='Seconds between steps'>
+                    {(stepTime / 1000).toFixed(2)}s
+                </span>
             </div>
         </Panel>
     );
