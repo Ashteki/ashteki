@@ -1,23 +1,3 @@
-export function getLeaguePairings(tag) {
-    return {
-        types: ['REQUEST_PAIRINGS', 'RECEIVE_PAIRINGS'],
-        shouldCallAPI: () => true,
-        APIParams: {
-            url: `/api/league/${tag.toLowerCase()}/pairings`,
-            cache: false,
-            data: {
-                tag: tag
-            }
-        }
-    };
-}
-
-export function clearLeaguePairings() {
-    return {
-        type: 'CLEAR_PAIRINGS'
-    };
-}
-
 export function getAllPairings() {
     return {
         types: ['REQUEST_ALL_PAIRINGS', 'RECEIVE_ALL_PAIRINGS'],

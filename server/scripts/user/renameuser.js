@@ -58,5 +58,18 @@ if (process.argv[3] !== '') {
             )
         )
         .then((result) => console.log(result))
+        // the leagues' records
+        .then(() =>
+            db
+                .collection('eventPlayers')
+                .updateMany({ username: oldName }, { $set: { username: newName } })
+        )
+        .then((result) => console.log(result))
+        .then(() =>
+            db
+                .collection('eventMatches')
+                .updateMany({ 'result.winner': oldName }, { $set: { 'result.winner': newName } })
+        )
+        .then((result) => console.log(result))
         .then(() => client.close());
 }

@@ -12,13 +12,12 @@ async function callLeague(services, tag, query = {}) {
 
 describe('GET /api/leagues/:tag', function () {
     beforeEach(function () {
-        const pairing = { id: 'p', player1: 'Al', player2: 'BYE' };
+        const pairing = { id: 'p', player1: 'Al', player2: 'BYE', ashtekiP1: 'alice', bye: true };
         this.services = {
-            leagueService: {
-                getRounds: jasmine
-                    .createSpy('getRounds')
-                    .and.resolveTo([{ datePaired: new Date('2026-03-01'), pairings: [pairing] }]),
-                getNameLinks: async () => [{ discordName: 'Al', ashtekiName: 'alice' }]
+            eventService: {
+                getLeagueRounds: jasmine
+                    .createSpy('getLeagueRounds')
+                    .and.resolveTo([{ datePaired: new Date('2026-03-01'), pairings: [pairing] }])
             },
             gameService: {
                 findLeagueGames: jasmine.createSpy('findLeagueGames').and.resolveTo([])
@@ -48,6 +47,6 @@ describe('GET /api/leagues/:tag', function () {
 
             expect(res.status).toHaveBeenCalledWith(404);
         }
-        expect(this.services.leagueService.getRounds).not.toHaveBeenCalled();
+        expect(this.services.eventService.getLeagueRounds).not.toHaveBeenCalled();
     });
 });

@@ -1,6 +1,7 @@
-const { leagueDb } = require('./db');
-const { Leagues } = require('../leagueGames');
+const { leagueDb, toObjectId } = require('./db');
 
+// The Discord bot's database, which holds the rounds it pairs and its links between Discord names
+// and Ashteki usernames. LeagueSync copies both to the site's own events.
 class LeagueService {
     constructor(configService) {
         this.configService = configService;
@@ -16,39 +17,11 @@ class LeagueService {
         return leagueDb(this.configService).collection('namelinks');
     }
 
-    async getLatest(tag) {
+    // A league's rounds, oldest first, apart from those with the given ids
+    getRoundsExcept(tag, ids) {
         return this.pairings
-            .findOne(
-                { tag: tag },
-                {
-                    sort: { _id: -1 }
-                }
-            )
-            .catch((err) => {
-                console.log('Unable to fetch latest pairings', err);
-                throw new Error('Unable to fetch latest pairings ');
-            });
-    }
-
-    async getPrevious(tag) {
-        return this.pairings
-            .find(
-                { tag: tag },
-                {
-                    sort: { _id: -1 },
-                    limit: 2
-                }
-            )
-            .toArray()
-            .catch((err) => {
-                console.log('Unable to fetch latest 2 pairings', err);
-                throw new Error('Unable to fetch latest 2 pairings ');
-            });
-    }
-
-    // All of a league's rounds
-    getRounds(tag) {
-        return this.pairings.find({ tag: tag }).toArray();
+            .find({ tag: tag, _id: { $nin: ids.map(toObjectId) } }, { sort: { _id: 1 } })
+            .toArray();
     }
 
     async getNameLinks() {
@@ -64,36 +37,6 @@ class LeagueService {
                 console.log('Unable to fetch nameLinks', err);
                 throw new Error('Unable to fetch nameLinks ');
             });
-    }
-
-    // Adds the Ashteki names of a round's players, where their Discord names are linked to one
-    static linkNames(pairings, nameLinks) {
-        const linked = (name) => nameLinks.find((link) => link.discordName === name)?.ashtekiName;
-        for (const pairing of pairings) {
-            pairing.ashtekiP1 = linked(pairing.player1);
-            pairing.ashtekiP2 = linked(pairing.player2);
-        }
-    }
-
-    /**
-     * A pairing that can still be played: one in the last two rounds of its league
-     * @returns {Promise<{ tag: string, pairing: object }>} with its players' names linked, or null
-     */
-    async findCurrentPairing(id) {
-        if (!id || typeof id !== 'string') {
-            return null;
-        }
-
-        for (const tag of Object.keys(Leagues)) {
-            const rounds = await this.getPrevious(tag);
-            const pairing = rounds.flatMap((round) => round.pairings).find((p) => p.id === id);
-            if (pairing) {
-                LeagueService.linkNames([pairing], await this.getNameLinks());
-                return { tag, pairing };
-            }
-        }
-
-        return null;
     }
 }
 

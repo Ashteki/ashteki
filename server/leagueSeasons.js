@@ -1,25 +1,19 @@
-const { Leagues } = require('./leagueGames');
+const { Leagues, sameName, winnerOf } = require('./leagueGames');
+const { PlayableRounds } = require('./services/EventService');
 
 /**
- * What a league's page shows, worked out from the Discord bot's rounds and the site's games. The
- * answer has the shape of the events planned in docs/tournaments-plan.md, so that those can take
- * over from the bot's rounds without changing the page.
+ * What a league's page shows, worked out from the rounds of its events (EventService) and its games
  */
 
-const Bye = 'BYE';
 const DayMs = 24 * 60 * 60 * 1000;
 
 // the periods a league without seasons can be shown for, in months (0 is all of it)
 const Periods = [3, 12, 0];
 
-// a round's matches can be played until two more have been paired (LeagueService)
-const PlayableRounds = 2;
-
 // how long after a year's end games of its last rounds are looked for
 const LateGamesMs = 60 * DayMs;
 
-// the first rounds have no datePaired, but a round is stored when it is paired
-const pairedAt = (round) => new Date(round.datePaired ?? round._id.getTimestamp());
+const pairedAt = (round) => round.datePaired;
 const yearOf = (date) => new Date(date).getUTCFullYear();
 
 /**
@@ -53,17 +47,6 @@ function choosePeriod(tag, rounds, query, now) {
     };
 }
 
-// The winner's name. Some old games have the winner's Phoenixborn instead.
-function winnerOf(game) {
-    const player =
-        game.players.find(({ name }) => name === game.winner) ||
-        game.players.find(({ deck }) => deck === game.winner);
-
-    return player?.name;
-}
-
-const sameName = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
-
 /**
  * A pairing's players, the first first. Those of its game are the ones who played; a pairing only
  * has Discord names, with a username where that is linked to one.
@@ -74,7 +57,7 @@ function matchPlayers(pairing, game) {
         { name: pairing.ashtekiP2 || pairing.player2, discordName: pairing.player2 }
     ];
     if (!game) {
-        return paired.filter(({ discordName }) => discordName !== Bye);
+        return pairing.bye ? paired.slice(0, 1) : paired;
     }
 
     const [first, second] = game.players;
@@ -107,24 +90,29 @@ function standingsOf(games) {
 
 /**
  * @param {string} tag - phx or ffl
- * @param {object[]} allRounds - all the league's rounds, their players' names linked
+ * @param {object[]} allRounds - all the league's rounds, from EventService.getLeagueRounds
  * @param {object[]} records - the league's games that have a winner, from the period's from to its to
  * @param {object} period - from choosePeriod
  */
 function leaguePage(tag, allRounds, records, period) {
     const oldestFirst = [...allRounds].sort((a, b) => pairedAt(a) - pairedAt(b));
     const roundOf = new Map();
+    const resultOf = new Map();
     for (const round of oldestFirst) {
-        round.pairings.filter(({ id }) => id).forEach(({ id }) => roundOf.set(id, round));
+        for (const { id, result } of round.pairings) {
+            roundOf.set(id, round);
+            resultOf.set(id, result);
+        }
     }
 
     // the games in the order they finished, without a pairing's later ones
     const gameOf = new Map();
     const games = [];
     for (const record of [...records].sort((a, b) => a.finishedAt - b.finishedAt)) {
-        const winner = record.players?.length === 2 && winnerOf(record);
+        const winner = winnerOf(record);
         const pairingId = record.pairing?.id;
-        if (!winner || gameOf.has(pairingId)) {
+        const deciding = resultOf.get(pairingId)?.gameId ?? record.gameId;
+        if (!winner || gameOf.has(pairingId) || record.gameId !== deciding) {
             continue;
         }
 
@@ -179,7 +167,7 @@ function leaguePage(tag, allRounds, records, period) {
             }
 
             return {
-                bye: [pairing.player1, pairing.player2].includes(Bye),
+                bye: pairing.bye,
                 players: matchPlayers(pairing, game),
                 gameId: game?.gameId
             };

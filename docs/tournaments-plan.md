@@ -2,7 +2,7 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
 
-Stages 1 and 2 are built; the rest isn't. The decisions below were settled on 27 December 2026.
+Stages 1 to 3 are built; the rest isn't. The decisions below were settled on 27 December 2026.
 
 The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
 
@@ -45,7 +45,7 @@ In the local copy of the bot's database there are 179 PHX rounds and 203 FFL rou
 
 ## Data
 
-Three new collections in the site's main database, through a new `EventService`. A stored player always has the user's id as well as the name, so renaming a user doesn't break the record.
+Three collections in the site's main database, through `EventService`. Stage 3 made them for the leagues, with only the fields those need (its class comment lists them); the rest below is for tournaments. A stored player always has the user's id as well as the name, so renaming a user doesn't break the record.
 
 ```js
 // events
@@ -60,13 +60,13 @@ Three new collections in the site's main database, through a new `EventService`.
     decks: 'required' | 'optional' | 'none',
     reveal: 'end' | 'round' | 'now',
     game: { gameFormat, ranked, clockType, gameTimeLimit, allowSpectators, showHand },
-    rounds: [{ number, stage: 'swiss' | 'cut', published, deadline, closedAt }],
+    rounds: [{ id, pairedAt, stage: 'swiss' | 'cut', published, deadline, closedAt }], // numbered in order when shown
     log: [{ at, by, action, detail }] // what organisers changed
 }
 
 // eventPlayers: one for each player in an event
 {
-    _id, eventId, userId, username, discordName,
+    _id, eventId, key, userId, username, discordName, linkedBy: 'link' | 'game', // key: unique in the event
     status: 'invited' | 'registered' | 'dropped' | 'removed',
     droppedAfterRound, seed, noClock,
     deck: { submitted, ...the list, as SharedDeckService.listOf gives it }
@@ -74,22 +74,22 @@ Three new collections in the site's main database, through a new `EventService`.
 
 // eventMatches: one for each pairing, byes included
 {
-    _id, eventId, round, table, pairingId, // the bot's id for a league pairing
-    players: [{ eventPlayerId, username }], // one player for a bye
-    games: [{ gameId, startedAt, decks: [list, list] }],
+    _id, eventId, roundId, pairedAt, table, bye,
+    pairingId, // the bot's id for a league pairing; every match has one
+    players: [{ playerId }], // one player for a bye
     result: { type: 'played' | 'bye' | 'forfeit' | 'noresult', winner, bloodPoints, gameId, by, at }
 }
 ```
 
-- **A game** in an event has `match: { id, eventId, round }` in its record. The league games' `label` and `pairing` stay as they are.
-- **Decks are copied into the match** as the game starts, from the deck the lobby gives the game node. They are small, and don't depend on the player's deck or a shared deck, both of which their owner can delete.
+- **A game belongs to the match** whose `pairingId` is its `pairing.id`, for leagues and tournaments alike. A pending game, a saved one and a game's record all have `pairing` already.
+- **Decks are kept on the game's record** (`decks`, from stage 1), which is never deleted either, so the match doesn't copy them. They don't depend on the player's deck or a shared deck, both of which their owner can delete.
 - **Status changes** are made only by `EventService`, which refuses those that make no sense, such as registering for a running tournament.
-- **Indexes:** `slug` (unique), `eventId` on the other two, `eventId` with `userId` on `eventPlayers` (unique), `games.gameId`, and `pairingId` (unique where present).
+- **Indexes:** `slug`, `eventId` with `key`, and `pairingId` are unique, which is what lets a round be added again safely; `eventId` and `roundId` on `eventMatches`.
 
 ## Keeping the records
 
 - `EventService` has no delete. An event is cancelled, a player is dropped or removed, and a wrong result is replaced, with the old one kept in the event's log.
-- `deleteOldReplays.js` skips games with a `match`, a `pairing`, or a `PHX` or `FFL` label. `deleteGame.js` refuses them.
+- `deleteOldReplays.js` skips games with a `pairing`, or a `PHX` or `FFL` label. `deleteGame.js` refuses them.
 - `renameuser.js` also updates the three collections.
 - Someone who asks for their account to be erased has the name replaced in event records, and the results stay.
 - **Backups matter as much as the code.** The production database is one self-hosted MongoDB. The move to Atlas (`docs/atlas-migration.md`) brings backups; check that its retention is long enough, and until then take a regular `mongodump` of the event collections and their games.
@@ -100,11 +100,11 @@ Three new collections in the site's main database, through a new `EventService`.
 1. The player presses Play on the match, on the home screen or the event page. The client sends only `playmatch` with the match's id.
 2. The lobby checks that the user is in the match, that its round is published and that it has no result. If the opponent already has a game waiting for this match, the player joins it. Otherwise the lobby makes the game, with the event's settings and a replay always kept.
 3. Only the match's two players can take the seats. A submitted deck is selected by the lobby and can't be changed. Players still choose their first five in the game as usual.
-4. On starting, the lobby adds the game and both decks to the match.
+4. On starting, both decks go on the game's record.
 5. When the game ends (`GAMEWIN`), the lobby records the winner and blood points. A game without a winner leaves the match open to play again, or for the organiser to decide.
 6. The organiser can enter or correct any result: a forfeit, a game played elsewhere, or a disconnection.
 
-`match` has to be added to `PendingGame`, `PendingGameStore` (so that a deploy doesn't lose it) and the game's save state. A result can be missed if the lobby or database is down at that moment, so the lobby also looks for finished games of matches without a result, at startup and when an organiser opens the event. A rematch doesn't carry the match over, so it is an ordinary game, as it is for leagues now.
+A result can be missed if the lobby or database is down at that moment, so the lobby also looks for finished games of matches without a result, every two minutes. A rematch doesn't carry the match over, so it is an ordinary game, as it is for leagues now.
 
 ### Closing a round
 
@@ -161,22 +161,22 @@ Each can be released on its own.
 - Both deck lists are stored on a league game as it starts, as `decks` in its record, without their descriptions. Lists of games leave them out, and `GET /api/game/:id` does until the game has finished.
 - A league pairing counts as played only when its game has a winner.
 - The lobby looks up the pairing by id in the leagues' last two rounds, checks that the user is in it, and sets the game up itself (`server/leagueGames.js`). A refusal is shown to the player.
-- Still to come in stage 3: anyone can join a league game as the opponent, and both players pressing Play still makes two games. A player whose Discord name isn't linked can't be recognised, so the seat can't be kept for them yet.
 
 ### 2. League pages (built)
 
 - `/leagues/phx` and `/leagues/ffl`: rounds with their pairings and results, a list of games with replay and game report links, and standings (by year for PHX, by period for FFL).
-- They read the bot's `pairings` and the site's `games`, but the API answers in the shape of events, rounds and matches, so stage 3 can change the source without changing the page.
 - Games from before 2024 are listed without a round, and those whose replay has gone without a replay link.
 - Every game with the league's label and a winner counts in the standings, with or without a pairing, as players whose Discord names aren't linked make their league games by hand. A bye doesn't count as a win.
 - The saved decks aren't shown yet: that comes with the event page in stage 4.
 
-### 3. Events, with the leagues moved in
+### 3. Events, with the leagues moved in (built)
 
-- The three collections, `EventService` and the standings.
-- A script copies every past league round in: an event for each PHX year from 2023, and one for FFL. It can be run again safely, as it goes by `pairingId`; it does nothing but report unless given `--write`. Where a name has no link, the game's own players show who it was. The rest keep the Discord name, for an organiser to link.
-- The lobby copies new rounds from the bot's database every few minutes.
-- Play for leagues goes through `playmatch`, which ends the two games problem.
+- The three collections and `EventService`, which the league pages, the League panel and Play now read.
+- The lobby (`server/LeagueSync.js`) copies the bot's rounds in, all past ones the first time it starts and new ones every two minutes: an event for each PHX year from 2023, and one for FFL. There is no script to run, as doing it again changes nothing.
+- It finds each Discord name's user from the bot's links, or else from the player's games: the opponent of a known player. The rest keep the Discord name, for an organiser to link (stage 4).
+- Every match gets its result, with blood points, as its game ends, or from the next sync if that was missed.
+- Play sends `playmatch`: the second player to press it joins the first one's game. When both players are known by their links, no one else can join.
+- The tiebreakers under Standings wait for stage 5, as only tournaments use them.
 
 ### 4. Tournaments: create, register, decks
 

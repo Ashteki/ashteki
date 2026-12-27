@@ -27,16 +27,10 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
         return null;
     }
 
-    const handlePlayClick = (pairing, tag) => {
+    const handlePlayClick = (pairing) => {
         onPlayClick();
-        // the lobby sets the rest of the game up from the pairing (server/leagueGames.js)
-        dispatch(
-            sendSocketMessage('newgame', {
-                newGameType: 'league',
-                league: tag,
-                pairing: { id: pairing.id }
-            })
-        );
+        // the lobby makes the match's game, or joins the opponent's
+        dispatch(sendSocketMessage('playmatch', pairing.id));
     };
 
     const userIsInPairing = (name, pairing) => {
@@ -85,7 +79,7 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                         userIsInPairing(user.username, p)
                                                     )
                                                     .map((i) => {
-                                                        const playable = !i.played;
+                                                        const playable = !i.played && !i.bye;
                                                         return (
                                                             <li className='pairing' key={i}>
                                                                 <div
@@ -98,7 +92,9 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                                 </div>
                                                                 <div>
                                                                     <div className='pairing-header'>
-                                                                        {i.player1} vs {i.player2}
+                                                                        {i.bye
+                                                                            ? `${i.player1}: bye`
+                                                                            : `${i.player1} vs ${i.player2}`}
                                                                     </div>
                                                                     <div>
                                                                         {dayjs(p.datePaired).format(
@@ -110,17 +106,19 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                                     <button
                                                                         className='btn btn-success'
                                                                         onClick={() =>
-                                                                            handlePlayClick(i, l)
+                                                                            handlePlayClick(i)
                                                                         }
                                                                     >
                                                                         Play
                                                                     </button>
                                                                 ) : (
-                                                                    <div className='check-holder'>
-                                                                        <FontAwesomeIcon
-                                                                            icon={faCheck}
-                                                                        />
-                                                                    </div>
+                                                                    !i.bye && (
+                                                                        <div className='check-holder'>
+                                                                            <FontAwesomeIcon
+                                                                                icon={faCheck}
+                                                                            />
+                                                                        </div>
+                                                                    )
                                                                 )}
                                                             </li>
                                                         );

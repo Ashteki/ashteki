@@ -57,7 +57,7 @@ describe('AshesGameService', function () {
         expect(game.chat).toBe(true);
     });
 
-    it('leaves the chat and decks out for stats, reports and league games', async function () {
+    it('leaves the chat and decks out for stats and reports', async function () {
         const forLists = jasmine.objectContaining({ projection: { chat: 0, decks: 0 } });
 
         await this.service.getStatsByUserName('me');
@@ -66,17 +66,16 @@ describe('AshesGameService', function () {
         expect(this.optionsOf(this.collection.find)).toEqual(forLists);
         await this.service.getTagReport('PHX', {});
         expect(this.optionsOf(this.collection.find)).toEqual(forLists);
-        await this.service.getLeagueGame('pairing1');
-        expect(this.optionsOf(this.collection.findOne)).toEqual(forLists);
     });
 
-    it('counts a league pairing as played only by a game with a winner', async function () {
-        await this.service.getLeagueGame('pairing1');
+    it('finds only the games of pairings that someone won', async function () {
+        await this.service.findPairingGames(['pairing1']);
 
-        expect(this.collection.findOne.calls.mostRecent().args[0]).toEqual({
-            'pairing.id': 'pairing1',
+        expect(this.collection.find.calls.mostRecent().args[0]).toEqual({
+            'pairing.id': { $in: ['pairing1'] },
             finishedAt: { $ne: null },
-            winner: { $ne: null }
+            winner: { $ne: null },
+            winReason: { $ne: 'Agreement' }
         });
     });
 

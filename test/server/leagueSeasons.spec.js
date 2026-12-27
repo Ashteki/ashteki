@@ -7,6 +7,7 @@ function round(date, ...pairings) {
         datePaired: new Date(date),
         pairings: pairings.map(([id, player1, player2, ashtekiP1, ashtekiP2]) => ({
             id,
+            bye: player2 === 'BYE',
             player1,
             player2,
             ashtekiP1,
@@ -82,14 +83,17 @@ describe('league pages', function () {
         ]);
     });
 
-    it('dates the first rounds by when they were stored', function () {
-        const old = {
-            _id: { getTimestamp: () => new Date('2023-01-15') },
-            pairingDate: '13-JAN-2023',
-            pairings: []
-        };
+    it("shows the game that gave a match its recorded result, if it isn't the first", function () {
+        const rounds = [round('2026-09-07', ['p', 'A', 'B'])];
+        rounds[0].pairings[0].result = { gameId: 'second' };
+        const games = [
+            game('first', '2026-09-08', 'p', ['A', 'B'], 'A'),
+            game('second', '2026-09-09', 'p', ['A', 'B'], 'B')
+        ];
+        const result = page('phx', rounds, games);
 
-        expect(page('phx', [old], []).rounds[0].pairedAt).toEqual(new Date('2023-01-15'));
+        expect(result.games.map((g) => g.gameId)).toEqual(['second']);
+        expect(result.rounds[0].matches[0].gameId).toBe('second');
     });
 
     it("has the result of a match, its players in the pairing's order", function () {

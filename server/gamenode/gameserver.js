@@ -505,6 +505,7 @@ class GameServer {
         const gameSummaries = Object.values(this.games).map((game) => {
             var retGame = game.getSummary(undefined, { fullData: true });
             retGame.password = game.password;
+            retGame.pairing = game.pairing;
 
             return retGame;
         });

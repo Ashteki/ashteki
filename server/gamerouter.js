@@ -314,6 +314,9 @@ class GameRouter extends EventEmitter {
         }
 
         this.emit('onGameFinished', game.gameId);
+        if (game.pairingId) {
+            this.emit('onMatchFinished', game);
+        }
     }
 
     handleReplay(replay) {

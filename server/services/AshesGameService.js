@@ -198,6 +198,33 @@ class GameService {
         });
     }
 
+    // The games of these pairings that someone won, the first to finish first (LeagueSync)
+    findPairingGames(pairingIds) {
+        this.indexGames();
+        return this.games
+            .find(
+                {
+                    'pairing.id': { $in: pairingIds },
+                    finishedAt: { $ne: null },
+                    winner: { $ne: null },
+                    winReason: { $ne: 'Agreement' }
+                },
+                {
+                    sort: { finishedAt: 1 },
+                    projection: {
+                        gameId: 1,
+                        finishedAt: 1,
+                        'players.name': 1,
+                        'players.deck': 1,
+                        'players.wounds': 1,
+                        winner: 1,
+                        'pairing.id': 1
+                    }
+                }
+            )
+            .toArray();
+    }
+
     // A league's games that someone won, for its page (server/leagueSeasons.js)
     findLeagueGames(label, from, to) {
         this.indexGames();
@@ -308,23 +335,6 @@ class GameService {
         return this.games.findOne(findSpec).catch((err) => {
             logger.error('Unable to get game: ', id, err);
             throw new Error('Unable to get game');
-        });
-    }
-
-    /**
-     * The game that decided a league pairing. One without a winner (ended by agreement, a rematch or
-     * a player who couldn't connect) leaves the pairing to be played.
-     */
-    getLeagueGame(id) {
-        this.indexGames();
-        const findSpec = {
-            'pairing.id': id,
-            finishedAt: { $ne: null },
-            winner: { $ne: null }
-        };
-        return this.games.findOne(findSpec, { projection: forLists }).catch((err) => {
-            logger.error('Unable to get league game: ', id, err);
-            throw new Error('Unable to get league game');
         });
     }
 

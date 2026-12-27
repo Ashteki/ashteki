@@ -19,7 +19,7 @@ const sameName = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
 /**
  * Whether the user is one of a pairing's players: by the Ashteki names linked to its Discord names
- * (LeagueService.linkNames), or by a Discord name that is the same as their username
+ * (EventService.pairingOf), or by a Discord name that is the same as their username
  */
 function isInPairing(pairing, username) {
     return [pairing.player1, pairing.player2, pairing.ashtekiP1, pairing.ashtekiP2].some((name) =>
@@ -33,7 +33,7 @@ function isInPairing(pairing, username) {
  * @param {object} pairing - with its players' names linked
  */
 function leagueGameDetails(tag, pairing) {
-    const { id, player1, player2, ashtekiP1, ashtekiP2 } = pairing;
+    const { id, player1, player2, ashtekiP1, ashtekiP2, reserved } = pairing;
     const league = Leagues[tag];
     const noClock = clockExempt.some((name) => isInPairing(pairing, name));
 
@@ -47,9 +47,22 @@ function leagueGameDetails(tag, pairing) {
         saveReplay: true,
         useGameTimeLimit: false,
         ...(noClock ? {} : league.clock),
-        pairing: { id, player1, player2, ashtekiP1, ashtekiP2 },
+        pairing: { id, player1, player2, ashtekiP1, ashtekiP2, reserved: !!reserved },
         league: tag
     };
+}
+
+// The name of a game's winner, if it has one. Some old games have the winner's Phoenixborn instead.
+function winnerOf(game) {
+    if (!game.winner || game.players?.length !== 2) {
+        return undefined;
+    }
+
+    const player =
+        game.players.find(({ name }) => name === game.winner) ||
+        game.players.find(({ deck }) => deck === game.winner);
+
+    return player?.name;
 }
 
 const labelPattern = new RegExp(`^(${Object.keys(Leagues).join('|')})$`, 'i');
@@ -96,5 +109,7 @@ module.exports = {
     isInPairing,
     isLeagueGame,
     leagueGameDetails,
-    leagueGameQuery
+    leagueGameQuery,
+    sameName,
+    winnerOf
 };

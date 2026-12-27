@@ -7,10 +7,12 @@ const { version, isClientOutOfDate } = require('./version');
 const PendingGame = require('./pendinggame');
 const PendingGameStore = require('./PendingGameStore');
 const GameRouter = require('./gamerouter');
+const LeagueSync = require('./LeagueSync');
 const ServiceFactory = require('./services/ServiceFactory');
 const AshesDeckService = require('./services/AshesDeckService');
 const AshesGameService = require('./services/AshesGameService');
 const DeckLikeService = require('./services/DeckLikeService');
+const EventService = require('./services/EventService');
 const LeagueService = require('./services/LeagueService');
 const PublishedDeckService = require('./services/PublishedDeckService');
 const SharedDeckService = require('./services/SharedDeckService');
@@ -39,8 +41,9 @@ class Lobby {
         this.userService = options.userService || new UserService(options.configService);
         this.deckService = options.deckService || new AshesDeckService(this.configService);
         this.publishedDecks = options.publishedDecks; // made on first use (getPublishedDecks)
-        this.leagueService = options.leagueService || new LeagueService(this.configService);
         this.gameService = options.gameService; // made on first use (getGameService)
+        this.eventService = options.eventService || new EventService(this.configService);
+        this.leagueSync = options.leagueSync; // made on first use (getLeagueSync)
         this.router = options.router || new GameRouter(this.configService);
         this.pendingGameStore =
             options.pendingGameStore ||
@@ -52,6 +55,7 @@ class Lobby {
         this.router.on('onGameClosed', this.onGameClosed.bind(this));
         this.router.on('onGameRematch', this.onGameRematch.bind(this));
         this.router.on('onGameFinished', this.onGameFinished.bind(this));
+        this.router.on('onMatchFinished', this.onMatchFinished.bind(this));
         this.router.on('onPlayerLeft', this.onPlayerLeft.bind(this));
         this.router.on('onWorkerTimedOut', this.onWorkerTimedOut.bind(this));
         this.router.on('onNodeReconnected', (nodeName, games) =>
@@ -385,6 +389,7 @@ class Lobby {
         socket.registerEvent('joingame', this.onJoinGame.bind(this));
         socket.registerEvent('leavegame', this.onLeaveGame.bind(this));
         socket.registerEvent('newgame', this.onNewGame.bind(this));
+        socket.registerEvent('playmatch', this.onPlayMatch.bind(this));
         socket.registerEvent('removegame', this.onRemoveGame.bind(this));
         socket.registerEvent('restartnode', this.onRestartNode.bind(this));
         socket.registerEvent('selectdeck', this.onSelectDeck.bind(this));
@@ -668,26 +673,71 @@ class Lobby {
     }
 
     /**
-     * The settings of the game for a league pairing, whatever the client asked for, as the game
-     * counts as the pairing's result
-     * @returns {Promise<{ details?: object, error?: string }>} an error if the user can't play it
+     * Plays a match of a league: joins the opponent's game for it if there is one, or else makes one,
+     * with the league's settings
+     * @param {string} pairingId - the match's
      */
-    async getLeagueGameDetails(user, pairingId) {
+    async onPlayMatch(socket, pairingId) {
+        const username = socket.user.username;
+        const refuse = (message) => socket.send('gameerror', message);
+
+        let match;
         try {
-            const found = await this.leagueService.findCurrentPairing(pairingId);
-            if (!found || !isInPairing(found.pairing, user.username)) {
-                return { error: 'That is not one of your current league pairings.' };
-            }
-
-            if (await this.getGameService().getLeagueGame(pairingId)) {
-                return { error: 'That league pairing has already been played.' };
-            }
-
-            return { details: leagueGameDetails(found.tag, found.pairing) };
+            match = await this.eventService.findMatch(pairingId);
         } catch (err) {
-            logger.error(`Could not check league pairing ${pairingId}`, err);
-            return { error: 'Could not check the league pairing. Please try again.' };
+            logger.error(`Could not find match ${pairingId}`, err);
+            return refuse('Could not find the match. Please try again.');
         }
+
+        if (!match || !isInPairing(match.pairing, username)) {
+            return refuse('That is not one of your matches.');
+        }
+
+        if (match.pairing.bye) {
+            return refuse('You have a bye: there is no game to play.');
+        }
+
+        if (match.pairing.played) {
+            return refuse('That match has already been played.');
+        }
+
+        if (!match.playable) {
+            return refuse('That round is over.');
+        }
+
+        // Nothing waits from here on, so that when both players press Play one joins the other. The
+        // player may have left, or pressed Play again, in the meantime.
+        if (!this.sockets[socket.id] || this.findGameForUser(username)) {
+            return;
+        }
+
+        const underWay = Object.values(this.games).find(
+            (game) => game.pairing?.id === pairingId && !game.finishedAt
+        );
+        if (underWay?.started) {
+            return refuse('That match is being played now.');
+        }
+
+        if (underWay) {
+            return this.onJoinGame(socket, underWay.id);
+        }
+
+        const game = new PendingGame(socket.user, leagueGameDetails(match.tag, match.pairing));
+        game.newGame(socket.id, socket.user, undefined, true);
+        socket.joinChannel(game.id);
+        this.sendGameState(game);
+        this.games[game.id] = game;
+        this.broadcastGameMessage('newgame', game);
+    }
+
+    // Records the result of a match's game, from its save state
+    onMatchFinished(game) {
+        return this.getLeagueSync()
+            .recordGame(game)
+            .catch((err) => {
+                // the next sync finds it
+                logger.error(`Could not record the result of game ${game.gameId}`, err);
+            });
     }
 
     async onNewGame(socket, gameDetails) {
@@ -706,18 +756,8 @@ class Lobby {
         }
 
         if (gameDetails.pairing || gameDetails.league || gameDetails.newGameType === 'league') {
-            const league = await this.getLeagueGameDetails(socket.user, gameDetails.pairing?.id);
-            if (league.error) {
-                socket.send('gameerror', league.error);
-                return;
-            }
-
-            // the player may have left, or pressed Play again, in the meantime
-            if (!this.sockets[socket.id] || this.findGameForUser(socket.user.username)) {
-                return;
-            }
-
-            gameDetails = league.details;
+            // from a client older than playmatch
+            return this.onPlayMatch(socket, gameDetails.pairing?.id);
         }
 
         let game = new PendingGame(socket.user, gameDetails);
@@ -772,6 +812,12 @@ class Lobby {
 
         let game = this.games[gameId];
         if (!game) {
+            return;
+        }
+
+        if (game.pairing?.reserved && !isInPairing(game.pairing, socket.user.username)) {
+            socket.send('gameerror', 'That league match is between two other players.');
+
             return;
         }
 
@@ -969,6 +1015,19 @@ class Lobby {
         }
 
         return this.gameService;
+    }
+
+    getLeagueSync() {
+        if (!this.leagueSync) {
+            this.leagueSync = new LeagueSync({
+                leagueService: new LeagueService(this.configService),
+                eventService: this.eventService,
+                gameService: this.getGameService(),
+                userService: this.userService
+            });
+        }
+
+        return this.leagueSync;
     }
 
     getPublishedDecks() {
@@ -1478,6 +1537,7 @@ class Lobby {
             // syncGame.trackElo = game.trackElo;
             syncGame.id = game.id;
             syncGame.label = game.label;
+            syncGame.pairing = game.pairing;
             syncGame.node = this.router.workers[nodeName];
             syncGame.password = game.password;
             syncGame.started = game.started;

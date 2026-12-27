@@ -28,6 +28,7 @@ async function runServer() {
 
     // pre-load card/deck data
     await lobby.init();
+    lobby.getLeagueSync().start();
 
     // a deploy stops the lobby: keep the games that have not started for the next one
     let shuttingDown = false;
