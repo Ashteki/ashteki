@@ -530,6 +530,7 @@ class Player extends GameObject {
 
     beginRound() {
         this.passedMain = false;
+        this.extraTurns = 0;
         this.turn = 0;
     }
 

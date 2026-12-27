@@ -27,6 +27,7 @@ module.exports = {
     DetachDieAction: require('./DetachDieAction'),
     //DiceGameAction
     DiscardCardAction: require('./DiscardCardAction'),
+    DiscardFromTopCardsAction: require('./DiscardFromTopCardsAction'),
     DiscardTopOfDeckAction: require('./DiscardTopOfDeckAction'),
     DrawAction: require('./DrawAction'),
     ExhaustAction: require('./ExhaustAction'),
@@ -89,6 +90,7 @@ module.exports = {
     SpendMainAction: require('./SpendMainAction'),
     SpendSideAction: require('./SpendSideAction'),
     SummonAction: require('./SummonAction'),
+    TakeExtraTurnAction: require('./TakeExtraTurnAction'),
     UseAction: require('./UseAction'),
     UseDieAction: require('./UseDieAction'),
     OrderedAoEAction: require('./OrderedAoEAction'),

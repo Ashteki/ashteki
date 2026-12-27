@@ -746,5 +746,139 @@
         "count": 7
       }
     ]
+  },
+  {
+    "precon_id": 813,
+    "premium": true,
+    "releaseDate": "2027-01-01",
+    "mode": "chimera",
+    "name": "The End of Argaia - Ruin",
+    "phoenixborn": [
+      {
+        "id": "end-of-argaia",
+        "count": 1
+      }
+    ],
+    "ultimate": [
+      {
+        "id": "argaia-ultimate",
+        "count": 1
+      }
+    ],
+    "behaviour": [
+      {
+        "id": "argaia-behaviour",
+        "count": 1
+      }
+    ],
+    "dicepool": [
+      {
+        "magic": "rage",
+        "count": 5
+      }
+    ],
+    "cards": [
+      {
+        "id": "annihilation",
+        "count": 3
+      },
+      {
+        "id": "burning-sand",
+        "count": 3
+      },
+      {
+        "id": "paradox",
+        "count": 3
+      },
+      {
+        "id": "red-gifts",
+        "count": 3
+      },
+      {
+        "id": "smoldering-rage",
+        "count": 3
+      },
+      {
+        "id": "zenith",
+        "count": 3
+      }
+    ],
+    "conjurations": [
+      {
+        "id": "red-feather",
+        "count": 7
+      },
+      {
+        "id": "affront-to-the-phoenix",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "precon_id": 814,
+    "premium": true,
+    "releaseDate": "2027-01-01",
+    "mode": "chimera",
+    "name": "The End of Argaia - Rebirth",
+    "phoenixborn": [
+      {
+        "id": "end-of-argaia",
+        "count": 1
+      }
+    ],
+    "ultimate": [
+      {
+        "id": "argaia-ultimate",
+        "count": 1
+      }
+    ],
+    "behaviour": [
+      {
+        "id": "argaia-behaviour",
+        "count": 1
+      }
+    ],
+    "dicepool": [
+      {
+        "magic": "rage",
+        "count": 5
+      }
+    ],
+    "cards": [
+      {
+        "id": "blazing-speed",
+        "count": 3
+      },
+      {
+        "id": "decelerate",
+        "count": 3
+      },
+      {
+        "id": "ignition",
+        "count": 3
+      },
+      {
+        "id": "immaculate",
+        "count": 3
+      },
+      {
+        "id": "plume",
+        "count": 3
+      },
+      {
+        "id": "respark",
+        "count": 3
+      }
+    ],
+    "conjurations": [
+      {
+        "id": "red-feather",
+        "count": 7
+      },
+      {
+        "id": "affront-to-the-phoenix",
+        "count": 1
+      }
+    ]
   }
 ]

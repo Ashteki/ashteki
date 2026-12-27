@@ -117,7 +117,11 @@ class AbilityTargetCard extends AbilityTarget {
                 }
             }
 
-            this.setSelected(context, selectedTargets);
+            // with nothing to target there is no entry in context.targets: cards that react to
+            // an ability read each one (Golden Veil, Vanish)
+            if (selectedTargets) {
+                this.setSelected(context, selectedTargets);
+            }
 
             return true;
         }

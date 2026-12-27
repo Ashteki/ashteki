@@ -1,4 +1,4 @@
-const { CardType, ActionType } = require('../../constants');
+const { AspectTypes, ActionType } = require('../../constants');
 const Dice = require('../dice');
 const Player = require('../player');
 const DefaultPinStrategy = require('./DefaultPinStrategy');
@@ -84,7 +84,7 @@ class DummyPlayer extends Player {
     getAttackTarget(attacker) {
         if (
             this.opponent.unitsInPlay.length === 0 ||
-            attacker.type !== CardType.Aspect ||
+            !AspectTypes.includes(attacker.type) ||
             ['jaw', 'center'].includes(attacker.target)
         ) {
             return this.opponent.phoenixborn;

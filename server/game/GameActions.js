@@ -92,6 +92,8 @@ const Actions = {
     collectStatusTokens: (propertyFactory) =>
         new GameActions.CollectStatusTokenAction(propertyFactory),
     discardAtRandom: (propertyFactory) => new GameActions.RandomDiscardAction(propertyFactory), // amount = 1
+    discardFromTopCards: (propertyFactory) =>
+        new GameActions.DiscardFromTopCardsAction(propertyFactory), // amount = 2
     discardTopOfDeck: (propertyFactory) => new GameActions.DiscardTopOfDeckAction(propertyFactory), // amount = 1
     draw: (propertyFactory) => new GameActions.DrawAction(propertyFactory), // amount = 1
     exposeRandom: (propertyFactory) => new GameActions.RandomExposeAction(propertyFactory), // amount = 1
@@ -116,6 +118,7 @@ const Actions = {
     spendMainAction: (propertyFactory) => new GameActions.SpendMainAction(propertyFactory),
     spendSideAction: (propertyFactory) => new GameActions.SpendSideAction(propertyFactory),
     summon: (propertyFactory) => new GameActions.SummonAction(propertyFactory),
+    takeExtraTurn: (propertyFactory) => new GameActions.TakeExtraTurnAction(propertyFactory),
     makeFirstPlayer: (propertyFactory) => new GameActions.MakeFirstPlayerAction(propertyFactory),
 
     // meta actions

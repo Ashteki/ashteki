@@ -152,6 +152,11 @@ class EffectEngine {
     createCustomDurationHandler(customDurationEffect) {
         return (...args) => {
             let event = args[0];
+            // a card that only makes end of round abilities trigger (Eras End, Zenith)
+            if (event.name === 'onRoundEnded' && !event.genuine) {
+                return;
+            }
+
             let listener = customDurationEffect.until[event.name];
             if (listener && listener(...args)) {
                 customDurationEffect.cancel();

@@ -30,7 +30,21 @@ class PlayerTurnsPhase extends Phase {
     }
 
     queueNextTurn() {
-        if (this.game.activePlayer.passedMain && this.game.activePlayer.opponent.passedMain) {
+        const player = this.game.activePlayer;
+        if (player.extraTurns > 0) {
+            player.extraTurns -= 1;
+            // the round ends when both players pass in a row: this turn came after the
+            // opponent's pass, so if it wasn't a pass that one no longer counts
+            if (!player.passedMain && player.opponent) {
+                player.opponent.passedMain = false;
+            }
+
+            this.game.addAlert('info', '{0} takes an additional turn', player);
+            this.queueStep(new SimpleStep(this.game, () => this.beginTurn()));
+        } else if (
+            this.game.activePlayer.passedMain &&
+            this.game.activePlayer.opponent.passedMain
+        ) {
             this.game.addAlert('info', 'Both players passed their main action.');
         } else {
             this.game.switchActivePlayer();

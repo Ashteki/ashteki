@@ -134,4 +134,34 @@ describe('Eras End', function () {
             expect(this.salamanderMonkSpirit.location).toBe('play area');
         });
     });
+
+    describe('effects that last until the end of the round', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    phoenixborn: 'orrick-gilstream',
+                    inPlay: ['anchornaut'],
+                    spellboard: ['sacred-ground'],
+                    dicepool: ['time', 'time', 'divine', 'divine', 'ceremonial'],
+                    hand: ['eras-end']
+                },
+                player2: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['river-skald']
+                }
+            });
+        });
+
+        it('stay in place', function () {
+            this.player1.clickCard(this.sacredGround);
+            this.player1.clickPrompt('Sacred Ground');
+            expect(this.anchornaut.armor).toBe(1);
+
+            this.player1.player.actions.side = 1; // Eras End needs one too
+            this.player1.play(this.erasEnd);
+
+            expect(this.erasEnd.location).toBe('discard');
+            expect(this.anchornaut.armor).toBe(1);
+        });
+    });
 });

@@ -1,0 +1,198 @@
+{
+    "deckType": "chimera",
+    "releaseDate": "2027-01-01",
+    "results": [
+        {
+            "name": "The End of Argaia",
+            "stub": "end-of-argaia",
+            "type": "Chimera",
+            "level": "standard",
+            "rank": 1,
+            "threat": 4,
+            "life": 35,
+            "ultimate": 3,
+            "imageStub": "https://cdn.ashteki.com/ashes/argaia/end-of-argaia-1p-standard-1.jpg",
+            "ultimateCard": "argaia-ultimate",
+            "behaviorCard": "argaia-behaviour",
+            "conjurations": [
+                {
+                    "name": "Red Feather",
+                    "stub": "red-feather"
+                },
+                {
+                    "name": "Affront to the Phoenix",
+                    "stub": "affront-to-the-phoenix"
+                }
+            ]
+        },
+        {
+            "name": "Argaia Ultimate",
+            "stub": "argaia-ultimate",
+            "type": "Ready Spell",
+            "imageStub": "https://cdn.ashteki.com/ashes/argaia/end-of-argaia-ultimate-%s.jpg"
+        },
+        {
+            "name": "Argaia Behaviour",
+            "stub": "argaia-behaviour",
+            "type": "Behaviour",
+            "imageStub": "https://cdn.ashteki.com/ashes/argaia/end-of-argaia-behaviour-%s.jpg"
+        },
+        {
+            "name": "Red Feather",
+            "stub": "red-feather",
+            "type": "Conjured Alteration Spell",
+            "placement": "Unit",
+            "life": "+1",
+            "copies": 7
+        },
+        {
+            "name": "Affront to the Phoenix",
+            "stub": "affront-to-the-phoenix",
+            "type": "Conjured Aspect",
+            "placement": "battlefield",
+            "target": "left",
+            "attack": 6,
+            "life": 4,
+            "blood": 3,
+            "copies": 1
+        },
+        {
+            "name": "Annihilation",
+            "stub": "annihilation",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "jaw",
+            "attack": 3,
+            "life": 3,
+            "blood": 2
+        },
+        {
+            "name": "Burning Sand",
+            "stub": "burning-sand",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "left",
+            "attack": 4,
+            "life": 3,
+            "blood": 2
+        },
+        {
+            "name": "Paradox",
+            "stub": "paradox",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "right",
+            "attack": 2,
+            "life": 2,
+            "blood": 1,
+            "statusCount": 2
+        },
+        {
+            "name": "Red Gifts",
+            "stub": "red-gifts",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "attack": 2,
+            "life": 2,
+            "blood": 1,
+            "conjurations": [
+                {
+                    "name": "Red Feather",
+                    "stub": "red-feather"
+                }
+            ]
+        },
+        {
+            "name": "Smoldering Rage",
+            "stub": "smoldering-rage",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "left",
+            "attack": 4,
+            "life": 3,
+            "blood": 2
+        },
+        {
+            "name": "Zenith",
+            "stub": "zenith",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "jaw",
+            "attack": 1,
+            "life": 1,
+            "blood": 1
+        },
+        {
+            "name": "Blazing Speed",
+            "stub": "blazing-speed",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "jaw",
+            "attack": 2,
+            "life": 1,
+            "blood": 1
+        },
+        {
+            "name": "Decelerate",
+            "stub": "decelerate",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "right",
+            "attack": 2,
+            "life": 2,
+            "blood": 1
+        },
+        {
+            "name": "Ignition",
+            "stub": "ignition",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "right",
+            "attack": 3,
+            "life": 3,
+            "blood": 2,
+            "statusCount": 2,
+            "conjurations": [
+                {
+                    "name": "Red Feather",
+                    "stub": "red-feather"
+                }
+            ]
+        },
+        {
+            "name": "Immaculate",
+            "stub": "immaculate",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "attack": 2,
+            "life": 2,
+            "blood": 1
+        },
+        {
+            "name": "Plume",
+            "stub": "plume",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "left",
+            "attack": 4,
+            "life": 3,
+            "blood": 2,
+            "conjurations": [
+                {
+                    "name": "Red Feather",
+                    "stub": "red-feather"
+                }
+            ]
+        },
+        {
+            "name": "Respark",
+            "stub": "respark",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "jaw",
+            "attack": 3,
+            "life": 2,
+            "blood": 2
+        }
+    ]
+}

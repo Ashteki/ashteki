@@ -56,7 +56,8 @@ class MeditatePrompt extends UiPrompt {
         if (this.isComplete()) {
             this.game.raiseEvent('onMeditated', {
                 firstTopOfDeck: this.firstTopOfDeck,
-                player: this.choosingPlayer
+                player: this.choosingPlayer,
+                count: this.count
             });
 
             this.choosingPlayer.medCount += this.count;
