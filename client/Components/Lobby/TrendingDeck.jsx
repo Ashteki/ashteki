@@ -7,12 +7,12 @@ import { Link } from 'react-router-dom';
 
 import DeckDice from '../Decks/DeckDice';
 import { hydrateDeck } from '../Decks/deckBuilder.mjs';
-import { loadPublishedDecks, setPlayDeck } from '../../redux/actions';
+import { loadTrendingDeck, setPlayDeck } from '../../redux/actions';
 import '../Decks/DeckList.scss';
 import './TrendingDeck.scss';
 
-// The published deck that most players used lately, on the home screen. If nobody has used one, that is
-// the newest, and the heading says so. Nothing is shown until it has loaded, or if there is none.
+// The published deck on the home screen: the one a deck manager has pinned, or else the one that most
+// players used lately. If nobody has used one, that is the newest. The heading says which it is. Nothing is shown until it has loaded, or if there is none.
 const TrendingDeck = () => {
     const dispatch = useDispatch();
     const cards = useSelector((state) => state.cards.cards);
@@ -22,9 +22,9 @@ const TrendingDeck = () => {
 
     useEffect(() => {
         let current = true;
-        dispatch(loadPublishedDecks({ sort: 'popular', page: 1, pageSize: 1 })).then((response) => {
+        dispatch(loadTrendingDeck()).then((response) => {
             if (current) {
-                setLoaded(response?.decks[0]);
+                setLoaded(response?.deck);
             }
         });
 
@@ -40,6 +40,13 @@ const TrendingDeck = () => {
     );
     if (!deck) {
         return null;
+    }
+
+    let title = 'Newly published deck';
+    if (loaded.pinnedUntil) {
+        title = 'Deck of the week';
+    } else if (deck.players > 0) {
+        title = 'Trending now';
     }
 
     const name = deck.name || 'Unnamed deck';
@@ -70,9 +77,7 @@ const TrendingDeck = () => {
     return (
         <div className='lobby-card trending-deck'>
             <div className='lobby-header'>
-                <span className='trending-deck-title'>
-                    {deck.players > 0 ? 'Trending now' : 'Newly published deck'}
-                </span>
+                <span className='trending-deck-title'>{title}</span>
                 <Link
                     className='trending-deck-more'
                     to='/decks/published'

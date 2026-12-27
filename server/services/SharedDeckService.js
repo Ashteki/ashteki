@@ -19,6 +19,9 @@ const listFields = [
 // how far back use counts towards the "popular" order
 const PopularDays = 60;
 
+// how long a pinned deck stays on the home screen
+const PinDays = 7;
+
 /**
  * Shared decks are snapshots: sharing copies the deck's list and description into the sharedDecks
  * collection under a random shareId, and the link shows that copy whatever happens to the deck afterwards.
@@ -28,6 +31,7 @@ const PopularDays = 60;
  * - withdrawn: when its owner withdrew it. It is no longer listed, and only its owner and the players
  *   who use it can see it (PublishedDeckService).
  * - anonymous: its owner's name isn't shown. username stays, to know whose it is.
+ * - pinnedUntil: a deck manager chose it for the home screen until then. One snapshot at a time has it.
  * - copiedFrom: where the deck itself was copied from, if it was.
  */
 class SharedDeckService {
@@ -113,7 +117,38 @@ class SharedDeckService {
     }
 
     withdraw(shareId) {
-        return this.shared.updateOne({ shareId: shareId }, { $set: { withdrawn: this.now() } });
+        return this.shared.updateOne(
+            { shareId: shareId },
+            { $set: { withdrawn: this.now() }, $unset: { pinnedUntil: '' } }
+        );
+    }
+
+    // Puts a snapshot on the home screen for a week, in place of any other. Gives the time it ends.
+    async pin(shareId) {
+        const pinnedUntil = new Date(this.now().getTime() + PinDays * 24 * 60 * 60 * 1000);
+        await this.shared.updateOne({ shareId: shareId }, { $set: { pinnedUntil } });
+        await this.shared.updateMany(
+            { shareId: { $ne: shareId }, pinnedUntil: { $exists: true } },
+            { $unset: { pinnedUntil: '' } }
+        );
+
+        return pinnedUntil;
+    }
+
+    unpin(shareId) {
+        return this.shared.updateOne({ shareId: shareId }, { $unset: { pinnedUntil: '' } });
+    }
+
+    isPinned(share) {
+        return !!share.pinnedUntil && share.pinnedUntil > this.now();
+    }
+
+    // The snapshot that is pinned now, or null
+    findPinned() {
+        return this.shared.findOne(
+            { pinnedUntil: { $gt: this.now() } },
+            { sort: { pinnedUntil: -1 } }
+        );
     }
 
     // A deck's published snapshots that aren't withdrawn, the listed one first

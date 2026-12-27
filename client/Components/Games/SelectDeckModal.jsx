@@ -65,7 +65,7 @@ const SelectDeckModal = ({
         ascendancyDecks,
         dragonbornDecks
     } = useMemo(() => {
-        // restricted precons (unreleased, withdrawn or held back) are only for deck verifiers
+        // restricted precons (unreleased, withdrawn or held back) are only for deck managers
         const available = (decks) => decks?.filter((d) => showRestricted || !d.restricted);
         const precons = {};
         for (const [key, decks] of Object.entries(allDecks)) {

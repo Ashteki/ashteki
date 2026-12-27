@@ -54,7 +54,13 @@ export const Decks = Object.freeze({
     RequestLikedDecks: 'REQUEST_LIKED_DECKS',
     LikedDecksReceived: 'LIKED_DECKS_RECEIVED',
     RemovePublishedDeck: 'REMOVE_PUBLISHED_DECK',
-    PublishedDeckRemoved: 'PUBLISHED_DECK_REMOVED'
+    PublishedDeckRemoved: 'PUBLISHED_DECK_REMOVED',
+    RequestTrendingDeck: 'REQUEST_TRENDING_DECK',
+    TrendingDeckReceived: 'TRENDING_DECK_RECEIVED',
+    PinDeck: 'PIN_DECK',
+    DeckPinned: 'DECK_PINNED',
+    UnpinDeck: 'UNPIN_DECK',
+    DeckUnpinned: 'DECK_UNPINNED'
 });
 
 export const UserAction = Object.freeze({

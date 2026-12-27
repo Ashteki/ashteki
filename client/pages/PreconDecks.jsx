@@ -19,7 +19,7 @@ const groups = [
 // The Precons section of the decks page (/decks/precons), for anyone to see
 const PreconDecks = () => {
     const cardState = useSelector((state) => state.cards);
-    // restricted precons (unreleased, withdrawn or held back) are only for deck verifiers
+    // restricted precons (unreleased, withdrawn or held back) are only for deck managers
     const showRestricted = useSelector((state) => state.account.user?.permissions?.canVerifyDecks);
 
     // both load when the site opens, which can be on this page

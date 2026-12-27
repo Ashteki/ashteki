@@ -47,6 +47,7 @@ Fields on the snapshot (`sharedDecks`):
 
 - `published`: when it was published. The deck's last published snapshot is the one listed.
 - `withdrawn`: when it was withdrawn.
+- `pinnedUntil`: a deck manager pinned it to the home screen until then (below).
 - `anonymous`: the owner's name isn't shown. `username` stays, to know whose it is.
 - `copiedFrom`: the deck's own record when it was published, for "based on a deck by X". Following
   the `shareId`s leads back to the original, as long as those snapshots exist.
@@ -60,17 +61,31 @@ left out while it has restricted cards. Decks are shown with their cards, as the
 one from the list; cloning records `copiedFrom` as copying it from its page does. A deck's
 description opens with a button in the list and is under the cards on its page, and a copy keeps it. The deck picker has compact rows.
 
-| Route                                      | For                                                |
-| ------------------------------------------ | -------------------------------------------------- |
-| `GET /api/published-decks`                 | Anyone: `name`, `pb`, `sort`, `page`, `pageSize`   |
-| `PUT /api/shared-decks/:shareId/published` | The owner: publish, or publish again               |
-| `DELETE /api/shared-decks/:shareId`        | The owner: stop sharing or withdraw                |
-| `DELETE /api/shared-decks/:shareId/owner`  | The owner: take their name off a withdrawn deck    |
-| `DELETE /api/published-decks/:shareId`     | Moderators (`canManageUsers`): remove for everyone |
+| Route                                      | For                                              |
+| ------------------------------------------ | ------------------------------------------------ |
+| `GET /api/published-decks`                 | Anyone: `name`, `pb`, `sort`, `page`, `pageSize` |
+| `GET /api/trending-deck`                   | Anyone: the deck for the home screen             |
+| `PUT /api/published-decks/:shareId/pin`    | Deck managers (`canVerifyDecks`): pin for a week |
+| `DELETE /api/published-decks/:shareId/pin` | Deck managers: unpin early                       |
+| `PUT /api/shared-decks/:shareId/published` | The owner: publish, or publish again             |
+| `DELETE /api/shared-decks/:shareId`        | The owner: stop sharing or withdraw              |
+| `DELETE /api/shared-decks/:shareId/owner`  | The owner: take their name off a withdrawn deck  |
+| `DELETE /api/published-decks/:shareId`     | Deck managers: remove for everyone               |
 
 The home screen shows the first of "Popular now" as "Trending now" (`TrendingDeck.jsx`), or the newest
 deck, headed "Newly published deck", when no deck has been used in that time. Under it are the deck's
 games and copies in those 60 days and all its likes, leaving out zeros.
+
+A deck manager can put another deck there, headed "Deck of the week", with "Pin to home page" on the
+published deck's page (`SharedDeck.jsx`). It stays for a week, or until it is unpinned; then the most
+popular deck is back.
+
+- One deck is pinned at a time: pinning another replaces it, and pinning doesn't change the order of
+  the published list.
+- The pin is on the snapshot, so the home screen keeps showing the version the deck manager chose if the
+  owner publishes a newer one.
+- Withdrawing the deck ends the pin, and publishing it again doesn't bring it back. While a pinned
+  deck has restricted cards, the most popular one is shown.
 
 ### Popularity
 

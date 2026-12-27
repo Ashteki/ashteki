@@ -13,9 +13,11 @@ import { hydrateDeck } from '../Components/Decks/deckBuilder.mjs';
 import {
     deleteDeckShare,
     loadSharedDeck,
+    pinDeck,
     removePublishedDeck,
     saveDeck,
-    setPlayDeck
+    setPlayDeck,
+    unpinDeck
 } from '../redux/actions';
 import './SharedDeck.scss';
 
@@ -97,6 +99,7 @@ function SharedDeck({ shareId }) {
     };
 
     const isOwner = !!user && user.username === shared.username;
+    const isDeckManager = !!user?.permissions?.canVerifyDecks;
     const isListed = shared.published && !shared.withdrawn;
     const remove = async (question, action) => {
         if (!confirm(question)) {
@@ -114,6 +117,14 @@ function SharedDeck({ shareId }) {
             'Withdraw this deck from the published decks? Players who have copied, played or liked it keep it.',
             deleteDeckShare(shareId)
         );
+    const handlePin = async () => {
+        const response = await dispatch(shared.pinnedUntil ? unpinDeck(shareId) : pinDeck(shareId));
+        if (response) {
+            setShared((deck) => ({ ...deck, pinnedUntil: response.pinnedUntil }));
+        } else {
+            toast.error('The pin could not be changed');
+        }
+    };
     const handleRemove = () =>
         remove(
             'Remove this deck, and every shared version of it, for everyone? This cannot be undone.',
@@ -145,7 +156,21 @@ function SharedDeck({ shareId }) {
                             Withdraw
                         </Button>
                     )}
-                    {!isOwner && shared.published && user?.permissions?.canVerifyDecks && (
+                    {isListed && isDeckManager && (
+                        <Button
+                            variant='primary'
+                            size='sm'
+                            title={
+                                shared.pinnedUntil
+                                    ? 'Show the most popular deck on the home page again'
+                                    : 'Show this deck on the home page for a week, in place of the most popular one or any other pinned deck'
+                            }
+                            onClick={handlePin}
+                        >
+                            {shared.pinnedUntil ? 'Unpin from home page' : 'Pin to home page'}
+                        </Button>
+                    )}
+                    {!isOwner && shared.published && isDeckManager && (
                         <Button variant='danger' size='sm' onClick={handleRemove}>
                             Remove for everyone
                         </Button>
@@ -156,6 +181,12 @@ function SharedDeck({ shareId }) {
                         </span>
                     )}
                 </div>
+                {shared.pinnedUntil && isDeckManager && (
+                    <p className='text-center'>
+                        Pinned to the home page until{' '}
+                        {dayjs(shared.pinnedUntil).format('D MMMM YYYY, HH:mm')}.
+                    </p>
+                )}
                 {deck.withdrawn && (
                     <p className='text-center'>
                         This deck has been withdrawn. Only its owner and the players who have

@@ -88,6 +88,9 @@ module.exports.init = function (server, options = {}) {
         if (share.withdrawn) {
             deck.withdrawn = share.withdrawn;
         }
+        if (sharedDeckService.isPinned(share)) {
+            deck.pinnedUntil = share.pinnedUntil;
+        }
         if (share.copiedFrom?.username) {
             deck.basedOn = share.copiedFrom.username;
         }
@@ -245,6 +248,18 @@ module.exports.init = function (server, options = {}) {
         })
     );
 
+    // The snapshots in order (SharedDeckService.rank), as everyone sees them and with their counts
+    async function rankPublished(shares, sort) {
+        const [users, likes] = await Promise.all([
+            publishedDecks.findUsers(shares),
+            likeService.count(shares.map((share) => share.deckId))
+        ]);
+
+        return SharedDeckService.rank(shares, users, likes, sort, Date.now()).map(
+            ({ share, ...counts }) => ({ ...publicShare(share), ...counts })
+        );
+    }
+
     // The published decks, for anyone: no login needed. Each deck's latest published snapshot.
     server.get(
         '/api/published-decks',
@@ -263,19 +278,84 @@ module.exports.init = function (server, options = {}) {
                     (!name || share.name?.toLowerCase().includes(name)) &&
                     PublishedDeckService.restrictedNames(share, cards).length === 0
             );
-            const [users, likes] = await Promise.all([
-                publishedDecks.findUsers(listed),
-                likeService.count(listed.map((share) => share.deckId))
-            ]);
-            const ranked = SharedDeckService.rank(listed, users, likes, sort, Date.now());
+            const ranked = await rankPublished(listed, sort);
 
             res.send({
                 success: true,
                 numDecks: ranked.length,
-                decks: ranked
-                    .slice((page - 1) * pageSize, page * pageSize)
-                    .map(({ share, ...counts }) => ({ ...publicShare(share), ...counts }))
+                decks: ranked.slice((page - 1) * pageSize, page * pageSize)
             });
+        })
+    );
+
+    // The published deck on the home screen, for anyone: the pinned one, or else the most popular.
+    // There is no deck in the response if none is published.
+    server.get(
+        '/api/trending-deck',
+        wrapAsync(async function (req, res) {
+            const cards = (await cardService.getAllCards()) || {};
+            const isReleased = (share) =>
+                PublishedDeckService.restrictedNames(share, cards).length === 0;
+            const pinned = await sharedDeckService.findPinned();
+            const shares =
+                pinned && isReleased(pinned)
+                    ? [pinned]
+                    : (await sharedDeckService.findListed()).filter(isReleased);
+            const [deck] = await rankPublished(shares, 'popular');
+
+            res.send({ success: true, deck });
+        })
+    );
+
+    // Finds the snapshot for the pin routes, or else sends the error response
+    async function getPinnable(req, res) {
+        if (!req.user.permissions || !req.user.permissions.canVerifyDecks) {
+            res.status(403).send({ success: false, message: 'Forbidden' });
+            return;
+        }
+
+        const share = await sharedDeckService.getByShareId(req.params.shareId);
+        if (!share?.published || share.withdrawn) {
+            res.status(404).send({ success: false, message: 'No such published deck' });
+            return;
+        }
+
+        return share;
+    }
+
+    // Puts a published deck on the home screen for a week: for deck managers
+    server.put(
+        '/api/published-decks/:shareId/pin',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await getPinnable(req, res);
+            if (!share) {
+                return;
+            }
+
+            const pinnedUntil = await sharedDeckService.pin(share.shareId);
+            logger.info(
+                `${req.user.username} pinned the published deck ${share.name} of ${share.username}`
+            );
+            res.send({ success: true, shareId: share.shareId, pinnedUntil });
+        })
+    );
+
+    // Takes it off again before the week is up
+    server.delete(
+        '/api/published-decks/:shareId/pin',
+        passport.authenticate('jwt', { session: false }),
+        wrapAsync(async function (req, res) {
+            const share = await getPinnable(req, res);
+            if (!share) {
+                return;
+            }
+
+            await sharedDeckService.unpin(share.shareId);
+            logger.info(
+                `${req.user.username} unpinned the published deck ${share.name} of ${share.username}`
+            );
+            res.send({ success: true, shareId: share.shareId });
         })
     );
 
@@ -384,12 +464,12 @@ module.exports.init = function (server, options = {}) {
         })
     );
 
-    // Removes a published deck for everyone, every version of it: for moderators
+    // Removes a published deck for everyone, every version of it: for deck managers
     server.delete(
         '/api/published-decks/:shareId',
         passport.authenticate('jwt', { session: false }),
         wrapAsync(async function (req, res) {
-            if (!req.user.permissions || !req.user.permissions.canManageUsers) {
+            if (!req.user.permissions || !req.user.permissions.canVerifyDecks) {
                 return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 

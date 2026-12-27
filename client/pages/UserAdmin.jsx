@@ -41,7 +41,7 @@ const permissions = [
     { name: 'canManageGames', label: 'Games Manager' },
     { name: 'canManageNodes', label: 'Node Manager' },
     { name: 'canModerateChat', label: 'Chat Moderator' },
-    { name: 'canVerifyDecks', label: 'Deck Verifier' },
+    { name: 'canVerifyDecks', label: 'Deck Manager' },
     { name: 'canManageBanlist', label: 'Banlist Manager' },
     { name: 'canManageTournaments', label: 'Tournaments Manager' },
     { name: 'isAdmin', label: 'Site Admin' },

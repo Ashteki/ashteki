@@ -20,6 +20,8 @@ function matches(doc, query) {
             switch (operator) {
                 case '$exists':
                     return (value !== undefined) === operand;
+                case '$gt':
+                    return value > operand;
                 case '$ne':
                     return value !== operand;
                 case '$in':
@@ -603,7 +605,7 @@ describe('published decks', function () {
                 'DELETE /api/published-decks/:shareId',
                 'mod',
                 { shareId: this.shareId },
-                { permissions: { canManageUsers: true } }
+                { permissions: { canVerifyDecks: true } }
             );
 
             expect(this.likeDocs.docs).toEqual([]);
@@ -614,6 +616,100 @@ describe('published decks', function () {
             this.cards['final-cry'].restricted = true;
 
             expect(await this.likedBy('a')).toEqual([]);
+        });
+    });
+
+    describe('the home screen deck', function () {
+        beforeEach(async function () {
+            this.popular = await this.addPublished(makeDeck('popular'));
+            this.other = await this.addPublished(makeDeck('other'));
+            await this.copy(this.popular, 'a');
+            this.pin = (shareId, method = 'PUT', permissions = { canVerifyDecks: true }) =>
+                this.call(
+                    `${method} /api/published-decks/:shareId/pin`,
+                    'manager',
+                    { shareId },
+                    { permissions }
+                );
+            this.trending = async () => (await this.call('GET /api/trending-deck')).body.deck;
+        });
+
+        it('is the most popular one when none is pinned', async function () {
+            const deck = await this.trending();
+
+            expect([deck.shareId, deck.players]).toEqual([this.popular, 1]);
+            expect(deck.pinnedUntil).toBeUndefined();
+            expect(deck.deckId).toBeUndefined();
+        });
+
+        it('is missing when no deck is published', async function () {
+            this.sharedDocs.docs.length = 0;
+
+            expect(await this.trending()).toBeUndefined();
+        });
+
+        it('is the pinned one for a week', async function () {
+            const { body } = await this.pin(this.other);
+            const pinned = this.time;
+            expect(body.pinnedUntil.getTime()).toBe(pinned + 7 * day);
+
+            this.time = pinned + 7 * day - 60 * 1000;
+            const deck = await this.trending();
+            expect(deck.shareId).toBe(this.other);
+            expect(deck.pinnedUntil).toEqual(body.pinnedUntil);
+            expect((await this.view(this.other)).body.deck.pinnedUntil).toEqual(body.pinnedUntil);
+
+            this.time = pinned + 7 * day;
+            expect((await this.trending()).shareId).toBe(this.popular);
+            expect((await this.view(this.other)).body.deck.pinnedUntil).toBeUndefined();
+        });
+
+        it('leaves the order of the published decks alone', async function () {
+            await this.pin(this.other);
+
+            expect(await this.listedIds()).toEqual([this.popular, this.other]);
+        });
+
+        it('is the last one pinned, and unpinning does not bring back the one before', async function () {
+            const third = await this.addPublished(makeDeck('third'));
+            await this.pin(this.other);
+            await this.pin(third);
+            expect((await this.trending()).shareId).toBe(third);
+
+            await this.pin(third, 'DELETE');
+            expect((await this.trending()).shareId).toBe(this.popular);
+        });
+
+        it('is not a pinned deck that is withdrawn, even if published again', async function () {
+            await this.copy(this.other, 'a');
+            await this.pin(this.other);
+            await this.remove(this.other);
+            await this.copy(this.popular, 'b');
+            expect((await this.trending()).shareId).toBe(this.popular);
+
+            await this.publish(this.other);
+            expect((await this.trending()).shareId).toBe(this.popular);
+        });
+
+        it('is not a pinned deck with restricted cards', async function () {
+            const restricted = await this.addPublished(
+                makeDeck('restricted', { phoenixborn: [{ id: 'aradel-summergaard', count: 1 }] })
+            );
+            await this.pin(restricted);
+            this.cards['aradel-summergaard'].restricted = true;
+
+            expect((await this.trending()).shareId).toBe(this.popular);
+        });
+
+        it('can only be pinned by a deck manager, and must be published', async function () {
+            const link = await this.addDeck(makeDeck('link'));
+
+            expect((await this.pin(this.other, 'PUT', {})).status).toBe(403);
+            expect((await this.pin(link)).status).toBe(404);
+            expect((await this.pin('nope')).status).toBe(404);
+            await this.pin(this.other);
+            expect((await this.pin(this.other, 'DELETE', {})).status).toBe(403);
+            expect((await this.trending()).shareId).toBe(this.other);
         });
     });
 
@@ -631,12 +727,12 @@ describe('published decks', function () {
         });
 
         it('removes a deck for everyone, copied or not', async function () {
-            expect((await this.moderate({ canManageUsers: true })).body.success).toBe(true);
+            expect((await this.moderate({ canVerifyDecks: true })).body.success).toBe(true);
             expect((await this.view(this.shareId, 'copier')).status).toBe(404);
         });
 
         it('needs the permission', async function () {
-            expect((await this.moderate({})).status).toBe(403);
+            expect((await this.moderate({ canManageUsers: true })).status).toBe(403);
             expect((await this.list()).numDecks).toBe(1);
         });
     });

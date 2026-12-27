@@ -281,6 +281,34 @@ export function loadPublishedDecks(options) {
     };
 }
 
+// The published deck for the home screen: the pinned one, or else the most popular
+export function loadTrendingDeck() {
+    return {
+        types: [Decks.RequestTrendingDeck, Decks.TrendingDeckReceived],
+        skipAuth: true,
+        APIParams: { url: '/api/trending-deck', cache: false }
+    };
+}
+
+// For deck managers: puts a published deck on the home screen for a week, responding with { pinnedUntil }
+export function pinDeck(shareId) {
+    return {
+        types: [Decks.PinDeck, Decks.DeckPinned],
+        APIParams: { url: pinUrl(shareId), type: 'PUT' }
+    };
+}
+
+export function unpinDeck(shareId) {
+    return {
+        types: [Decks.UnpinDeck, Decks.DeckUnpinned],
+        APIParams: { url: pinUrl(shareId), type: 'DELETE' }
+    };
+}
+
+function pinUrl(shareId) {
+    return `/api/published-decks/${encodeURIComponent(shareId)}/pin`;
+}
+
 // The user's like of a published deck. These three respond with { canLike, liked, likes }.
 export function loadDeckLike(shareId) {
     return {
@@ -315,7 +343,7 @@ export function loadLikedDecks() {
     };
 }
 
-// For moderators: removes a published deck for everyone
+// For deck managers: removes a published deck for everyone
 export function removePublishedDeck(shareId) {
     return {
         types: [Decks.RemovePublishedDeck, Decks.PublishedDeckRemoved],
