@@ -2,12 +2,15 @@ import React, { useState, useRef } from 'react';
 import { Form, Button, Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { Formik } from 'formik';
 import { useSelector } from 'react-redux';
+import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
 import * as yup from 'yup';
+import 'react-tabs/style/react-tabs.css';
 import Panel from '../Site/Panel';
 
 import ProfileMain, { EloContext } from './ProfileMain';
 import ProfileBackground from './ProfileBackground';
 import InGameSettings from './InGameSettings';
+import LayoutSettings from './LayoutSettings';
 import ProfileCardSize from './ProfileCardSize';
 import BlankBg from '../../assets/img/bgs/blank.png';
 const AshesRebornBg = new URL('../../assets/img/bgs/lobby_screen_ascendancy.jpg', import.meta.url)
@@ -85,6 +88,9 @@ const initialValues = {
     }
 };
 
+// The tab with the fields that are validated (see the schema below)
+const ACCOUNT_TAB = 0;
+
 /**
  * @param {ProfileProps} props
  */
@@ -94,7 +100,8 @@ const Profile = ({ onSubmit, isLoading }) => {
     const [localBackground, setBackground] = useState(user?.settings.background);
     const [localCardSize, setCardSize] = useState(user?.settings.cardSize);
     const [customBg, setCustomBg] = useState(null);
-    const topRowRef = useRef(null);
+    const [tabIndex, setTabIndex] = useState(ACCOUNT_TAB);
+    const topRef = useRef(null);
     const [bluffTimer, setBluffTimer] = useState(user?.settings.optionSettings.bluffTimer || 0);
     let defaultAlertTimer = 5;
     if (user?.settings.optionSettings.alertTimer !== null) {
@@ -118,7 +125,14 @@ const Profile = ({ onSubmit, isLoading }) => {
     initialValues.email = user.email;
     initialValues.username = user.username;
     if (user?.settings?.optionSettings) {
-        initialValues.gameOptions = user.settings.optionSettings;
+        // The server has no defaults for these three, and Formik can't change a switch whose value
+        // is undefined
+        initialValues.gameOptions = {
+            noAttackAlerts: false,
+            dontIceTrapOwnUnits: false,
+            allowEthersightOwnDice: false,
+            ...user.settings.optionSettings
+        };
     }
 
     const handleEloChange = (event) => {
@@ -198,20 +212,37 @@ const Profile = ({ onSubmit, isLoading }) => {
 
                 onSubmit(submitValues);
 
-                topRowRef?.current?.scrollIntoView(false);
+                topRef?.current?.scrollIntoView(false);
             }}
             initialValues={initialValues}
         >
             {(formProps) => (
                 <Form
                     className='profile-form'
-                    onSubmit={(event) => {
+                    onSubmit={async (event) => {
                         event.preventDefault();
                         formProps.handleSubmit(event);
+
+                        // the errors may be on a tab that isn't showing
+                        const errors = await formProps.validateForm();
+                        if (Object.keys(errors).length > 0) {
+                            setTabIndex(ACCOUNT_TAB);
+                        }
                     }}
                 >
-                    <Row ref={topRowRef}>
-                        <Col sm='12'>
+                    <div ref={topRef} />
+                    {/* every tab stays rendered, so unsaved changes survive switching tabs */}
+                    <Tabs
+                        selectedIndex={tabIndex}
+                        onSelect={(index) => setTabIndex(index)}
+                        forceRenderTabPanel
+                    >
+                        <TabList>
+                            <Tab>Account</Tab>
+                            <Tab>Appearance</Tab>
+                            <Tab>Behaviour</Tab>
+                        </TabList>
+                        <TabPanel>
                             <EloContext.Provider value={eloOptOut}>
                                 <ProfileMain
                                     formProps={formProps}
@@ -219,10 +250,8 @@ const Profile = ({ onSubmit, isLoading }) => {
                                     handleEloChange={handleEloChange}
                                 />
                             </EloContext.Provider>
-                        </Col>
-                    </Row>
-                    <Row>
-                        <Col sm='12'>
+                        </TabPanel>
+                        <TabPanel>
                             <ProfileBackground
                                 backgrounds={backgrounds}
                                 selectedBackground={localBackground || user.settings.background}
@@ -237,41 +266,50 @@ const Profile = ({ onSubmit, isLoading }) => {
                                     setBackground(name);
                                 }}
                             />
-                        </Col>
-                    </Row>
-                    <Row>
-                        <Col sm='6'>
-                            <ProfileCardSize
-                                selectedCardSize={localCardSize || user.settings.cardSize}
-                                onCardSizeSelected={(name) => setCardSize(name)}
-                            />
-                            <Panel title='Bluff timer'>
-                                <Form.Range
-                                    min='0'
-                                    max='10'
-                                    tooltip='on'
-                                    value={bluffTimer}
-                                    onChange={(event) => setBluffTimer(event.target.value)}
-                                />
-                                <br />
-                                {bluffTimer} seconds
-                            </Panel>
-                        </Col>
-                        <Col sm='6'>
-                            <InGameSettings formProps={formProps} user={user} />
-                            <Panel title='Alert timer'>
-                                <Form.Range
-                                    min='0'
-                                    max='10'
-                                    tooltip='on'
-                                    value={alertTimer}
-                                    onChange={(event) => setAlertTimer(event.target.value)}
-                                />
-                                <br />
-                                {alertTimer} seconds
-                            </Panel>{' '}
-                        </Col>
-                    </Row>
+                            <Row>
+                                <Col sm='6'>
+                                    <ProfileCardSize
+                                        selectedCardSize={localCardSize || user.settings.cardSize}
+                                        onCardSizeSelected={(name) => setCardSize(name)}
+                                    />
+                                </Col>
+                                <Col sm='6'>
+                                    <LayoutSettings formProps={formProps} />
+                                </Col>
+                            </Row>
+                        </TabPanel>
+                        <TabPanel>
+                            <Row>
+                                <Col sm='6'>
+                                    <InGameSettings formProps={formProps} />
+                                </Col>
+                                <Col sm='6'>
+                                    <Panel title='Bluff timer'>
+                                        <Form.Range
+                                            min='0'
+                                            max='10'
+                                            tooltip='on'
+                                            value={bluffTimer}
+                                            onChange={(event) => setBluffTimer(event.target.value)}
+                                        />
+                                        <br />
+                                        {bluffTimer} seconds
+                                    </Panel>
+                                    <Panel title='Alert timer'>
+                                        <Form.Range
+                                            min='0'
+                                            max='10'
+                                            tooltip='on'
+                                            value={alertTimer}
+                                            onChange={(event) => setAlertTimer(event.target.value)}
+                                        />
+                                        <br />
+                                        {alertTimer} seconds
+                                    </Panel>
+                                </Col>
+                            </Row>
+                        </TabPanel>
+                    </Tabs>
                     <div className='text-center profile-submit'>
                         <Button variant='primary' type='submit' disabled={isLoading}>
                             {isLoading ? (

@@ -9,8 +9,14 @@
 .profile-submit {
     position: sticky;
     bottom: 10px;
-    background-color: $primary;
+    margin-top: 12px;
     z-index: $layer-top;
+    // only the button takes clicks, not the strip either side of it
+    pointer-events: none;
+
+    .btn {
+        pointer-events: auto;
+    }
 }
 
 .profile-form {
