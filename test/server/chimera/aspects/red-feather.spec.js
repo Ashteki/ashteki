@@ -43,5 +43,7 @@ describe('Red Feather alteration', function () {
 
         expect(this.game.round).toBe(2);
         expect(this.coalRoarkwin.damage).toBe(7);
+        const log = this.game.getPlainTextLog();
+        expect(log.match(/ to place 1 wound/g).length).toBe(7); // one line each
     });
 });

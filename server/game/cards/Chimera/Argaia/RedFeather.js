@@ -16,8 +16,7 @@ class RedFeather extends Card {
                     target: {
                         autoTarget: (context) => context.player.opponent.phoenixborn,
                         gameAction: ability.actions.addDamageToken({
-                            amount: 1,
-                            showMessage: true
+                            amount: 1
                         })
                     }
                 })

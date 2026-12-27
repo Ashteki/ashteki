@@ -15,7 +15,7 @@ class AffrontToThePhoenix extends AspectCard {
                 player: 'opponent',
                 toSelect: 'die',
                 owner: 'opponent',
-                gameAction: ability.actions.removeDieFromGame({ showMessage: true })
+                gameAction: ability.actions.removeDieFromGame()
             }
         });
     }

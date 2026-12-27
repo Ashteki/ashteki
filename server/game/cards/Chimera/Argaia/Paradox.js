@@ -5,7 +5,6 @@ class Paradox extends AspectCard {
         super.setupCardAbilities(ability);
 
         this.statusAbility({
-            title: 'Paradox',
             log: 'each',
             gameAction: ability.actions.discardFromTopCards((context) => ({
                 target: context.player.opponent,

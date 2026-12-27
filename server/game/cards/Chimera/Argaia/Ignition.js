@@ -6,7 +6,6 @@ class Ignition extends AspectCard {
         super.setupCardAbilities(ability);
 
         this.statusAbility({
-            title: 'Ignition',
             log: 'each',
             target: {
                 mode: 'auto',
