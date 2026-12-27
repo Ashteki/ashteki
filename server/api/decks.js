@@ -1,5 +1,6 @@
 const passport = require('passport');
 
+const optionalLogin = require('./optionalLogin');
 const ConfigService = require('../services/ConfigService');
 const AshesDeckService = require('../services/AshesDeckService.js');
 const { wrapAsync } = require('../util.js');
@@ -15,13 +16,6 @@ const publishedSorts = ['popular', 'alltime', 'liked', 'newest'];
 const maxPageSize = 50;
 
 const sumCounts = (entries) => (entries || []).reduce((sum, entry) => sum + entry.count, 0);
-
-// For routes that don't need a login but do more for a logged-in user (req.user). A token that has
-// expired is still refused, so the client gets a new one.
-const optionalLogin = (req, res, next) =>
-    req.headers.authorization
-        ? passport.authenticate('jwt', { session: false })(req, res, next)
-        : next();
 
 const defaultDeckService = new AshesDeckService(configService);
 const defaultGameService = new AshesGameService(configService);

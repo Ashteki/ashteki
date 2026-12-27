@@ -1,0 +1,105 @@
+.events-page {
+    .event-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 12px 0;
+    }
+
+    .event-description {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-width: 48rem;
+    }
+
+    .event-facts {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 4px 16px;
+        margin: 12px 0;
+
+        dt,
+        dd {
+            margin: 0;
+        }
+
+        dt {
+            opacity: 0.75;
+            font-weight: normal;
+        }
+
+        dd {
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .event-note {
+        font-size: 0.85rem;
+        opacity: 0.75;
+    }
+
+    .event-me {
+        padding: 12px;
+        margin: 12px 0;
+        border: 1px solid #2a55b7;
+        border-radius: 4px;
+    }
+
+    // usernames have no spaces to wrap at
+    td {
+        overflow-wrap: anywhere;
+    }
+
+    h2,
+    h3 {
+        font-size: 1.2rem;
+        margin: 20px 0 8px;
+    }
+
+    .event-form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 12px 16px;
+        max-width: 56rem;
+
+        // over the one for every select, which makes it as wide as its longest choice
+        select {
+            width: 100% !important;
+        }
+
+        .wide {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .event-standings {
+        columns: 14rem;
+        max-height: 16rem;
+        overflow-y: auto;
+        margin: 8px 0;
+
+        label {
+            display: block;
+        }
+    }
+
+    @media screen and (max-width: 576px) {
+        .event-facts {
+            grid-template-columns: 1fr;
+            gap: 0;
+
+            dd {
+                margin-bottom: 8px;
+            }
+        }
+
+        .table {
+            font-size: 0.85rem;
+
+            > :not(caption) > * > * {
+                padding: 0.3rem;
+            }
+        }
+    }
+}

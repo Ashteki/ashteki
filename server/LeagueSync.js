@@ -103,8 +103,22 @@ class LeagueSync {
 
         const users = new Map();
         let count = 0;
-        for (const player of await this.eventService.findLeaguePlayers()) {
+        const players = await this.eventService.findLeaguePlayers();
+        // an organiser's links hold for a new year's event too
+        const byOrganiser = new Map(
+            players
+                .filter(({ linkedBy }) => linkedBy === 'organiser')
+                .map((player) => [player.discordName, player])
+        );
+        for (const player of players) {
             const name = links.get(player.discordName);
+            const known = byOrganiser.get(player.discordName);
+            if (!name && !player.username && known) {
+                const user = { _id: known.userId, username: known.username };
+                await this.eventService.setPlayerUser(player._id, user, 'organiser');
+                count++;
+            }
+
             if (!name || (player.linkedBy === 'link' && sameName(player.username, name))) {
                 continue;
             }

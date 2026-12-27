@@ -118,6 +118,19 @@ describe('keeping the leagues up to date', function () {
         expect(this.players[0]).toEqual(player('Al', 'dan', 'link'));
     });
 
+    it("keeps an organiser's link for a new year's event, unless the bot has one", async function () {
+        const links = [
+            { ...player('Cy', 'cyril', 'organiser'), userId: 'id-cyril' },
+            { ...player('Al', 'dan', 'organiser'), userId: 'id-dan' }
+        ];
+        links.forEach((link) => (link._id += ' 2026'));
+        this.players.push(...links);
+        await this.sync.run();
+
+        expect(this.players[2]).toEqual(player('Cy', 'cyril', 'organiser'));
+        expect(this.usernames()).toEqual(['alice', undefined, 'cyril', 'cyril', 'alice']);
+    });
+
     it('records the results of games it missed, and who their players must be', async function () {
         // Bob is known by playing Alice, and then Cyril by playing Bob
         this.games = [

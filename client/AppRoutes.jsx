@@ -27,7 +27,10 @@ import GameBoard from './Components/GameBoard/GameBoard.jsx';
 import FAQ from './pages/faq';
 import CardsPage from './pages/CardsPage';
 import Results from './pages/Results';
+import EventPage from './pages/EventPage';
+import Events from './pages/Events';
 import LeaguePage from './pages/LeaguePage';
+import ManageEvent, { NewEvent } from './pages/ManageEvent';
 import TaggedGames from './pages/admin/TaggedGames';
 import UserAltAdmin from './pages/UserAltAdmin';
 import CardStatsAdmin from './pages/CardStatsAdmin';
@@ -116,6 +119,13 @@ const AppRoutes = ({ currentGame, user }) => {
                 element={requirePermission('isSupporter', <ChimeraPage />)}
             />
 
+            <Route path='/events' element={<Events />} />
+            <Route
+                path='/events/new'
+                element={requirePermission('canManageTournaments', <NewEvent />)}
+            />
+            <Route path='/events/:slug' element={<EventPage />} />
+            <Route path='/events/:slug/manage' element={<ManageEvent />} />
             <Route path='/faq' element={<FAQ />} />
             <Route path='/forgot' element={<ForgotPassword />} />
             <Route path='/games/report' element={<GameReport gameId={getParam('gameId')} />} />

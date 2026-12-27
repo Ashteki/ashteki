@@ -86,25 +86,32 @@ const entriesOf = (list) =>
         return rest;
     });
 
+// A deck to keep: its list, without its description, as that is the player's own
+function deckList(deck) {
+    return {
+        name: deck.name,
+        phoenixborn: entriesOf(deck.phoenixborn),
+        cards: entriesOf(deck.cards),
+        conjurations: entriesOf(deck.conjurations),
+        dicepool: entriesOf(deck.dicepool)
+    };
+}
+
 /**
  * The decks a game starts with, for its record: the players can edit or delete theirs afterwards.
- * Without a deck's description, as that is the player's own.
  * @param {import('./pendinggame')} game
  */
 function deckRecords(game) {
     return Object.values(game.getPlayers()).map(({ name, deck }) => ({
         player: name,
         deckid: deck._id,
-        name: deck.name,
-        phoenixborn: entriesOf(deck.phoenixborn),
-        cards: entriesOf(deck.cards),
-        conjurations: entriesOf(deck.conjurations),
-        dicepool: entriesOf(deck.dicepool)
+        ...deckList(deck)
     }));
 }
 
 module.exports = {
     Leagues,
+    deckList,
     deckRecords,
     isInPairing,
     isLeagueGame,

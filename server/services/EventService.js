@@ -7,13 +7,15 @@ const Bye = 'BYE';
 const PlayableRounds = 2;
 
 /**
- * Events: the leagues' seasons, and later the tournaments (docs/tournaments-plan.md). They are
+ * Events: the leagues' seasons and the tournaments (docs/tournaments-plan.md). They are
  * the permanent record, so nothing here deletes.
  *
- * - events: { slug, kind: 'league', tag, year, name, status, rounds: [{ id, pairedAt }] }
+ * - events: { slug, kind: 'league', tag, year, name, status, rounds: [{ id, pairedAt }] }, or of kind
+ *   'tournament', which TournamentService looks after
  * - eventPlayers: { eventId, key, discordName, userId, username, linkedBy, status }, one for each
  *   player in an event. key is what makes them one player. linkedBy says how the user is known:
- *   'link' for the Discord bot's !link, 'game' for having played one of the player's matches.
+ *   'link' for the Discord bot's !link, 'organiser' for an organiser's on the league's page, 'game'
+ *   for having played one of the player's matches.
  * - eventMatches: { eventId, roundId, pairedAt, table, pairingId, players: [{ playerId }], bye,
  *   result }, one for each pairing. A game's pairing.id is its match's pairingId.
  */
@@ -141,6 +143,16 @@ class EventService {
         );
     }
 
+    // The tournaments that are for the players of a league's event, such as phx-2027
+    findTournamentsOf(league) {
+        return this.events
+            .find(
+                { kind: 'tournament', league, status: { $nin: ['draft', 'cancelled'] } },
+                { projection: { _id: 0, slug: 1, name: 1 } }
+            )
+            .toArray();
+    }
+
     // The players of every league
     async findLeaguePlayers() {
         const events = await this.events
@@ -154,7 +166,44 @@ class EventService {
         return this.players.find({ _id: { $in: ids } }).toArray();
     }
 
-    // Says which user a player is. linkedBy is 'link' or 'game'
+    /**
+     * A league's Discord names that the bot has no link for, those of unknown users first
+     * @returns {Promise<{ discordName: string, username?: string }[]>}
+     */
+    async findNamesToLink(tag) {
+        const events = await this.findLeagueEvents(tag);
+        const players = await this.players
+            .find({ eventId: { $in: events.map((event) => event._id) }, linkedBy: { $ne: 'link' } })
+            .toArray();
+        const names = new Map();
+        for (const { discordName, username } of players) {
+            names.set(discordName, username || names.get(discordName));
+        }
+
+        return [...names]
+            .map(([discordName, username]) => ({ discordName, username }))
+            .sort(
+                (a, b) => !!a.username - !!b.username || a.discordName.localeCompare(b.discordName)
+            );
+    }
+
+    // Says which user a Discord name is, in every league event. The bot's own links stay.
+    async linkName(discordName, user) {
+        const { matchedCount } = await this.players.updateMany(
+            { discordName, linkedBy: { $ne: 'link' } },
+            {
+                $set: {
+                    userId: String(user._id),
+                    username: user.username,
+                    linkedBy: 'organiser'
+                }
+            }
+        );
+
+        return matchedCount > 0;
+    }
+
+    // Says which user a player is. linkedBy is 'link', 'organiser' or 'game'
     setPlayerUser(playerId, user, linkedBy) {
         return this.players.updateOne(
             { _id: playerId },
@@ -196,7 +245,9 @@ class EventService {
             ashtekiP1: first?.username,
             ashtekiP2: second?.username,
             // whether it's certain who both players are, so no one else may take a seat
-            reserved: !match.bye && first?.linkedBy === 'link' && second?.linkedBy === 'link',
+            reserved:
+                !match.bye &&
+                [first, second].every((player) => ['link', 'organiser'].includes(player?.linkedBy)),
             bye: match.bye,
             played: !!match.result,
             result: match.result

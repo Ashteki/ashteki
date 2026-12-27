@@ -58,7 +58,16 @@ if (process.argv[3] !== '') {
             )
         )
         .then((result) => console.log(result))
-        // the leagues' records
+        // the leagues' and tournaments' records
+        .then(() =>
+            db
+                .collection('events')
+                .updateMany(
+                    { 'organisers.username': oldName },
+                    { $set: { 'organisers.$.username': newName } }
+                )
+        )
+        .then((result) => console.log(result))
         .then(() =>
             db
                 .collection('eventPlayers')

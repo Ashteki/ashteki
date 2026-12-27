@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ButtonGroup } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
 import classNames from 'classnames';
 import dayjs from 'dayjs';
 
 import AlertPanel from '../Components/Site/AlertPanel';
-import { loadGameReplay, loadLeaguePage } from '../redux/actions';
-import './Decks.scss';
+import DecksModal from '../Components/Events/DecksModal';
+import EventSections from '../Components/Events/EventSections';
+import LeagueNames from '../Components/Events/LeagueNames';
+import { loadGameRecord, loadGameReplay, loadLeaguePage } from '../redux/actions';
 import './LeaguePage.scss';
 
 // how many games the list shows to begin with, and adds each time
@@ -35,23 +36,51 @@ const PlayerName = ({ player, isWinner }) => {
     );
 };
 
+const GameDecks = ({ game }) => {
+    const dispatch = useDispatch();
+    const [shown, setShown] = useState(false);
+    const [decks, setDecks] = useState();
+
+    const handleShow = async () => {
+        setShown(true);
+        const response = await dispatch(loadGameRecord(game.gameId));
+        setDecks(response?.game?.decks || []);
+    };
+
+    return (
+        <>
+            <button type='button' className='league-decks' onClick={handleShow}>
+                Decks
+            </button>
+            {shown && (
+                <DecksModal
+                    title={game.players.map(({ name }) => name).join(' and ')}
+                    decks={decks}
+                    onClose={() => setShown(false)}
+                />
+            )}
+        </>
+    );
+};
+
 const GameLinks = ({ game }) => {
     const dispatch = useDispatch();
     const user = useSelector((state) => state.account.user);
 
-    if (!game.hasReplay) {
-        return <span className='league-none'>No replay</span>;
-    }
-
     return (
         <div className='league-links'>
             {/* the home screen shows the replay once it has loaded, on a board that needs a login */}
-            {user && (
+            {user && game.hasReplay && (
                 <Link to='/' onClick={() => dispatch(loadGameReplay(game.gameId))}>
                     Replay
                 </Link>
             )}
-            <Link to={`/games/report?gameId=${encodeURIComponent(game.gameId)}`}>Report</Link>
+            {game.hasReplay ? (
+                <Link to={`/games/report?gameId=${encodeURIComponent(game.gameId)}`}>Report</Link>
+            ) : (
+                <span className='league-none'>No replay</span>
+            )}
+            {game.hasDecks && <GameDecks game={game} />}
         </div>
     );
 };
@@ -206,6 +235,7 @@ const LeaguePage = () => {
     const months = searchParams.get('months');
     const [league, setLeague] = useState();
     const [failed, setFailed] = useState(false);
+    const canLink = useSelector((state) => !!state.account.user?.permissions?.canManageTournaments);
 
     useEffect(() => {
         let current = true;
@@ -232,14 +262,7 @@ const LeaguePage = () => {
     return (
         <div className='full-height'>
             <div className='lobby-card league-page'>
-                <ButtonGroup as='nav' className='decks-sections' aria-label='Leagues'>
-                    <NavLink className='btn btn-primary' to='/leagues/phx'>
-                        Phoenix League
-                    </NavLink>
-                    <NavLink className='btn btn-primary' to='/leagues/ffl'>
-                        First Five League
-                    </NavLink>
-                </ButtonGroup>
+                <EventSections />
                 {failed && <AlertPanel type='danger' message='This league could not be loaded.' />}
                 {!failed && !isLoaded && <div>Loading league...</div>}
                 {!failed && isLoaded && (
@@ -271,11 +294,23 @@ const LeaguePage = () => {
                                 ))}
                             </select>
                         )}
+                        {league.tournaments.length > 0 && (
+                            <p>
+                                Tournaments for its players:{' '}
+                                {league.tournaments.map(({ slug, name }, i) => (
+                                    <React.Fragment key={slug}>
+                                        {i > 0 && ', '}
+                                        <Link to={`/events/${slug}`}>{name}</Link>
+                                    </React.Fragment>
+                                ))}
+                            </p>
+                        )}
                         <Tabs>
                             <TabList>
                                 <Tab>Rounds</Tab>
                                 <Tab>Games</Tab>
                                 <Tab>Standings</Tab>
+                                {canLink && <Tab>Names</Tab>}
                             </TabList>
                             <TabPanel>
                                 <Rounds
@@ -290,6 +325,11 @@ const LeaguePage = () => {
                             <TabPanel>
                                 <Standings standings={league.standings} />
                             </TabPanel>
+                            {canLink && (
+                                <TabPanel>
+                                    <LeagueNames tag={tag} />
+                                </TabPanel>
+                            )}
                         </Tabs>
                     </>
                 )}

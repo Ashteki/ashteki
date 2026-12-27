@@ -1,0 +1,64 @@
+const eventUrl = (slug, path = '') => `/api/events/${encodeURIComponent(slug)}${path}`;
+
+// Anyone can see the tournaments; asUser sends the login, for what that shows more of
+export function loadEvents(asUser) {
+    return {
+        types: ['REQUEST_EVENTS', 'RECEIVE_EVENTS'],
+        skipAuth: !asUser,
+        APIParams: { url: '/api/events', cache: false }
+    };
+}
+
+export function loadEvent(slug, asUser) {
+    return {
+        types: ['REQUEST_EVENT', 'RECEIVE_EVENT'],
+        skipAuth: !asUser,
+        APIParams: { url: eventUrl(slug), cache: false }
+    };
+}
+
+// A change to a tournament, or creating one. When it is refused, state.api.CHANGE_EVENT.message
+// says why (useEventChange shows it).
+function changeEvent(url, type, data) {
+    return {
+        types: ['CHANGE_EVENT', 'EVENT_CHANGED'],
+        APIParams: { url, type, ...(data && { data: JSON.stringify(data) }) }
+    };
+}
+
+export const createEvent = (settings) => changeEvent('/api/events', 'POST', settings);
+export const saveEvent = (slug, settings) => changeEvent(eventUrl(slug), 'PUT', settings);
+export const setEventStatus = (slug, action) =>
+    changeEvent(eventUrl(slug, '/status'), 'POST', { action });
+export const addOrganiser = (slug, username) =>
+    changeEvent(eventUrl(slug, '/organisers'), 'POST', { username });
+export const removeOrganiser = (slug, username) =>
+    changeEvent(eventUrl(slug, `/organisers/${encodeURIComponent(username)}`), 'DELETE');
+export const addEventPlayers = (slug, usernames, invite) =>
+    changeEvent(eventUrl(slug, '/players'), 'POST', { usernames, invite });
+export const changeEventPlayer = (slug, username, action) =>
+    changeEvent(eventUrl(slug, `/players/${encodeURIComponent(username)}`), 'POST', { action });
+export const registerForEvent = (slug) => changeEvent(eventUrl(slug, '/register'), 'POST');
+export const withdrawFromEvent = (slug) => changeEvent(eventUrl(slug, '/withdraw'), 'POST');
+export const submitEventDeck = (slug, deck) =>
+    changeEvent(eventUrl(slug, '/deck'), 'PUT', { deckId: deck._id, isPrecon: !!deck.precon_id });
+
+// A league's Discord names that aren't linked to a user by the Discord bot, for an organiser
+export function loadLeagueNames(tag) {
+    return {
+        types: ['REQUEST_LEAGUE_NAMES', 'RECEIVE_LEAGUE_NAMES'],
+        APIParams: { url: `/api/leagues/${encodeURIComponent(tag)}/names`, cache: false }
+    };
+}
+
+export const linkLeagueName = (tag, discordName, username) =>
+    changeEvent(`/api/leagues/${encodeURIComponent(tag)}/names`, 'PUT', { discordName, username });
+
+// A game's record, with the decks of a league game that has finished
+export function loadGameRecord(gameId) {
+    return {
+        types: ['REQUEST_GAME_RECORD', 'RECEIVE_GAME_RECORD'],
+        skipAuth: true,
+        APIParams: { url: `/api/game/${encodeURIComponent(gameId)}`, cache: false }
+    };
+}

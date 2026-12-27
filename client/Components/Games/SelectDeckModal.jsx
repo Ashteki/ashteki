@@ -78,7 +78,9 @@ const SelectDeckModal = ({
     const [tagChoice, setTagChoice] = useState(savedTagChoice);
     const deckTags = useSelector((state) => state.cards.deckTags);
     const dispatch = useDispatch();
-    let showChooseForMe = true;
+    // a random deck, where the caller can make one
+    const chooseForMe = (deckSet) =>
+        onChooseForMe && <Button onClick={() => onChooseForMe(deckSet)}>Choose for me</Button>;
     // the chimera decks have the favourites switch, the others the tag chips
     const isChimeraList = newGameType === 'chimera' && !playerIsMe;
 
@@ -161,7 +163,7 @@ const SelectDeckModal = ({
                     {isSolo && playerIsMe && <Tab>One Collection Battlebox</Tab>}
                 </TabList>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(0)}>Choose for me</Button>
+                    {chooseForMe(0)}
                     <DeckFilter
                         onNameChange={onNameChange}
                         onPbChange={onPbChange}
@@ -178,28 +180,28 @@ const SelectDeckModal = ({
                     <LikedDeckList onDeckSelected={onPublishedSelected} />
                 </TabPanel>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(11)}>Choose for me</Button>
+                    {chooseForMe(11)}
                     <DeckList decks={ascendancyDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(1)}>Choose for me</Button>
+                    {chooseForMe(1)}
                     <DeckList decks={standaloneDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(6)}>Choose for me</Button>
+                    {chooseForMe(6)}
                     <DeckList decks={pveDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(2)}>Choose for me</Button>
+                    {chooseForMe(2)}
                     <DeckList decks={adventuringPartyDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(8)}>Choose for me</Button>
+                    {chooseForMe(8)}
                     <DeckList decks={dualDuelDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
                 {isSolo && playerIsMe && (
                     <TabPanel>
-                        <Button onClick={() => onChooseForMe(10)}>Choose for me</Button>
+                        {chooseForMe(10)}
                         <DeckList decks={oneCollectionDecks} onDeckSelected={onDeckSelected} />
                     </TabPanel>
                 )}
@@ -214,15 +216,15 @@ const SelectDeckModal = ({
                     <Tab>Red Rains Precons</Tab>
                 </TabList>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(11)}>Choose for me</Button>
+                    {chooseForMe(11)}
                     <DeckList decks={ascendancyDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(1)}>Choose for me</Button>
+                    {chooseForMe(1)}
                     <DeckList decks={standaloneDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
                 <TabPanel>
-                    <Button onClick={() => onChooseForMe(6)}>Choose for me</Button>
+                    {chooseForMe(6)}
                     <DeckList decks={pveDecks} onDeckSelected={onDeckSelected} />
                 </TabPanel>
             </Tabs>
@@ -254,7 +256,7 @@ const SelectDeckModal = ({
     } else if (isSolo && newGameType === 'dragonborn') {
         deckList = (
             <div>
-                {showChooseForMe && <Button onClick={() => onChooseForMe(7)}>Choose for me</Button>}
+                {chooseForMe(7)}
                 <DeckGrid decks={dragonbornDecks} onDeckSelected={onDeckSelected} />
             </div>
         );
@@ -283,9 +285,7 @@ const SelectDeckModal = ({
 
         deckList = (
             <div>
-                {showChooseForMe && (
-                    <Button onClick={() => onChooseForMe(setIndex)}>Choose for me</Button>
-                )}
+                {chooseForMe(setIndex)}
                 <DeckGrid decks={decks} onDeckSelected={onDeckSelected} />
             </div>
         );

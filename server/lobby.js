@@ -23,6 +23,7 @@ const { sortBy } = require('./Array');
 const DummyUser = require('./models/DummyUser.js');
 const { chooseProfile } = require('./game/solo/BotProfile');
 const { botAccessLevel, canPlayBot } = require('./botAccess');
+const deckStatus = require('./deckStatus');
 const { isInPairing, leagueGameDetails } = require('./leagueGames');
 
 // how long a player who loses the lobby connection keeps their seat in a game that has not started
@@ -1071,88 +1072,7 @@ class Lobby {
             throw new Error(`${user.username} cannot play deck ${deckId}`);
         }
 
-        // add drawdeck card prototypes to deckdata cardcount
-        for (let card of deck.cards) {
-            card.card = cards[card.id];
-        }
-        let cardCount = deck.cards.reduce((acc, card) => acc + card.count, 0);
-
-        // add conjuration card prototypes to deckdata cardcount
-        for (let conj of deck.conjurations) {
-            conj.card = cards[conj.id];
-        }
-
-        let hasPhoenixborn = false;
-        // add phoenixborn card prototypes to deckdata cardcount
-        for (let pb of deck.phoenixborn) {
-            pb.card = cards[pb.id];
-            hasPhoenixborn = true;
-        }
-
-        if (deck.ultimate) {
-            for (let u of deck.ultimate) {
-                u.card = cards[u.id];
-            }
-        }
-
-        if (deck.behaviour) {
-            for (let u of deck.behaviour) {
-                u.card = cards[u.id];
-            }
-        }
-
-        let hasConjurations = this.checkConjurations(deck);
-        const numDice = deck.mode === 'chimera' ? 5 : 10;
-        const legalCardCount = deck.mode === 'chimera' ? 18 : 30;
-
-        let expectedDice = numDice === deck.dicepool.reduce((acc, d) => acc + d.count, 0);
-
-        const countUniques = deck.cards
-            .filter((c) => c.card.phoenixborn)
-            .reduce((agg, b) => agg + b.count, 0);
-        const validUniques =
-            // none for other pbs
-            deck.cards.filter(
-                (c) => c.card.phoenixborn && c.card.phoenixborn !== deck.phoenixborn[0].card.name
-            ).length === 0 &&
-            // max 3 uniques unless in onecollection format when all are allowed
-            (countUniques <= 3 || deck.format === 'onecollection');
-        let uniques = !hasPhoenixborn || validUniques;
-
-        const maxThree = !deck.cards.some((c) => c.count > 3);
-        let aspectCheck = true;
-        if (deck.mode === 'chimera') {
-            const oneCount = deck.cards
-                .filter((c) => c.card.blood === 1)
-                .reduce((acc, c) => acc + c.count, 0);
-            const twoCount = deck.cards
-                .filter((c) => c.card.blood === 2)
-                .reduce((acc, c) => acc + c.count, 0);
-            aspectCheck = oneCount === 9 && twoCount === 9;
-        }
-
-        const legalToPlay =
-            hasPhoenixborn &&
-            maxThree &&
-            cardCount === legalCardCount &&
-            hasConjurations &&
-            expectedDice &&
-            uniques &&
-            aspectCheck;
-
-        deck.status = {
-            basicRules: hasPhoenixborn && cardCount === legalCardCount,
-            cardCount: cardCount,
-            legalCardCount: legalCardCount,
-            phoenixbornCount: deck.phoenixborn.length,
-            maxThree: maxThree,
-            legalToPlay: legalToPlay,
-            hasConjurations: hasConjurations,
-            tenDice: expectedDice,
-            uniques: uniques,
-            aspectCheck: aspectCheck
-        };
-
+        deck.status = deckStatus(deck, cards);
         game.selectDeck(user.username, deck, !isForMe);
     }
 
@@ -1190,19 +1110,6 @@ class Lobby {
 
         game.addedThreat = threat;
         this.sendGameState(game);
-    }
-
-    checkConjurations(deck) {
-        let cons = deck.cards
-            .concat(deck.phoenixborn)
-            .filter((c) => !!c.card.conjurations)
-            .reduce((acc, c) => acc.concat(c.card.conjurations), [])
-            .map((c) => c.stub);
-        let result = cons.reduce(
-            (a, stub) => a && deck.conjurations.some((c) => c.id === stub),
-            true
-        );
-        return result;
     }
 
     onConnectFailed(socket) {

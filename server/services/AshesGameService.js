@@ -249,6 +249,7 @@ class GameService {
                         winner: 1,
                         winReason: 1,
                         saveReplay: 1,
+                        'decks.player': 1,
                         'pairing.id': 1
                     }
                 }

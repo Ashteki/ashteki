@@ -131,7 +131,8 @@ function leaguePage(tag, allRounds, records, period) {
             players: record.players.map(({ name, deck }) => ({ name, phoenixborn: deck })),
             winner,
             winReason: record.winReason,
-            hasReplay: !!record.saveReplay
+            hasReplay: !!record.saveReplay,
+            hasDecks: !!record.decks?.length
         };
         games.push(game);
         if (pairingId) {

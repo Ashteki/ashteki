@@ -8,6 +8,7 @@ const league = require('./league');
 const banlist = require('./banlist');
 const status = require('./status');
 const bot = require('./bot');
+const events = require('./events');
 
 module.exports.init = function (server, options) {
     account.init(server, options);
@@ -20,4 +21,5 @@ module.exports.init = function (server, options) {
     league.init(server);
     status.init(server, options);
     bot.init(server);
+    events.init(server);
 };

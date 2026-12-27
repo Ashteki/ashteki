@@ -178,10 +178,15 @@ Each can be released on its own.
 - Play sends `playmatch`: the second player to press it joins the first one's game. When both players are known by their links, no one else can join.
 - The tiebreakers under Standings wait for stage 5, as only tournaments use them.
 
-### 4. Tournaments: create, register, decks
+### 4. Tournaments: create, register, decks (built)
 
-- The events list, the event page and the organiser's page, with registration, invitations, deck submission and locking.
-- An organiser could pair by hand from here, so a first small tournament can already be run.
+- The menu's Events opens `/events`, the tournaments, with the two leagues beside it. A tournament has its page (`/events/<slug>`) and its organisers' page (`/events/<slug>/manage`): players, settings, organisers and the log.
+- Someone with `canManageTournaments` creates a draft, which only its organisers see, then opens registration, starts it and finishes it, or cancels it. Naming someone as an organiser lets them manage that one tournament, without the permission. An admin can manage them all.
+- Players register themselves until registration closes, or accept an invitation until the start. An organiser can invite people, register them directly, drop or remove them and put them back. For a tournament that names a year of PHX, they tick the names in its standings. The league's page and the tournament link to each other.
+- A deck is submitted as a copy, checked as the lobby checks it (`server/deckStatus.js`) and for unreleased cards. After the deadline an organiser can let a player submit one more; someone registered after it can submit one anyway. A tournament that requires decks doesn't start while a player has none.
+- Decks are shown to everyone when the tournament finishes, or as they are submitted: the setting is fixed once there is a deck. "After each round" comes with the rounds. A cancelled tournament's decks stay hidden.
+- League pages: the decks of a game played since stage 1, and for organisers a Names tab, where they say which user a Discord name is if the bot has no link. That holds for new years too, until the bot has a link.
+- The site doesn't pair or record anything for a tournament yet, so one run now would be paired and scored elsewhere. Stage 5 needs `EventService.findMatch` and the lobby's `onPlayMatch`, which take the game's settings from the league, to take a tournament's, with the submitted decks; and `GET /api/game/:id` with its chat and replay to refuse a match that isn't revealed.
 
 ### 5. Tournaments: rounds
 
