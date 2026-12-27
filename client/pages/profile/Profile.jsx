@@ -31,12 +31,14 @@ const ProfileContainer = () => {
     return (
         <Col lg={{ span: 10, offset: 1 }}>
             <ApiStatus state={apiState} onClose={() => dispatch(clearApiStatus('SAVE_PROFILE'))} />
-            <Profile
-                onSubmit={(profile) => {
-                    return dispatch(saveProfile(user.username, profile));
-                }}
-                isLoading={apiState?.loading}
-            />
+            <div className='lobby-card'>
+                <Profile
+                    onSubmit={(profile) => {
+                        return dispatch(saveProfile(user.username, profile));
+                    }}
+                    isLoading={apiState?.loading}
+                />
+            </div>
         </Col>
     );
 };
