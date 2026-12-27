@@ -385,6 +385,15 @@ export function loadGameReplay(gameId) {
     };
 }
 
+// A game's replay for its report. Unlike loadGameReplay it doesn't start showing the replay
+export function loadReportReplay(gameId) {
+    return {
+        types: ['REQUEST_REPORTREPLAY', 'RECEIVE_REPORTREPLAY'],
+        skipAuth: true,
+        APIParams: { url: `/api/game/${encodeURIComponent(gameId)}/replay`, cache: true }
+    };
+}
+
 export function startGameReplay(replayData) {
     return {
         type: 'START_REPLAY',

@@ -29,3 +29,20 @@ export function replayStateAt(steps, index) {
 
     return state;
 }
+
+/**
+ * Calls visit(state, tag) with the state at each step in turn, in one pass. The next step changes
+ * the same object, so visit must copy whatever it keeps.
+ */
+export function eachReplayState(steps, visit) {
+    let state;
+    for (const step of steps) {
+        if (step.state) {
+            state = structuredClone(step.state);
+        } else if (step.delta) {
+            state = patch(state, structuredClone(step.delta));
+        }
+
+        visit(state, step.tag);
+    }
+}

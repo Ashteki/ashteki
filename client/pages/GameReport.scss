@@ -1,0 +1,311 @@
+// checked for colour blindness and contrast against both surfaces
+$first: #14a396;
+$second: #d97706;
+$even: #6b7280;
+$surface: #15131a;
+$surface-alternate: #24202e;
+$ink: #e0e0e0;
+$muted: #a5a5ad;
+$swing: rgba(255, 223, 20, 0.16);
+
+.game-report {
+    max-width: 1300px;
+    margin-left: auto;
+    margin-right: auto;
+
+    .swatch {
+        display: inline-block;
+        flex: none;
+        width: 12px;
+        height: 12px;
+        margin-right: 6px;
+        border-radius: 3px;
+
+        &.first {
+            background: $first;
+        }
+
+        &.second {
+            background: $second;
+        }
+
+        &.even {
+            background: $even;
+        }
+
+        &.swing {
+            background: rgba(255, 223, 20, 0.4);
+        }
+    }
+
+    .report-players,
+    .report-layers,
+    .report-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+    }
+
+    .report-layers {
+        gap: 6px;
+    }
+
+    .report-player {
+        display: flex;
+        align-items: baseline;
+    }
+
+    .report-result {
+        margin-left: auto;
+    }
+
+    .report-legend {
+        font-size: 0.85rem;
+    }
+
+    .report-main {
+        display: flex;
+        gap: 10px;
+
+        @media (max-width: 900px) {
+            flex-direction: column;
+        }
+    }
+
+    .report-chart {
+        flex: 1;
+        min-width: 0;
+        overflow-x: auto;
+        // between the charts' panels
+        background: #060508;
+        border-radius: 0.25rem;
+    }
+
+    .report-chart-inner {
+        position: relative;
+        // room for the tooltip when few charts are shown
+        min-height: 230px;
+    }
+
+    svg {
+        display: block;
+
+        text {
+            fill: $muted;
+            font-size: 11px;
+        }
+
+        .panel-title {
+            fill: $ink;
+            font-size: 13px;
+        }
+
+        .tick {
+            text-anchor: end;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .turn-label,
+        .situation-label {
+            text-anchor: middle;
+        }
+
+        .panel {
+            fill: $surface;
+
+            &.alternate {
+                fill: $surface-alternate;
+            }
+        }
+
+        .grid {
+            stroke: #37333f;
+        }
+
+        .zero {
+            stroke: #5b5866;
+        }
+
+        .round {
+            fill: rgba(255, 255, 255, 0.035);
+        }
+
+        .swing {
+            fill: $swing;
+        }
+
+        .hovered {
+            fill: rgba(255, 255, 255, 0.08);
+        }
+
+        .selected {
+            fill: rgba(255, 255, 255, 0.14);
+        }
+
+        .hit {
+            fill: transparent;
+            cursor: pointer;
+        }
+
+        .line {
+            fill: none;
+            stroke-width: 2;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+        }
+
+        .dot {
+            stroke: $surface;
+            stroke-width: 2;
+        }
+
+        .first {
+            .line {
+                stroke: $first;
+            }
+
+            .dot,
+            .situation {
+                fill: $first;
+            }
+        }
+
+        .second {
+            .line {
+                stroke: $second;
+            }
+
+            .dot,
+            .situation {
+                fill: $second;
+            }
+        }
+
+        .even .situation {
+            fill: $even;
+        }
+
+        .bar.first {
+            fill: $first;
+        }
+
+        .bar.second {
+            fill: $second;
+        }
+
+        .situation-label {
+            fill: #000;
+            font-weight: 600;
+        }
+
+        .even .situation-label {
+            fill: #fff;
+        }
+    }
+
+    .report-tip {
+        position: absolute;
+        top: 28px;
+        z-index: 1;
+        width: max-content;
+        max-width: 300px;
+        padding: 8px;
+        font-size: 0.8rem;
+        pointer-events: none;
+        background: #000;
+        border: 1px solid #666;
+        border-radius: 0.25rem;
+
+        td,
+        th {
+            padding-right: 10px;
+        }
+    }
+
+    .report-log {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 280px;
+        padding: 8px;
+        background: $surface;
+        border-radius: 0.25rem;
+    }
+
+    .report-log-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        .btn {
+            min-width: 0;
+        }
+    }
+
+    .report-log-lines {
+        // as tall as the charts beside it, scrolling
+        flex: 1 1 200px;
+        min-height: 200px;
+        height: 0;
+        overflow-y: auto;
+        margin-top: 8px;
+        font-size: 0.8rem;
+        overflow-wrap: anywhere;
+
+        > div {
+            margin-bottom: 4px;
+        }
+    }
+
+    .report-heading {
+        margin: 16px 0 8px;
+        font-size: 1.2rem;
+    }
+
+    .report-summary {
+        width: 100%;
+        max-width: 640px;
+        font-variant-numeric: tabular-nums;
+
+        td,
+        th {
+            padding: 3px 8px;
+            border-bottom: 1px solid #2c2935;
+        }
+
+        .part {
+            padding-left: 24px;
+        }
+
+        tbody th {
+            padding-top: 12px;
+        }
+    }
+
+    .report-turn {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 4px;
+        padding: 4px 6px;
+        font-size: 0.9rem;
+
+        &.swing {
+            background: $swing;
+        }
+
+        button {
+            flex: 0 0 72px;
+            align-self: flex-start;
+            padding: 0;
+            text-align: left;
+            font-weight: 600;
+            color: inherit;
+            background: none;
+            border: 0;
+        }
+    }
+
+    .report-credit {
+        margin-top: 16px;
+        font-size: 0.8rem;
+    }
+}

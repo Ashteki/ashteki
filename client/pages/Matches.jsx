@@ -7,7 +7,7 @@ import JSZipUtils from 'jszip-utils';
 import saveAs from 'file-saver';
 
 import { loadGameReplay, loadUserGames } from '../redux/actions';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 dayjs.extend(duration);
 
 function urlToPromise(url) {
@@ -212,6 +212,19 @@ const Matches = () => {
                                                         >
                                                             Download replay
                                                         </a>
+                                                        {/* not against a Chimera or Dragonborn */}
+                                                        {!game.players[1]?.level && (
+                                                            <>
+                                                                <span className='link-separator'>
+                                                                    &nbsp;|&nbsp;
+                                                                </span>
+                                                                <Link
+                                                                    to={`/games/report?gameId=${encodeURIComponent(game.gameId)}`}
+                                                                >
+                                                                    Game report
+                                                                </Link>
+                                                            </>
+                                                        )}
                                                     </>
                                                 )}
                                                 <br />

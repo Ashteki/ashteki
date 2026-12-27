@@ -22,6 +22,7 @@ import Unauthorised from './pages/Unauthorised';
 import UserAdmin from './pages/UserAdmin';
 import ImportDeck from './Components/Decks/ImportDeck';
 import GameLobby from './Components/Games/GameLobby';
+import GameReport from './pages/GameReport';
 import GameBoard from './Components/GameBoard/GameBoard.jsx';
 import FAQ from './pages/faq';
 import CardsPage from './pages/CardsPage';
@@ -116,6 +117,7 @@ const AppRoutes = ({ currentGame, user }) => {
 
             <Route path='/faq' element={<FAQ />} />
             <Route path='/forgot' element={<ForgotPassword />} />
+            <Route path='/games/report' element={<GameReport gameId={getParam('gameId')} />} />
             <Route path='/login' element={<Login />} />
             <Route path='/logout' element={<Logout />} />
             <Route path='/nodes' element={requirePermission('canManageNodes', <NodesAdmin />)} />
