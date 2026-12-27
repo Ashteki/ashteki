@@ -22,7 +22,7 @@ describe('Zenith aspect', function () {
                 spellboard: [],
                 threatZone: ['zenith'],
                 dicepool: ['rage', 'rage', 'rage', 'rage', 'rage'],
-                archives: ['red-feather', 'red-feather', 'red-feather']
+                archives: ['red-feather', 'red-feather', 'red-feather', 'affront-to-the-phoenix']
             }
         });
     });
@@ -95,6 +95,27 @@ describe('Zenith aspect', function () {
 
         expect(this.anchornaut.location).toBe('discard');
         expect(this.zenith.facedown).toBe(false);
+        expect(this.player1).toHaveDefaultPrompt();
+    });
+
+    it('lets Affront to the Phoenix remove a die attached to a card', function () {
+        this.player2.player.moveCard(this.burningSand, 'discard');
+        this.player2.player.moveCard(this.respark, 'discard');
+        this.player2.player.moveCard(this.affrontToThePhoenix, 'play area');
+        this.affrontToThePhoenix.tokens.exhaustion = 1;
+        this.player1.attachDie(1, this.hammerKnight);
+        const pool = [...this.player1.dicepool];
+        expect(pool.length).toBe(3);
+        this.player1.endTurn();
+        this.player1.clickOk();
+
+        expect(this.player1).toHavePrompt('Choose a die to remove from the game');
+        const die = this.player1.clickDieUpgrade(this.hammerKnight);
+
+        expect(this.hammerKnight.dieUpgrades.length).toBe(0);
+        expect(die.parent).toBeNull();
+        expect(this.player1.dicepool).toEqual(pool);
+        expect(this.game.round).toBe(1);
         expect(this.player1).toHaveDefaultPrompt();
     });
 });

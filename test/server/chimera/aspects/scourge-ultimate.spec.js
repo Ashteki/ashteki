@@ -133,5 +133,23 @@ describe('Scourge ultimate', function () {
             expect(this.blueJaguar.upgrades.length).toBe(1);
             expect(this.blueJaguar.exhausted).toBe(true);
         });
+
+        it('phase 3 can remove a die attached to a card, leaving the pool alone', function () {
+            this.stormcall.tokens.status = 1;
+            this.player1.attachDie(2, this.fluteMage);
+            const pool = [...this.player1.dicepool];
+            expect(pool.length).toBe(3);
+            this.player2.player.chimeraPhase = 3;
+            spyOn(Dice, 'd12Roll').and.returnValue(12); // set behaviour roll
+            this.player2.phoenixborn.tokens.redRains = 2;
+
+            this.player1.endTurn();
+            const die = this.player1.clickDieUpgrade(this.fluteMage);
+
+            expect(this.fluteMage.dieUpgrades.length).toBe(0);
+            expect(die.parent).toBeNull();
+            expect(this.player1.dicepool).toEqual(pool);
+            expect(this.blueJaguar.upgrades.length).toBe(1); // went on to the stun
+        });
     });
 });

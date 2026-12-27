@@ -24,9 +24,8 @@ class RemoveDieAction extends DiceGameAction {
             'onDieChange',
             { die: die, context: context, diceOwner: die.owner },
             (event) => {
-                // remove it
-                const index = event.diceOwner.dice.indexOf(die);
-                event.diceOwner.dice.splice(index, 1);
+                // from their pool, or from the card it is attached to
+                event.diceOwner.removeDieFromPool(event.die);
             }
         );
     }
