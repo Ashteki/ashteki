@@ -37,6 +37,7 @@ export const LeftMenu = [
         showOnlyWhenLoggedIn: true,
         permission: 'isSupporter'
     },
+    { path: '/leagues/phx', subPaths: ['/leagues/ffl'], title: 'Leagues' },
     { path: '/results', title: 'Results', showOnlyWhenLoggedIn: true },
     { path: '/faq', title: 'Help' },
     {

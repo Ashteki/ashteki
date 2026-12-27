@@ -2,7 +2,7 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
 
-Stage 1 is built; the rest isn't. The decisions below were settled on 27 December 2026.
+Stages 1 and 2 are built; the rest isn't. The decisions below were settled on 27 December 2026.
 
 The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
 
@@ -163,11 +163,13 @@ Each can be released on its own.
 - The lobby looks up the pairing by id in the leagues' last two rounds, checks that the user is in it, and sets the game up itself (`server/leagueGames.js`). A refusal is shown to the player.
 - Still to come in stage 3: anyone can join a league game as the opponent, and both players pressing Play still makes two games. A player whose Discord name isn't linked can't be recognised, so the seat can't be kept for them yet.
 
-### 2. League pages
+### 2. League pages (built)
 
 - `/leagues/phx` and `/leagues/ffl`: rounds with their pairings and results, a list of games with replay and game report links, and standings (by year for PHX, by period for FFL).
 - They read the bot's `pairings` and the site's `games`, but the API answers in the shape of events, rounds and matches, so stage 3 can change the source without changing the page.
-- Games from before 2024, or whose replay has gone, are listed without a round or a replay link.
+- Games from before 2024 are listed without a round, and those whose replay has gone without a replay link.
+- Every game with the league's label and a winner counts in the standings, with or without a pairing, as players whose Discord names aren't linked make their league games by hand. A bye doesn't count as a win.
+- The saved decks aren't shown yet: that comes with the event page in stage 4.
 
 ### 3. Events, with the leagues moved in
 

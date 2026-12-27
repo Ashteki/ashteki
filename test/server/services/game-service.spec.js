@@ -21,7 +21,8 @@ describe('AshesGameService', function () {
         expect(this.collection.createIndex.calls.allArgs()).toEqual([
             [{ 'players.name': 1, startedAt: -1 }],
             [{ gameId: 1 }],
-            [{ 'pairing.id': 1 }, { sparse: true }]
+            [{ 'pairing.id': 1 }, { sparse: true }],
+            [{ label: 1, startedAt: -1 }, { partialFilterExpression: { label: { $gt: '' } } }]
         ]);
     });
 

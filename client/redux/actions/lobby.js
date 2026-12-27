@@ -29,6 +29,15 @@ export function getAllPairings() {
     };
 }
 
+// A league's rounds, games and standings, for its page. choice is { year } or { months }
+export function loadLeaguePage(tag, choice) {
+    return {
+        types: ['REQUEST_LEAGUEPAGE', 'RECEIVE_LEAGUEPAGE'],
+        skipAuth: true,
+        APIParams: { url: `/api/leagues/${encodeURIComponent(tag)}`, data: choice, cache: false }
+    };
+}
+
 export function replayStepForward() {
     return {
         type: 'REPLAY_FORWARD'

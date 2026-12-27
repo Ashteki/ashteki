@@ -7,6 +7,7 @@ import { getAllPairings, sendSocketMessage } from '../../redux/actions';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import dayjs from 'dayjs';
+import { Link } from 'react-router-dom';
 
 const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
     const dispatch = useDispatch();
@@ -71,7 +72,9 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                         const userInLeague = userIsInLeague(l);
                         return (
                             <ul className='pairing-list' key={l}>
-                                <div className='lobby-header'>{getLeagueName(l)}</div>
+                                <div className='lobby-header'>
+                                    <Link to={`/leagues/${l}`}>{getLeagueName(l)}</Link>
+                                </div>
 
                                 {userInLeague ? (
                                     allPairings[l].map((p) => {

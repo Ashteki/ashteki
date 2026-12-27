@@ -5,6 +5,7 @@
 const Leagues = {
     phx: {
         name: 'Phoenix League',
+        yearly: true, // its standings start again each calendar year
         ranked: true,
         clock: { useGameTimeLimit: true, gameTimeLimit: 30, clockType: 'chess' }
     },

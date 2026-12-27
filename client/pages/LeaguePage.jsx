@@ -1,0 +1,303 @@
+import React, { useEffect, useState } from 'react';
+import { ButtonGroup } from 'react-bootstrap';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, NavLink, useParams, useSearchParams } from 'react-router-dom';
+import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
+import classNames from 'classnames';
+import dayjs from 'dayjs';
+
+import AlertPanel from '../Components/Site/AlertPanel';
+import { loadGameReplay, loadLeaguePage } from '../redux/actions';
+import './Decks.scss';
+import './LeaguePage.scss';
+
+// how many games the list shows to begin with, and adds each time
+const gamesShown = 50;
+
+const formatDate = (date) => dayjs(date).format('D MMM YYYY');
+const periodName = (months) => (months ? `Last ${months} months` : 'All time');
+
+const winReasons = {
+    damage: 'by damage',
+    concede: 'opponent conceded',
+    clock: 'on time'
+};
+
+const PlayerName = ({ player, isWinner }) => {
+    const username = useSelector((state) => state.account.user?.username);
+
+    return (
+        <div className={classNames('league-player', { winner: isWinner })}>
+            <span className={classNames({ 'is-me': player.name === username })}>{player.name}</span>
+            {isWinner && <span className='league-won'>won</span>}
+            {player.phoenixborn && <div className='league-pb'>{player.phoenixborn}</div>}
+        </div>
+    );
+};
+
+const GameLinks = ({ game }) => {
+    const dispatch = useDispatch();
+    const user = useSelector((state) => state.account.user);
+
+    if (!game.hasReplay) {
+        return <span className='league-none'>No replay</span>;
+    }
+
+    return (
+        <div className='league-links'>
+            {/* the home screen shows the replay once it has loaded, on a board that needs a login */}
+            {user && (
+                <Link to='/' onClick={() => dispatch(loadGameReplay(game.gameId))}>
+                    Replay
+                </Link>
+            )}
+            <Link to={`/games/report?gameId=${encodeURIComponent(game.gameId)}`}>Report</Link>
+        </div>
+    );
+};
+
+const Match = ({ match, game, playable }) => {
+    const [first, second] = match.players;
+
+    return (
+        <tr>
+            <td>
+                <PlayerName player={first} isWinner={game?.winner === first.name} />
+            </td>
+            <td>
+                {match.bye ? (
+                    <span className='league-none'>Bye</span>
+                ) : (
+                    <PlayerName player={second} isWinner={game?.winner === second.name} />
+                )}
+            </td>
+            <td>
+                {game && <GameLinks game={game} />}
+                {!game && !match.bye && (
+                    <span className='league-none'>{playable ? 'To play' : 'No result'}</span>
+                )}
+            </td>
+        </tr>
+    );
+};
+
+const Rounds = ({ rounds, games }) => {
+    if (!rounds.length) {
+        return <div>No rounds in this period.</div>;
+    }
+
+    const gamesById = new Map(games.map((game) => [game.gameId, game]));
+
+    return rounds.map((round, i) => (
+        <details key={round.pairedAt} className='league-round' open={i === 0}>
+            <summary>
+                Round {round.number}
+                <span className='league-date'>{formatDate(round.pairedAt)}</span>
+                <span className='league-date'>
+                    {round.matches.filter((match) => match.gameId).length} of{' '}
+                    {round.matches.filter((match) => !match.bye).length} played
+                </span>
+            </summary>
+            <table className='table table-striped table-dark'>
+                <tbody>
+                    {round.matches.map((match, j) => (
+                        <Match
+                            key={j}
+                            match={match}
+                            game={gamesById.get(match.gameId)}
+                            playable={round.playable}
+                        />
+                    ))}
+                </tbody>
+            </table>
+        </details>
+    ));
+};
+
+const Games = ({ games }) => {
+    const [shown, setShown] = useState(gamesShown);
+    if (!games.length) {
+        return <div>No games in this period.</div>;
+    }
+
+    return (
+        <>
+            <table className='table table-striped table-dark'>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Players</th>
+                        <th className='d-none d-sm-table-cell'>Won</th>
+                        <th>More</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {games.slice(0, shown).map((game) => (
+                        <tr key={game.gameId}>
+                            <td>
+                                {formatDate(game.startedAt)}
+                                {game.round && <div className='league-pb'>Round {game.round}</div>}
+                            </td>
+                            <td>
+                                {game.players.map((player) => (
+                                    <PlayerName
+                                        key={player.name}
+                                        player={player}
+                                        isWinner={game.winner === player.name}
+                                    />
+                                ))}
+                            </td>
+                            <td className='d-none d-sm-table-cell'>
+                                {winReasons[game.winReason] || game.winReason}
+                            </td>
+                            <td>
+                                <GameLinks game={game} />
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+            {games.length > shown && (
+                <button className='btn btn-primary' onClick={() => setShown(shown + gamesShown)}>
+                    Show more ({games.length - shown} left)
+                </button>
+            )}
+        </>
+    );
+};
+
+const Standings = ({ standings }) => {
+    if (!standings.length) {
+        return <div>No games in this period.</div>;
+    }
+
+    return (
+        <table className='table table-striped table-dark'>
+            <thead>
+                <tr>
+                    <th>Player</th>
+                    <th>Wins</th>
+                    <th>Played</th>
+                    <th>Win rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {standings.map((player) => (
+                    <tr key={player.name}>
+                        <td>
+                            <PlayerName player={player} />
+                        </td>
+                        <td>{player.wins}</td>
+                        <td>{player.played}</td>
+                        <td>{Math.round((player.wins / player.played) * 100)}%</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    );
+};
+
+// A league's rounds, games and standings (/leagues/phx?year=... and /leagues/ffl?months=...)
+const LeaguePage = () => {
+    const dispatch = useDispatch();
+    const { tag } = useParams();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const year = searchParams.get('year');
+    const months = searchParams.get('months');
+    const [league, setLeague] = useState();
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        let current = true;
+        setFailed(false);
+        const load = async () => {
+            const choice = { ...(year && { year }), ...(months && { months }) };
+            const response = await dispatch(loadLeaguePage(tag, choice));
+            if (current) {
+                setLeague(response?.success ? response : undefined);
+                setFailed(!response?.success);
+            }
+        };
+        load();
+
+        return () => {
+            current = false;
+        };
+    }, [dispatch, tag, year, months]);
+
+    const event = league?.event;
+    // the league shown until the next one has loaded is not this one
+    const isLoaded = event?.tag === tag;
+
+    return (
+        <div className='full-height'>
+            <div className='lobby-card league-page'>
+                <ButtonGroup as='nav' className='decks-sections' aria-label='Leagues'>
+                    <NavLink className='btn btn-primary' to='/leagues/phx'>
+                        Phoenix League
+                    </NavLink>
+                    <NavLink className='btn btn-primary' to='/leagues/ffl'>
+                        First Five League
+                    </NavLink>
+                </ButtonGroup>
+                {failed && <AlertPanel type='danger' message='This league could not be loaded.' />}
+                {!failed && !isLoaded && <div>Loading league...</div>}
+                {!failed && isLoaded && (
+                    <>
+                        {event.years ? (
+                            <select
+                                className='form-control league-period'
+                                aria-label='Year'
+                                value={event.year}
+                                onChange={(e) => setSearchParams({ year: e.target.value })}
+                            >
+                                {event.years.map((choice) => (
+                                    <option key={choice} value={choice}>
+                                        {choice}
+                                    </option>
+                                ))}
+                            </select>
+                        ) : (
+                            <select
+                                className='form-control league-period'
+                                aria-label='Period'
+                                value={event.months}
+                                onChange={(e) => setSearchParams({ months: e.target.value })}
+                            >
+                                {event.periods.map((choice) => (
+                                    <option key={choice} value={choice}>
+                                        {periodName(choice)}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
+                        <Tabs>
+                            <TabList>
+                                <Tab>Rounds</Tab>
+                                <Tab>Games</Tab>
+                                <Tab>Standings</Tab>
+                            </TabList>
+                            <TabPanel>
+                                <Rounds
+                                    key={`${tag} ${event.year}`}
+                                    rounds={league.rounds}
+                                    games={league.games}
+                                />
+                            </TabPanel>
+                            <TabPanel>
+                                <Games games={league.games} />
+                            </TabPanel>
+                            <TabPanel>
+                                <Standings standings={league.standings} />
+                            </TabPanel>
+                        </Tabs>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+};
+
+LeaguePage.displayName = 'LeaguePage';
+
+export default LeaguePage;

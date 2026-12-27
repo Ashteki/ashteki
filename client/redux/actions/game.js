@@ -378,7 +378,8 @@ export function loadGameReplay(gameId) {
         types: ['REQUEST_GAMEREPLAY', 'RECEIVE_GAMEREPLAY'],
         shouldCallAPI: () => true,
         APIParams: {
-            url: 'api/game/' + gameId + '/replay/',
+            // from the root, as pages such as /leagues/phx load replays too
+            url: '/api/game/' + gameId + '/replay/',
             cache: true
         },
         type: 'GET'

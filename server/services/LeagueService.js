@@ -46,6 +46,11 @@ class LeagueService {
             });
     }
 
+    // All of a league's rounds
+    getRounds(tag) {
+        return this.pairings.find({ tag: tag }).toArray();
+    }
+
     async getNameLinks() {
         return this.nameLinks
             .find(

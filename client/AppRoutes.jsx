@@ -1,5 +1,5 @@
 import React from 'react';
-import { Route, Routes, useSearchParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
 import AddDeck from './pages/AddDeck';
 import EditDeck from './pages/EditDeck';
@@ -27,6 +27,7 @@ import GameBoard from './Components/GameBoard/GameBoard.jsx';
 import FAQ from './pages/faq';
 import CardsPage from './pages/CardsPage';
 import Results from './pages/Results';
+import LeaguePage from './pages/LeaguePage';
 import TaggedGames from './pages/admin/TaggedGames';
 import UserAltAdmin from './pages/UserAltAdmin';
 import CardStatsAdmin from './pages/CardStatsAdmin';
@@ -118,6 +119,8 @@ const AppRoutes = ({ currentGame, user }) => {
             <Route path='/faq' element={<FAQ />} />
             <Route path='/forgot' element={<ForgotPassword />} />
             <Route path='/games/report' element={<GameReport gameId={getParam('gameId')} />} />
+            <Route path='/leagues' element={<Navigate to='/leagues/phx' replace />} />
+            <Route path='/leagues/:tag' element={<LeaguePage />} />
             <Route path='/login' element={<Login />} />
             <Route path='/logout' element={<Logout />} />
             <Route path='/nodes' element={requirePermission('canManageNodes', <NodesAdmin />)} />

@@ -30,7 +30,12 @@ class GameService {
             Promise.all([
                 this.games.createIndex({ 'players.name': 1, startedAt: -1 }),
                 this.games.createIndex({ gameId: 1 }),
-                this.games.createIndex({ 'pairing.id': 1 }, { sparse: true })
+                this.games.createIndex({ 'pairing.id': 1 }, { sparse: true }),
+                // few games have a label
+                this.games.createIndex(
+                    { label: 1, startedAt: -1 },
+                    { partialFilterExpression: { label: { $gt: '' } } }
+                )
             ]).catch((err) => {
                 this.gamesIndexed = false;
                 logger.error('Unable to index games', err);
@@ -191,6 +196,37 @@ class GameService {
             logger.error('Unable to get all games tagged ', tag, err);
             throw new Error('Unable to get tagged games');
         });
+    }
+
+    // A league's games that someone won, for its page (server/leagueSeasons.js)
+    findLeagueGames(label, from, to) {
+        this.indexGames();
+        return this.games
+            .find(
+                {
+                    label: label,
+                    startedAt: { $gte: from, $lt: to },
+                    finishedAt: { $ne: null },
+                    winner: { $ne: null },
+                    winReason: { $ne: 'Agreement' },
+                    solo: { $ne: true }
+                },
+                {
+                    projection: {
+                        _id: 0,
+                        gameId: 1,
+                        startedAt: 1,
+                        finishedAt: 1,
+                        'players.name': 1,
+                        'players.deck': 1,
+                        winner: 1,
+                        winReason: 1,
+                        saveReplay: 1,
+                        'pairing.id': 1
+                    }
+                }
+            )
+            .toArray();
     }
 
     getTagReport(tag, options) {
