@@ -23,7 +23,15 @@ class Futurescrape extends AspectCard {
                 this.game.promptWithHandlerMenu(opponent, {
                     context: context,
                     activePromptTitle: `Discard ${card.name}, or take 1 damage?`,
-                    controls: { type: 'targeting', targets: [card] },
+                    controls: [
+                        {
+                            type: 'targeting',
+                            source: context.source.getShortSummary(),
+                            targets: [card.getShortSummary()],
+                            // the client hides cards in a deck without it
+                            forceReveal: true
+                        }
+                    ],
                     choices: ['Discard', 'Take 1 damage'],
                     handlers: [
                         () => {

@@ -93,6 +93,9 @@ describe('Desrya aspects', function () {
             const [first, second] = this.player1.player.deck;
             this.herTurn();
             expect(this.player1).toHavePrompt(`Discard ${first.name}, or take 1 damage?`);
+            const control = this.player1.currentPrompt().controls[0];
+            expect(control.targets[0].id).toBe(first.id);
+            expect(control.forceReveal).toBe(true);
             this.player1.clickPrompt('Discard');
 
             expect(this.futurescrape.status).toBe(1);

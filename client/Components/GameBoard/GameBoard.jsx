@@ -323,6 +323,16 @@ const GameBoard = () => {
                             onMouseOut={onMouseOut}
                             onMenuItemClick={currentGame.isDragonborn && onMenuItemClick}
                             player={otherPlayer}
+                            // Desrya's conjured reaction spells, until they go back to her
+                            // conjurations. The hand row, not shown in compact layout, has
+                            // all of the removed pile
+                            setAside={
+                                compactLayout
+                                    ? otherPlayer.cardPiles.purged.filter(
+                                          (card) => card.type === 'Conjured Reaction Spell'
+                                      )
+                                    : []
+                            }
                             showDeckPile={!compactLayout}
                             showDice={compactLayout && !opponentDiceRow}
                             side='top'

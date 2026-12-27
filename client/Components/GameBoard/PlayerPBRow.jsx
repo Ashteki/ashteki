@@ -25,6 +25,7 @@ const PlayerPBRow = ({
     onMouseOver,
     onMouseOut,
     player,
+    setAside = [],
     showDice,
     side,
     spells,
@@ -108,6 +109,16 @@ const PlayerPBRow = ({
         />
     );
 
+    const setAsideToRender = (
+        <CardPile
+            className='purged'
+            title='Set Aside'
+            source='purged'
+            cards={setAside}
+            {...cardPileProps}
+        />
+    );
+
     const cn = classNames('player-home-row-container pt-1 pb-1', {
         'active-player': active
     });
@@ -140,6 +151,7 @@ const PlayerPBRow = ({
                 source='play area'
             />
             {renderDroppablePile('spellboard', spellboard)}
+            {setAside.length > 0 && setAsideToRender}
         </div>
     );
 };
