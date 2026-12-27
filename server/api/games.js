@@ -50,6 +50,11 @@ module.exports.init = function (server) {
         '/api/game/:id',
         wrapAsync(async function (req, res) {
             let game = await gameService.getGameById(req.params.id);
+            if (game && !game.finishedAt) {
+                // the players know the game's id, and shouldn't see each other's deck
+                delete game.decks;
+            }
+
             res.attachment(req.params.id + '.json');
             // res.type('.json');
             res.send({ success: true, game: game });

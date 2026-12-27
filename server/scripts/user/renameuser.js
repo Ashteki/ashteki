@@ -50,5 +50,13 @@ if (process.argv[3] !== '') {
             // Updated the document with the field a equal to 2
             console.log(result);
         })
+        // the decks kept on league games
+        .then(() =>
+            colGames.updateMany(
+                { 'decks.player': oldName },
+                { $set: { 'decks.$.player': newName } }
+            )
+        )
+        .then((result) => console.log(result))
         .then(() => client.close());
 }

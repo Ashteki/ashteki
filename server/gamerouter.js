@@ -6,6 +6,7 @@ const { detectBinary } = require('./util');
 const UserService = require('./services/AshesUserService');
 const { GameType } = require('./constants');
 const ReplayService = require('./services/AshesReplayService');
+const { deckRecords, isLeagueGame } = require('./leagueGames');
 
 class GameRouter extends EventEmitter {
     /**
@@ -46,8 +47,14 @@ class GameRouter extends EventEmitter {
             return undefined;
         }
 
+        const record = game.getSaveState();
+        if (isLeagueGame(game)) {
+            // apart from its players, as those are replaced by each update of the record
+            record.decks = deckRecords(game);
+        }
+
         this.gameService
-            .create(game.getSaveState())
+            .create(record)
             .catch((err) => logger.error(`Could not record the start of game ${game.id}`, err));
 
         node.numGames++;

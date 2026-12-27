@@ -1,4 +1,5 @@
 const { leagueDb } = require('./db');
+const { Leagues } = require('../leagueGames');
 
 class LeagueService {
     constructor(configService) {
@@ -58,6 +59,36 @@ class LeagueService {
                 console.log('Unable to fetch nameLinks', err);
                 throw new Error('Unable to fetch nameLinks ');
             });
+    }
+
+    // Adds the Ashteki names of a round's players, where their Discord names are linked to one
+    static linkNames(pairings, nameLinks) {
+        const linked = (name) => nameLinks.find((link) => link.discordName === name)?.ashtekiName;
+        for (const pairing of pairings) {
+            pairing.ashtekiP1 = linked(pairing.player1);
+            pairing.ashtekiP2 = linked(pairing.player2);
+        }
+    }
+
+    /**
+     * A pairing that can still be played: one in the last two rounds of its league
+     * @returns {Promise<{ tag: string, pairing: object }>} with its players' names linked, or null
+     */
+    async findCurrentPairing(id) {
+        if (!id || typeof id !== 'string') {
+            return null;
+        }
+
+        for (const tag of Object.keys(Leagues)) {
+            const rounds = await this.getPrevious(tag);
+            const pairing = rounds.flatMap((round) => round.pairings).find((p) => p.id === id);
+            if (pairing) {
+                LeagueService.linkNames([pairing], await this.getNameLinks());
+                return { tag, pairing };
+            }
+        }
+
+        return null;
     }
 }
 

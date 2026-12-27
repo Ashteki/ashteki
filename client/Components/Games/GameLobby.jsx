@@ -53,6 +53,7 @@ const GameLobby = ({ gameId }) => {
     );
     const user = useSelector((state) => state.account.user);
     const botAccess = useSelector((state) => state.lobby.botAccess);
+    const gameError = useSelector((state) => state.lobby.gameError);
     const showBot = canPlayBot(user, botAccess);
     const [currentFilter, setCurrentFilter] = useState(filterDefaults);
     const [showPairings, setShowPairings] = useState(false);
@@ -122,6 +123,14 @@ const GameLobby = ({ gameId }) => {
             toast.info(`${playDeck.name} can't be played in this format.`);
         }
     }, [playDeck, currentGame, username, dispatch]);
+
+    // why the lobby refused to make or start a game
+    useEffect(() => {
+        if (gameError) {
+            toast.error(gameError.message);
+            dispatch({ type: 'CLEAR_GAME_ERROR' });
+        }
+    }, [gameError, dispatch]);
 
     const handleNewGameClick = (gameType) => {
         if (!user) {

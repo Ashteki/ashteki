@@ -25,39 +25,17 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
     if (!user) {
         return null;
     }
-    const playersAreTimerExempt = (pairing) => {
-        return [pairing.ashtekiP1, pairing.ashtekiP2].includes('shadowfire');
-    };
 
     const handlePlayClick = (pairing, tag) => {
         onPlayClick();
-        const gameName = `${getLeagueName(tag)}: ${pairing.ashtekiP1 || pairing.player1} vs ${
-            pairing.ashtekiP2 || pairing.player2
-        }`;
-        const isRanked = tag === 'phx';
-        const values = {
-            name: gameName,
-            password: '',
-            label: tag.toUpperCase(),
-            allowSpectators: true,
-            gameType: tag === 'phx' ? 'ranked' : 'casual',
-            newGameType: 'league',
-            gameFormat: 'constructed',
-            useGameTimeLimit: false,
-            ranked: isRanked,
-            saveReplay: true,
-            pairing: pairing,
-            league: tag
-        };
-        // apply time limit to phx
-        if (tag === 'phx' && !playersAreTimerExempt(pairing)) {
-            values.useGameTimeLimit = true;
-            values.gameTimeLimit = 30;
-            values.clockType = 'chess';
-        }
-
-        // create and then join the game
-        dispatch(sendSocketMessage('newgame', values));
+        // the lobby sets the rest of the game up from the pairing (server/leagueGames.js)
+        dispatch(
+            sendSocketMessage('newgame', {
+                newGameType: 'league',
+                league: tag,
+                pairing: { id: pairing.id }
+            })
+        );
     };
 
     const userIsInPairing = (name, pairing) => {

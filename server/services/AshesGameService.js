@@ -10,8 +10,9 @@ const dummyNames = [
     DummyUser.BOT_USERNAME
 ];
 
-// A finished game's chat is most of its record, so only getGameById and getAllGames read it
-const withoutChat = { chat: 0 };
+// A finished game's chat is most of its record, so only getGameById and getAllGames read it. They
+// are also the only ones to read a league game's decks.
+const forLists = { chat: 0, decks: 0 };
 
 class GameService {
     // db is for tests
@@ -45,6 +46,7 @@ class GameService {
         return this.games
             .aggregate([
                 { $match: findSpec },
+                { $unset: 'decks' },
                 { $set: { chat: { $gt: [{ $ifNull: ['$chat', ''] }, ''] } } },
                 { $sort: { finishedAt: -1 } }
             ])
@@ -91,7 +93,7 @@ class GameService {
         return this.games
             .find(
                 { 'players.name': name, startedAt: { $gt: from } },
-                { sort: { startedAt: -1 }, projection: withoutChat }
+                { sort: { startedAt: -1 }, projection: forLists }
             )
             .toArray()
             .catch((err) => {
@@ -234,7 +236,7 @@ class GameService {
                 sort: {
                     finishedAt: -1
                 },
-                projection: withoutChat
+                projection: forLists
             })
             .toArray()
             .then((results) => {
@@ -273,13 +275,18 @@ class GameService {
         });
     }
 
+    /**
+     * The game that decided a league pairing. One without a winner (ended by agreement, a rematch or
+     * a player who couldn't connect) leaves the pairing to be played.
+     */
     getLeagueGame(id) {
         this.indexGames();
         const findSpec = {
             'pairing.id': id,
-            finishedAt: { $ne: null }
+            finishedAt: { $ne: null },
+            winner: { $ne: null }
         };
-        return this.games.findOne(findSpec, { projection: withoutChat }).catch((err) => {
+        return this.games.findOne(findSpec, { projection: forLists }).catch((err) => {
             logger.error('Unable to get league game: ', id, err);
             throw new Error('Unable to get league game');
         });
@@ -355,7 +362,7 @@ class GameService {
                 sort: {
                     finishedAt: -1
                 },
-                projection: withoutChat
+                projection: forLists
             })
             .toArray()
             .then((games) => {
@@ -404,7 +411,7 @@ class GameService {
                 sort: {
                     finishedAt: -1
                 },
-                projection: withoutChat
+                projection: forLists
             })
             .toArray()
             .then((games) => {

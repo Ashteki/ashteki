@@ -85,6 +85,10 @@ export default function (state = defaultState, action) {
             newState.gameError = undefined;
 
             break;
+        case 'CLEAR_GAME_ERROR':
+            newState.gameError = undefined;
+
+            break;
         case 'START_NEWGAME':
             newState.newGame = true;
             newState.newGameType = action.gameType;
@@ -239,7 +243,8 @@ function handleMessage(action, state) {
 
             break;
         case 'gameerror':
-            newState.gameError = action.args[0];
+            // an object, so that the same message again is shown again
+            newState.gameError = { message: action.args[0] };
 
             break;
         case 'banner':

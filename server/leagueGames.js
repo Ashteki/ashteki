@@ -1,0 +1,99 @@
+/**
+ * The leagues, and which games belong to them. A league game's record, decks and replay are
+ * kept for good (docs/tournaments-plan.md).
+ */
+const Leagues = {
+    phx: {
+        name: 'Phoenix League',
+        ranked: true,
+        clock: { useGameTimeLimit: true, gameTimeLimit: 30, clockType: 'chess' }
+    },
+    ffl: { name: 'First Five League', ranked: false }
+};
+
+// players whose league games have no clock
+const clockExempt = ['shadowfire'];
+
+const sameName = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Whether the user is one of a pairing's players: by the Ashteki names linked to its Discord names
+ * (LeagueService.linkNames), or by a Discord name that is the same as their username
+ */
+function isInPairing(pairing, username) {
+    return [pairing.player1, pairing.player2, pairing.ashtekiP1, pairing.ashtekiP2].some((name) =>
+        sameName(name, username)
+    );
+}
+
+/**
+ * The settings of a league game, for a new PendingGame
+ * @param {string} tag - the league, phx or ffl
+ * @param {object} pairing - with its players' names linked
+ */
+function leagueGameDetails(tag, pairing) {
+    const { id, player1, player2, ashtekiP1, ashtekiP2 } = pairing;
+    const league = Leagues[tag];
+    const noClock = clockExempt.some((name) => isInPairing(pairing, name));
+
+    return {
+        name: `${league.name}: ${ashtekiP1 || player1} vs ${ashtekiP2 || player2}`,
+        label: tag.toUpperCase(),
+        allowSpectators: true,
+        newGameType: 'league',
+        gameFormat: 'constructed',
+        ranked: league.ranked,
+        saveReplay: true,
+        useGameTimeLimit: false,
+        ...(noClock ? {} : league.clock),
+        pairing: { id, player1, player2, ashtekiP1, ashtekiP2 },
+        league: tag
+    };
+}
+
+const labelPattern = new RegExp(`^(${Object.keys(Leagues).join('|')})$`, 'i');
+
+/**
+ * Whether a game (its record, or one not started yet) is a league's: one made from a pairing, or
+ * labelled as one, as those from before pairings had ids are
+ */
+function isLeagueGame(game) {
+    return !!game.pairing || labelPattern.test(game.label || '');
+}
+
+// The same as isLeagueGame, as a query of the games collection
+const leagueGameQuery = { $or: [{ pairing: { $ne: null } }, { label: labelPattern }] };
+
+// A deck's list without the card data the lobby adds to each entry
+const entriesOf = (list) =>
+    (list || []).map((entry) => {
+        // eslint-disable-next-line no-unused-vars
+        const { card, ...rest } = entry;
+        return rest;
+    });
+
+/**
+ * The decks a game starts with, for its record: the players can edit or delete theirs afterwards.
+ * Without a deck's description, as that is the player's own.
+ * @param {import('./pendinggame')} game
+ */
+function deckRecords(game) {
+    return Object.values(game.getPlayers()).map(({ name, deck }) => ({
+        player: name,
+        deckid: deck._id,
+        name: deck.name,
+        phoenixborn: entriesOf(deck.phoenixborn),
+        cards: entriesOf(deck.cards),
+        conjurations: entriesOf(deck.conjurations),
+        dicepool: entriesOf(deck.dicepool)
+    }));
+}
+
+module.exports = {
+    Leagues,
+    deckRecords,
+    isInPairing,
+    isLeagueGame,
+    leagueGameDetails,
+    leagueGameQuery
+};

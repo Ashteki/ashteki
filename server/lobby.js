@@ -11,6 +11,7 @@ const ServiceFactory = require('./services/ServiceFactory');
 const AshesDeckService = require('./services/AshesDeckService');
 const AshesGameService = require('./services/AshesGameService');
 const DeckLikeService = require('./services/DeckLikeService');
+const LeagueService = require('./services/LeagueService');
 const PublishedDeckService = require('./services/PublishedDeckService');
 const SharedDeckService = require('./services/SharedDeckService');
 const UserService = require('./services/AshesUserService');
@@ -20,6 +21,7 @@ const { sortBy } = require('./Array');
 const DummyUser = require('./models/DummyUser.js');
 const { chooseProfile } = require('./game/solo/BotProfile');
 const { botAccessLevel, canPlayBot } = require('./botAccess');
+const { isInPairing, leagueGameDetails } = require('./leagueGames');
 
 // how long a player who loses the lobby connection keeps their seat in a game that has not started
 const RECONNECT_GRACE_MS = 90 * 1000;
@@ -37,6 +39,8 @@ class Lobby {
         this.userService = options.userService || new UserService(options.configService);
         this.deckService = options.deckService || new AshesDeckService(this.configService);
         this.publishedDecks = options.publishedDecks; // made on first use (getPublishedDecks)
+        this.leagueService = options.leagueService || new LeagueService(this.configService);
+        this.gameService = options.gameService; // made on first use (getGameService)
         this.router = options.router || new GameRouter(this.configService);
         this.pendingGameStore =
             options.pendingGameStore ||
@@ -663,6 +667,29 @@ class Lobby {
         this.removeGameIfAbandoned(game);
     }
 
+    /**
+     * The settings of the game for a league pairing, whatever the client asked for, as the game
+     * counts as the pairing's result
+     * @returns {Promise<{ details?: object, error?: string }>} an error if the user can't play it
+     */
+    async getLeagueGameDetails(user, pairingId) {
+        try {
+            const found = await this.leagueService.findCurrentPairing(pairingId);
+            if (!found || !isInPairing(found.pairing, user.username)) {
+                return { error: 'That is not one of your current league pairings.' };
+            }
+
+            if (await this.getGameService().getLeagueGame(pairingId)) {
+                return { error: 'That league pairing has already been played.' };
+            }
+
+            return { details: leagueGameDetails(found.tag, found.pairing) };
+        } catch (err) {
+            logger.error(`Could not check league pairing ${pairingId}`, err);
+            return { error: 'Could not check the league pairing. Please try again.' };
+        }
+    }
+
     async onNewGame(socket, gameDetails) {
         if (
             gameDetails.newGameType === 'bot' &&
@@ -676,6 +703,21 @@ class Lobby {
             if (existingGame) {
                 return;
             }
+        }
+
+        if (gameDetails.pairing || gameDetails.league || gameDetails.newGameType === 'league') {
+            const league = await this.getLeagueGameDetails(socket.user, gameDetails.pairing?.id);
+            if (league.error) {
+                socket.send('gameerror', league.error);
+                return;
+            }
+
+            // the player may have left, or pressed Play again, in the meantime
+            if (!this.sockets[socket.id] || this.findGameForUser(socket.user.username)) {
+                return;
+            }
+
+            gameDetails = league.details;
         }
 
         let game = new PendingGame(socket.user, gameDetails);
@@ -921,12 +963,20 @@ class Lobby {
         return deck?.username === user.username ? deck : null;
     }
 
+    getGameService() {
+        if (!this.gameService) {
+            this.gameService = new AshesGameService(this.configService);
+        }
+
+        return this.gameService;
+    }
+
     getPublishedDecks() {
         if (!this.publishedDecks) {
             this.publishedDecks = new PublishedDeckService(
                 new SharedDeckService(this.configService),
                 this.deckService,
-                new AshesGameService(this.configService),
+                this.getGameService(),
                 new DeckLikeService(this.configService)
             );
         }

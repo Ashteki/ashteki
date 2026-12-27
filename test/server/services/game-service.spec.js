@@ -56,17 +56,27 @@ describe('AshesGameService', function () {
         expect(game.chat).toBe(true);
     });
 
-    it('leaves the chat out for stats, reports and league games', async function () {
-        const withoutChat = jasmine.objectContaining({ projection: { chat: 0 } });
+    it('leaves the chat and decks out for stats, reports and league games', async function () {
+        const forLists = jasmine.objectContaining({ projection: { chat: 0, decks: 0 } });
 
         await this.service.getStatsByUserName('me');
-        expect(this.optionsOf(this.collection.find)).toEqual(withoutChat);
+        expect(this.optionsOf(this.collection.find)).toEqual(forLists);
         await this.service.getSurvivalStatsByUserName('me');
-        expect(this.optionsOf(this.collection.find)).toEqual(withoutChat);
+        expect(this.optionsOf(this.collection.find)).toEqual(forLists);
         await this.service.getTagReport('PHX', {});
-        expect(this.optionsOf(this.collection.find)).toEqual(withoutChat);
+        expect(this.optionsOf(this.collection.find)).toEqual(forLists);
         await this.service.getLeagueGame('pairing1');
-        expect(this.optionsOf(this.collection.findOne)).toEqual(withoutChat);
+        expect(this.optionsOf(this.collection.findOne)).toEqual(forLists);
+    });
+
+    it('counts a league pairing as played only by a game with a winner', async function () {
+        await this.service.getLeagueGame('pairing1');
+
+        expect(this.collection.findOne.calls.mostRecent().args[0]).toEqual({
+            'pairing.id': 'pairing1',
+            finishedAt: { $ne: null },
+            winner: { $ne: null }
+        });
     });
 
     it('reads the chat of a single game', async function () {

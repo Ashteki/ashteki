@@ -24,4 +24,25 @@ describe('the league service', function () {
             'No MongoDB connection URL'
         );
     });
+
+    it('finds a pairing in the last two rounds of either league, with its names linked', async function () {
+        const service = new LeagueService(this.configService);
+        spyOn(service, 'getPrevious').and.callFake(async (tag) =>
+            tag === 'ffl' ? [{ pairings: [{ player1: 'Al', player2: 'BYE', id: 'p1' }] }] : []
+        );
+        spyOn(service, 'getNameLinks').and.resolveTo([{ discordName: 'Al', ashtekiName: 'alice' }]);
+
+        expect(await service.findCurrentPairing('p1')).toEqual({
+            tag: 'ffl',
+            pairing: {
+                player1: 'Al',
+                player2: 'BYE',
+                id: 'p1',
+                ashtekiP1: 'alice',
+                ashtekiP2: undefined
+            }
+        });
+        expect(await service.findCurrentPairing('p2')).toBeNull();
+        expect(await service.findCurrentPairing(undefined)).toBeNull();
+    });
 });

@@ -2,7 +2,7 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
 
-Nothing here is built yet. The decisions below were settled on 27 December 2026.
+Stage 1 is built; the rest isn't. The decisions below were settled on 27 December 2026.
 
 The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
 
@@ -153,14 +153,15 @@ The server decides what is revealed, not the page. `GET /api/game/:id`, its `/ch
 
 Each can be released on its own.
 
-### 1. Stop losing league data
+### 1. Stop losing league data (built)
 
-Small, and urgent: **don't run `deleteOldReplays.js` until it is done.** Best deployed before the first PHX pairings of 2027 on 4 January, so that the whole season's decks and replays are kept.
+**Don't run a copy of `deleteOldReplays.js` from before this.** Best deployed before the first PHX pairings of 2027 on 4 January, so that the whole season's decks and replays are kept.
 
 - The changes to `deleteOldReplays.js` and `deleteGame.js` above.
-- Store both deck lists on a league game as it starts.
+- Both deck lists are stored on a league game as it starts, as `decks` in its record, without their descriptions. Lists of games leave them out, and `GET /api/game/:id` does until the game has finished.
 - A league pairing counts as played only when its game has a winner.
-- The lobby looks up the pairing by id, checks that the user is in it, and takes the settings from the server.
+- The lobby looks up the pairing by id in the leagues' last two rounds, checks that the user is in it, and sets the game up itself (`server/leagueGames.js`). A refusal is shown to the player.
+- Still to come in stage 3: anyone can join a league game as the opponent, and both players pressing Play still makes two games. A player whose Discord name isn't linked can't be recognised, so the seat can't be kept for them yet.
 
 ### 2. League pages
 
