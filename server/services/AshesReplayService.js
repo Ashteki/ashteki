@@ -6,13 +6,30 @@ class ReplayService {
     // db is for tests
     constructor(configService, db) {
         this.replays = (db || mainDb(configService)).collection('replays');
+        // the last save of each game with one under way
+        this.saving = new Map();
     }
 
     /**
-     * Saves a game's replay so far, in place of what was saved of it before.
+     * Saves a game's replay so far, in place of what was saved of it before. A game's saves are
+     * made one at a time, as a bot's turns can be milliseconds apart and the last must win.
      * @param {{ gameId: string, steps: number, data: string }} replay - from ReplayRecorder.pack
      */
-    save({ gameId, steps, data }) {
+    save(replay) {
+        const { gameId } = replay;
+        const previous = this.saving.get(gameId) || Promise.resolve();
+        const save = previous.catch(() => {}).then(() => this.write(replay));
+        this.saving.set(gameId, save);
+        const done = () => {
+            if (this.saving.get(gameId) === save) {
+                this.saving.delete(gameId);
+            }
+        };
+        save.then(done, done);
+        return save;
+    }
+
+    write({ gameId, steps, data }) {
         this.indexGames();
         return this.replays
             .updateOne(

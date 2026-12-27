@@ -68,12 +68,12 @@ describe('Replays', function () {
             expect(this.replaySteps(replay)).toEqual(this.states);
         });
 
-        it('go to the lobby each round and at the end, whole', function () {
+        it('go to the lobby each round and turn and at the end, whole', function () {
             this.step('prepare');
-            this.step('begin-turn');
+            this.step('ability');
             expect(this.sent.map((s) => s.command)).toEqual(['REPLAY']);
 
-            this.step('prepare');
+            this.step('begin-turn');
             this.step('end');
             expect(this.sent.map((s) => s.arg.steps)).toEqual([1, 3, 4]);
             expect(this.sent[2].arg.gameId).toBe(this.game.id);
@@ -81,7 +81,7 @@ describe('Replays', function () {
 
         it('go to the lobby when a game closes, if it has not had every step', function () {
             this.step('prepare');
-            this.step('begin-turn');
+            this.step('ability');
             this.server.removeGame(this.game);
             expect(this.sent.map((s) => s.arg.steps)).toEqual([1, 2]);
             expect(this.server.games).toEqual({});
@@ -118,6 +118,33 @@ describe('Replays', function () {
             expect(update.$set.timeStamp).toEqual(jasmine.any(Date));
             expect(options).toEqual({ upsert: true });
             expect(this.collection.createIndex).toHaveBeenCalledOnceWith({ gameId: 1 });
+        });
+
+        it('are saved one at a time for a game, going on after a failure', async function () {
+            const writes = [];
+            this.collection.updateOne.and.callFake(
+                (filter, update) =>
+                    new Promise((resolve, reject) =>
+                        writes.push({ steps: update.$set.steps, resolve, reject })
+                    )
+            );
+            const settle = () => new Promise((resolve) => setImmediate(resolve));
+            const first = this.service.save({ gameId: 'g1', steps: 1, data: '' });
+            const second = this.service.save({ gameId: 'g1', steps: 2, data: '' });
+            const other = this.service.save({ gameId: 'g2', steps: 9, data: '' });
+            await settle();
+            expect(writes.map((w) => w.steps)).toEqual([1, 9]);
+
+            writes[0].reject(new Error('no database'));
+            await expectAsync(first).toBeRejected();
+            await settle();
+            expect(writes.map((w) => w.steps)).toEqual([1, 9, 2]);
+
+            writes[1].resolve();
+            writes[2].resolve();
+            await Promise.all([second, other]);
+            await settle();
+            expect(this.service.saving.size).toBe(0);
         });
 
         it('are unpacked when read', async function () {

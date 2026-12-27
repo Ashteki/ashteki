@@ -20,6 +20,8 @@ const ReplayRecorder = require('./ReplayRecorder');
 
 // how long a player who connects before their game has arrived is kept waiting for it
 const GAME_WAIT_MS = 10 * 1000;
+// the replay steps at which the lobby is sent the replay so far
+const REPLAY_SAVE_TAGS = ['prepare', 'begin-turn', 'end'];
 
 class GameServer {
     constructor() {
@@ -384,8 +386,8 @@ class GameServer {
     }
 
     /**
-     * Adds a step to the game's replay. The replay goes to the lobby each round, so that a node
-     * that stops loses only the round being played, and at the end.
+     * Adds a step to the game's replay. The replay goes to the lobby at the start of each
+     * round and turn, so that a node that stops loses only the turn being played, and at the end.
      */
     saveReplayState(game, tag) {
         // called in the middle of a game step, which a replay must not break
@@ -402,7 +404,7 @@ class GameServer {
             return;
         }
 
-        if (tag === 'prepare' || tag === 'end') {
+        if (REPLAY_SAVE_TAGS.includes(tag)) {
             this.sendReplay(game);
         }
     }
