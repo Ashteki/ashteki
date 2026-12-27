@@ -3,6 +3,7 @@ const os = require('os');
 const path = require('path');
 
 const AshesDeckService = require('../../../server/services/AshesDeckService');
+const { loadCards } = require('../../../server/services/CardDataLoader');
 const { preconFiles } = require('../../../server/services/PreconDataLoader');
 
 const fakeDb = { collection: () => ({}) };
@@ -168,6 +169,35 @@ describe('AshesDeckService precons', function () {
 
             expect(groups.length).toBe(preconFiles.length);
             expect((await this.service.getDragonbornDeck()).mode).toBe('dragonborn');
+        });
+
+        it('has Desrya as a premium Dragonborn, hidden until she has a release date', async function () {
+            const desrya = await this.service.getPreconDeckById('503');
+
+            expect(desrya.mode).toBe('dragonborn');
+            expect(desrya.premium).toBe(true);
+            expect(desrya.restricted).toBe(true);
+        });
+
+        it('has only known cards in the Dragonborn decks, with 18 aspects in each', async function () {
+            const cards = new Map(loadCards().map((card) => [card.stub, card]));
+            const decks = (await this.service.getAllPreconDecks()).filter(
+                (d) => d.mode === 'dragonborn'
+            );
+
+            expect(decks.map((d) => d.name)).toEqual(['Scatha Kalani', 'Indiri Aldair', 'Desrya']);
+            for (const deck of decks) {
+                const aspects = deck.cards.map((c) => cards.get(c.id)?.type);
+                expect(aspects).toEqual(Array(6).fill('Aspect'));
+                expect(deck.cards.reduce((total, c) => total + c.count, 0)).toBe(18);
+                const others = [
+                    ...deck.phoenixborn,
+                    ...deck.ultimate,
+                    ...deck.behaviour,
+                    ...deck.conjurations
+                ];
+                expect(others.filter((c) => !cards.has(c.id))).toEqual([]);
+            }
         });
 
         it('shows the Kevin deck only from 14 December 2026 to 10 January 2027', async function () {

@@ -13,7 +13,8 @@ export const groupOrder = [
     '1 Blood Aspect',
     '2 Blood Aspect',
     'Conjured Alteration Spell',
-    'Conjured Aspect'
+    'Conjured Aspect',
+    'Conjured Reaction Spell'
 ];
 
 export const unknownGroup = 'Unknown card';

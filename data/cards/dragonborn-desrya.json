@@ -1,0 +1,113 @@
+{
+    "deckType": "dragonborn",
+    "releaseDate": null,
+    "results": [
+        {
+            "name": "Desrya",
+            "stub": "desrya",
+            "type": "Dragonborn",
+            "threat": 4,
+            "life": 30,
+            "ultimateCard": "desrya-ultimate",
+            "behaviorCard": "scatha-behaviour",
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/desrya.jpg"
+        },
+        {
+            "name": "Desrya Ready Spell",
+            "stub": "desrya-ultimate",
+            "type": "Ready Spell",
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/desrya-ultimate-%s.jpg"
+        },
+        {
+            "name": "Blindside",
+            "stub": "blindside",
+            "type": "Conjured Reaction Spell",
+            "placement": "set aside",
+            "copies": 1,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/blindside.jpg"
+        },
+        {
+            "name": "Lull",
+            "stub": "lull",
+            "type": "Conjured Reaction Spell",
+            "placement": "set aside",
+            "copies": 1,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/lull.jpg"
+        },
+        {
+            "name": "Wane",
+            "stub": "wane",
+            "type": "Conjured Reaction Spell",
+            "placement": "set aside",
+            "copies": 1,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/wane.jpg"
+        },
+        {
+            "name": "Beckoning Call",
+            "stub": "beckoning-call",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "left",
+            "attack": 4,
+            "life": 2,
+            "blood": 2,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/beckoning-call.jpg"
+        },
+        {
+            "name": "Futurescrape",
+            "stub": "futurescrape",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "right",
+            "attack": 2,
+            "life": 3,
+            "blood": 2,
+            "statusCount": 2,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/futurescrape.jpg"
+        },
+        {
+            "name": "Requiem",
+            "stub": "requiem",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "center",
+            "attack": 3,
+            "life": 3,
+            "blood": 2,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/requiem.jpg"
+        },
+        {
+            "name": "Stardust",
+            "stub": "stardust",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "attack": 2,
+            "life": 2,
+            "blood": 1,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/stardust.jpg"
+        },
+        {
+            "name": "Sunburst",
+            "stub": "sunburst",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "center",
+            "attack": 2,
+            "life": 1,
+            "blood": 1,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/sunburst.jpg"
+        },
+        {
+            "name": "Supernova",
+            "stub": "supernova",
+            "type": "Aspect",
+            "placement": "battlefield",
+            "target": "right",
+            "attack": 1,
+            "life": 2,
+            "blood": 1,
+            "statusCount": 3,
+            "imageStub": "https://cdn.ashteki.com/ashes/desrya/supernova.jpg"
+        }
+    ]
+}

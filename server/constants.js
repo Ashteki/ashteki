@@ -13,6 +13,7 @@ const CardType = {
     ConjuredAlteration: 'Conjured Alteration Spell',
     Aspect: 'Aspect',
     ConjuredAspect: 'Conjured Aspect',
+    ConjuredReactionSpell: 'Conjured Reaction Spell',
     Chimera: 'Chimera',
     Dragonborn: 'Dragonborn',
     Behaviour: 'Behaviour'
@@ -39,7 +40,8 @@ const UpgradeCardTypes = [CardType.Upgrade, CardType.ConjuredAlteration];
 const ConjuredCardTypes = [
     CardType.Conjuration,
     CardType.ConjuredAlteration,
-    CardType.ConjuredAspect
+    CardType.ConjuredAspect,
+    CardType.ConjuredReactionSpell
 ];
 const EffectLocations = ['play area', 'spellboard'];
 const DamageDealingLocations = ['play area', 'being played', 'spellboard'];
@@ -92,7 +94,9 @@ const LegalLocations = {
     Conjuration: ['play area', 'archives', 'purged'],
     'Conjured Alteration Spell': ['play area', 'archives'],
     Aspect: ['deck', 'discard', 'purged', 'play area', 'hand'],
-    'Conjured Aspect': ['play area', 'archives', 'purged']
+    'Conjured Aspect': ['play area', 'archives', 'purged'],
+    // a Dragonborn's, revealed at random; purged is where they are set aside
+    'Conjured Reaction Spell': ['archives', 'being played', 'purged']
 };
 
 // this is mirrored in client codebase

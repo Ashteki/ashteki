@@ -6,7 +6,12 @@
 // - hydrated: each entry also has `card`, the card data for that id, and the deck has a
 //   `status` saying whether it is legal. The deck lists and the deck summary show this shape.
 
-export const conjurationTypes = ['Conjuration', 'Conjured Alteration Spell', 'Conjured Aspect'];
+export const conjurationTypes = [
+    'Conjuration',
+    'Conjured Alteration Spell',
+    'Conjured Aspect',
+    'Conjured Reaction Spell'
+];
 export const leaderTypes = ['Phoenixborn', 'Chimera'];
 
 // The most copies of one card a deck can have

@@ -124,5 +124,76 @@
         "count": 2
       }
     ]
+  },
+  {
+    "precon_id": 503,
+    "premium": true,
+    "releaseDate": null,
+    "mode": "dragonborn",
+    "name": "Desrya",
+    "phoenixborn": [
+      {
+        "id": "desrya",
+        "count": 1
+      }
+    ],
+    "ultimate": [
+      {
+        "id": "desrya-ultimate",
+        "count": 1
+      }
+    ],
+    "behaviour": [
+      {
+        "id": "scatha-behaviour",
+        "count": 1
+      }
+    ],
+    "dicepool": [
+      {
+        "magic": "dragon",
+        "count": 5
+      }
+    ],
+    "cards": [
+      {
+        "id": "beckoning-call",
+        "count": 3
+      },
+      {
+        "id": "futurescrape",
+        "count": 3
+      },
+      {
+        "id": "requiem",
+        "count": 3
+      },
+      {
+        "id": "stardust",
+        "count": 3
+      },
+      {
+        "id": "sunburst",
+        "count": 3
+      },
+      {
+        "id": "supernova",
+        "count": 3
+      }
+    ],
+    "conjurations": [
+      {
+        "id": "blindside",
+        "count": 1
+      },
+      {
+        "id": "lull",
+        "count": 1
+      },
+      {
+        "id": "wane",
+        "count": 1
+      }
+    ]
   }
 ]
