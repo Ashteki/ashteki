@@ -73,15 +73,23 @@ const ReplayControls = () => {
         'battle-resolved': 'Battle Resolved',
         end: 'Game End'
     };
-    const { stepIndex, stepTag, round, turn } = useSelector(
+    const { stepIndex, stepTag, atEnd, round, turn } = useSelector(
         (state) => ({
             stepIndex: state.lobby.stepIndex,
             stepTag: state.lobby.stepTag,
+            atEnd: state.lobby.stepIndex === state.lobby.replayData?.length - 1,
             round: state.lobby.currentGame.round,
             turn: state.lobby.currentGame.activePlayerTurn
         }),
         shallowEqual
     );
+
+    // autoplay stops at the last step
+    useEffect(() => {
+        if (atEnd) {
+            setIsPlaying(false);
+        }
+    }, [atEnd, isPlaying]);
 
     const title = tagToTitle[stepTag] || stepTag;
 

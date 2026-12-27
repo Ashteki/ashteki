@@ -295,6 +295,10 @@ function clearGameReplay(action, state) {
 }
 
 function handleReplayForward(action, state) {
+    if (state.stepIndex === state.replayData.length - 1) {
+        return state;
+    }
+
     const newStepIndex = state.stepIndex + 1;
 
     let newState = updateReplayState(state, newStepIndex);
