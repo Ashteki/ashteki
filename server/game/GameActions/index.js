@@ -76,6 +76,7 @@ module.exports = {
     ResolveBattleAction: require('./ResolveBattleAction'),
     ReturnToDeckAction: require('./ReturnToDeckAction'),
     ReturnToHandAction: require('./ReturnToHandAction'),
+    ResolveConjuredReactionAction: require('./ResolveConjuredReactionAction'),
     RetreatAspectAction: require('./RetreatAspectAction'),
     RemoveDieAction: require('./RemoveDieAction'),
     RevealAction: require('./RevealAction'),

@@ -1,3 +1,4 @@
+const { CardType } = require('../../constants');
 const ChimeraDefenceStrategy = require('./ChimeraDefenceStrategy');
 const ChimeraPlayer = require('./ChimeraPlayer');
 
@@ -56,6 +57,20 @@ class DragonbornPlayer extends ChimeraPlayer {
         const arrows = this.archives.filter((c) => c.id.includes('arrow'));
         const randomIndex = Math.floor(Math.random() * arrows.length);
         return arrows[randomIndex].id;
+    }
+
+    get conjuredReactions() {
+        return this.archives.filter((c) => c.type === CardType.ConjuredReactionSpell);
+    }
+
+    // set aside after resolving, until there are two of them
+    get setAsideReactions() {
+        return this.purged.filter((c) => c.type === CardType.ConjuredReactionSpell);
+    }
+
+    getRandomConjuredReaction() {
+        const spells = this.conjuredReactions;
+        return spells[Math.floor(Math.random() * spells.length)];
     }
 }
 

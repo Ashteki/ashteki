@@ -68,7 +68,7 @@ Each snapshot file is `{ description, viewer, steps, state }`. `state` is exactl
 - `tokens`: `damage`, `exhaustion` (an exhausted card), `status`, and a few others for particular cards.
 - `upgrades` are alterations attached to the card (cards, each with the same fields). `dieUpgrades` are dice placed on it.
 - `canPlay`: set in your turn on cards that can be played or used now.
-- `type`: `Phoenixborn`, `Ally`, `Conjuration`, `Ready Spell`, `Action Spell`, `Reaction Spell`, `Alteration Spell`, `Conjured Alteration Spell`, and in Chimera and Dragonborn games `Aspect`, `Conjured Aspect`, `Chimera`, `Dragonborn`, `Behaviour`.
+- `type`: `Phoenixborn`, `Ally`, `Conjuration`, `Ready Spell`, `Action Spell`, `Reaction Spell`, `Alteration Spell`, `Conjured Alteration Spell`, and in Chimera and Dragonborn games `Aspect`, `Conjured Aspect`, `Conjured Reaction Spell` (Desrya's; those set aside are in her `purged` pile), `Chimera`, `Dragonborn`, `Behaviour`.
 - `location`: `play area`, `spellboard`, `hand`, `discard`, `archives`, `deck`, `purged`.
 - An opponent's hidden card (in hand, for example) has only `{ uuid, controller, location, facedown: true, isConjuration }`. Show it as a card back.
 - `menu` holds manual-mode commands (move to a pile, add tokens). It isn't needed for normal play.

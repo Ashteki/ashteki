@@ -111,6 +111,8 @@ const Actions = {
         new GameActions.ReleaseChimeraHandAction(propertyFactory),
     resolveBehaviourSide: (propertyFactory) =>
         new GameActions.ResolveBehaviourSideAction(propertyFactory),
+    resolveConjuredReaction: (propertyFactory) =>
+        new GameActions.ResolveConjuredReactionAction(propertyFactory),
     rearrangeCards: (propertyFactory) => new GameActions.RearrangeCardsAction(propertyFactory),
     rollBehaviourDie: (propertyFactory) => new GameActions.RollBehaviourDieAction(propertyFactory),
     search: (propertyFactory) => new GameActions.SearchAction(propertyFactory), // name

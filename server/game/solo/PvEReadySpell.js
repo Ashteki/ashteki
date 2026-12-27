@@ -19,8 +19,9 @@ class PvEReadySpell extends Card {
     }
 
     lowerOpponentsDice(numDice) {
-        let titleText =
-            numDice === 1 ? 'Choose a die to lower' : 'Choose ' + numDice + ' dice to lower';
+        const count = Math.min(numDice, this.owner.opponent.activeNonBasicDiceCount);
+        const titleText =
+            count === 1 ? 'Choose a die to lower' : 'Choose ' + count + ' dice to lower';
         const ability = this.behaviour({
             cost: AbilityDsl.costs.sideAction(),
             title: 'Chimera Behaviour',
@@ -30,7 +31,7 @@ class PvEReadySpell extends Card {
                 targetsPlayer: true,
                 toSelect: 'die',
                 mode: 'exactly',
-                numDice: Math.min(numDice, this.owner.opponent.activeNonBasicDiceCount),
+                numDice: count,
                 owner: 'opponent',
                 gameAction: AbilityDsl.actions.lowerDie()
             },
@@ -80,8 +81,8 @@ class PvEReadySpell extends Card {
         return ability;
     }
 
-    aoEDamage(amount, title) {
-        const ability = this.ultimate({
+    aoEDamage(amount, title, thenDefinition) {
+        const spec = {
             effect: 'deal {0} damage to all opponent units and phoenixborn',
             effectArgs: () => amount,
             target: {
@@ -92,9 +93,12 @@ class PvEReadySpell extends Card {
                     promptTitle: title
                 })
             }
-        });
+        };
+        if (thenDefinition) {
+            spec.then = thenDefinition;
+        }
 
-        return ability;
+        return this.ultimate(spec);
     }
 
     damageLeftmost(amount, thenDefinition) {
