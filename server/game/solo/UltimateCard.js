@@ -30,12 +30,17 @@ class UltimateCard extends PvEReadySpell {
         });
     }
 
+    // One at a time: raising the last basic die resets them all, and any raises left carry on
+    // with the reset dice
     raiseBasicDragonDice(numDice) {
         return this.ultimate({
-            gameAction: AbilityDsl.actions.raiseDie((context) => ({
-                target: context.source.owner.getBasicDice(Magic.Dragon, numDice),
-                showMessage: true
-            }))
+            gameAction: AbilityDsl.actions.sequentialForEach({
+                num: numDice,
+                action: AbilityDsl.actions.raiseDie((context) => ({
+                    target: context.source.owner.getBasicDice(Magic.Dragon, 1),
+                    showMessage: true
+                }))
+            })
         });
     }
 }
