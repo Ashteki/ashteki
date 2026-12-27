@@ -14,9 +14,11 @@ import debounce from 'lodash.debounce';
 import './Decks.scss';
 import { PaginationControl } from 'react-bootstrap-pagination-control';
 import DeckGrid from '../Components/Decks/DeckGrid';
+import { visibleDecks } from '../deckAccess.mjs';
 
 const ChimeraPage = ({ onDeckSelected, tab = 0 }) => {
     const dispatch = useDispatch();
+    const user = useSelector((state) => state.account.user);
     const { myChimeraDecks, chimeraDecks } = useSelector(
         (state) => ({
             myChimeraDecks: state.cards.myChimeraDecks,
@@ -175,7 +177,7 @@ const ChimeraPage = ({ onDeckSelected, tab = 0 }) => {
                             <Col lg={6}>
                                 <DeckTypeInfo deckType='precon' />
                                 <div className='lobby-card'>
-                                    <DeckGrid decks={chimeraDecks} />
+                                    <DeckGrid decks={visibleDecks(chimeraDecks, user)} />
                                 </div>
                             </Col>
                             <Col lg={6}>

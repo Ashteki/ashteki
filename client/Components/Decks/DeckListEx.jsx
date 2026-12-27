@@ -5,7 +5,7 @@ import classNames from 'classnames';
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { duplicateDeck, selectDeck, setPlayDeck } from '../../redux/actions';
-import { PatreonStatus } from '../../types';
+import { isPremiumLocked } from '../../deckAccess.mjs';
 import DeckDice from './DeckDice';
 import './DeckListEx.scss';
 import CardListText from './CardListText';
@@ -30,7 +30,6 @@ const DeckListEx = ({
     const dispatch = useDispatch();
     const navigate = useNavigate();
     const user = useSelector((state) => state.account.user);
-    const allowPremium = user?.patreon === PatreonStatus.Pledged || user?.permissions?.isSupporter;
     const isPlaying = useSelector((state) => !!state.lobby.currentGame?.started);
     const [magicHover, setMagicHover] = useState('');
     // the ids of the decks whose description is open
@@ -53,7 +52,7 @@ const DeckListEx = ({
         }
 
         dispatch(selectDeck(deck));
-        (!deck.premium || allowPremium) && onDeckSelected && onDeckSelected(deck);
+        !isPremiumLocked(deck, user) && onDeckSelected && onDeckSelected(deck);
     };
 
     const doPlay = (event, deck) => {
@@ -84,7 +83,7 @@ const DeckListEx = ({
                 const icon = hasChained ? (
                     <FontAwesomeIcon icon={faLink} title='This deck contains chained cards' />
                 ) : null;
-                const canUse = user && (!d.premium || allowPremium);
+                const canUse = user && !isPremiumLocked(d, user);
                 const combinedCards = d.cards.concat(d.conjurations);
 
                 const cardClasses = classNames('decklistex-entry', 'card', {
@@ -150,7 +149,7 @@ const DeckListEx = ({
                                     {d.mode !== 'chimera' && (
                                         <DeckDice deck={d} onDieHover={onDieHover} size='med' />
                                     )}
-                                    {d.premium && !allowPremium && (
+                                    {isPremiumLocked(d, user) && (
                                         <div className='premium-lozenge'>
                                             <FontAwesomeIcon icon={faLock} />
                                             &nbsp;Premium

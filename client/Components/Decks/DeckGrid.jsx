@@ -4,13 +4,12 @@ import classNames from 'classnames';
 import React from 'react';
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { selectDeck } from '../../redux/actions';
-import { PatreonStatus } from '../../types';
+import { isPremiumLocked } from '../../deckAccess.mjs';
 import DeckDice from './DeckDice';
 import './DeckGrid.scss';
 
 const DeckGrid = ({ decks, onDeckSelected, showWinRate }) => {
     const user = useSelector((state) => state.account.user);
-    const allowPremium = user?.patreon === PatreonStatus.Pledged || user?.permissions?.isSupporter;
 
     const { selectedDeck } = useSelector(
         (state) => ({
@@ -23,7 +22,7 @@ const DeckGrid = ({ decks, onDeckSelected, showWinRate }) => {
 
     const doClick = (event, deck) => {
         dispatch(selectDeck(deck));
-        (!deck.premium || allowPremium) && onDeckSelected && onDeckSelected(deck);
+        !isPremiumLocked(deck, user) && onDeckSelected && onDeckSelected(deck);
     };
 
     return (
@@ -63,7 +62,7 @@ const DeckGrid = ({ decks, onDeckSelected, showWinRate }) => {
                                 {icon}
                                 <br />
                                 {dice}
-                                {d.premium && !allowPremium && (
+                                {isPremiumLocked(d, user) && (
                                     <div className='premium-lozenge'>
                                         <FontAwesomeIcon icon={faLock} />
                                         &nbsp;Premium

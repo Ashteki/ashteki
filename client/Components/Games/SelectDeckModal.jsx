@@ -11,6 +11,7 @@ import debounce from 'lodash.debounce';
 import LikedDeckList from '../Decks/LikedDeckList.jsx';
 import PublishedDeckList from '../Decks/PublishedDeckList.jsx';
 import DeckGrid from '../Decks/DeckGrid.jsx';
+import { visibleDecks } from '../../deckAccess.mjs';
 import { DeckTagChips } from '../Decks/DeckTags.jsx';
 import { AllDecks, choiceFilters, validChoice } from '../Decks/deckTagRules.mjs';
 
@@ -33,7 +34,6 @@ const SelectDeckModal = ({
     playerIsMe
 }) => {
     const user = useSelector((state) => state.account.user);
-    const showRestricted = user?.permissions.canVerifyDecks;
     const isSolo = ['standard', 'survival'].includes(gameFormat);
 
     const allDecks = useSelector(
@@ -65,14 +65,13 @@ const SelectDeckModal = ({
         ascendancyDecks,
         dragonbornDecks
     } = useMemo(() => {
-        // restricted precons (unreleased, withdrawn or held back) are only for deck managers
-        const available = (decks) => decks?.filter((d) => showRestricted || !d.restricted);
         const precons = {};
         for (const [key, decks] of Object.entries(allDecks)) {
-            precons[key] = key === 'myDecks' || key === 'myChimeraDecks' ? decks : available(decks);
+            precons[key] =
+                key === 'myDecks' || key === 'myChimeraDecks' ? decks : visibleDecks(decks, user);
         }
         return precons;
-    }, [allDecks, showRestricted]);
+    }, [allDecks, user]);
     const [pbFilter, setPbFilter] = useState('');
     const [nameFilter, setNameFilter] = useState('');
     const [showFaves, setShowFaves] = useState(false);

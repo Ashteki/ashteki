@@ -4,6 +4,7 @@ import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
 
 import DeckListEx from '../Components/Decks/DeckListEx';
 import DeckTypeInfo from '../Components/Decks/DeckTypeInfo';
+import { visibleDecks } from '../deckAccess.mjs';
 
 // The groups of precon decks: the tab's title, the group's list in state.cards, and its DeckTypeInfo
 const groups = [
@@ -19,8 +20,7 @@ const groups = [
 // The Precons section of the decks page (/decks/precons), for anyone to see
 const PreconDecks = () => {
     const cardState = useSelector((state) => state.cards);
-    // restricted precons (unreleased, withdrawn or held back) are only for deck managers
-    const showRestricted = useSelector((state) => state.account.user?.permissions?.canVerifyDecks);
+    const user = useSelector((state) => state.account.user);
 
     // both load when the site opens, which can be on this page
     const hasCards = Object.keys(cardState.cards || {}).length > 0;
@@ -38,11 +38,7 @@ const PreconDecks = () => {
             {groups.map((group) => (
                 <TabPanel key={group.list}>
                     <DeckTypeInfo deckType={group.deckType} />
-                    <DeckListEx
-                        decks={cardState[group.list].filter(
-                            (deck) => showRestricted || !deck.restricted
-                        )}
-                    />
+                    <DeckListEx decks={visibleDecks(cardState[group.list], user)} />
                 </TabPanel>
             ))}
         </Tabs>
