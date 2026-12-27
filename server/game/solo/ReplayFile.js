@@ -2,13 +2,15 @@ const fs = require('fs');
 const path = require('path');
 const JSZip = require('jszip');
 
-const { expandReplay } = require('../../replayFormat');
+const { UPDATE, expandReplay } = require('../../replayFormat');
 
 // Reads game replays, as the Matches page exports them: a .ashteki file is a zip holding one
 // <gameId>.replay file, the JSON the replay API returns ({ replay }), in either of the formats
 // server/replayFormat.js describes; both are read as a list of snapshots. Each snapshot
 // is { tag, state }: the game state, with every player's cards visible, saved at each turn
-// start, ability, attack and the game's end (see game.saveReplayState).
+// start, ability, attack and the game's end (see game.saveReplayState). The steps a replay has for
+// every other state update are left out, so that its figures compare with those of older replays
+// and of bot games, which don't have them.
 //
 // Player names are replaced by pseudonyms (P01, P02, ...), the same for a player in every
 // replay, so a player's games can be grouped (a play style) while nothing read from a replay
@@ -83,7 +85,7 @@ function replayFiles(dir) {
  * A replay from its JSON, with player names replaced by pseudonyms.
  */
 function fromJson(json, pseudonyms = new Pseudonyms()) {
-    const raw = expandReplay(json.replay || json);
+    const raw = expandReplay(json.replay || json, (tag) => tag !== UPDATE);
     if (!Array.isArray(raw) || raw.length === 0) {
         throw new Error('Not a replay: no snapshots');
     }

@@ -22,7 +22,8 @@ class GameStateWriter {
         const userPlayer = this.game.playersAndSpectators[userName] || new AnonymousSpectator();
         const playerState = {};
         const playerOptions = {
-            deckNotes: this.game.currentPhase === 'setup'
+            // a replay is a file to pass on, so it leaves the players' notes out
+            deckNotes: this.game.currentPhase === 'setup' && !options.replay
         };
 
         if (this.game.started) {

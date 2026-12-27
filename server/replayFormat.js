@@ -12,6 +12,11 @@ const jsondiffpatch = require('jsondiffpatch');
 // reader is client/replaySteps.mjs.
 const DELTAS = 'deltas';
 
+// The tag of the steps kept each time the players are sent a new state. The others (begin-turn,
+// ability, ...) are kept where the engine calls game.saveReplayState; older replays have only
+// those.
+const UPDATE = 'update';
+
 /**
  * @param {string} gameId
  * @param {string[]} steps - each step as JSON
@@ -31,26 +36,39 @@ function unpackReplay(data) {
 
 /**
  * A replay in either format as a list of full states, [{ gameId, tag, state }, ...].
+ * @param {object} replay
+ * @param {(tag: string) => boolean} [isWanted] - which steps to return, by tag; all by default
  */
-function expandReplay(replay) {
+function expandReplay(replay, isWanted = () => true) {
     if (replay?.format !== DELTAS) {
         return replay;
     }
 
+    const steps = [];
     let state;
-    return replay.steps.map((step) => {
+    let returned = false;
+    for (const step of replay.steps) {
         if (step.state) {
             state = step.state;
-        } else if (step.delta) {
-            // patch changes the state it is given, and the step before keeps that one. The delta is
-            // copied too, as patch puts its values into the state.
-            state = jsondiffpatch.patch(structuredClone(state), structuredClone(step.delta));
         } else {
-            state = structuredClone(state);
+            // patch changes the state it is given, and a step already returned keeps its own
+            if (returned) {
+                state = structuredClone(state);
+            }
+
+            if (step.delta) {
+                // copied, as patch puts its values into the state
+                state = jsondiffpatch.patch(state, structuredClone(step.delta));
+            }
         }
 
-        return { gameId: replay.gameId, tag: step.tag, state };
-    });
+        returned = isWanted(step.tag);
+        if (returned) {
+            steps.push({ gameId: replay.gameId, tag: step.tag, state });
+        }
+    }
+
+    return steps;
 }
 
-module.exports = { DELTAS, packReplay, unpackReplay, expandReplay };
+module.exports = { DELTAS, UPDATE, packReplay, unpackReplay, expandReplay };

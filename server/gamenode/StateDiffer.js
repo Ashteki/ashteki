@@ -32,11 +32,13 @@ class StateDiffer {
      * @param {string} gameId
      * @param {object} state the state from GameStateWriter. It may hold live game objects, so it
      * is copied (as JSON, which is also what reaches the client) before it is kept.
+     * @param {(delta: object) => boolean} [isWanted] a delta it returns false for is left for the
+     * next call to include, as if this one had not been made
      * @returns {{ full?: object, delta?: object, seq: number, size: number } | null} a full state
-     * the first time and when the game changes, otherwise a delta; null when nothing changed.
+     * the first time and when the game changes, otherwise a delta; null when nothing (wanted) changed.
      * size is the length of the full state as JSON.
      */
-    next(gameId, state) {
+    next(gameId, state, isWanted = () => true) {
         const json = JSON.stringify(state);
         const snapshot = json === undefined ? null : JSON.parse(json);
         const size = json === undefined ? 0 : json.length;
@@ -50,7 +52,7 @@ class StateDiffer {
         }
 
         const delta = differ.diff(this.lastState, snapshot);
-        if (delta === undefined) {
+        if (delta === undefined || !isWanted(delta)) {
             return null;
         }
 

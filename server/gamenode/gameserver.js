@@ -17,6 +17,7 @@ const GameStateWriter = require('./GameStateWriter');
 const PlayerStateWriter = require('./PlayerStateWriter');
 const StateDiffer = require('./StateDiffer');
 const ReplayRecorder = require('./ReplayRecorder');
+const { UPDATE } = require('../replayFormat');
 
 // how long a player who connects before their game has arrived is kept waiting for it
 const GAME_WAIT_MS = 10 * 1000;
@@ -248,6 +249,11 @@ class GameServer {
             }
 
             this.sendGameStateToPlayer(game, player);
+        }
+
+        // as well as the steps the engine saves itself (game.saveReplayState)
+        if (game.saveReplay) {
+            this.saveReplayState(game, UPDATE);
         }
     }
 

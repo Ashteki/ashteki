@@ -1,6 +1,6 @@
 import _ from 'underscore';
 
-import { replaySteps } from '../../replaySteps.mjs';
+import { replayStateAt, replaySteps } from '../../replaySteps.mjs';
 
 const defaultState = {
     games: [],
@@ -344,7 +344,7 @@ function handleReplayRoundForward(action, state) {
 function updateReplayState(state, newStepIndex) {
     const newReplayStep = state.replayData[newStepIndex];
     const stepTag = newReplayStep.tag;
-    const newGameState = newReplayStep.state;
+    const newGameState = replayStateAt(state.replayData, newStepIndex);
     newGameState.isReplay = true;
     let newState = Object.assign({}, state, {
         stepIndex: newStepIndex,

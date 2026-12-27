@@ -71,6 +71,7 @@ const ReplayControls = () => {
         'attackers-declared': 'Attackers Declared',
         'defenders-declared': 'Defenders Declared',
         'battle-resolved': 'Battle Resolved',
+        update: 'Update',
         end: 'Game End'
     };
     const { stepIndex, stepTag, atEnd, round, turn } = useSelector(
