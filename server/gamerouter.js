@@ -246,8 +246,8 @@ class GameRouter extends EventEmitter {
                 this.handleGameWin(message.arg.game);
 
                 break;
-            case 'REPLAY_STATE':
-                this.handleReplayState(message.arg.username, message.arg.game, message.arg.tag);
+            case 'REPLAY':
+                this.handleReplay(message.arg);
                 break;
             case 'REMATCH':
                 this.updateGame(message.arg.game);
@@ -309,10 +309,10 @@ class GameRouter extends EventEmitter {
         this.emit('onGameFinished', game.gameId);
     }
 
-    handleReplayState(username, state, tag) {
+    handleReplay(replay) {
         this.replayService
-            .save(username, state, tag)
-            .catch((err) => logger.error(`Could not save the replay for ${username}`, err));
+            .save(replay)
+            .catch((err) => logger.error(`Could not save the replay of ${replay.gameId}`, err));
     }
 
     // with the database away the game's record misses this update; the game goes on

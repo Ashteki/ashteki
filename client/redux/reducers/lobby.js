@@ -1,5 +1,7 @@
 import _ from 'underscore';
 
+import { replaySteps } from '../../replaySteps.mjs';
+
 const defaultState = {
     games: [],
     users: [],
@@ -270,7 +272,8 @@ function handleReplayRaw(action, state) {
     return startReplay(state, replay);
 }
 
-function startReplay(state, replay) {
+function startReplay(state, savedReplay) {
+    const replay = replaySteps(savedReplay);
     let retState = Object.assign({}, state, {
         replayData: replay
     });

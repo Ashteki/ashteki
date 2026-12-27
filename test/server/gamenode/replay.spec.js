@@ -1,0 +1,164 @@
+const GameServer = require('../../../server/gamenode/gameserver');
+const GameStateWriter = require('../../../server/gamenode/GameStateWriter');
+const ReplayService = require('../../../server/services/AshesReplayService');
+const { packReplay, unpackReplay, expandReplay } = require('../../../server/replayFormat');
+const { fromJson } = require('../../../server/game/solo/ReplayFile');
+
+const copy = (value) => JSON.parse(JSON.stringify(value));
+
+describe('Replays', function () {
+    beforeAll(async function () {
+        this.replaySteps = (await import('../../../client/replaySteps.mjs')).replaySteps;
+    });
+
+    describe('kept by the game node', function () {
+        beforeEach(function () {
+            this.setupTest({
+                player1: {
+                    phoenixborn: 'aradel-summergaard',
+                    inPlay: ['blue-jaguar'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm'],
+                    hand: ['molten-gold']
+                },
+                player2: {
+                    phoenixborn: 'coal-roarkwin',
+                    inPlay: ['flute-mage'],
+                    dicepool: ['natural', 'natural', 'charm', 'charm']
+                }
+            });
+
+            // skip the constructor (servers, Redis)
+            this.server = Object.create(GameServer.prototype);
+            this.server.replayRecorders = new WeakMap();
+            this.server.games = { [this.game.id]: this.game };
+            this.sent = [];
+            this.server.gameSocket = { send: (command, arg) => this.sent.push({ command, arg }) };
+
+            // the full states the replay should give back
+            this.states = [];
+            this.step = (tag) => {
+                this.states.push({
+                    tag,
+                    state: copy(new GameStateWriter(this.game).getStateForReplay())
+                });
+                this.server.saveReplayState(this.game, tag);
+            };
+            this.lastReplay = () =>
+                unpackReplay(Buffer.from(this.sent[this.sent.length - 1].arg.data, 'base64'));
+        });
+
+        it('gives back every state, on the server and in the client', function () {
+            this.step('prepare');
+            this.player1.play(this.moltenGold);
+            this.player1.clickCard(this.fluteMage);
+            this.step('ability');
+            this.step('ability'); // nothing changed
+            this.player1.endTurn();
+            this.step('begin-turn');
+            this.step('end');
+
+            const replay = this.lastReplay();
+            expect(replay.steps[1].delta).toBeDefined();
+            expect(replay.steps[2]).toEqual({ tag: 'ability' });
+            expect(this.states[1].state).not.toEqual(this.states[0].state);
+
+            const expanded = expandReplay(copy(replay));
+            expect(expanded.map(({ tag, state }) => ({ tag, state }))).toEqual(this.states);
+            expect(expanded[0].gameId).toBe(this.game.id);
+            expect(this.replaySteps(replay)).toEqual(this.states);
+        });
+
+        it('go to the lobby each round and at the end, whole', function () {
+            this.step('prepare');
+            this.step('begin-turn');
+            expect(this.sent.map((s) => s.command)).toEqual(['REPLAY']);
+
+            this.step('prepare');
+            this.step('end');
+            expect(this.sent.map((s) => s.arg.steps)).toEqual([1, 3, 4]);
+            expect(this.sent[2].arg.gameId).toBe(this.game.id);
+        });
+
+        it('go to the lobby when a game closes, if it has not had every step', function () {
+            this.step('prepare');
+            this.step('begin-turn');
+            this.server.removeGame(this.game);
+            expect(this.sent.map((s) => s.arg.steps)).toEqual([1, 2]);
+            expect(this.server.games).toEqual({});
+
+            this.server.removeGame(this.game);
+            expect(this.sent.length).toBe(2);
+        });
+
+        it('do not break the game when a step cannot be added', function () {
+            spyOn(GameStateWriter.prototype, 'getStateForReplay').and.throwError('broken');
+            expect(() => this.server.saveReplayState(this.game, 'prepare')).not.toThrow();
+            expect(this.sent).toEqual([]);
+        });
+    });
+
+    describe('in the database', function () {
+        beforeEach(function () {
+            this.docs = [];
+            this.collection = {
+                createIndex: jasmine.createSpy('createIndex').and.resolveTo(),
+                updateOne: jasmine.createSpy('updateOne').and.resolveTo(),
+                find: () => ({ toArray: async () => this.docs })
+            };
+            this.service = new ReplayService(null, { collection: () => this.collection });
+        });
+
+        it('are one document a game, found by an index', async function () {
+            const data = packReplay('g1', ['{"tag":"prepare","state":{}}']);
+            await this.service.save({ gameId: 'g1', steps: 1, data: data.toString('base64') });
+
+            const [filter, update, options] = this.collection.updateOne.calls.mostRecent().args;
+            expect(filter).toEqual({ gameId: 'g1', format: 'deltas' });
+            expect(update.$set.data).toEqual(data);
+            expect(update.$set.timeStamp).toEqual(jasmine.any(Date));
+            expect(options).toEqual({ upsert: true });
+            expect(this.collection.createIndex).toHaveBeenCalledOnceWith({ gameId: 1 });
+        });
+
+        it('are unpacked when read', async function () {
+            this.docs = [
+                { format: 'deltas', data: packReplay('g1', ['{"tag":"end","state":{"round":1}}']) }
+            ];
+            expect(await this.service.getReplayForGame('g1')).toEqual({
+                format: 'deltas',
+                gameId: 'g1',
+                steps: [{ tag: 'end', state: { round: 1 } }]
+            });
+        });
+
+        it('from before the deltas are read as they are', async function () {
+            this.docs = [{ gameId: 'g1', tag: 'prepare', state: { round: 1 } }];
+            const replay = await this.service.getReplayForGame('g1');
+            expect(replay).toEqual(this.docs);
+            expect(this.replaySteps(replay)).toBe(replay);
+            expect(expandReplay(replay)).toBe(replay);
+        });
+    });
+
+    it('are read from files in the delta format', function () {
+        const player = (id, firstPlayer) => ({ name: id, id, firstPlayer });
+        const players = { alice: player('alice', true), bob: player('bob', false) };
+        const replay = fromJson({
+            success: true,
+            replay: {
+                format: 'deltas',
+                gameId: 'g1',
+                steps: [
+                    { tag: 'prepare', state: { round: 1, messages: [], players } },
+                    { tag: 'end', delta: { round: [2] } }
+                ]
+            }
+        });
+        expect(replay.gameId).toBe('g1');
+        expect(replay.first).toBe('P01');
+        expect(replay.snapshots.map((s) => [s.tag, s.state.round])).toEqual([
+            ['prepare', 1],
+            ['end', 2]
+        ]);
+    });
+});

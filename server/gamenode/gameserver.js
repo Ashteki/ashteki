@@ -16,6 +16,7 @@ const DummyUser = require('../models/DummyUser');
 const GameStateWriter = require('./GameStateWriter');
 const PlayerStateWriter = require('./PlayerStateWriter');
 const StateDiffer = require('./StateDiffer');
+const ReplayRecorder = require('./ReplayRecorder');
 
 // how long a player who connects before their game has arrived is kept waiting for it
 const GAME_WAIT_MS = 10 * 1000;
@@ -33,6 +34,8 @@ class GameServer {
         this.games = {};
         // connections whose game has not arrived yet, with their timers (waitForGame)
         this.waitingSockets = new Map();
+        // the replay of each game that keeps one
+        this.replayRecorders = new WeakMap();
         // Set LOG_STATE_SIZE to log how big each game state update is
         this.logStateSize = !!process.env.LOG_STATE_SIZE;
 
@@ -180,7 +183,7 @@ class GameServer {
             }
         }
 
-        delete this.games[game.id];
+        this.removeGame(game);
         this.gameSocket.send('GAMECLOSED', { game: game.id });
     }
 
@@ -380,13 +383,41 @@ class GameServer {
         });
     }
 
+    /**
+     * Adds a step to the game's replay. The replay goes to the lobby each round, so that a node
+     * that stops loses only the round being played, and at the end.
+     */
     saveReplayState(game, tag) {
-        const gameState = new GameStateWriter(game).getStateForReplay();
-        this.gameSocket.send('REPLAY_STATE', {
-            gameId: game.id,
-            game: gameState,
-            tag: tag
-        });
+        // called in the middle of a game step, which a replay must not break
+        try {
+            let recorder = this.replayRecorders.get(game);
+            if (!recorder) {
+                recorder = new ReplayRecorder(game.id);
+                this.replayRecorders.set(game, recorder);
+            }
+
+            recorder.add(tag, new GameStateWriter(game).getStateForReplay());
+        } catch (err) {
+            logger.error(`Could not add ${tag} to the replay of game ${game.id}`, err);
+            return;
+        }
+
+        if (tag === 'prepare' || tag === 'end') {
+            this.sendReplay(game);
+        }
+    }
+
+    // Sends the lobby the game's replay, if it has steps the lobby doesn't
+    sendReplay(game) {
+        const replay = this.replayRecorders?.get(game)?.pack();
+        if (replay) {
+            this.gameSocket.send('REPLAY', replay);
+        }
+    }
+
+    removeGame(game) {
+        this.sendReplay(game);
+        delete this.games[game.id];
     }
 
     /**
@@ -405,7 +436,7 @@ class GameServer {
             player.left = true; // So they don't get game state sent after the /rematch command is issued
         }
 
-        delete this.games[game.id];
+        this.removeGame(game);
     }
 
     /**
@@ -490,7 +521,7 @@ class GameServer {
         game.failedConnect(username);
 
         if (game.isEmpty()) {
-            delete this.games[game.id];
+            this.removeGame(game);
 
             this.gameSocket.send('GAMECLOSED', { game: game.id });
         }
@@ -516,7 +547,7 @@ class GameServer {
             }
         }
 
-        delete this.games[gameId];
+        this.removeGame(game);
         this.gameSocket.send('GAMECLOSED', { game: game.id });
     }
 
@@ -627,7 +658,7 @@ class GameServer {
 
         if (!socket.tIsClosing) {
             if (game.isEmpty()) {
-                delete this.games[game.id];
+                this.removeGame(game);
 
                 this.gameSocket.send('GAMECLOSED', { game: game.id });
             } else if (isSpectator) {
@@ -678,7 +709,7 @@ class GameServer {
         }
 
         if (game.isEmpty()) {
-            delete this.games[game.id];
+            this.removeGame(game);
             logger.info(`user left game. isEmpty game closure: ${game.id}`);
 
             this.gameSocket.send('GAMECLOSED', { game: game.id });
