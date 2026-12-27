@@ -167,6 +167,9 @@ class AbilityResolver extends BaseStepWithPipeline {
                 if (event.name === 'onDieExhausted') {
                     event.die.ready();
                 }
+                if (event.name === 'onSpendMainAction') {
+                    event.player.actions.main = true;
+                }
                 if (event.name === 'onSpendSideAction') {
                     event.player.actions.side += 1;
                 }
