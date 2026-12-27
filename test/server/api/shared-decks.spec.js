@@ -380,13 +380,20 @@ describe('copying a shared deck', function () {
         );
         await this.sharedDeckService.share(makeDeck());
 
-        this.decks = jasmine.createSpyObj('decks', ['insertOne', 'updateOne', 'findOne', 'find']);
+        this.decks = jasmine.createSpyObj('decks', [
+            'insertOne',
+            'updateOne',
+            'findOne',
+            'find',
+            'createIndex'
+        ]);
         this.decks.insertOne.and.callFake(async (doc) => {
             doc._id = 'copy1';
         });
         this.decks.updateOne.and.resolveTo({});
         this.decks.findOne.and.resolveTo(null);
         this.decks.find.and.returnValue({ toArray: async () => [] });
+        this.decks.createIndex.and.resolveTo('index');
         this.deckService = new AshesDeckService({}, { collection: () => this.decks });
         const routes = deckRoutes({
             deckService: this.deckService,

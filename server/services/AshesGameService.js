@@ -10,12 +10,45 @@ const dummyNames = [
     DummyUser.BOT_USERNAME
 ];
 
+// A finished game's chat is most of its record, so only getGameById and getAllGames read it
+const withoutChat = { chat: 0 };
+
 class GameService {
     // db is for tests
     constructor(configService, db) {
         db = db || mainDb(configService);
         this.games = db.collection('games');
         this.replays = db.collection('replays');
+    }
+
+    // Without these, finding a player's games, a game or a league pairing's game reads the whole
+    // collection. Does nothing once they exist.
+    indexGames() {
+        if (!this.gamesIndexed) {
+            this.gamesIndexed = true;
+            Promise.all([
+                this.games.createIndex({ 'players.name': 1, startedAt: -1 }),
+                this.games.createIndex({ gameId: 1 }),
+                this.games.createIndex({ 'pairing.id': 1 }, { sparse: true })
+            ]).catch((err) => {
+                this.gamesIndexed = false;
+                logger.error('Unable to index games', err);
+            });
+        }
+    }
+
+    /**
+     * The games matching a query, latest finished first, with chat only true or false: whether
+     * the game has any. The database works that out, so the chat itself isn't sent.
+     */
+    findGamesForList(findSpec) {
+        return this.games
+            .aggregate([
+                { $match: findSpec },
+                { $set: { chat: { $gt: [{ $ifNull: ['$chat', ''] }, ''] } } },
+                { $sort: { finishedAt: -1 } }
+            ])
+            .toArray();
     }
 
     create(game) {
@@ -30,6 +63,7 @@ class GameService {
     }
 
     update(game) {
+        this.indexGames();
         let properties = {
             startedAt: new Date(game.startedAt),
             players: game.players,
@@ -53,10 +87,11 @@ class GameService {
      * The games a player (by name) played that started after `from`, without their chat.
      */
     findByPlayerName(name, from) {
+        this.indexGames();
         return this.games
             .find(
                 { 'players.name': name, startedAt: { $gt: from } },
-                { sort: { startedAt: -1 }, projection: { chat: 0 } }
+                { sort: { startedAt: -1 }, projection: withoutChat }
             )
             .toArray()
             .catch((err) => {
@@ -150,17 +185,10 @@ class GameService {
             const fromDate = dayjs().subtract(options.months, 'months');
             findSpec.startedAt = { $gt: fromDate.toDate() };
         }
-        return this.games
-            .find(findSpec, {
-                sort: {
-                    finishedAt: -1
-                }
-            })
-            .toArray()
-            .catch((err) => {
-                logger.error('Unable to get all games tagged ', tag, err);
-                throw new Error('Unable to get tagged games');
-            });
+        return this.findGamesForList(findSpec).catch((err) => {
+            logger.error('Unable to get all games tagged ', tag, err);
+            throw new Error('Unable to get tagged games');
+        });
     }
 
     getTagReport(tag, options) {
@@ -205,7 +233,8 @@ class GameService {
             .find(findSpec, {
                 sort: {
                     finishedAt: -1
-                }
+                },
+                projection: withoutChat
             })
             .toArray()
             .then((results) => {
@@ -234,6 +263,7 @@ class GameService {
     }
 
     getGameById(id) {
+        this.indexGames();
         const findSpec = {
             gameId: id
         };
@@ -244,17 +274,19 @@ class GameService {
     }
 
     getLeagueGame(id) {
+        this.indexGames();
         const findSpec = {
             'pairing.id': id,
             finishedAt: { $ne: null }
         };
-        return this.games.findOne(findSpec).catch((err) => {
+        return this.games.findOne(findSpec, { projection: withoutChat }).catch((err) => {
             logger.error('Unable to get league game: ', id, err);
             throw new Error('Unable to get league game');
         });
     }
 
     async findByUserName(username, options = {}) {
+        this.indexGames();
         const findSpec = {
             'players.name': username,
             gameType: { $ne: 'beginner' },
@@ -282,32 +314,24 @@ class GameService {
             findSpec.saveReplay = true;
         }
 
-        return this.games
-            .find(findSpec, {
-                sort: {
-                    finishedAt: -1
-                }
-            })
-            .toArray()
-            .then(async (games) => {
-                // Make sure position zero is always the given username
-                for (const game of games) {
-                    if (game.players && game.players[0] && game.players[1]) {
-                        if (game.players[1].name === username) {
-                            let opponent = game.players[0];
-                            game.players[0] = game.players[1];
-                            game.players[1] = opponent;
-                        }
+        return this.findGamesForList(findSpec).then(async (games) => {
+            // Make sure position zero is always the given username
+            for (const game of games) {
+                if (game.players && game.players[0] && game.players[1]) {
+                    if (game.players[1].name === username) {
+                        let opponent = game.players[0];
+                        game.players[0] = game.players[1];
+                        game.players[1] = opponent;
                     }
-
-                    game.chat = !!game.chat;
                 }
+            }
 
-                return games;
-            });
+            return games;
+        });
     }
 
     async getStatsByUserName(username, mon, gameType) {
+        this.indexGames();
         const findSpec = {
             'players.name': username,
             'players.deck': { $ne: null },
@@ -330,7 +354,8 @@ class GameService {
             .find(findSpec, {
                 sort: {
                     finishedAt: -1
-                }
+                },
+                projection: withoutChat
             })
             .toArray()
             .then((games) => {
@@ -366,6 +391,7 @@ class GameService {
     }
 
     async getSurvivalStatsByUserName(username) {
+        this.indexGames();
         const findSpec = {
             'players.name': username,
             solo: true,
@@ -377,7 +403,8 @@ class GameService {
             .find(findSpec, {
                 sort: {
                     finishedAt: -1
-                }
+                },
+                projection: withoutChat
             })
             .toArray()
             .then((games) => {

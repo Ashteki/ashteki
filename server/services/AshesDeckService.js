@@ -104,6 +104,7 @@ class AshesDeckService {
     }
 
     async findByUserName(userName, options, applyLimit = true) {
+        this.indexOwners();
         let nameSearch = '';
         let pbSearch = '';
         let faveSearch = false;
@@ -159,6 +160,7 @@ class AshesDeckService {
      * deck bug reports. nameSearch, if given, matches part of the deck name, ignoring case.
      */
     findAllByUserName(userName, nameSearch) {
+        this.indexOwners();
         const query = { username: userName };
         if (nameSearch) {
             const escaped = nameSearch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -173,6 +175,7 @@ class AshesDeckService {
      * and how many have each tag, the tags in alphabetical order.
      */
     async getTagCounts(userName) {
+        this.indexOwners();
         const userDecks = { username: userName, mode: { $ne: 'chimera' } };
         const [rows, total, untagged, favourites] = await Promise.all([
             this.decks
@@ -292,6 +295,17 @@ class AshesDeckService {
             this.decks.createIndex({ 'copiedFrom.deckId': 1 }, { sparse: true }).catch((err) => {
                 this.copiesIndexed = false;
                 logger.error('Unable to index copied decks', err);
+            });
+        }
+    }
+
+    // Without it, finding a user's decks reads the whole collection. Does nothing once it exists.
+    indexOwners() {
+        if (!this.ownersIndexed) {
+            this.ownersIndexed = true;
+            this.decks.createIndex({ username: 1 }).catch((err) => {
+                this.ownersIndexed = false;
+                logger.error('Unable to index decks by user', err);
             });
         }
     }

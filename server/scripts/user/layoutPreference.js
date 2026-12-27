@@ -14,6 +14,7 @@
 // A user who never saved a value gets the default from server/settings.js (left mode, compact
 // layout), so "not set" counts as the default.
 const { MongoClient } = require('mongodb');
+const hideCredentials = require('../hideCredentials.js');
 
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
 const args = process.argv.slice(2);
@@ -70,7 +71,7 @@ async function reportAll(title, match) {
 }
 
 async function main() {
-    console.log('database: ' + mongoUrl.replace(/\/\/[^@/]*@/, '//<credentials>@'));
+    console.log('database: ' + hideCredentials(mongoUrl));
 
     await reportAll('All users', { disabled: { $ne: true } });
 

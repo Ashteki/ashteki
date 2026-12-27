@@ -1,6 +1,7 @@
 const { MongoClient } = require('mongodb');
+const hideCredentials = require('../hideCredentials.js');
 const mongoUrl = process.env.MONGO_URL || 'mongodb://127.0.0.1:27017/ashteki';
-console.log('attached to: ' + mongoUrl);
+console.log('attached to: ' + hideCredentials(mongoUrl));
 // 2: user, 3: card id, 4..x: alt stubs
 if (process.argv.length > 3) {
     const client = new MongoClient(mongoUrl);

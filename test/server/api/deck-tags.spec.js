@@ -67,9 +67,11 @@ describe('AshesDeckService tags', function () {
             'aggregate',
             'countDocuments',
             'updateOne',
-            'insertOne'
+            'insertOne',
+            'createIndex'
         ]);
         this.collection.find.and.returnValue({ toArray: async () => [] });
+        this.collection.createIndex.and.resolveTo('index');
         this.service = new AshesDeckService({}, { collection: () => this.collection });
     });
 

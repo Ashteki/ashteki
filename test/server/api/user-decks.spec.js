@@ -71,8 +71,9 @@ describe('GET /api/user/:username/decks', function () {
 
 describe('AshesDeckService.findAllByUserName', function () {
     beforeEach(function () {
-        this.collection = jasmine.createSpyObj('decks', ['find']);
+        this.collection = jasmine.createSpyObj('decks', ['find', 'createIndex']);
         this.collection.find.and.returnValue({ toArray: async () => [] });
+        this.collection.createIndex.and.resolveTo('index');
         this.service = new AshesDeckService({}, { collection: () => this.collection });
     });
 
