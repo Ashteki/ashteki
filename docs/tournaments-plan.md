@@ -1,0 +1,206 @@
+# Tournaments and leagues: plan
+
+Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
+
+Nothing here is built yet. The decisions below were settled on 27 December 2026.
+
+The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
+
+## What there is now
+
+- **Leagues are paired by the Discord bot** (`ashes-carousel-bot`). `!phx pair` and `!ffl pair` pair everyone with the league's Discord role, avoiding rematches from the last 10 rounds, and save the round to the bot's own database (`pairings`). `!link` ties a Discord display name to an Ashteki username (`namelinks`). The lobby only reads that database (`LeagueService`).
+- **The home screen's League button** lists a player's last two rounds, and Play makes the game with the league's settings (PHX is ranked, with a 30 minute chess clock).
+- **A finished league game** has `label` (`PHX` or `FFL`) and `pairing` (the bot's pairing, with its `id`). Tournament managers can list them on the Tagged Games page.
+- **`canManageTournaments`** exists ("Tournaments Manager").
+
+In the local copy of the bot's database there are 179 PHX rounds and 203 FFL rounds since January 2023. In the last year that is 92 rounds, 643 pairings and about 30 to 40 names in each league. Pairings have had an `id` only since January 2024, so earlier games can't be matched to their pairing with certainty.
+
+### Problems to fix on the way
+
+| Problem | Effect |
+| --- | --- |
+| `server/scripts/game/deleteOldReplays.js` deletes every replay older than 3 months, league games included | Replays already deleted can't be recovered. The next run deletes more, and `convertOldReplays.js` says to run it first |
+| A game's record has each deck's id and name, not its list | If the deck is edited or deleted, what was played is lost |
+| The client sends the pairing and settings, and the server doesn't check them | Anyone can make a game that counts as someone else's league game |
+| Each press of Play makes a new game | If both players press it, they sit in two games |
+| A pairing counts as played once a game has `finishedAt`, with or without a winner | A game ended by agreement, by a rematch or by a failed connection uses up the pairing |
+| Players are known by Discord display name, which they can change | Only 37 of about 110 names ever in PHX, and 50 of about 120 in FFL, have a link to an Ashteki user |
+| `renameuser.js` changes the name on games and decks; `deleteGame.js` deletes any game | Both would damage tournament records |
+
+## Decisions
+
+| # | Decision | Decided |
+| --- | --- | --- |
+| **T1** | One model for leagues and tournaments, or two | **One**, called an *event*, of kind `league` or `tournament`. Rounds, matches, results, decks and pages are the same. They differ in how players join and are paired |
+| **T2** | Who can organise | People with `canManageTournaments` create events, and can name co-organisers for one event who don't need the permission. That permission also lets its holder give players alt arts, which is intended: every tournament organiser (TO) is trusted |
+| **T3** | Pairing | **Swiss**, by the organised play rules (`docs/op_rules-version9.pdf`): random first round, then by record, no repeat opponents, a bye to the weakest player who hasn't had one. The organiser can change any pairing before publishing the round. Then an optional top cut of 4 or 8 |
+| **T4** | What "schedule games" means | **A deadline for each round**, not a time for each match. The deadline is a guide: matches can still be played after it, until the organiser closes the round, which they can also do early. League rounds are weekly |
+| **T5** | Decks | Each event sets decks as **required**, **optional** or **not collected**, with a deadline (the start, unless set otherwise). At the deadline they lock, and matches are played with the submitted copy. Leagues don't collect decks: the deck is recorded as each game starts |
+| **T6** | When others see decks and replays | Each event sets **after the event** (the default for tournaments), **after each round**, or **straight away** (leagues). A replay shows both hands and decks, so it follows the same setting |
+| **T7** | An organiser who also plays | Allowed, and they see every deck as other organisers do. The event page says that they organise it. Hiding decks from them can be added later if needed |
+| **T8** | Games in a match | **One**, as in the organised play rules. A match holds a list of games, so best of three can be added later |
+| **T9** | League seasons | **PHX has an event for each calendar year.** The first pairings of 2027 are on 4 January. Pairing stops some time in October, with no formal end date. **FFL is one event that never ends** |
+| **T10** | Who pairs the leagues | **The bot, for now.** The site copies its rounds. Moving pairing to the site is stage 6 |
+| **T11** | How players get into an event | **Open** (they register themselves) or **invite only** (the organiser invites them and they accept). Invite only is for the Collection of Ashes, the tournament for the year's best PHX players that follows the league in October |
+
+## Data
+
+Three new collections in the site's main database, through a new `EventService`. A stored player always has the user's id as well as the name, so renaming a user doesn't break the record.
+
+```js
+// events
+{
+    _id, slug: 'phx-2027', kind: 'tournament' | 'league', name, description,
+    status: 'draft' | 'registration' | 'running' | 'finished' | 'cancelled',
+    organisers: [{ userId, username }],
+    entry: 'open' | 'invite',
+    league, // on a Collection of Ashes: the PHX event its players come from
+    registrationCloses, deckDeadline, startsAt,
+    maxPlayers,
+    decks: 'required' | 'optional' | 'none',
+    reveal: 'end' | 'round' | 'now',
+    game: { gameFormat, ranked, clockType, gameTimeLimit, allowSpectators, showHand },
+    rounds: [{ number, stage: 'swiss' | 'cut', published, deadline, closedAt }],
+    log: [{ at, by, action, detail }] // what organisers changed
+}
+
+// eventPlayers: one for each player in an event
+{
+    _id, eventId, userId, username, discordName,
+    status: 'invited' | 'registered' | 'dropped' | 'removed',
+    droppedAfterRound, seed, noClock,
+    deck: { submitted, ...the list, as SharedDeckService.listOf gives it }
+}
+
+// eventMatches: one for each pairing, byes included
+{
+    _id, eventId, round, table, pairingId, // the bot's id for a league pairing
+    players: [{ eventPlayerId, username }], // one player for a bye
+    games: [{ gameId, startedAt, decks: [list, list] }],
+    result: { type: 'played' | 'bye' | 'forfeit' | 'noresult', winner, bloodPoints, gameId, by, at }
+}
+```
+
+- **A game** in an event has `match: { id, eventId, round }` in its record. The league games' `label` and `pairing` stay as they are.
+- **Decks are copied into the match** as the game starts, from the deck the lobby gives the game node. They are small, and don't depend on the player's deck or a shared deck, both of which their owner can delete.
+- **Status changes** are made only by `EventService`, which refuses those that make no sense, such as registering for a running tournament.
+- **Indexes:** `slug` (unique), `eventId` on the other two, `eventId` with `userId` on `eventPlayers` (unique), `games.gameId`, and `pairingId` (unique where present).
+
+## Keeping the records
+
+- `EventService` has no delete. An event is cancelled, a player is dropped or removed, and a wrong result is replaced, with the old one kept in the event's log.
+- `deleteOldReplays.js` skips games with a `match`, a `pairing`, or a `PHX` or `FFL` label. `deleteGame.js` refuses them.
+- `renameuser.js` also updates the three collections.
+- Someone who asks for their account to be erased has the name replaced in event records, and the results stay.
+- **Backups matter as much as the code.** The production database is one self-hosted MongoDB. The move to Atlas (`docs/atlas-migration.md`) brings backups; check that its retention is long enough, and until then take a regular `mongodump` of the event collections and their games.
+- Space isn't a concern: at about 30 KB a replay, the leagues' 640 pairings a year come to about 20 MB.
+
+## How a match is played
+
+1. The player presses Play on the match, on the home screen or the event page. The client sends only `playmatch` with the match's id.
+2. The lobby checks that the user is in the match, that its round is published and that it has no result. If the opponent already has a game waiting for this match, the player joins it. Otherwise the lobby makes the game, with the event's settings and a replay always kept.
+3. Only the match's two players can take the seats. A submitted deck is selected by the lobby and can't be changed. Players still choose their first five in the game as usual.
+4. On starting, the lobby adds the game and both decks to the match.
+5. When the game ends (`GAMEWIN`), the lobby records the winner and blood points. A game without a winner leaves the match open to play again, or for the organiser to decide.
+6. The organiser can enter or correct any result: a forfeit, a game played elsewhere, or a disconnection.
+
+`match` has to be added to `PendingGame`, `PendingGameStore` (so that a deploy doesn't lose it) and the game's save state. A result can be missed if the lobby or database is down at that moment, so the lobby also looks for finished games of matches without a result, at startup and when an organiser opens the event. A rematch doesn't carry the match over, so it is an ordinary game, as it is for leagues now.
+
+### Closing a round
+
+The organiser closes a tournament round when they choose, before or after its deadline. If matches have no result, the page lists them and asks for one for each: a forfeit by either player, or no result, which gives neither a win. Then the round is closed and the next can be paired. Its matches can no longer be started; a game already under way when the round closes is attached to its match but doesn't change the result, and the organiser can correct it.
+
+League rounds aren't closed. A league match without a result can be played while its round is one of the league's last two, as now.
+
+## Leagues
+
+- **A PHX round belongs to the year it was paired in.** The first round of a new year makes that year's event, so standings start again without anyone doing anything. Last year's event is then marked finished. Nothing happens in October.
+- **FFL standings** cover a period, as three years of results in one table say little: the last 3 months, the last 12 months or everything.
+- **The Collection of Ashes** is a tournament made from the year's PHX event. Its organiser opens the standings, ticks the players to invite, and they accept on the event page. The two events link to each other.
+- `getTagReport` in `AshesGameService.js` splits PHX seasons at 23 November 2023. The new pages use calendar years instead, so games from the end of 2023 count towards 2023.
+
+## Standings
+
+In a pure module, `server/events/standings.js`, worked out from the results each time rather than stored. The order is the one in the organised play rules:
+
+1. Wins (a bye counts as one)
+2. Head to head, when exactly two players are tied
+3. Opponents' total wins
+4. Blood points earned: 25 for a win, otherwise the wounds on the opponent's Phoenixborn
+5. Fewest blood points earned by opponents against the player
+6. Most blood points earned by opponents overall
+7. Random, drawn once and saved, or the organiser's choice
+
+The game record already has each Phoenixborn's wounds. Leagues show wins, games played and win rate, as the Tagged Games page does.
+
+## Pages
+
+| Page | Who | What |
+| --- | --- | --- |
+| `/events` | Everyone | Tournaments open for registration, running and finished; the two leagues |
+| `/events/<slug>` | Everyone | Tabs for details, players, rounds and standings. Each played match has its result, Phoenixborn, decks, replay and game report, once revealed |
+| `/leagues/phx`, `/leagues/ffl` | Everyone | The league's page. PHX opens on the current year and lists the past ones; FFL has a choice of period |
+| `/events/<slug>/manage` | Organisers | Settings, players and their decks, pairing a round, results |
+| Home screen | Players | "My matches" replaces the League button's list: leagues and tournaments together, with deadlines |
+
+- **Registering**, or accepting an invitation, is a button on the event page. The deck is chosen with the deck picker players already use, and can be replaced until the deadline.
+- **Organisers see who has no deck**, or an illegal one. The check is the lobby's own in `selectDeck`, moved to a function both can call, plus unreleased cards. The first five is chosen in the game, so chained cards in it are only a warning.
+- **Late changes:** organisers can add a player, reopen one player's deck or drop someone at any time, and it goes in the log.
+
+The server decides what is revealed, not the page. `GET /api/game/:id`, its `/chat` and `/replay` need no login today, so they must refuse a match that isn't revealed yet, except to its own players and the organisers.
+
+## Stages
+
+Each can be released on its own.
+
+### 1. Stop losing league data
+
+Small, and urgent: **don't run `deleteOldReplays.js` until it is done.** Best deployed before the first PHX pairings of 2027 on 4 January, so that the whole season's decks and replays are kept.
+
+- The changes to `deleteOldReplays.js` and `deleteGame.js` above.
+- Store both deck lists on a league game as it starts.
+- A league pairing counts as played only when its game has a winner.
+- The lobby looks up the pairing by id, checks that the user is in it, and takes the settings from the server.
+
+### 2. League pages
+
+- `/leagues/phx` and `/leagues/ffl`: rounds with their pairings and results, a list of games with replay and game report links, and standings (by year for PHX, by period for FFL).
+- They read the bot's `pairings` and the site's `games`, but the API answers in the shape of events, rounds and matches, so stage 3 can change the source without changing the page.
+- Games from before 2024, or whose replay has gone, are listed without a round or a replay link.
+
+### 3. Events, with the leagues moved in
+
+- The three collections, `EventService` and the standings.
+- A script copies every past league round in: an event for each PHX year from 2023, and one for FFL. It can be run again safely, as it goes by `pairingId`; it does nothing but report unless given `--write`. Where a name has no link, the game's own players show who it was. The rest keep the Discord name, for an organiser to link.
+- The lobby copies new rounds from the bot's database every few minutes.
+- Play for leagues goes through `playmatch`, which ends the two games problem.
+
+### 4. Tournaments: create, register, decks
+
+- The events list, the event page and the organiser's page, with registration, invitations, deck submission and locking.
+- An organiser could pair by hand from here, so a first small tournament can already be run.
+
+### 5. Tournaments: rounds
+
+- Swiss pairing in a pure module, `server/events/swiss.js`, starting from the bot's `NamePairer` (lowest penalty search) with a penalty for a difference in record. The organiser sees the draft, swaps players if needed, sets the deadline and publishes. Closing a round, early or late.
+- Results, corrections, forfeits, byes and standings; then the top cut bracket (first plays last).
+- The reveal setting.
+
+Try stages 4 and 5 with a small friendly event, well before the 2027 Collection of Ashes in October or so: that is the date to have them ready for.
+
+### 6. Later, if wanted
+
+- New rounds and results posted to Discord through a webhook.
+- League sign-up and pairing on the site, with the bot's commands calling the site. The bot should first store Discord user ids beside the names, which is worth doing at any time.
+- Best of three, round robin, agreed match times, reminders by email.
+- Decks hidden from an organiser who is playing.
+
+## Tests
+
+- `standings.js` and `swiss.js`: each tiebreaker, byes, dropped players, odd groups, and no repeat opponents over a whole simulated event.
+- `EventService`: each status change, the deadlines, closing a round with matches open, a new PHX event at the new year, and that a submitted deck doesn't change when the player's does.
+- The lobby: only the match's players get in, both pressing Play gives one game, a saved and restored pending game keeps its match, a game without a winner leaves the match open, and a missed result is picked up.
+- The API: every organiser action refused to others, and nothing shown before it is revealed, including by game id.
+- `deleteOldReplays.js` and the import script against a test database.
+
+`CLAUDE.md` gets the new collections, service and pages as each stage is built.
