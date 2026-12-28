@@ -246,7 +246,7 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 
 **What it needs**
 
-- **The bot saves Discord ids in each pairing**, beside the names. This comes first, on its own: it is a small change, and deployed before the first PHX pairings on 4 January 2027 it covers the whole season. `LeagueSync` then finds users by id where there is one.
+- **The bot saves Discord ids in each pairing**, beside the names. This comes first, on its own: it is a small change, and deployed before the first PHX pairings on 4 January 2027 it covers the whole season. They are `player1Id` and `player2Id` on a pairing (none for a bye). `LeagueSync` then finds users by id where there is one. It copies a round only once and leaves the ids out until then, so it must also fetch them from the bot's database for the rounds it has already copied.
 - **The sign-in must belong to the bot's own Discord application**, not a new one: Discord only adds a member with the token of a bot of the same application. It needs a redirect URL for the site, and one for local work.
 - **The bot's permissions** in the server: Create Invite, to add members, and Manage Roles and Send Messages, which it uses already. Its own role must stay above the two league roles.
 - **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings (local work, tests) Discord is replaced by a stand-in.
