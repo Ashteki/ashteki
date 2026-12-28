@@ -2,6 +2,7 @@ import React from 'react';
 
 import { discordInviteUrl } from '../../constants';
 import PictureButton from '../Lobby/PictureButton';
+import LeagueMembership from './LeagueMembership';
 import './LeagueHeader.scss';
 
 const leagues = {
@@ -39,9 +40,9 @@ const LeagueHeader = ({ tag }) => {
                     <a href={discordInviteUrl} target='_blank' rel='noopener noreferrer'>
                         Ashes Discord
                     </a>
-                    , where you can sign up. Play your match from the League button on the home
-                    screen.
+                    . Play your match from the League button on the home screen.
                 </p>
+                <LeagueMembership key={tag} tag={tag} name={league.name} />
             </div>
         </div>
     );

@@ -34,6 +34,15 @@ const Discord = ({ code, state }) => {
                         replace: true,
                         state: { register: true }
                     });
+                } else if (response.join) {
+                    // so does the league's page with joining
+                    navigate(`/leagues/${encodeURIComponent(response.join)}`, {
+                        replace: true,
+                        state: { join: true }
+                    });
+                } else if (response.match) {
+                    // and the home screen with playing the match
+                    navigate('/', { replace: true, state: { playMatch: response.match } });
                 } else {
                     navigate('/profile', { replace: true });
                 }

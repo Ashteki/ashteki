@@ -45,6 +45,12 @@ class DiscordLinkService {
         return this.discord.isConfigured;
     }
 
+    // Whether a league is joined on the site, and so its players need a link. That starts when the
+    // id of its role is set.
+    isNeededFor(tag) {
+        return this.isAvailable && !!this.discord.league(tag).roleId;
+    }
+
     checkConfigured() {
         if (!this.isAvailable) {
             refuse("Discord accounts can't be linked at the moment.");
@@ -72,7 +78,12 @@ class DiscordLinkService {
         }
 
         try {
-            return { available, ...(available ? await this.check(userId, link) : unknown(link)) };
+            if (!available) {
+                return { available, ...unknown(link) };
+            }
+
+            const { name, membership } = await this.check(userId, link);
+            return { available, name, membership };
         } catch (err) {
             logger.error('Could not check a Discord membership: %s', err.message);
             return { available, ...unknown(link) };
@@ -81,7 +92,7 @@ class DiscordLinkService {
 
     // Asks Discord about a linked user, and keeps their name up to date
     async check(userId, link) {
-        const { membership, name = link.name } = await this.discord.getMember(link.id);
+        const { membership, name = link.name, roles } = await this.discord.getMember(link.id);
         if (name !== link.name) {
             await this.users.updateOne(
                 { _id: toObjectId(userId), 'discord.id': link.id },
@@ -89,7 +100,7 @@ class DiscordLinkService {
             );
         }
 
-        return { name, membership };
+        return { name, membership, roles };
     }
 
     /**
@@ -97,8 +108,29 @@ class DiscordLinkService {
      * yet), 'none' or 'unlinked'. Throws if Discord gives no clear answer.
      */
     async membershipOf(userId) {
+        return (await this.memberOf(userId)).membership;
+    }
+
+    /**
+     * The same, with who they are in the server
+     * @returns {Promise<{ membership: string, discordId?: string, name?: string, roles?: string[] }>}
+     */
+    async memberOf(userId) {
         const link = await this.linkOf(userId);
-        return link ? (await this.check(userId, link)).membership : 'unlinked';
+        return link
+            ? { discordId: link.id, ...(await this.check(userId, link)) }
+            : { membership: 'unlinked' };
+    }
+
+    // The users who have linked these Discord accounts, by Discord id
+    async usersOf(discordIds) {
+        const users = await this.users
+            .find(
+                { 'discord.id': { $in: discordIds } },
+                { projection: { username: 1, 'discord.id': 1 } }
+            )
+            .toArray();
+        return new Map(users.map(({ _id, username, discord }) => [discord.id, { _id, username }]));
     }
 
     // The Discord names of those of the users who have linked an account, by user id
@@ -114,17 +146,17 @@ class DiscordLinkService {
 
     /**
      * Discord's page, for the user to approve the link
-     * @param {string} [register] - the slug of a tournament they are registering for, which finish
-     * gives back
+     * @param {object} [goal] - what they are linking it for, which finish gives back: { register } (a
+     * tournament's slug), { join } (a league's tag) or { match } (the id of a league match to play)
      */
-    async start(userId, register) {
+    async start(userId, goal) {
         this.checkConfigured();
         await this.index();
         const state = crypto.randomBytes(24).toString('hex');
         await this.states.insertOne({
             _id: state,
             userId: String(userId),
-            ...(register && { register }),
+            ...(goal && { goal }),
             expiresAt: new Date(this.now().getTime() + StateMs)
         });
 
@@ -133,8 +165,7 @@ class DiscordLinkService {
 
     /**
      * Links the account of the user who has come back from Discord's page
-     * @returns {Promise<{ name: string, register?: string }>} their name on Discord, and the
-     * tournament that start was given
+     * @returns {Promise<{ name: string }>} their name on Discord, with the goal that start was given
      */
     async finish(userId, code, state) {
         this.checkConfigured();
@@ -168,7 +199,7 @@ class DiscordLinkService {
         }
 
         await this.save(userId, account);
-        return { name: account.name, ...(known.register && { register: known.register }) };
+        return { name: account.name, ...known.goal };
     }
 
     async save(userId, { id, name }) {
@@ -189,6 +220,21 @@ class DiscordLinkService {
 
             throw err;
         }
+
+        await this.claimLeaguePlayers(userId, id);
+    }
+
+    // The leagues' players paired with this Discord account are the user, whatever a name's link or
+    // a game showed, so that they can play their matches at once
+    async claimLeaguePlayers(userId, discordId) {
+        const { username } = await this.users.findOne(
+            { _id: toObjectId(userId) },
+            { projection: { username: 1 } }
+        );
+        await this.eventPlayers.updateMany(
+            { discordId },
+            { $set: { userId: String(userId), username, linkedBy: 'discord' } }
+        );
     }
 
     async unlink(userId) {

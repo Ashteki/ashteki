@@ -25,6 +25,7 @@ const { chooseProfile } = require('./game/solo/BotProfile');
 const { botAccessLevel, canPlayBot } = require('./botAccess');
 const deckStatus = require('./deckStatus');
 const { isInPairing, leagueGameDetails } = require('./leagueGames');
+const makeDiscordLinks = require('./discordLinks');
 
 // how long a player who loses the lobby connection keeps their seat in a game that has not started
 const RECONNECT_GRACE_MS = 90 * 1000;
@@ -45,6 +46,7 @@ class Lobby {
         this.gameService = options.gameService; // made on first use (getGameService)
         this.eventService = options.eventService || new EventService(this.configService);
         this.leagueSync = options.leagueSync; // made on first use (getLeagueSync)
+        this.discordLinks = options.discordLinks; // made on first use (getDiscordLinks)
         this.router = options.router || new GameRouter(this.configService);
         this.pendingGameStore =
             options.pendingGameStore ||
@@ -698,12 +700,29 @@ class Lobby {
             return refuse('You have a bye: there is no game to play.');
         }
 
+        if (match.pairing.result?.type === 'noresult') {
+            return refuse('That match was given up.');
+        }
+
         if (match.pairing.played) {
             return refuse('That match has already been played.');
         }
 
         if (!match.playable) {
             return refuse('That round is over.');
+        }
+
+        // players of a league that is joined on the site link their Discord account: they do that
+        // first, and then come back to play
+        try {
+            const links = this.getDiscordLinks();
+            if (links.isNeededFor(match.tag) && !(await links.linkOf(socket.user.id))) {
+                const url = await links.start(socket.user.id, { match: pairingId });
+                return socket.send('linkdiscord', { url });
+            }
+        } catch (err) {
+            logger.error(`Could not check the Discord link of ${username}`, err);
+            return refuse('Could not check your Discord account. Please try again.');
         }
 
         // Nothing waits from here on, so that when both players press Play one joins the other. The
@@ -1024,11 +1043,22 @@ class Lobby {
                 leagueService: new LeagueService(this.configService),
                 eventService: this.eventService,
                 gameService: this.getGameService(),
-                userService: this.userService
+                userService: this.userService,
+                discordLinks: this.getDiscordLinks()
             });
         }
 
         return this.leagueSync;
+    }
+
+    getDiscordLinks() {
+        this.discordLinks = this.discordLinks || makeDiscordLinks();
+        return this.discordLinks;
+    }
+
+    // Whether a user is in a game for this match, waiting or under way
+    isPlayingMatch(username, pairingId) {
+        return this.findGameForUser(username)?.pairing?.id === pairingId;
     }
 
     getPublishedDecks() {

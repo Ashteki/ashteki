@@ -24,6 +24,11 @@
         clientSecret: 'DISCORD_CLIENT_SECRET',
         botToken: 'DISCORD_BOT_TOKEN',
         guildId: 'DISCORD_GUILD_ID',
+        leagues: {
+            phx: { roleId: 'DISCORD_PHX_ROLE_ID', channelId: 'DISCORD_PHX_CHANNEL_ID' },
+            ffl: { roleId: 'DISCORD_FFL_ROLE_ID', channelId: 'DISCORD_FFL_CHANNEL_ID' }
+        },
+        lobbySecret: 'DISCORD_LOBBY_SECRET',
         callbackUrl: 'DISCORD_CALLBACK_URL'
     },
 

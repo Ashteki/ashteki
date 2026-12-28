@@ -4,7 +4,7 @@ const LeagueSync = require('../../server/LeagueSync');
 function makeEvents(players, matches) {
     return {
         index: jasmine.createSpy('index').and.resolveTo(),
-        findLeagueEvents: async () => [{ rounds: [{ id: 'known' }] }],
+        findLeagueEvents: async () => [{ rounds: [{ id: 'known', withIds: true }] }],
         addLeagueRound: jasmine.createSpy('addLeagueRound').and.resolveTo(),
         finishEarlierYears: jasmine.createSpy('finishEarlierYears').and.resolveTo(),
         findLeaguePlayers: async () => players.map((player) => ({ ...player })),
@@ -12,10 +12,10 @@ function makeEvents(players, matches) {
             players.filter(({ _id }) => ids.includes(_id)).map((player) => ({ ...player })),
         setPlayerUser: jasmine
             .createSpy('setPlayerUser')
-            .and.callFake(async (id, { username }, linkedBy) =>
+            .and.callFake(async (id, { _id: userId, username }, linkedBy) =>
                 Object.assign(
                     players.find(({ _id }) => _id === id),
-                    { username, linkedBy }
+                    { userId, username, linkedBy }
                 )
             ),
         findOpenMatches: jasmine
@@ -54,15 +54,17 @@ describe('keeping the leagues up to date', function () {
         this.rounds = [];
         this.games = [];
         this.events = makeEvents(this.players, this.matches);
+        this.accounts = new Map(); // the users who have linked a Discord account, by its id
         this.sync = new LeagueSync({
             eventService: this.events,
             leagueService: {
-                getRoundsExcept: jasmine
-                    .createSpy('getRoundsExcept')
+                getRoundsToCopy: jasmine
+                    .createSpy('getRoundsToCopy')
                     .and.callFake(async (tag) => (tag === 'phx' ? this.rounds : [])),
                 getNameLinks: async () => this.links
             },
             gameService: { findPairingGames: async () => this.games },
+            discordLinks: { usersOf: async () => this.accounts },
             userService: {
                 getUserByUsername: async (name) => {
                     const username = this.users.find((user) => user === name.toLowerCase());
@@ -84,7 +86,9 @@ describe('keeping the leagues up to date', function () {
         const { rounds } = await this.sync.run();
 
         expect(rounds).toBe(2);
-        expect(this.sync.leagueService.getRoundsExcept).toHaveBeenCalledWith('phx', ['known']);
+        expect(this.sync.leagueService.getRoundsToCopy).toHaveBeenCalledWith('phx', [
+            { id: 'known', withIds: true }
+        ]);
         const [first, second] = this.events.addLeagueRound.calls.allArgs();
         // the first ones have no date, and their pairings no id
         expect(first).toEqual([
@@ -111,11 +115,11 @@ describe('keeping the leagues up to date', function () {
     it('believes a link over what a game showed, and a new link over an old one', async function () {
         Object.assign(this.players[0], { username: 'bob', linkedBy: 'game' });
         await this.sync.run();
-        expect(this.players[0]).toEqual(player('Al', 'alice', 'link'));
+        expect(this.players[0]).toEqual({ ...player('Al', 'alice', 'link'), userId: 'id-alice' });
 
         this.links = [{ discordName: 'Al', ashtekiName: 'dan' }];
         await this.sync.run();
-        expect(this.players[0]).toEqual(player('Al', 'dan', 'link'));
+        expect(this.players[0]).toEqual({ ...player('Al', 'dan', 'link'), userId: 'id-dan' });
     });
 
     it("keeps an organiser's link for a new year's event, unless the bot has one", async function () {
@@ -127,8 +131,39 @@ describe('keeping the leagues up to date', function () {
         this.players.push(...links);
         await this.sync.run();
 
-        expect(this.players[2]).toEqual(player('Cy', 'cyril', 'organiser'));
+        expect(this.players[2]).toEqual({
+            ...player('Cy', 'cyril', 'organiser'),
+            userId: 'id-cyril'
+        });
         expect(this.usernames()).toEqual(['alice', undefined, 'cyril', 'cyril', 'alice']);
+    });
+
+    it('believes a linked Discord account over everything else', async function () {
+        Object.assign(this.players[0], { discordId: '1', username: 'bob', linkedBy: 'organiser' });
+        this.accounts.set('1', { _id: 'id-dan', username: 'dan' });
+        expect((await this.sync.run()).linked).toBe(1);
+        expect(this.players[0].username).toBe('dan');
+        expect(this.players[0].linkedBy).toBe('discord');
+        expect((await this.sync.run()).linked).toBe(0);
+
+        // unlinking doesn't change who played
+        this.accounts.clear();
+        await this.sync.run();
+        expect(this.players[0].username).toBe('dan');
+    });
+
+    it('keeps who a game showed a name to be for their other records', async function () {
+        this.players.push({ ...player('Cy', 'cyril', 'game'), _id: 'Cy old', userId: 'id-cyril' });
+        await this.sync.run();
+
+        expect(this.players[2].username).toBe('cyril');
+        expect(this.players[2].linkedBy).toBe('game');
+    });
+
+    it('does not count a round copied again for its ids as new', async function () {
+        this.rounds = [{ _id: 'known', datePaired: new Date('2026-09-07'), pairings: [] }];
+        expect((await this.sync.run()).rounds).toBe(0);
+        expect(this.events.addLeagueRound).toHaveBeenCalledTimes(1);
     });
 
     it('records the results of games it missed, and who their players must be', async function () {

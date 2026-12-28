@@ -17,10 +17,27 @@ class LeagueService {
         return leagueDb(this.configService).collection('namelinks');
     }
 
-    // A league's rounds, oldest first, apart from those with the given ids
-    getRoundsExcept(tag, ids) {
+    /**
+     * A league's rounds that are still to be copied, oldest first: those not known, and those copied
+     * without their players' Discord ids that have them now
+     * @param {{ id: string, withIds?: boolean }[]} known - the rounds copied
+     */
+    getRoundsToCopy(tag, known) {
+        const idsOf = (rounds) => rounds.map(({ id }) => toObjectId(id));
         return this.pairings
-            .find({ tag: tag, _id: { $nin: ids.map(toObjectId) } }, { sort: { _id: 1 } })
+            .find(
+                {
+                    tag: tag,
+                    $or: [
+                        { _id: { $nin: idsOf(known) } },
+                        {
+                            _id: { $nin: idsOf(known.filter(({ withIds }) => withIds)) },
+                            'pairings.player1Id': { $exists: true }
+                        }
+                    ]
+                },
+                { sort: { _id: 1 } }
+            )
             .toArray();
     }
 

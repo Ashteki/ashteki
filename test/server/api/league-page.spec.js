@@ -2,7 +2,9 @@ const league = require('../../../server/api/league');
 
 async function callLeague(services, tag, query = {}) {
     const routes = {};
-    league.init({ get: (path, handler) => (routes[path] = handler), put: () => {} }, services);
+    const noop = () => {};
+    const get = (path, ...handlers) => (routes[path] = handlers.at(-1));
+    league.init({ get, put: noop, post: noop }, services);
     const res = jasmine.createSpyObj('res', ['send', 'status']);
     res.status.and.returnValue(res);
     await routes['/api/leagues/:tag']({ params: { tag }, query }, res, fail);
@@ -61,7 +63,7 @@ describe('linking a league name to a user', function () {
         const routes = {};
         const register = (path, ...handlers) => (routes[path] = handlers.at(-1));
         league.init(
-            { get: () => {}, put: register },
+            { get: () => {}, post: () => {}, put: register },
             {
                 eventService: this.events,
                 gameService: {},

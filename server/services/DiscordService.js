@@ -35,17 +35,28 @@ class DiscordService {
         return `${this.settings.authorizeUrl}?${params}`;
     }
 
+    // A league's role in the server and its channel there: { roleId, channelId }
+    league(tag) {
+        return this.settings.leagues?.[tag] || {};
+    }
+
+    get asBot() {
+        return `Bot ${this.settings.botToken}`;
+    }
+
     // Any answer but an error is returned. An error has Discord's status, if it answered, and
     // never the request, which can hold a token.
-    async request(method, path, { authorization, form } = {}, retries = MostRetries) {
+    async request(method, path, options = {}, retries = MostRetries) {
+        const { authorization, form, json } = options;
         const response = await fetch(`${this.settings.apiUrl}${path}`, {
             method,
             headers: {
                 Accept: 'application/json',
-                ...(authorization && { Authorization: authorization })
+                ...(authorization && { Authorization: authorization }),
+                ...(json && { 'Content-Type': 'application/json' })
             },
             // a form's content type is set by fetch
-            body: form && new URLSearchParams(form),
+            body: json ? JSON.stringify(json) : form && new URLSearchParams(form),
             signal: AbortSignal.timeout(TimeoutMs)
         });
         const text = await response.text();
@@ -59,7 +70,7 @@ class DiscordService {
         const waitMs = body?.retry_after * 1000;
         if (response.status === 429 && retries > 0 && waitMs <= LongestWaitMs) {
             await wait(waitMs);
-            return this.request(method, path, { authorization, form }, retries - 1);
+            return this.request(method, path, options, retries - 1);
         }
 
         if (!response.ok) {
@@ -119,16 +130,34 @@ class DiscordService {
         }
     }
 
+    memberPath(discordId) {
+        return `/guilds/${this.settings.guildId}/members/${encodeURIComponent(discordId)}`;
+    }
+
+    // Gives a member a role, or takes it away. Discord allows either when nothing changes.
+    async setRole(discordId, roleId, has) {
+        const path = `${this.memberPath(discordId)}/roles/${encodeURIComponent(roleId)}`;
+        await this.request(has ? 'PUT' : 'DELETE', path, { authorization: this.asBot });
+    }
+
+    // Posts a message in a channel. It only notifies those whose Discord ids are in mentions.
+    async sendMessage(channelId, content, mentions = []) {
+        await this.request('POST', `/channels/${encodeURIComponent(channelId)}/messages`, {
+            authorization: this.asBot,
+            json: { content, allowed_mentions: { users: mentions } }
+        });
+    }
+
     /**
      * Whether someone is a member of the Ashes server. Throws if Discord gives no clear answer.
-     * @returns {Promise<{ membership: string, name?: string }>} 'member', 'pending' (they haven't
-     * accepted its rules yet) or 'none', and the name they have there
+     * @returns {Promise<{ membership: string, name?: string, roles?: string[] }>} 'member',
+     * 'pending' (they haven't accepted its rules yet) or 'none', and the name and role ids they
+     * have there
      */
     async getMember(discordId) {
         try {
-            const path = `/guilds/${this.settings.guildId}/members/${encodeURIComponent(discordId)}`;
-            const body = await this.request('GET', path, {
-                authorization: `Bot ${this.settings.botToken}`
+            const body = await this.request('GET', this.memberPath(discordId), {
+                authorization: this.asBot
             });
             if (!body?.user) {
                 throw new Error('Discord: the answer had no member');
@@ -136,7 +165,8 @@ class DiscordService {
 
             return {
                 membership: body.pending ? 'pending' : 'member',
-                name: body.nick || body.user.global_name || body.user.username
+                name: body.nick || body.user.global_name || body.user.username,
+                roles: body.roles || []
             };
         } catch (err) {
             // Unknown Member; other 404s, such as a wrong server id, say nothing about them

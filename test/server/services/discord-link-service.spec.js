@@ -54,9 +54,18 @@ describe('DiscordService', function () {
     });
 
     it('asks about a member as the bot', async function () {
-        this.answer(200, { pending: false, nick: 'Annie', user: { username: 'ann' } });
+        this.answer(200, {
+            pending: false,
+            nick: 'Annie',
+            roles: ['r1'],
+            user: { username: 'ann' }
+        });
 
-        expect(await this.service.getMember('42')).toEqual({ membership: 'member', name: 'Annie' });
+        expect(await this.service.getMember('42')).toEqual({
+            membership: 'member',
+            name: 'Annie',
+            roles: ['r1']
+        });
         const [url, { headers }] = global.fetch.calls.mostRecent().args;
         expect(url).toBe('https://discord.test/api/guilds/guild/members/42');
         expect(headers.Authorization).toBe('Bot bot');
@@ -80,6 +89,31 @@ describe('DiscordService', function () {
         await expectAsync(this.service.getMember('42')).toBeRejected();
     });
 
+    it('gives a member a role, and takes it away', async function () {
+        this.answer(204);
+        await this.service.setRole('42', 'r1', true);
+        await this.service.setRole('42', 'r1', false);
+
+        const url = 'https://discord.test/api/guilds/guild/members/42/roles/r1';
+        expect(global.fetch.calls.allArgs().map(([url, { method }]) => [method, url])).toEqual([
+            ['PUT', url],
+            ['DELETE', url]
+        ]);
+    });
+
+    it('notifies only those it means to in a message', async function () {
+        this.answer(200, {});
+        await this.service.sendMessage('c1', '@everyone <@42>', ['42']);
+
+        const [url, { body, headers }] = global.fetch.calls.mostRecent().args;
+        expect(url).toBe('https://discord.test/api/channels/c1/messages');
+        expect(headers['Content-Type']).toBe('application/json');
+        expect(JSON.parse(body)).toEqual({
+            content: '@everyone <@42>',
+            allowed_mentions: { users: ['42'] }
+        });
+    });
+
     it('asks again when Discord says to wait, but not for ever', async function () {
         const limited = () => new Response('{"retry_after":0.001}', { status: 429 });
         const found = () => new Response('{"user":{"username":"ann"}}', { status: 200 });
@@ -95,7 +129,10 @@ describe('DiscordService', function () {
 
 // The collections, as far as the service uses them
 function fakeDb() {
-    const users = [{ _id: 'u1' }, { _id: 'u2' }];
+    const users = [
+        { _id: 'u1', username: 'ann' },
+        { _id: 'u2', username: 'bob' }
+    ];
     const states = [];
     const events = [];
     const eventPlayers = [];
@@ -151,6 +188,10 @@ function fakeDb() {
                         )
                 },
                 eventPlayers: {
+                    updateMany: async ({ discordId }, { $set }) =>
+                        eventPlayers
+                            .filter((p) => p.discordId === discordId)
+                            .forEach((p) => Object.assign(p, $set)),
                     find: ({ userId, status }) => ({
                         toArray: async () =>
                             eventPlayers.filter((p) => p.userId === userId && p.status === status)
@@ -270,10 +311,34 @@ describe('DiscordLinkService', function () {
     });
 
     it('gives back the tournament they were registering for', async function () {
-        const url = new URL(await this.service.start('u1', 'winter-cup'));
+        const url = new URL(await this.service.start('u1', { register: 'winter-cup' }));
         const linked = await this.service.finish('u1', 'code', url.searchParams.get('state'));
 
         expect(linked).toEqual({ name: 'Ann', register: 'winter-cup' });
+    });
+
+    it('makes the user the league player paired with the account', async function () {
+        const paired = { discordId: '42', username: 'bob', linkedBy: 'game' };
+        const other = { discordId: '43' };
+        this.db.eventPlayers.push(paired, other);
+        await this.link('u1');
+
+        expect(paired).toEqual({
+            discordId: '42',
+            userId: 'u1',
+            username: 'ann',
+            linkedBy: 'discord'
+        });
+        expect(other).toEqual({ discordId: '43' });
+    });
+
+    it('is needed for a league once its role is set', async function () {
+        this.discord.league = (tag) => (tag === 'phx' ? { roleId: 'r' } : {});
+        expect(this.service.isNeededFor('phx')).toBe(true);
+        expect(this.service.isNeededFor('ffl')).toBe(false);
+
+        this.discord.isConfigured = false;
+        expect(this.service.isNeededFor('phx')).toBe(false);
     });
 
     it('is not offered without settings', async function () {

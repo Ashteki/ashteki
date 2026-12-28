@@ -22,7 +22,7 @@ import PictureButton from '../Lobby/PictureButton';
 import TrendingDeck from '../Lobby/TrendingDeck';
 import LeaguePairings from './LeaguePairings';
 import LoadReplay from './LoadReplay';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { discordInviteUrl } from '../../constants';
 import { gameTypes } from '../../util';
 import { toast } from 'react-toastify';
@@ -124,6 +124,16 @@ const GameLobby = ({ gameId }) => {
             toast.info(`${playDeck.name} can't be played in this format.`);
         }
     }, [playDeck, currentGame, username, dispatch]);
+
+    // back from linking their Discord account, which they did to play a league match
+    const playMatch = useLocation().state?.playMatch;
+    const isConnected = useSelector((state) => state.lobby.connected);
+    useEffect(() => {
+        if (playMatch && isConnected && username) {
+            navigate('.', { replace: true, state: null });
+            dispatch(sendSocketMessage('playmatch', playMatch));
+        }
+    }, [playMatch, isConnected, username, dispatch, navigate]);
 
     // why the lobby refused to make or start a game
     useEffect(() => {

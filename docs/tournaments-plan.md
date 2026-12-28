@@ -2,7 +2,7 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
 
-Stages 1 to 4 are built; the rest isn't. The decisions below were settled on 27 December 2026, and T12 to T17 (Discord membership, stage 4b, and the bot) on 28 December.
+Stages 1 to 4b are built; the rest isn't. The decisions below were settled on 27 December 2026, and T12 to T17 (Discord membership, stage 4b, and the bot) on 28 December.
 
 The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
 
@@ -207,7 +207,7 @@ Each can be released on its own.
 - League pages: the decks of a game played since stage 1, and for organisers a Names tab, where they say which user a Discord name is if the bot has no link. That holds for new years too, until the bot has a link.
 - The site doesn't pair or record anything for a tournament yet, so one run now would be paired and scored elsewhere. Stage 5 needs `EventService.findMatch` and the lobby's `onPlayMatch`, which take the game's settings from the league, to take a tournament's, with the submitted decks; and `GET /api/game/:id` with its chat and replay to refuse a match that isn't revealed.
 
-### 4b. Discord membership
+### 4b. Discord membership (built)
 
 A tournament player must be a member of the Ashes Discord server, and a league player must have the league's role. The aim is the fewest steps: a member of the server who is new to this presses one button, approves it on Discord and comes back signed up.
 
@@ -239,7 +239,7 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 - Once a tournament is running, the organiser is told and decides, as dropping a player affects their opponent.
 - Only a clear answer from Discord that they aren't a member counts. An error or no answer removes nobody.
 
-**Leagues**
+**Leagues** (built)
 
 | Wants to | On the site | In Discord |
 | --- | --- | --- |
@@ -252,20 +252,26 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 - Joining says that they will be paired in the next round.
 - **Leaving names any match they still have to play.** Both buttons take the role away at once, so that they aren't paired again. They differ in the match:
     - "Leave after this match" keeps it open. Play needs the player to be in the match, not to have the role, so it works as before, until the round is no longer one of the league's last two.
-    - "Leave now" gives it up: it gets the result `noresult`, can't be played any more, and the opponent is told in the league's channel. It doesn't change the standings, which count games.
+    - "Leave now" gives it up: it gets the result `noresult`, can't be played any more, and the opponent is told in the league's channel. It is refused while the player is in a game for it. It doesn't change the standings, which count games.
 - **Linking is required.** Joining needs it, on the site or by `!phx join`: the bot asks the lobby whether the Discord id is linked, and if not replies with the link instead of giving the role. Coming back from Discord gives the role, so it is still one trip.
 - Players who have the role already when this arrives keep it, and are still paired. Play asks those not linked to approve on Discord, then goes on to their match. Tell the leagues before it is released.
 - Someone who leaves the server loses its roles, and so is out of the leagues, with nothing to do on the site.
-- Verified ids replace the matching of names (`namelinks`, and the Names tab) for new rounds. Past rounds keep the links they have.
+- Verified ids replace the matching of names (`namelinks`, and the Names tab) for rounds that have ids. Earlier rounds keep the links they have. A player with an id is a record of their own (`key` is `id:<Discord id>`), so two members can share a display name. Until they link, the bot's `!link`, an organiser's link or their games still say who they are.
 
 **What it needs**
 
-- **The bot saves Discord ids in each pairing**, beside the names (built, not deployed). Deployed before the first PHX pairings on 4 January 2027, it covers the whole season. **Deploy Ashteki with stage 3 first**: the version before it sends every field of a pairing to anyone, without a login, so it would publish the ids. They are `player1Id` and `player2Id` on a pairing (none for a bye). `LeagueSync` then finds users by id where there is one. It copies a round only once and leaves the ids out until then, so it must also fetch them from the bot's database for the rounds it has already copied.
+- **The bot saves Discord ids in each pairing**, beside the names (built, not deployed). Deployed before the first PHX pairings on 4 January 2027, it covers the whole season. **Deploy Ashteki with stage 3 first**: the version before it sends every field of a pairing to anyone, without a login, so it would publish the ids. They are `player1Id` and `player2Id` on a pairing (none for a bye). `LeagueSync` finds users by id where there is one, and copies a round again if it was first copied without its ids (`withIds` on the round).
 - **The sign-in is the bot's own Discord application**, so that there is one to look after. It needs a redirect URL for the site, and one for local work.
 - **The bot's permissions** in the server: Manage Roles and Send Messages, which it uses already. Checking a member needs none. Its own role must stay above the two league roles.
 - **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings linking isn't offered and tournaments don't check membership; for local work the API's address is a setting too, so it can be a stand-in.
-- **A way for the bot to ask the lobby** whether a Discord id is linked, with a secret the two share. If the lobby doesn't answer, the bot says to try again shortly.
+- **A way for the bot to ask the lobby** whether a Discord id is linked, with a secret the two share. If the lobby doesn't answer, the bot says to try again shortly. It is `GET /api/discord/accounts/<Discord id>`, which answers only whether it is linked.
 - `DiscordService` for the calls, following `PatreonService`, respecting Discord's rate limits.
+
+**To release the leagues' part**, once the leagues have been told:
+
+1. Set on the lobby: `DISCORD_PHX_ROLE_ID`, `DISCORD_FFL_ROLE_ID`, `DISCORD_PHX_CHANNEL_ID`, `DISCORD_FFL_CHANNEL_ID`, and `DISCORD_LOBBY_SECRET` (any long random text). Setting a league's role id is what turns this on: without it the league's page only points to Discord and Play doesn't ask players to link. Without a channel nobody is told of a match given up.
+2. Deploy the lobby. It can be deployed before the leagues are told, if the role ids are left until then.
+3. Set `ASHTEKI_SECRET` on the bot to the same secret (and `ASHTEKI_URL` if it isn't https://ashteki.com), and deploy it. Without the secret `!phx join` works as before.
 
 **Order:** the bot's ids; linking; the tournament check; the leagues' Join and Leave. Tournaments already open when the check arrives need their players to link: ask them, and don't remove anyone for not being linked until the organiser starts it.
 

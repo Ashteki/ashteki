@@ -110,7 +110,7 @@ describe('tournaments', function () {
 
                 return membership;
             },
-            start: async (userId, slug) => `https://discord.test/${userId}/${slug}`,
+            start: async (userId, { register }) => `https://discord.test/${userId}/${register}`,
             namesOf: async (userIds) => new Map(userIds.map((id) => [id, `${id} on Discord`]))
         };
         this.service = new TournamentService(

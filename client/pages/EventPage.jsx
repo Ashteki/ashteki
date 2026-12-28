@@ -9,6 +9,7 @@ import dayjs from 'dayjs';
 
 import AlertPanel from '../Components/Site/AlertPanel';
 import DecksModal from '../Components/Events/DecksModal';
+import DiscordNeeded from '../Components/Events/DiscordNeeded';
 import EventSections from '../Components/Events/EventSections';
 import SelectDeckModal from '../Components/Games/SelectDeckModal';
 import { useEvent } from '../Components/Events/useEvent';
@@ -68,20 +69,6 @@ const Facts = ({ event, players }) => {
         </dl>
     );
 };
-
-// What someone has to do in the Ashes Discord before they can register
-const DiscordNeeded = ({ membership }) => (
-    <div className='event-warning'>
-        <FontAwesomeIcon icon={faTriangleExclamation} />{' '}
-        {membership === 'pending'
-            ? 'You still have to accept the rules of the Ashes Discord. '
-            : 'You need to be in the Ashes Discord to play. '}
-        <a href={discordInviteUrl} target='_blank' rel='noopener noreferrer'>
-            {membership === 'pending' ? 'Click here to open it' : 'Click here to join'}
-        </a>
-        , then try again.
-    </div>
-);
 
 // What the viewer can do: register, submit a deck or leave
 const MyEntry = ({ event, me, reload, onShowDeck, isBack }) => {

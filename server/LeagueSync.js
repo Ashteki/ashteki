@@ -15,11 +15,12 @@ const WinnerBloodPoints = 25;
  * put right by the next run.
  */
 class LeagueSync {
-    constructor({ leagueService, eventService, gameService, userService }) {
+    constructor({ leagueService, eventService, gameService, userService, discordLinks }) {
         this.leagueService = leagueService;
         this.eventService = eventService;
         this.gameService = gameService;
         this.userService = userService;
+        this.discordLinks = discordLinks;
         this.checkedAll = false; // whether every match, however old, has had its game looked for
     }
 
@@ -66,8 +67,8 @@ class LeagueSync {
         let count = 0;
         for (const tag of Object.keys(Leagues)) {
             const events = await this.eventService.findLeagueEvents(tag);
-            const known = events.flatMap((event) => event.rounds.map((round) => round.id));
-            const rounds = await this.leagueService.getRoundsExcept(tag, known);
+            const known = events.flatMap((event) => event.rounds);
+            const rounds = await this.leagueService.getRoundsToCopy(tag, known);
             for (const round of rounds) {
                 const id = String(round._id);
                 await this.eventService.addLeagueRound(tag, {
@@ -86,13 +87,18 @@ class LeagueSync {
                 await this.eventService.finishEarlierYears(tag);
             }
 
-            count += rounds.length;
+            const knownIds = known.map(({ id }) => id);
+            count += rounds.filter(({ _id }) => !knownIds.includes(String(_id))).length;
         }
 
         return count;
     }
 
-    // Finds the users the Discord names are linked to. A link outweighs what a game showed.
+    /**
+     * Finds the users the players are: the one who linked the player's Discord account, or else the
+     * one the bot has a link to for the name. Both outweigh what an organiser said or a game showed,
+     * which hold for the same name in a player's other records, such as those of a new year.
+     */
     async linkPlayers() {
         const links = new Map();
         for (const { discordName, ashtekiName } of await this.leagueService.getNameLinks()) {
@@ -104,18 +110,35 @@ class LeagueSync {
         const users = new Map();
         let count = 0;
         const players = await this.eventService.findLeaguePlayers();
-        // an organiser's links hold for a new year's event too
-        const byOrganiser = new Map(
-            players
-                .filter(({ linkedBy }) => linkedBy === 'organiser')
-                .map((player) => [player.discordName, player])
+        const accounts = await this.discordLinks.usersOf(
+            players.flatMap(({ discordId }) => discordId || [])
         );
+        const knownAs = (kind) =>
+            players
+                .filter(({ linkedBy }) => linkedBy === kind)
+                .map((player) => [player.discordName, player]);
+        const knownByName = new Map([...knownAs('game'), ...knownAs('organiser')]);
         for (const player of players) {
+            const account = accounts.get(player.discordId);
+            if (account) {
+                if (player.linkedBy !== 'discord' || player.userId !== String(account._id)) {
+                    await this.eventService.setPlayerUser(player._id, account, 'discord');
+                    count++;
+                }
+
+                continue;
+            }
+
+            // theirs was linked when they were paired, and has been unlinked since
+            if (player.linkedBy === 'discord') {
+                continue;
+            }
+
             const name = links.get(player.discordName);
-            const known = byOrganiser.get(player.discordName);
+            const known = knownByName.get(player.discordName);
             if (!name && !player.username && known) {
                 const user = { _id: known.userId, username: known.username };
-                await this.eventService.setPlayerUser(player._id, user, 'organiser');
+                await this.eventService.setPlayerUser(player._id, user, known.linkedBy);
                 count++;
             }
 

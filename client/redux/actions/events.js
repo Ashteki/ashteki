@@ -54,6 +54,19 @@ export function loadLeagueNames(tag) {
 export const linkLeagueName = (tag, discordName, username) =>
     changeEvent(`/api/leagues/${encodeURIComponent(tag)}/names`, 'PUT', { discordName, username });
 
+// Whether the user is in a league, and the matches they still have to play
+export function loadLeagueMembership(tag) {
+    return {
+        types: ['REQUEST_LEAGUE_MEMBERSHIP', 'RECEIVE_LEAGUE_MEMBERSHIP'],
+        APIParams: { url: `/api/leagues/${encodeURIComponent(tag)}/me`, cache: false }
+    };
+}
+
+export const joinLeague = (tag) =>
+    changeEvent(`/api/leagues/${encodeURIComponent(tag)}/join`, 'POST');
+export const leaveLeague = (tag, giveUp) =>
+    changeEvent(`/api/leagues/${encodeURIComponent(tag)}/leave`, 'POST', { giveUp });
+
 // A game's record, with the decks of a league game that has finished
 export function loadGameRecord(gameId) {
     return {

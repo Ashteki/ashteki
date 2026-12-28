@@ -112,13 +112,17 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                                         Play
                                                                     </button>
                                                                 ) : (
-                                                                    !i.bye && (
+                                                                    !i.bye &&
+                                                                    (i.result?.type ===
+                                                                    'noresult' ? (
+                                                                        <div>Given up</div>
+                                                                    ) : (
                                                                         <div className='check-holder'>
                                                                             <FontAwesomeIcon
                                                                                 icon={faCheck}
                                                                             />
                                                                         </div>
-                                                                    )
+                                                                    ))
                                                                 )}
                                                             </li>
                                                         );
@@ -128,7 +132,10 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                     })
                                 ) : (
                                     <li className='pairing none'>
-                                        No pairings found. Sign up in the discord!
+                                        <span>
+                                            No pairings found.{' '}
+                                            <Link to={`/leagues/${l}`}>Join the league</Link>
+                                        </span>
                                     </li>
                                 )}
                             </ul>

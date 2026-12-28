@@ -44,6 +44,15 @@
         clientSecret: '',
         botToken: '',
         guildId: '',
+        // Joining and leaving the leagues on the site (server/services/LeagueMemberService.js): each
+        // league's role, without which it isn't offered, and the channel where players are told that
+        // an opponent has given up their match. DISCORD_PHX_ROLE_ID, DISCORD_PHX_CHANNEL_ID and so on.
+        leagues: {
+            phx: { roleId: '', channelId: '' },
+            ffl: { roleId: '', channelId: '' }
+        },
+        // shared with the bot, for it to ask who has linked their account (DISCORD_LOBBY_SECRET)
+        lobbySecret: '',
         // has to be one of the application's redirect URLs
         callbackUrl: 'http://localhost:4000/discord',
         apiUrl: 'https://discord.com/api/v10',

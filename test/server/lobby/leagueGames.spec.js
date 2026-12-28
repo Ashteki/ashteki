@@ -33,6 +33,11 @@ describe('playing a league match', function () {
                 .and.callFake(async (id) => (id === 'p1' ? this.match : null))
         };
         this.leagueSync = { recordGame: jasmine.createSpy('recordGame').and.resolveTo() };
+        this.discordLinks = {
+            isNeededFor: jasmine.createSpy('isNeededFor').and.returnValue(true),
+            linkOf: jasmine.createSpy('linkOf').and.resolveTo({ id: '42' }),
+            start: async (userId, { match }) => `https://discord.test/${userId}/${match}`
+        };
         this.lobby = new Lobby(null, {
             io: { use: noop, on: noop, emit: noop },
             router: { on: noop, workers: { node1: { identity: 'node1' } } },
@@ -41,7 +46,8 @@ describe('playing a league match', function () {
             cardService: {},
             configService: { getValue: () => 'secret' },
             eventService: this.eventService,
-            leagueSync: this.leagueSync
+            leagueSync: this.leagueSync,
+            discordLinks: this.discordLinks
         });
         this.games = () => Object.values(this.lobby.games);
         this.play = (socket, id = 'p1') => this.lobby.onPlayMatch(socket, id);
@@ -129,6 +135,37 @@ describe('playing a league match', function () {
     it('is refused once its round is over', async function () {
         this.match.playable = false;
         await this.expectRefused('alice', 'round is over');
+    });
+
+    it('is refused once it has been given up', async function () {
+        Object.assign(this.match.pairing, { played: true, result: { type: 'noresult' } });
+        await this.expectRefused('alice', 'given up');
+    });
+
+    it('sends a player who has not linked their Discord account to do that first', async function () {
+        this.discordLinks.linkOf.and.resolveTo(undefined);
+        const alice = connect(this.lobby, 'alice');
+        await this.play(alice);
+
+        expect(this.games()).toEqual([]);
+        expect(alice.send).toHaveBeenCalledOnceWith('linkdiscord', {
+            url: 'https://discord.test/id-alice/p1'
+        });
+    });
+
+    it('needs no link for a league that is not joined on the site', async function () {
+        this.discordLinks.isNeededFor.and.returnValue(false);
+        this.discordLinks.linkOf.and.resolveTo(undefined);
+        await this.play(connect(this.lobby, 'alice'));
+
+        expect(this.games().length).toBe(1);
+        expect(this.lobby.isPlayingMatch('alice', 'p1')).toBe(true);
+        expect(this.lobby.isPlayingMatch('bob', 'p1')).toBe(false);
+    });
+
+    it('is refused when the link cannot be checked', async function () {
+        this.discordLinks.linkOf.and.rejectWith(new Error('no database'));
+        await this.expectRefused('alice', 'try again');
     });
 
     it('is refused for a bye', async function () {

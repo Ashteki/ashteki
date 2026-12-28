@@ -105,7 +105,9 @@ const Match = ({ match, game, playable }) => {
             <td>
                 {game && <GameLinks game={game} />}
                 {!game && !match.bye && (
-                    <span className='league-none'>{playable ? 'To play' : 'No result'}</span>
+                    <span className='league-none'>
+                        {match.givenUp ? 'Given up' : playable ? 'To play' : 'No result'}
+                    </span>
                 )}
             </td>
         </tr>

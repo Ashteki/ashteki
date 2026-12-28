@@ -582,7 +582,7 @@ class TournamentService {
 
         const membership = await this.membershipOf(user.id);
         if (membership === 'unlinked') {
-            return { discordUrl: await this.discordLinks.start(user.id, event.slug) };
+            return { discordUrl: await this.discordLinks.start(user.id, { register: event.slug }) };
         }
 
         if (membership !== 'member') {

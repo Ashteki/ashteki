@@ -189,6 +189,7 @@ function leaguePage(tag, allRounds, records, period) {
             return {
                 bye: pairing.bye,
                 players: matchPlayers(pairing, game),
+                ...(pairing.result?.type === 'noresult' && { givenUp: true }),
                 gameId: game?.gameId
             };
         });

@@ -3,6 +3,11 @@ const { Leagues } = require('../leagueGames');
 
 const Bye = 'BYE';
 
+// how a user is known (linkedBy) when that is certain
+const CertainLinks = ['discord', 'link', 'organiser'];
+// those that an organiser can't change
+const FirmLinks = ['discord', 'link'];
+
 // how many of a league's latest rounds can be played
 const PlayableRounds = 2;
 
@@ -10,12 +15,15 @@ const PlayableRounds = 2;
  * Events: the leagues' seasons and the tournaments (docs/tournaments-plan.md). They are
  * the permanent record, so nothing here deletes.
  *
- * - events: { slug, kind: 'league', tag, year, name, status, rounds: [{ id, pairedAt }] }, or of kind
- *   'tournament', which TournamentService looks after
- * - eventPlayers: { eventId, key, discordName, userId, username, linkedBy, status }, one for each
- *   player in an event. key is what makes them one player. linkedBy says how the user is known:
- *   'link' for the Discord bot's !link, 'organiser' for an organiser's on the league's page, 'game'
- *   for having played one of the player's matches.
+ * - events: { slug, kind: 'league', tag, year, name, status, rounds: [{ id, pairedAt, withIds }] }, or
+ *   of kind 'tournament', which TournamentService looks after. withIds is set on a round copied with
+ *   its players' Discord ids.
+ * - eventPlayers: { eventId, key, discordId, discordName, userId, username, linkedBy, status }, one
+ *   for each player in an event. key is what makes them one player: the Discord id, or the name in
+ *   rounds from before those had ids. linkedBy says how the user is known: 'discord' for a linked
+ *   Discord account, 'link' for the Discord bot's !link, 'organiser' for an organiser's on the
+ *   league's page, 'game' for having played one of the player's matches. A discordId is never sent to
+ *   clients.
  * - eventMatches: { eventId, roundId, pairedAt, table, pairingId, players: [{ playerId }], bye,
  *   result }, one for each pairing. A game's pairing.id is its match's pairingId.
  */
@@ -62,7 +70,8 @@ class EventService {
 
     /**
      * Adds a round the Discord bot paired, to the league's event, or its event of that year. Adding
-     * it again changes nothing, and finishes a round that was only partly added.
+     * it again finishes a round that was only partly added, and one that was added without its
+     * players' Discord ids gets them; otherwise it changes nothing.
      * @param {string} tag - phx or ffl
      * @param {{ id: string, pairedAt: Date, pairings: object[] }} round - its pairings with an id
      */
@@ -86,14 +95,28 @@ class EventService {
         );
         const { _id: eventId } = await this.events.findOne({ slug });
 
-        const names = new Set(round.pairings.flatMap((p) => [p.player1, p.player2]));
-        names.delete(Bye);
-        const keyOf = (discordName) => `discord:${discordName}`;
+        const playersOf = ({ player1, player1Id, player2, player2Id }) =>
+            [
+                { discordName: player1, discordId: player1Id },
+                { discordName: player2, discordId: player2Id }
+            ].filter(({ discordName }) => discordName !== Bye);
+        const keyOf = ({ discordName, discordId }) =>
+            discordId ? `id:${discordId}` : `discord:${discordName}`;
+        const withIds = round.pairings.some((pairing) =>
+            playersOf(pairing).some(({ discordId }) => discordId)
+        );
+        const paired = new Map(
+            round.pairings.flatMap(playersOf).map((player) => [keyOf(player), player])
+        );
         await this.upsertAll(
             this.players,
-            [...names].map((discordName) => ({
-                filter: { eventId, key: keyOf(discordName) },
-                insert: { discordName, status: 'registered' }
+            [...paired].map(([key, { discordName, discordId }]) => ({
+                filter: { eventId, key },
+                insert: {
+                    ...(discordId && { discordId }),
+                    discordName,
+                    status: 'registered'
+                }
             }))
         );
         const players = await this.players.find({ eventId }).toArray();
@@ -102,7 +125,7 @@ class EventService {
         await this.upsertAll(
             this.matches,
             round.pairings.map((pairing, table) => {
-                const playing = [pairing.player1, pairing.player2].filter((n) => n !== Bye);
+                const playing = playersOf(pairing);
                 return {
                     filter: { pairingId: pairing.id },
                     insert: {
@@ -110,9 +133,10 @@ class EventService {
                         roundId: round.id,
                         pairedAt: round.pairedAt,
                         table,
-                        players: playing.map((n) => ({ playerId: idOf.get(keyOf(n)) })),
                         bye: playing.length < 2
-                    }
+                    },
+                    // also of a match that was added without their ids
+                    set: { players: playing.map((p) => ({ playerId: idOf.get(keyOf(p)) })) }
                 };
             })
         );
@@ -122,13 +146,23 @@ class EventService {
             { _id: eventId, 'rounds.id': { $ne: round.id } },
             { $push: { rounds: { id: round.id, pairedAt: round.pairedAt } } }
         );
+        if (withIds) {
+            await this.events.updateOne(
+                { _id: eventId, 'rounds.id': round.id },
+                { $set: { 'rounds.$.withIds': true } }
+            );
+        }
     }
 
     async upsertAll(collection, entries) {
         if (entries.length) {
             await collection.bulkWrite(
-                entries.map(({ filter, insert }) => ({
-                    updateOne: { filter, update: { $setOnInsert: insert }, upsert: true }
+                entries.map(({ filter, insert, set }) => ({
+                    updateOne: {
+                        filter,
+                        update: { $setOnInsert: insert, ...(set && { $set: set }) },
+                        upsert: true
+                    }
                 }))
             );
         }
@@ -167,13 +201,16 @@ class EventService {
     }
 
     /**
-     * A league's Discord names that the bot has no link for, those of unknown users first
+     * A league's Discord names that have no link of their own, those of unknown users first
      * @returns {Promise<{ discordName: string, username?: string }[]>}
      */
     async findNamesToLink(tag) {
         const events = await this.findLeagueEvents(tag);
         const players = await this.players
-            .find({ eventId: { $in: events.map((event) => event._id) }, linkedBy: { $ne: 'link' } })
+            .find({
+                eventId: { $in: events.map((event) => event._id) },
+                linkedBy: { $nin: FirmLinks }
+            })
             .toArray();
         const names = new Map();
         for (const { discordName, username } of players) {
@@ -187,10 +224,11 @@ class EventService {
             );
     }
 
-    // Says which user a Discord name is, in every league event. The bot's own links stay.
+    // Says which user a Discord name is, in every league event. The bot's links and
+    // linked Discord accounts stay.
     async linkName(discordName, user) {
         const { matchedCount } = await this.players.updateMany(
-            { discordName, linkedBy: { $ne: 'link' } },
+            { discordName, linkedBy: { $nin: FirmLinks } },
             {
                 $set: {
                     userId: String(user._id),
@@ -203,7 +241,7 @@ class EventService {
         return matchedCount > 0;
     }
 
-    // Says which user a player is. linkedBy is 'link', 'organiser' or 'game'
+    // Says which user a player is. linkedBy is as on eventPlayers
     setPlayerUser(playerId, user, linkedBy) {
         return this.players.updateOne(
             { _id: playerId },
@@ -218,6 +256,45 @@ class EventService {
 
     findOpenMatch(pairingId) {
         return this.matches.findOne({ pairingId, bye: false, result: null });
+    }
+
+    /**
+     * The matches a user still has to play in a league, the latest first. They are the user's by a
+     * link or a game, not only by a Discord name like theirs.
+     * @returns {Promise<{ id: string, pairedAt: Date, opponent: object }[]>} the opponent as on
+     * eventPlayers
+     */
+    async findMatchesToPlay(tag, userId) {
+        const events = await this.findLeagueEvents(tag);
+        const rounds = EventService.latestRounds(events, PlayableRounds);
+        const matches = await this.matches
+            .find({ roundId: { $in: rounds.map(({ id }) => id) }, bye: false, result: null })
+            .sort({ pairedAt: -1 })
+            .toArray();
+        const players = new Map(
+            (
+                await this.findPlayersByIds(
+                    matches.flatMap((match) => match.players.map(({ playerId }) => playerId))
+                )
+            ).map((player) => [player._id.toString(), player])
+        );
+
+        return matches.flatMap(({ pairingId, pairedAt, players: pair }) => {
+            const both = pair.map(({ playerId }) => players.get(playerId.toString()));
+            const mine = both.findIndex((player) => player?.userId === String(userId));
+            return mine < 0 ? [] : [{ id: pairingId, pairedAt, opponent: both[1 - mine] }];
+        });
+    }
+
+    // Closes a match that won't be played. False if it has a result already.
+    async giveUpMatch(pairingId, username) {
+        const { modifiedCount } = await this.setResult(pairingId, {
+            type: 'noresult',
+            by: username,
+            at: new Date()
+        });
+
+        return modifiedCount > 0;
     }
 
     // Gives a match its result. One that has a result keeps it.
@@ -247,7 +324,7 @@ class EventService {
             // whether it's certain who both players are, so no one else may take a seat
             reserved:
                 !match.bye &&
-                [first, second].every((player) => ['link', 'organiser'].includes(player?.linkedBy)),
+                [first, second].every((player) => CertainLinks.includes(player?.linkedBy)),
             bye: match.bye,
             played: !!match.result,
             result: match.result

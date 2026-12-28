@@ -19,7 +19,7 @@ module.exports.init = function (server, options) {
     cards.init(server);
     user.init(server);
     banlist.init(server);
-    league.init(server);
+    league.init(server, { lobby: options?.lobby });
     status.init(server, options);
     bot.init(server);
     events.init(server);

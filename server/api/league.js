@@ -7,6 +7,9 @@ const GameService = require('../services/AshesGameService');
 const UserService = require('../services/AshesUserService');
 const { Leagues } = require('../leagueGames');
 const { choosePeriod, leaguePage } = require('../leagueSeasons');
+const discordLinks = require('../discordLinks');
+const { DiscordLinkError } = require('../services/DiscordLinkService');
+const LeagueMemberService = require('../services/LeagueMemberService');
 
 const configService = new ConfigService();
 
@@ -16,6 +19,54 @@ module.exports.init = function (server, options = {}) {
     const gameService = options.gameService || new GameService(configService);
     const userService = options.userService || new UserService(configService);
     const login = passport.authenticate('jwt', { session: false });
+
+    // made on first use, as some tests of the other routes have no database
+    let leagueMembers = options.leagueMembers;
+    const getLeagueMembers = () => {
+        if (!leagueMembers) {
+            const links = discordLinks();
+            leagueMembers = new LeagueMemberService({
+                eventService,
+                discordLinks: links,
+                discord: links.discord,
+                isPlayingMatch: (username, pairingId) =>
+                    !!options.lobby?.isPlayingMatch(username, pairingId)
+            });
+        }
+
+        return leagueMembers;
+    };
+
+    // What the user does in a league. A refusal is a normal answer (200), as the client shows a
+    // message only from those.
+    const membership = (method, path, action) =>
+        server[method](
+            `/api/leagues/:tag${path}`,
+            login,
+            wrapAsync(async function (req, res) {
+                const { tag } = req.params;
+                if (!Object.hasOwn(Leagues, tag)) {
+                    return res.status(404).send({ success: false, message: 'No such league' });
+                }
+
+                try {
+                    const answer = await action(getLeagueMembers(), tag, req.user, req.body || {});
+                    res.send({ success: true, ...answer });
+                } catch (err) {
+                    if (!(err instanceof DiscordLinkError)) {
+                        throw err;
+                    }
+
+                    res.send({ success: false, message: err.message });
+                }
+            })
+        );
+
+    membership('get', '/me', (members, tag, user) => members.view(tag, user));
+    membership('post', '/join', (members, tag, user) => members.join(tag, user));
+    membership('post', '/leave', (members, tag, user, { giveUp }) =>
+        members.leave(tag, user, giveUp === true)
+    );
 
     // Whether the request is a tournament organiser's for a league; else sends the error response
     const canLink = (req, res) => {
