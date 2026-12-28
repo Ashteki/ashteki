@@ -184,6 +184,7 @@ Each can be released on its own.
 
 - `/leagues/phx` and `/leagues/ffl`: rounds with their pairings and results, a list of games with replay and game report links, and standings (by year for PHX, by period for FFL).
 - Games from before 2024 are listed without a round, and those whose replay has gone without a replay link.
+- PHX's standings are in order of wins, and FFL's of games played, as it rewards joining in.
 - Every game with the league's label and a winner counts in the standings, with or without a pairing, as players whose Discord names aren't linked make their league games by hand. A bye doesn't count as a win.
 - The saved decks aren't shown yet: that comes with the event page in stage 4.
 

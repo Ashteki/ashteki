@@ -190,6 +190,18 @@ describe('league pages', function () {
         ]);
     });
 
+    it('puts who played most first in FFL, whoever won', function () {
+        const games = [
+            game('g1', '2026-12-01', null, ['C', 'A'], 'A'),
+            game('g2', '2026-12-02', null, ['C', 'B'], 'B'),
+            game('g3', '2026-12-03', null, ['D', 'B'], 'D')
+        ];
+        const names = (tag) => page(tag, [], games).standings.map(({ name }) => name);
+
+        expect(names('ffl')).toEqual(['B', 'C', 'A', 'D']);
+        expect(names('phx')).toEqual(['A', 'D', 'B', 'C']);
+    });
+
     it('counts the games played last month, and has the later ones of its rounds', function () {
         const rounds = [
             round('2026-10-26', ['oct', 'A', 'B']),

@@ -86,7 +86,8 @@ function matchPlayers(pairing, game) {
 /**
  * Wins and games played. A pairing's games count once, as its first one decided it.
  */
-function standingsOf(games) {
+// PHX's order is by wins. FFL rewards joining in, so its order is by games played, whoever won
+function standingsOf(tag, games) {
     const players = new Map();
     for (const game of games) {
         for (const { name } of game.players) {
@@ -97,9 +98,12 @@ function standingsOf(games) {
         }
     }
 
-    return [...players.values()].sort(
-        (a, b) => b.wins - a.wins || a.played - b.played || a.name.localeCompare(b.name)
-    );
+    const order =
+        tag === 'ffl'
+            ? (a, b) => b.played - a.played
+            : (a, b) => b.wins - a.wins || a.played - b.played;
+
+    return [...players.values()].sort((a, b) => order(a, b) || a.name.localeCompare(b.name));
 }
 
 /**
@@ -212,7 +216,7 @@ function leaguePage(tag, allRounds, records, period) {
         games: gamesInPeriod.reverse(),
         // played after the period, for the matches of its rounds
         laterGames: games.filter((game) => !isBeforeEnd(game.startedAt)),
-        standings: standingsOf(gamesInPeriod)
+        standings: standingsOf(tag, gamesInPeriod)
     };
 }
 

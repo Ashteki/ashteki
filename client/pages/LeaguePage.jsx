@@ -199,7 +199,10 @@ const Games = ({ games }) => {
     );
 };
 
-const Standings = ({ standings }) => {
+// The column the standings are in order of comes first: games played for FFL, wins for PHX
+const Standings = ({ tag, standings }) => {
+    const playedFirst = tag === 'ffl';
+
     if (!standings.length) {
         return <div>No games in this period.</div>;
     }
@@ -209,8 +212,9 @@ const Standings = ({ standings }) => {
             <thead>
                 <tr>
                     <th>Player</th>
+                    {playedFirst && <th>Played</th>}
                     <th>Wins</th>
-                    <th>Played</th>
+                    {!playedFirst && <th>Played</th>}
                     <th>Win rate</th>
                 </tr>
             </thead>
@@ -220,8 +224,9 @@ const Standings = ({ standings }) => {
                         <td>
                             <PlayerName player={player} />
                         </td>
+                        {playedFirst && <td>{player.played}</td>}
                         <td>{player.wins}</td>
-                        <td>{player.played}</td>
+                        {!playedFirst && <td>{player.played}</td>}
                         <td>{Math.round((player.wins / player.played) * 100)}%</td>
                     </tr>
                 ))}
@@ -312,8 +317,8 @@ const LeaguePage = () => {
                         )}
                         <Tabs>
                             <TabList>
-                                <Tab>Rounds</Tab>
-                                <Tab>Games</Tab>
+                                <Tab>Pairings</Tab>
+                                <Tab>Games Played</Tab>
                                 <Tab>Standings</Tab>
                                 {canLink && <Tab>Names</Tab>}
                             </TabList>
@@ -328,7 +333,7 @@ const LeaguePage = () => {
                                 <Games games={league.games} />
                             </TabPanel>
                             <TabPanel>
-                                <Standings standings={league.standings} />
+                                <Standings tag={tag} standings={league.standings} />
                             </TabPanel>
                             {canLink && (
                                 <TabPanel>
