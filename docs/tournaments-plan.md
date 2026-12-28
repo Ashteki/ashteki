@@ -2,7 +2,7 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
 
-Stages 1 to 3 are built; the rest isn't. The decisions below were settled on 27 December 2026.
+Stages 1 to 4 are built; the rest isn't. The decisions below were settled on 27 December 2026, and T12 to T16 (Discord membership, stage 4b) on 28 December.
 
 The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
 
@@ -42,6 +42,11 @@ In the local copy of the bot's database there are 179 PHX rounds and 203 FFL rou
 | **T9** | League seasons | **PHX has an event for each calendar year.** The first pairings of 2027 are on 4 January. Pairing stops some time in October, with no formal end date. **FFL is one event that never ends** |
 | **T10** | Who pairs the leagues | **The bot, for now.** The site copies its rounds. Moving pairing to the site is stage 6 |
 | **T11** | How players get into an event | **Open** (they register themselves) or **invite only** (the organiser invites them and they accept). Invite only is for the Collection of Ashes, the tournament for the year's best PHX players that follows the league in October |
+| **T12** | Who can register for a tournament | **Only members of the Ashes Discord server**, checked before they take a slot. Otherwise slots go to people the organiser can't contact |
+| **T13** | How someone who isn't a member gets in | **Automatically**: Discord's approval screen, where they link their account, also asks to add them to the server |
+| **T14** | Who is in a league | **Whoever has its Discord role**, `phoenix-league` or `first-five-league`, as now. The site's Join and Leave change the role, so there is no second list |
+| **T15** | Leaving a league with a match to play | **The player chooses**: "Leave after this match" or "Leave now" |
+| **T16** | Whether league players must link their Discord account | **Yes**, as tournament players must |
 
 ## Data
 
@@ -143,7 +148,7 @@ The game record already has each Phoenixborn's wounds. Leagues show wins, games 
 | `/events/<slug>/manage` | Organisers | Settings, players and their decks, pairing a round, results |
 | Home screen | Players | "My matches" replaces the League button's list: leagues and tournaments together, with deadlines |
 
-- **Registering**, or accepting an invitation, is a button on the event page. The deck is chosen with the deck picker players already use, and can be replaced until the deadline.
+- **Registering**, or accepting an invitation, is a button on the event page, for members of the Ashes Discord (stage 4b). The deck is chosen with the deck picker players already use, and can be replaced until the deadline.
 - **Organisers see who has no deck**, or an illegal one. The check is the lobby's own in `selectDeck`, moved to a function both can call, plus unreleased cards. The first five is chosen in the game, so chained cards in it are only a warning.
 - **Late changes:** organisers can add a player, reopen one player's deck or drop someone at any time, and it goes in the log.
 
@@ -188,6 +193,68 @@ Each can be released on its own.
 - League pages: the decks of a game played since stage 1, and for organisers a Names tab, where they say which user a Discord name is if the bot has no link. That holds for new years too, until the bot has a link.
 - The site doesn't pair or record anything for a tournament yet, so one run now would be paired and scored elsewhere. Stage 5 needs `EventService.findMatch` and the lobby's `onPlayMatch`, which take the game's settings from the league, to take a tournament's, with the submitted decks; and `GET /api/game/:id` with its chat and replay to refuse a match that isn't revealed.
 
+### 4b. Discord membership
+
+A tournament player must be a member of the Ashes Discord server, and a league player must have the league's role. The aim is the fewest steps: someone new to it presses one button, approves it on Discord and comes back signed up.
+
+**Linking an account**
+
+- Discord's OAuth2, with the scopes `identify` and `guilds.join`. The lobby stores the Discord user id and name on the user. The id is what counts, as names change. One Discord account links to one Ashteki user, by a unique index.
+- There is no separate step to link first. Register, Accept and Join start it when it is needed, and finish what was asked for on the way back. The profile's Account tab shows the link and can remove it, but not while the user is registered in a tournament that hasn't finished.
+- The way back carries a random `state`, saved with the user and what they asked for, used once and expiring after a few minutes, so that nobody can link their Discord account to someone else's user.
+- On the way back the lobby adds the player to the server with their access token, which is then thrown away. Every later check uses the bot's token and the stored id, so no player's tokens are kept.
+
+**Registering for a tournament**
+
+| The player | What happens on Register or Accept |
+| --- | --- |
+| Linked, and a member | Registered at once |
+| Not linked | Approves on Discord, is added to the server if need be, and comes back registered |
+| Linked, but has left the server | The same, as adding them again needs a new approval |
+| Added, but hasn't accepted the server's rules (`pending`, if the server has membership screening) | Not registered, with a link to the server. They accept the rules there and press Register again |
+| Any, when Discord can't be reached | Not registered: "try again shortly" |
+
+- The check is in `TournamentService`, before the player is written, so nobody holds a slot while they sort Discord out. The room left and the registration deadline are checked after the trip to Discord, as the last slot may have gone by then.
+- An organiser can't register someone who isn't linked and a member. They can invite them, and an invitation doesn't take a slot.
+- Organisers see each player's current Discord name beside the username.
+
+**Staying a member**
+
+- The lobby checks the players of tournaments open for registration regularly, and all of them again as the organiser starts one.
+- Someone who has left the server before the start loses their place, which goes in the log, and the slot is free again. They can register again while registration is open.
+- Once a tournament is running, the organiser is told and decides, as dropping a player affects their opponent.
+- Only a clear answer from Discord that they aren't a member counts. An error or no answer removes nobody.
+
+**Leagues**
+
+| Wants to | On the site | In Discord |
+| --- | --- | --- |
+| Join, for the first time | Join, approve on Discord, done | `!phx join`; the bot replies with a link that does the same |
+| Join, once linked | Join | `!phx join` |
+| Leave, with no match to play | Leave, and confirm | `!phx drop` |
+| Leave, with a match to play | "Leave after this match" or "Leave now" | `!phx drop`, which is the first of these |
+
+- A league's page says whether the viewer is in it, asked of Discord rather than saved, with Join or Leave.
+- Joining says that they will be paired in the next round.
+- **Leaving names any match they still have to play.** Both buttons take the role away at once, so that they aren't paired again. They differ in the match:
+    - "Leave after this match" keeps it open. Play needs the player to be in the match, not to have the role, so it works as before, until the round is no longer one of the league's last two.
+    - "Leave now" gives it up: it gets the result `noresult`, can't be played any more, and the opponent is told in the league's channel. It doesn't change the standings, which count games.
+- **Linking is required.** Joining needs it, on the site or by `!phx join`: the bot asks the lobby whether the Discord id is linked, and if not replies with the link instead of giving the role. Coming back from Discord gives the role, so it is still one trip.
+- Players who have the role already when this arrives keep it, and are still paired. Play asks those not linked to approve on Discord, then goes on to their match. Tell the leagues before it is released.
+- Someone who leaves the server loses its roles, and so is out of the leagues, with nothing to do on the site.
+- Verified ids replace the matching of names (`namelinks`, and the Names tab) for new rounds. Past rounds keep the links they have.
+
+**What it needs**
+
+- **The bot saves Discord ids in each pairing**, beside the names. This comes first, on its own: it is a small change, and deployed before the first PHX pairings on 4 January 2027 it covers the whole season. `LeagueSync` then finds users by id where there is one.
+- **The sign-in must belong to the bot's own Discord application**, not a new one: Discord only adds a member with the token of a bot of the same application. It needs a redirect URL for the site, and one for local work.
+- **The bot's permissions** in the server: Create Invite, to add members, and Manage Roles and Send Messages, which it uses already. Its own role must stay above the two league roles.
+- **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings (local work, tests) Discord is replaced by a stand-in.
+- **A way for the bot to ask the lobby** whether a Discord id is linked, with a secret the two share. If the lobby doesn't answer, the bot says to try again shortly.
+- `DiscordService` for the calls, following `PatreonService`, respecting Discord's rate limits.
+
+**Order:** the bot's ids; linking; the tournament check; the leagues' Join and Leave. Tournaments already open when the check arrives need their players to link: ask them, and don't remove anyone for not being linked until the organiser starts it.
+
 ### 5. Tournaments: rounds
 
 - Swiss pairing in a pure module, `server/events/swiss.js`, starting from the bot's `NamePairer` (lowest penalty search) with a penalty for a difference in record. The organiser sees the draft, swaps players if needed, sets the deadline and publishes. Closing a round, early or late.
@@ -199,7 +266,7 @@ Try stages 4 and 5 with a small friendly event, well before the 2027 Collection 
 ### 6. Later, if wanted
 
 - New rounds and results posted to Discord through a webhook.
-- League sign-up and pairing on the site, with the bot's commands calling the site. The bot should first store Discord user ids beside the names, which is worth doing at any time.
+- League pairing on the site, with the bot's commands calling the site. Joining and leaving, and the bot storing Discord ids, are in stage 4b.
 - Best of three, round robin, agreed match times, reminders by email.
 - Decks hidden from an organiser who is playing.
 
@@ -209,6 +276,7 @@ Try stages 4 and 5 with a small friendly event, well before the 2027 Collection 
 - `EventService`: each status change, the deadlines, closing a round with matches open, a new PHX event at the new year, and that a submitted deck doesn't change when the player's does.
 - The lobby: only the match's players get in, both pressing Play gives one game, a saved and restored pending game keeps its match, a game without a winner leaves the match open, and a missed result is picked up.
 - The API: every organiser action refused to others, and nothing shown before it is revealed, including by game id.
+- Discord membership, with a stand-in for Discord: a member, someone who has left, one still `pending`, an error (which registers and removes nobody), a second user linking the same account, a `state` that is used, expired or another user's, and the last slot going while a player is approving. Leaving a league each way: the match stays playable, or is closed with the opponent told.
 - `deleteOldReplays.js` and the import script against a test database.
 
 `CLAUDE.md` gets the new collections, service and pages as each stage is built.
