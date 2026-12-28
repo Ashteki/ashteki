@@ -17,6 +17,7 @@ import './LeaguePage.scss';
 const gamesShown = 50;
 
 const formatDate = (date) => dayjs(date).format('D MMM YYYY');
+const formatTime = (date) => dayjs(date).format('D MMM YYYY, HH:mm');
 const periodNames = { this: 'This month', last: 'Last month', 0: 'All time' };
 const periodName = (months) => periodNames[months] || `Last ${months} months`;
 
@@ -54,7 +55,12 @@ const Match = ({ match, game, playable }) => {
                 )}
             </td>
             <td>
-                {game && <GameLinks game={game} />}
+                {game && (
+                    <>
+                        <GameLinks game={game} />
+                        <div className='league-pb'>{formatTime(game.startedAt)}</div>
+                    </>
+                )}
                 {!game && !match.bye && (
                     <span className='league-none'>
                         {match.givenUp ? 'Given up' : playable ? 'To play' : 'No result'}
