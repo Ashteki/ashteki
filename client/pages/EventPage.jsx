@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button } from 'react-bootstrap';
+import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSelector } from 'react-redux';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import dayjs from 'dayjs';
 
@@ -18,6 +20,7 @@ import {
     playerStatusText,
     revealText
 } from '../eventText.mjs';
+import { discordInviteUrl } from '../constants';
 import { registerForEvent, submitEventDeck, withdrawFromEvent } from '../redux/actions';
 import './Events.scss';
 
@@ -35,6 +38,7 @@ const Facts = ({ event, players }) => {
                 formatTime(event.registrationCloses)
             ],
         event.entry === 'invite' && ['Entry', 'By invitation'],
+        event.needsDiscord && ['Players', 'Members of the Ashes Discord'],
         ['Games', gameText(event.game)],
         ['Decks', decksText[event.decks]],
         event.decks !== 'none' &&
@@ -65,16 +69,57 @@ const Facts = ({ event, players }) => {
     );
 };
 
+// What someone has to do in the Ashes Discord before they can register
+const DiscordNeeded = ({ membership }) => (
+    <div className='event-warning'>
+        <FontAwesomeIcon icon={faTriangleExclamation} />{' '}
+        {membership === 'pending'
+            ? 'You still have to accept the rules of the Ashes Discord. '
+            : 'You need to be in the Ashes Discord to play. '}
+        <a href={discordInviteUrl} target='_blank' rel='noopener noreferrer'>
+            {membership === 'pending' ? 'Click here to open it' : 'Click here to join'}
+        </a>
+        , then try again.
+    </div>
+);
+
 // What the viewer can do: register, submit a deck or leave
-const MyEntry = ({ event, me, reload, onShowDeck }) => {
+const MyEntry = ({ event, me, reload, onShowDeck, isBack }) => {
+    const navigate = useNavigate();
     const [busy, change] = useEventChange();
     const [choosing, setChoosing] = useState(false);
+    const [membership, setMembership] = useState();
     const run = async (action, message) => {
         if (await change(action)) {
             toast.success(message);
         }
         await reload();
     };
+
+    const handleRegister = async () => {
+        const response = await change(registerForEvent(event.slug));
+        if (response?.discordUrl) {
+            // they come back to this page (Discord.jsx), to go on with it
+            window.location.assign(response.discordUrl);
+            return;
+        }
+
+        setMembership(response?.discord);
+        if (response && !response.discord) {
+            toast.success('You are registered');
+        }
+        await reload();
+    };
+
+    // back from linking their Discord account, which they did to register
+    const wentOn = useRef(false);
+    useEffect(() => {
+        if (isBack && !wentOn.current) {
+            wentOn.current = true;
+            navigate('.', { replace: true, state: null });
+            handleRegister();
+        }
+    });
 
     const isIn = me?.status === 'registered';
     const isOn = ['registration', 'running'].includes(event.status);
@@ -101,6 +146,18 @@ const MyEntry = ({ event, me, reload, onShowDeck }) => {
                         : `You: ${playerStatusText[me.status].toLowerCase()}.`}
                 </div>
             )}
+            {me?.leftDiscord && ['registered', 'declined'].includes(me.status) && !membership && (
+                <div className='event-warning'>
+                    <FontAwesomeIcon icon={faTriangleExclamation} />{' '}
+                    {isIn
+                        ? 'You have left the Ashes Discord, so the organisers may not be able to reach you. '
+                        : 'You lost your place, as you were not in the Ashes Discord. '}
+                    <a href={discordInviteUrl} target='_blank' rel='noopener noreferrer'>
+                        Click here to join
+                    </a>
+                </div>
+            )}
+            {membership && <DiscordNeeded membership={membership} />}
             {isIn && <div className='event-playing'>You are playing in this tournament.</div>}
             {isIn && event.decks !== 'none' && (
                 <div>
@@ -129,11 +186,7 @@ const MyEntry = ({ event, me, reload, onShowDeck }) => {
             )}
             <div className='event-actions mb-0'>
                 {event.canRegister && (
-                    <Button
-                        variant='success'
-                        disabled={busy}
-                        onClick={() => run(registerForEvent(event.slug), 'You are registered')}
-                    >
+                    <Button variant='success' disabled={busy} onClick={handleRegister}>
                         {me?.status === 'invited' ? 'Accept' : 'Register'}
                     </Button>
                 )}
@@ -174,6 +227,7 @@ const EventPage = () => {
     const user = useSelector((state) => state.account.user);
     const { loaded, failed, reload } = useEvent(slug);
     const [shown, setShown] = useState();
+    const isBack = !!useLocation().state?.register;
 
     if (failed) {
         return <AlertPanel type='danger' message='This tournament was not found.' />;
@@ -209,12 +263,13 @@ const EventPage = () => {
                             <Facts event={event} players={playing} />
                         </div>
                         <div>
-                            {(me || event.canRegister) && (
+                            {(me || event.canRegister || isBack) && (
                                 <MyEntry
                                     event={event}
                                     me={me}
                                     reload={reload}
                                     onShowDeck={setShown}
+                                    isBack={isBack}
                                 />
                             )}
                             {!user && event.status === 'registration' && (

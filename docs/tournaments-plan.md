@@ -210,14 +210,14 @@ Each can be released on its own.
 
 A tournament player must be a member of the Ashes Discord server, and a league player must have the league's role. The aim is the fewest steps: a member of the server who is new to this presses one button, approves it on Discord and comes back signed up.
 
-**Linking an account** (built, from the profile only: coming back to finish a Register, Accept or Join comes with those)
+**Linking an account** (built)
 
 - Discord's OAuth2, with the scope `identify`. The lobby stores the Discord user id and name on the user. The id is what counts, as names change. One Discord account links to one Ashteki user, by a unique index.
 - There is no separate step to link first. Register, Accept and Join start it when it is needed, and finish what was asked for on the way back. The profile's Account tab shows the link and can remove it, but not while the user is registered in a tournament that hasn't finished.
 - The way back carries a random `state`, saved with the user and what they asked for, used once and expiring after a few minutes, so that nobody can link their Discord account to someone else's user.
 - The player's access token is used once, to ask who they are, and given up. Whether they are a member is asked with the bot's token and the stored id, so no player's tokens are kept.
 
-**Registering for a tournament**
+**Registering for a tournament** (built)
 
 | The player | What happens on Register or Accept |
 | --- | --- |
@@ -231,9 +231,9 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 - An organiser can't register someone who isn't linked and a member. They can invite them, and an invitation doesn't take a slot.
 - Organisers see each player's current Discord name beside the username.
 
-**Staying a member**
+**Staying a member** (built)
 
-- The lobby checks the players of tournaments open for registration regularly, and all of them again as the organiser starts one.
+- The lobby checks the players of open and running tournaments every 15 minutes, and all of them again as the organiser starts one. If that finds someone missing, they lose their place and it doesn't start, so that the organiser can look at who is left.
 - Someone who has left the server before the start loses their place, which goes in the log, and the slot is free again. They can register again while registration is open.
 - Once a tournament is running, the organiser is told and decides, as dropping a player affects their opponent.
 - Only a clear answer from Discord that they aren't a member counts. An error or no answer removes nobody.
@@ -262,7 +262,7 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 - **The bot saves Discord ids in each pairing**, beside the names (built, not deployed). Deployed before the first PHX pairings on 4 January 2027, it covers the whole season. **Deploy Ashteki with stage 3 first**: the version before it sends every field of a pairing to anyone, without a login, so it would publish the ids. They are `player1Id` and `player2Id` on a pairing (none for a bye). `LeagueSync` then finds users by id where there is one. It copies a round only once and leaves the ids out until then, so it must also fetch them from the bot's database for the rounds it has already copied.
 - **The sign-in is the bot's own Discord application**, so that there is one to look after. It needs a redirect URL for the site, and one for local work.
 - **The bot's permissions** in the server: Manage Roles and Send Messages, which it uses already. Checking a member needs none. Its own role must stay above the two league roles.
-- **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings linking isn't offered; for local work the API's address is a setting too, so it can be a stand-in.
+- **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings linking isn't offered and tournaments don't check membership; for local work the API's address is a setting too, so it can be a stand-in.
 - **A way for the bot to ask the lobby** whether a Discord id is linked, with a secret the two share. If the lobby doesn't answer, the bot says to try again shortly.
 - `DiscordService` for the calls, following `PatreonService`, respecting Discord's rate limits.
 

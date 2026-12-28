@@ -1,21 +1,12 @@
 const passport = require('passport');
 
-const ConfigService = require('../services/ConfigService');
-const { DiscordLinkError, DiscordLinkService } = require('../services/DiscordLinkService');
-const DiscordService = require('../services/DiscordService');
+const discordLinks = require('../discordLinks');
+const { DiscordLinkError } = require('../services/DiscordLinkService');
 const { wrapAsync } = require('../util.js');
-
-function makeLinks() {
-    const configService = new ConfigService();
-    return new DiscordLinkService(
-        configService,
-        new DiscordService(configService.getValue('discord'))
-    );
-}
 
 // The user's own Discord account. options.discordLinks is for tests.
 module.exports.init = function (server, options = {}) {
-    const links = options.discordLinks || makeLinks();
+    const links = options.discordLinks || discordLinks();
 
     // A refusal is a normal answer (200), as the client shows a message only from those
     const route = (method, path, action) =>

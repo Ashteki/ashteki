@@ -11,6 +11,7 @@ class DiscordLinkError extends Error {}
 const refuse = (message) => {
     throw new DiscordLinkError(message);
 };
+const unknown = ({ name }) => ({ name, membership: 'unknown' });
 const takenMessage = 'That Discord account is linked to another Ashteki user.';
 
 /**
@@ -40,8 +41,12 @@ class DiscordLinkService {
         }
     }
 
+    get isAvailable() {
+        return this.discord.isConfigured;
+    }
+
     checkConfigured() {
-        if (!this.discord.isConfigured) {
+        if (!this.isAvailable) {
             refuse("Discord accounts can't be linked at the moment.");
         }
     }
@@ -57,35 +62,69 @@ class DiscordLinkService {
     /**
      * A user's link, for them to see
      * @returns {Promise<{ available: boolean, name?: string, membership?: string }>} membership as
-     * DiscordService.getMembership gives it, or 'unknown'
+     * DiscordService.getMember gives it, or 'unknown'
      */
     async view(userId) {
-        const available = this.discord.isConfigured;
+        const available = this.isAvailable;
         const link = await this.linkOf(userId);
         if (!link) {
             return { available };
         }
 
-        let membership = 'unknown';
-        if (available) {
-            try {
-                membership = await this.discord.getMembership(link.id);
-            } catch (err) {
-                logger.error('Could not check a Discord membership: %s', err.message);
-            }
+        try {
+            return { available, ...(available ? await this.check(userId, link) : unknown(link)) };
+        } catch (err) {
+            logger.error('Could not check a Discord membership: %s', err.message);
+            return { available, ...unknown(link) };
         }
-
-        return { available, name: link.name, membership };
     }
 
-    // Discord's page, for the user to approve the link
-    async start(userId) {
+    // Asks Discord about a linked user, and keeps their name up to date
+    async check(userId, link) {
+        const { membership, name = link.name } = await this.discord.getMember(link.id);
+        if (name !== link.name) {
+            await this.users.updateOne(
+                { _id: toObjectId(userId), 'discord.id': link.id },
+                { $set: { 'discord.name': name } }
+            );
+        }
+
+        return { name, membership };
+    }
+
+    /**
+     * Whether a user is in the Ashes server: 'member', 'pending' (they haven't accepted its rules
+     * yet), 'none' or 'unlinked'. Throws if Discord gives no clear answer.
+     */
+    async membershipOf(userId) {
+        const link = await this.linkOf(userId);
+        return link ? (await this.check(userId, link)).membership : 'unlinked';
+    }
+
+    // The Discord names of those of the users who have linked an account, by user id
+    async namesOf(userIds) {
+        const users = await this.users
+            .find(
+                { _id: { $in: userIds.map(toObjectId) }, 'discord.id': { $exists: true } },
+                { projection: { 'discord.name': 1 } }
+            )
+            .toArray();
+        return new Map(users.map(({ _id, discord }) => [String(_id), discord.name]));
+    }
+
+    /**
+     * Discord's page, for the user to approve the link
+     * @param {string} [register] - the slug of a tournament they are registering for, which finish
+     * gives back
+     */
+    async start(userId, register) {
         this.checkConfigured();
         await this.index();
         const state = crypto.randomBytes(24).toString('hex');
         await this.states.insertOne({
             _id: state,
             userId: String(userId),
+            ...(register && { register }),
             expiresAt: new Date(this.now().getTime() + StateMs)
         });
 
@@ -94,7 +133,8 @@ class DiscordLinkService {
 
     /**
      * Links the account of the user who has come back from Discord's page
-     * @returns {Promise<{ name: string }>} their name on Discord
+     * @returns {Promise<{ name: string, register?: string }>} their name on Discord, and the
+     * tournament that start was given
      */
     async finish(userId, code, state) {
         this.checkConfigured();
@@ -128,7 +168,7 @@ class DiscordLinkService {
         }
 
         await this.save(userId, account);
-        return { name: account.name };
+        return { name: account.name, ...(known.register && { register: known.register }) };
     }
 
     async save(userId, { id, name }) {

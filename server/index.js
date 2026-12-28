@@ -6,6 +6,7 @@ const configService = new ConfigService();
 const express = require('express');
 const http = require('http');
 const logger = require('./log.js');
+const tournaments = require('./tournaments');
 
 // A failed database or Redis call that nothing waited for should not end the lobby
 // (by default Node exits on an unhandled rejection)
@@ -29,6 +30,7 @@ async function runServer() {
     // pre-load card/deck data
     await lobby.init();
     lobby.getLeagueSync().start();
+    tournaments().startMemberChecks();
 
     // a deploy stops the lobby: keep the games that have not started for the next one
     let shuttingDown = false;

@@ -64,7 +64,8 @@ const logText = {
     drop: 'dropped',
     remove: 'removed',
     restore: 'put back in',
-    reopenDeck: 'let another deck be submitted by'
+    reopenDeck: 'let another deck be submitted by',
+    'not in discord': 'took out, as not in the Ashes Discord:'
 };
 
 // A league's players, to tick those to invite, the best first
@@ -132,7 +133,7 @@ const AddPlayers = ({ event, busy, run }) => {
     const add = async (invite) => {
         const response = await run(addEventPlayers(event.slug, usernamesIn(names), invite));
         if (response) {
-            const { added, unknown } = response;
+            const { added, unknown, notMembers } = response;
             toast.success(
                 added.length
                     ? `${invite ? 'Invited' : 'Added'} ${added.join(', ')}`
@@ -141,7 +142,13 @@ const AddPlayers = ({ event, busy, run }) => {
             if (unknown.length) {
                 toast.error(`No such user: ${unknown.join(', ')}`);
             }
-            setNames(unknown.join('\n'));
+            if (notMembers.length) {
+                toast.error(
+                    `Not in the Ashes Discord, or not linked to it: ${notMembers.join(', ')}. ` +
+                        'You can invite them instead.'
+                );
+            }
+            setNames([...unknown, ...notMembers].join('\n'));
         }
     };
 
@@ -211,8 +218,22 @@ const Players = ({ event, players, busy, run }) => {
                     <tbody>
                         {players.map((player) => (
                             <tr key={player.username}>
-                                <td>{player.username}</td>
-                                <td>{playerStatusText[player.status]}</td>
+                                <td>
+                                    {player.username}
+                                    {player.discordName && (
+                                        <div className='event-note'>
+                                            Discord: {player.discordName}
+                                        </div>
+                                    )}
+                                </td>
+                                <td>
+                                    {playerStatusText[player.status]}
+                                    {player.leftDiscord && (
+                                        <div className='event-warning'>
+                                            Not in the Ashes Discord
+                                        </div>
+                                    )}
+                                </td>
                                 {event.decks !== 'none' && (
                                     <td>
                                         {player.deck ? (

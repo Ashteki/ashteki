@@ -98,6 +98,21 @@ describe('tournaments', function () {
         this.eventsStore = fakeCollection();
         this.playersStore = fakeCollection();
         this.now = day(1);
+        // everyone is in the Ashes Discord, unless a test says otherwise
+        this.memberships = {};
+        this.discordLinks = {
+            isAvailable: true,
+            membershipOf: async (userId) => {
+                const membership = this.memberships[userId.slice(2)] || 'member';
+                if (membership === 'unknown') {
+                    throw new Error('Discord is down');
+                }
+
+                return membership;
+            },
+            start: async (userId, slug) => `https://discord.test/${userId}/${slug}`,
+            namesOf: async (userIds) => new Map(userIds.map((id) => [id, `${id} on Discord`]))
+        };
         this.service = new TournamentService(
             {
                 eventService: {
@@ -117,7 +132,8 @@ describe('tournaments', function () {
                         id === '5' ? makeDeck('precon', undefined, { precon_group: 1 }) : null
                 },
                 cardService: { getAllCards: async () => cards },
-                publishedDecks: { getPlayable: async () => null }
+                publishedDecks: { getPlayable: async () => null },
+                discordLinks: this.discordLinks
             },
             { now: () => this.now }
         );
@@ -339,7 +355,7 @@ describe('tournaments', function () {
         it('takes an invitation where it is invite only', async function () {
             const slug = await this.make({ entry: 'invite' });
             const added = await this.service.addPlayers(slug, this.to, ['Ann', 'nobody'], true);
-            expect(added).toEqual({ added: ['ann'], unknown: ['nobody'] });
+            expect(added).toEqual({ added: ['ann'], unknown: ['nobody'], notMembers: [] });
             await this.refused(this.service.register(slug, this.bob), /not open/);
             // others aren't told who was invited
             expect((await this.service.view(slug, this.bob)).players).toEqual([]);
@@ -376,6 +392,153 @@ describe('tournaments', function () {
                 'bob dropped',
                 'cat registered'
             ]);
+        });
+    });
+
+    describe('the Ashes Discord', function () {
+        it('is where someone registering goes to link their account', async function () {
+            const slug = await this.make();
+            this.memberships.ann = 'unlinked';
+
+            expect(await this.service.register(slug, this.ann)).toEqual({
+                discordUrl: 'https://discord.test/u-ann/winter-cup'
+            });
+            expect(await this.statusOf(slug, this.ann)).toBeUndefined();
+
+            this.memberships.ann = 'member';
+            expect(await this.service.register(slug, this.ann)).toBeUndefined();
+            expect(await this.statusOf(slug, this.ann)).toBe('registered');
+        });
+
+        it('has to be joined before taking a place, invited or not', async function () {
+            const slug = await this.make({ entry: 'invite' });
+            await this.service.addPlayers(slug, this.to, ['ann'], true);
+            for (const membership of ['none', 'pending']) {
+                this.memberships.ann = membership;
+                expect(await this.service.register(slug, this.ann)).toEqual({
+                    discord: membership
+                });
+                expect(await this.statusOf(slug, this.ann)).toBe('invited');
+            }
+        });
+
+        it('gives no one a place when it cannot be asked', async function () {
+            const slug = await this.make();
+            this.memberships.ann = 'unknown';
+
+            await this.refused(this.service.register(slug, this.ann), /try again/);
+            expect(await this.statusOf(slug, this.ann)).toBeUndefined();
+        });
+
+        it('is not asked about someone who could not register anyway', async function () {
+            const slug = await this.make();
+            this.now = day(8);
+            this.memberships.ann = 'unlinked';
+            await this.refused(this.service.register(slug, this.ann), /not open/);
+        });
+
+        it('is not needed without its settings', async function () {
+            const slug = await this.make();
+            this.discordLinks.isAvailable = false;
+            this.memberships.ann = 'unlinked';
+            await this.service.register(slug, this.ann);
+            expect(await this.statusOf(slug, this.ann)).toBe('registered');
+        });
+
+        it('is needed for those an organiser registers, but not to be invited', async function () {
+            const slug = await this.make({ maxPlayers: 2 });
+            Object.assign(this.memberships, { ann: 'none', bob: 'unlinked' });
+
+            expect(await this.service.addPlayers(slug, this.to, ['ann', 'bob', 'cat'])).toEqual({
+                added: ['cat'],
+                unknown: [],
+                notMembers: ['ann', 'bob']
+            });
+            const { added } = await this.service.addPlayers(slug, this.to, ['ann'], true);
+            expect(added).toEqual(['ann']);
+        });
+
+        it('is needed for a player an organiser puts back', async function () {
+            const slug = await this.make();
+            await this.service.register(slug, this.ann);
+            await this.service.changePlayer(slug, this.to, 'ann', 'drop');
+            this.memberships.ann = 'none';
+            await this.refused(
+                this.service.changePlayer(slug, this.to, 'ann', 'restore'),
+                /Ashes Discord/
+            );
+        });
+
+        it('costs those who leave it their place, until they are back', async function () {
+            const slug = await this.make({ maxPlayers: 2 });
+            await this.service.register(slug, this.ann);
+            await this.service.register(slug, this.bob);
+            this.memberships.ann = 'none';
+            await this.service.checkMembers();
+
+            expect(await this.statusOf(slug, this.ann)).toBe('declined');
+            expect(await this.statusOf(slug, this.bob)).toBe('registered');
+            const view = await this.service.view(slug, this.ann);
+            expect(view.players.find(({ isMe }) => isMe).leftDiscord).toBe(true);
+            const { log } = (await this.service.view(slug, this.to)).event;
+            expect(log.at(-1)).toEqual(
+                jasmine.objectContaining({ by: 'Ashteki', action: 'not in discord', detail: 'ann' })
+            );
+
+            this.memberships.ann = 'member';
+            await this.service.register(slug, this.ann);
+            const back = await this.service.view(slug, this.ann);
+            expect(back.players.find(({ isMe }) => isMe).leftDiscord).toBe(false);
+        });
+
+        it('costs no one their place when it cannot be asked', async function () {
+            const slug = await this.make();
+            await this.service.register(slug, this.ann);
+            this.memberships.ann = 'unknown';
+            await expectAsync(this.service.checkMembers()).toBeRejected();
+            expect(await this.statusOf(slug, this.ann)).toBe('registered');
+        });
+
+        it('is checked at the start, which waits for the organiser to look', async function () {
+            const slug = await this.make({ decks: 'none' });
+            await this.service.addPlayers(slug, this.to, ['ann', 'bob', 'cat'], false);
+            this.memberships.ann = 'none';
+            const start = () => this.service.setStatus(slug, this.to, 'start');
+
+            await this.refused(start(), /Not in the Ashes Discord: ann/);
+            expect(await this.statusOf(slug, this.ann)).toBe('declined');
+            await start();
+            expect((await this.service.view(slug)).event.status).toBe('running');
+        });
+
+        it('does not start when it cannot be asked', async function () {
+            const slug = await this.make({ decks: 'none' });
+            await this.service.addPlayers(slug, this.to, ['ann', 'bob'], false);
+            this.memberships.bob = 'unknown';
+            await this.refused(this.service.setStatus(slug, this.to, 'start'), /try again/);
+            expect(await this.statusOf(slug, this.bob)).toBe('registered');
+        });
+
+        it('only flags those who leave it during the tournament', async function () {
+            const slug = await this.make({ decks: 'none' });
+            await this.service.addPlayers(slug, this.to, ['ann', 'bob'], false);
+            await this.service.setStatus(slug, this.to, 'start');
+            const ann = async (user) =>
+                (await this.service.view(slug, user)).players.find(
+                    ({ username }) => username === 'ann'
+                );
+            this.memberships.ann = 'none';
+            await this.service.checkMembers();
+            expect((await ann(this.to)).status).toBe('registered');
+            expect((await ann(this.to)).leftDiscord).toBe(true);
+            // others aren't told, nor the players' names there
+            expect((await ann(this.bob)).leftDiscord).toBeUndefined();
+            expect((await ann(this.bob)).discordName).toBeUndefined();
+            expect((await ann(this.to)).discordName).toBe('u-ann on Discord');
+
+            this.memberships.ann = 'member';
+            await this.service.checkMembers();
+            expect((await ann(this.to)).leftDiscord).toBe(false);
         });
     });
 

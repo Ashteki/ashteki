@@ -54,30 +54,42 @@ describe('DiscordService', function () {
     });
 
     it('asks about a member as the bot', async function () {
-        this.answer(200, { pending: false });
+        this.answer(200, { pending: false, nick: 'Annie', user: { username: 'ann' } });
 
-        expect(await this.service.getMembership('42')).toBe('member');
+        expect(await this.service.getMember('42')).toEqual({ membership: 'member', name: 'Annie' });
         const [url, { headers }] = global.fetch.calls.mostRecent().args;
         expect(url).toBe('https://discord.test/api/guilds/guild/members/42');
         expect(headers.Authorization).toBe('Bot bot');
     });
 
     it('knows who has not accepted the rules', async function () {
-        this.answer(200, { pending: true });
-        expect(await this.service.getMembership('42')).toBe('pending');
+        this.answer(200, { pending: true, user: { username: 'ann' } });
+        expect((await this.service.getMember('42')).membership).toBe('pending');
     });
 
     it('knows who is not a member', async function () {
         this.answer(404, { code: 10007, message: 'Unknown Member' });
-        expect(await this.service.getMembership('42')).toBe('none');
+        expect(await this.service.getMember('42')).toEqual({ membership: 'none' });
     });
 
     it('does not take a wrong server or a failure for someone who is not a member', async function () {
         this.answer(404, { code: 10004, message: 'Unknown Guild' });
-        await expectAsync(this.service.getMembership('42')).toBeRejected();
+        await expectAsync(this.service.getMember('42')).toBeRejected();
 
         global.fetch.and.resolveTo(new Response('oops', { status: 500 }));
-        await expectAsync(this.service.getMembership('42')).toBeRejected();
+        await expectAsync(this.service.getMember('42')).toBeRejected();
+    });
+
+    it('asks again when Discord says to wait, but not for ever', async function () {
+        const limited = () => new Response('{"retry_after":0.001}', { status: 429 });
+        const found = () => new Response('{"user":{"username":"ann"}}', { status: 200 });
+        spyOn(global, 'fetch').and.returnValues(limited(), found());
+        expect((await this.service.getMember('42')).name).toBe('ann');
+
+        global.fetch.and.callFake(async () => limited());
+        global.fetch.calls.reset();
+        await expectAsync(this.service.getMember('42')).toBeRejected();
+        expect(global.fetch).toHaveBeenCalledTimes(4);
     });
 });
 
@@ -110,7 +122,11 @@ function fakeDb() {
                             throw Object.assign(new Error('duplicate'), { code: 11000 });
                         }
 
-                        Object.assign(byId(_id), $set);
+                        const { 'discord.name': name, ...rest } = $set || {};
+                        Object.assign(byId(_id), rest);
+                        if (name) {
+                            byId(_id).discord.name = name;
+                        }
                         Object.keys($unset || {}).forEach((key) => delete byId(_id)[key]);
                     }
                 },
@@ -152,7 +168,9 @@ describe('DiscordLinkService', function () {
             authorizeUrl: (state) => `https://discord.test/?state=${state}`,
             getAccessToken: jasmine.createSpy('getAccessToken').and.resolveTo('token'),
             getUser: jasmine.createSpy('getUser').and.resolveTo({ id: '42', name: 'Ann' }),
-            getMembership: jasmine.createSpy('getMembership').and.resolveTo('member'),
+            getMember: jasmine
+                .createSpy('getMember')
+                .and.resolveTo({ membership: 'member', name: 'Ann' }),
             revokeToken: jasmine.createSpy('revokeToken').and.resolveTo()
         };
         this.service = new DiscordLinkService(undefined, this.discord, this.db);
@@ -226,13 +244,36 @@ describe('DiscordLinkService', function () {
 
     it('shows the link when Discord cannot say whether they are a member', async function () {
         await this.link('u1');
-        this.discord.getMembership.and.rejectWith(new Error('down'));
+        this.discord.getMember.and.rejectWith(new Error('down'));
 
         expect(await this.service.view('u1')).toEqual({
             available: true,
             name: 'Ann',
             membership: 'unknown'
         });
+    });
+
+    it('says who is a member, and keeps their name up to date', async function () {
+        expect(await this.service.membershipOf('u1')).toBe('unlinked');
+
+        await this.link('u1');
+        this.discord.getMember.and.resolveTo({ membership: 'member', name: 'Annie' });
+        expect(await this.service.membershipOf('u1')).toBe('member');
+        expect(this.db.byId('u1').discord.name).toBe('Annie');
+
+        this.discord.getMember.and.resolveTo({ membership: 'none' });
+        expect(await this.service.membershipOf('u1')).toBe('none');
+        expect(this.db.byId('u1').discord.name).toBe('Annie');
+
+        this.discord.getMember.and.rejectWith(new Error('down'));
+        await expectAsync(this.service.membershipOf('u1')).toBeRejected();
+    });
+
+    it('gives back the tournament they were registering for', async function () {
+        const url = new URL(await this.service.start('u1', 'winter-cup'));
+        const linked = await this.service.finish('u1', 'code', url.searchParams.get('state'));
+
+        expect(linked).toEqual({ name: 'Ann', register: 'winter-cup' });
     });
 
     it('is not offered without settings', async function () {

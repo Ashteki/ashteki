@@ -2,34 +2,8 @@ const passport = require('passport');
 
 const optionalLogin = require('./optionalLogin');
 const { wrapAsync } = require('../util.js');
-const ConfigService = require('../services/ConfigService');
-const AshesCardService = require('../services/AshesCardService');
-const AshesDeckService = require('../services/AshesDeckService');
-const AshesGameService = require('../services/AshesGameService');
-const DeckLikeService = require('../services/DeckLikeService');
-const EventService = require('../services/EventService');
-const PublishedDeckService = require('../services/PublishedDeckService');
-const SharedDeckService = require('../services/SharedDeckService');
+const makeTournaments = require('../tournaments');
 const { TournamentError, TournamentService } = require('../services/TournamentService');
-const UserService = require('../services/AshesUserService');
-
-function makeTournaments() {
-    const configService = new ConfigService();
-    const deckService = new AshesDeckService(configService);
-
-    return new TournamentService({
-        eventService: new EventService(configService),
-        userService: new UserService(configService),
-        deckService,
-        cardService: new AshesCardService(configService),
-        publishedDecks: new PublishedDeckService(
-            new SharedDeckService(configService),
-            deckService,
-            new AshesGameService(configService),
-            new DeckLikeService(configService)
-        )
-    });
-}
 
 // options.tournaments is for tests
 module.exports.init = function (server, options = {}) {

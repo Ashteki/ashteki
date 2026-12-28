@@ -1,5 +1,6 @@
 const { Leagues, deckList } = require('../leagueGames');
 const PublishedDeckService = require('./PublishedDeckService');
+const logger = require('../log.js');
 const deckStatus = require('../deckStatus');
 
 const Status = {
@@ -38,6 +39,10 @@ const PreconGroups = {
 };
 const Formats = Object.keys(PreconGroups);
 const Clocks = ['none', 'chess', 'timer'];
+// how often the players' Discord membership is checked
+const MemberCheckMs = 15 * 60 * 1000;
+// who the log says made the changes that no one did
+const Site = { username: 'Ashteki' };
 
 // A rule that was broken, with a message for the user
 class TournamentError extends Error {}
@@ -161,10 +166,14 @@ function canSubmitDeck(event, player, now) {
 /**
  * The tournaments' rules: who may do what, and when. The records are events of kind 'tournament'
  * and their eventPlayers (EventService). Nothing here deletes.
+ *
+ * Players have to be in the Ashes Discord, so that slots only go to people the organisers can reach.
+ * That is checked before they take one, regularly until the end and at the start. Without the Discord
+ * settings (DiscordService.isConfigured) no one can link an account, and nothing is checked.
  */
 class TournamentService {
     constructor(
-        { eventService, userService, deckService, cardService, publishedDecks },
+        { eventService, userService, deckService, cardService, publishedDecks, discordLinks },
         options = {}
     ) {
         this.eventService = eventService;
@@ -172,6 +181,7 @@ class TournamentService {
         this.deckService = deckService;
         this.cardService = cardService;
         this.publishedDecks = publishedDecks;
+        this.discordLinks = discordLinks;
         this.now = options.now || (() => new Date());
         this.queues = new Map();
     }
@@ -330,6 +340,7 @@ class TournamentService {
             }
 
             if (action === 'start') {
+                await this.checkMembersAtStart(event);
                 await this.checkStart(event);
             }
 
@@ -337,10 +348,119 @@ class TournamentService {
         });
     }
 
-    async checkStart(event) {
-        const registered = await this.players
-            .find({ eventId: event._id, status: 'registered' })
+    get needsDiscord() {
+        return !!this.discordLinks?.isAvailable;
+    }
+
+    // As DiscordLinkService.membershipOf, or refuses if Discord can't say
+    async membershipOf(userId) {
+        if (!this.needsDiscord) {
+            return 'member';
+        }
+
+        try {
+            return await this.discordLinks.membershipOf(userId);
+        } catch (err) {
+            logger.error('Could not check a Discord membership: %s', err.message);
+            refuse(
+                "Discord couldn't be asked who is in the Ashes server. Please try again shortly."
+            );
+        }
+    }
+
+    registeredIn(event) {
+        return this.players.find({ eventId: event._id, status: 'registered' }).toArray();
+    }
+
+    // Takes a player who isn't in the Ashes Discord out of a tournament that hasn't started. They can
+    // register again once they are.
+    async loseSlot(event, player) {
+        await this.players.updateOne(
+            { _id: player._id },
+            { $set: { status: 'declined', leftDiscord: true } }
+        );
+        await this.change(event, Site, 'not in discord', {}, player.username);
+    }
+
+    // The organiser gets to look at who is left before starting it without them
+    async checkMembersAtStart(event) {
+        const missing = [];
+        for (const player of await this.registeredIn(event)) {
+            if (['none', 'unlinked'].includes(await this.membershipOf(player.userId))) {
+                missing.push(player);
+            }
+        }
+
+        for (const player of missing) {
+            await this.loseSlot(event, player);
+        }
+
+        if (missing.length) {
+            refuse(
+                `Not in the Ashes Discord: ${missing.map(({ username }) => username).join(', ')}. ` +
+                    'They have lost their places. Check the players, then start it again.'
+            );
+        }
+    }
+
+    /**
+     * Checks who has left the Ashes Discord. Before the start they lose their place; after it, the
+     * organisers are shown it, as dropping a player affects their opponent. Stops at the first
+     * question that Discord doesn't answer.
+     */
+    async checkMembers() {
+        if (!this.needsDiscord) {
+            return;
+        }
+
+        const events = await this.events
+            .find({
+                kind: 'tournament',
+                status: { $in: [Status.registration, Status.running] }
+            })
             .toArray();
+        for (const { _id, slug } of events) {
+            for (const { userId } of await this.registeredIn({ _id })) {
+                const membership = await this.discordLinks.membershipOf(userId);
+                await this.serially(slug, () => this.updateMember(slug, userId, membership));
+            }
+        }
+    }
+
+    async updateMember(slug, userId, membership) {
+        // they may have changed while Discord was asked
+        const event = await this.events.findOne({ slug, kind: 'tournament' });
+        const player = await this.playerOf(event, userId);
+        if (player?.status !== 'registered') {
+            return;
+        }
+
+        if (event.status === Status.registration && membership === 'none') {
+            await this.loseSlot(event, player);
+        } else if (
+            event.status === Status.running &&
+            !!player.leftDiscord !== (membership === 'none')
+        ) {
+            await this.players.updateOne(
+                { _id: player._id },
+                membership === 'none'
+                    ? { $set: { leftDiscord: true } }
+                    : { $unset: { leftDiscord: '' } }
+            );
+        }
+    }
+
+    startMemberChecks() {
+        const run = () =>
+            this.checkMembers().catch((err) =>
+                logger.error("Could not check the tournaments' players: %s", err.message)
+            );
+        run();
+        setInterval(run, MemberCheckMs).unref();
+    }
+
+    async checkStart(event) {
+        const registered = await this.registeredIn(event);
         if (registered.length < 2) {
             refuse('It needs at least two players.');
         }
@@ -413,7 +533,7 @@ class TournamentService {
 
         await this.players.updateOne(
             key,
-            { $set: changes, $setOnInsert: { userId } },
+            { $set: changes, $unset: { leftDiscord: '' }, $setOnInsert: { userId } },
             { upsert: true }
         );
     }
@@ -428,24 +548,54 @@ class TournamentService {
         }
     }
 
-    // A user registers themselves, or accepts an invitation
-    register(slug, user) {
+    // The event, if the user can take a place in it now, or undefined if they have one
+    async findToRegister(slug, user) {
+        const event = await this.findOrRefuse(slug, user);
+        const player = await this.playerOf(event, user.id);
+        if (player?.status === 'registered') {
+            return;
+        }
+
+        if (player?.status === 'removed') {
+            refuse('An organiser has removed you from this tournament.');
+        }
+
+        if (!canRegister(event, player, this.now())) {
+            refuse('Registration is not open.');
+        }
+
+        await this.checkRoom(event);
+        return event;
+    }
+
+    /**
+     * A user registers themselves, or accepts an invitation
+     * @returns {Promise<{ discordUrl?: string, discord?: string }|undefined>} what they have to do
+     * first, if they aren't registered: approve the link on Discord's page at discordUrl, or join the
+     * Ashes server (discord is 'none') or accept its rules ('pending')
+     */
+    async register(slug, user) {
+        const event = await this.findToRegister(slug, user);
+        if (!event) {
+            return;
+        }
+
+        const membership = await this.membershipOf(user.id);
+        if (membership === 'unlinked') {
+            return { discordUrl: await this.discordLinks.start(user.id, event.slug) };
+        }
+
+        if (membership !== 'member') {
+            return { discord: membership };
+        }
+
         return this.serially(slug, async () => {
-            const event = await this.findOrRefuse(slug, user);
-            const player = await this.playerOf(event, user.id);
-            if (player?.status === 'registered') {
+            // again, as the last place may have gone while Discord was asked
+            const event = await this.findToRegister(slug, user);
+            if (!event) {
                 return;
             }
 
-            if (player?.status === 'removed') {
-                refuse('An organiser has removed you from this tournament.');
-            }
-
-            if (!canRegister(event, player, this.now())) {
-                refuse('Registration is not open.');
-            }
-
-            await this.checkRoom(event);
             await this.setPlayer(
                 event,
                 { userId: String(user.id), username: user.username },
@@ -472,8 +622,9 @@ class TournamentService {
     }
 
     /**
-     * Invites users, or registers them straight away
-     * @returns {Promise<{ added: string[], unknown: string[] }>} those already in are in neither
+     * Invites users, or registers those of them in the Ashes Discord straight away
+     * @returns {Promise<{ added: string[], unknown: string[], notMembers: string[] }>} those already
+     * in are in none of them
      */
     addPlayers(slug, user, usernames, invite) {
         return this.serially(slug, async () => {
@@ -492,6 +643,7 @@ class TournamentService {
             }
 
             const unknown = [];
+            const notMembers = [];
             const users = new Map();
             for (const name of usernames) {
                 const found = await this.findUser(name);
@@ -503,8 +655,14 @@ class TournamentService {
                 const player = await this.playerOf(event, found.userId);
                 const isIn =
                     player?.status === 'registered' || (invite && player?.status === 'invited');
-                if (!isIn) {
+                if (isIn || users.has(found.userId)) {
+                    continue;
+                }
+
+                if (invite || (await this.membershipOf(found.userId)) === 'member') {
                     users.set(found.userId, found);
+                } else {
+                    notMembers.push(found.username);
                 }
             }
 
@@ -527,7 +685,7 @@ class TournamentService {
                 );
             }
 
-            return { added, unknown };
+            return { added, unknown, notMembers };
         });
     }
 
@@ -558,6 +716,12 @@ class TournamentService {
 
                 if (action === 'restore') {
                     await this.checkRoom(event);
+                    if ((await this.membershipOf(player.userId)) !== 'member') {
+                        refuse(
+                            `${username} has to link their Discord account, and be in the Ashes Discord.`
+                        );
+                    }
+
                     await this.setPlayer(event, player, step.to);
                 } else {
                     await this.players.updateOne(
@@ -680,13 +844,21 @@ class TournamentService {
             .find({ eventId: event._id })
             .sort({ registeredAt: 1, _id: 1 })
             .toArray();
+        const discordNames =
+            isOrganiser && this.needsDiscord
+                ? await this.discordLinks.namesOf(records.map(({ userId }) => userId))
+                : new Map();
         const players = records.map((player) => {
             const isMe = !!user && player.userId === String(user.id);
             return {
                 username: player.username,
                 status: player.status,
                 isMe,
-                ...((isOrganiser || isMe) && { deckReopened: !!player.deckReopened }),
+                ...((isOrganiser || isMe) && {
+                    deckReopened: !!player.deckReopened,
+                    leftDiscord: !!player.leftDiscord
+                }),
+                ...(isOrganiser && { discordName: discordNames.get(player.userId) }),
                 ...((isOrganiser || isMe || isRevealed) && { deck: player.deck })
             };
         });
@@ -699,6 +871,7 @@ class TournamentService {
                 ...settings,
                 organisers: organisers.map(({ username }) => username),
                 isOrganiser,
+                needsDiscord: this.needsDiscord,
                 canRegister:
                     !!user &&
                     canRegister(

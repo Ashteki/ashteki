@@ -28,7 +28,15 @@ const Discord = ({ code, state }) => {
         dispatch(finishDiscordLink(code, state)).then((response) => {
             if (response) {
                 toast.success(`Linked your Discord account, ${response.name}`);
-                navigate('/profile', { replace: true });
+                if (response.register) {
+                    // the event page goes on with registering
+                    navigate(`/events/${encodeURIComponent(response.register)}`, {
+                        replace: true,
+                        state: { register: true }
+                    });
+                } else {
+                    navigate('/profile', { replace: true });
+                }
             } else {
                 setFailed(true);
             }

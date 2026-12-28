@@ -1,6 +1,11 @@
 const logger = require('../log.js');
 
 const TimeoutMs = 10000;
+// when Discord says to ask again later: how often to, and the longest to wait for each
+const MostRetries = 3;
+const LongestWaitMs = 5000;
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Calls to Discord: signing a user in with their Discord account (OAuth2), and the Ashes server's
@@ -32,7 +37,7 @@ class DiscordService {
 
     // Any answer but an error is returned. An error has Discord's status, if it answered, and
     // never the request, which can hold a token.
-    async request(method, path, { authorization, form } = {}) {
+    async request(method, path, { authorization, form } = {}, retries = MostRetries) {
         const response = await fetch(`${this.settings.apiUrl}${path}`, {
             method,
             headers: {
@@ -49,6 +54,12 @@ class DiscordService {
             body = JSON.parse(text);
         } catch {
             body = undefined;
+        }
+
+        const waitMs = body?.retry_after * 1000;
+        if (response.status === 429 && retries > 0 && waitMs <= LongestWaitMs) {
+            await wait(waitMs);
+            return this.request(method, path, { authorization, form }, retries - 1);
         }
 
         if (!response.ok) {
@@ -109,20 +120,28 @@ class DiscordService {
     }
 
     /**
-     * Whether someone is a member of the Ashes server: 'member', 'pending' (they haven't accepted
-     * its rules yet) or 'none'. Throws if Discord gives no clear answer.
+     * Whether someone is a member of the Ashes server. Throws if Discord gives no clear answer.
+     * @returns {Promise<{ membership: string, name?: string }>} 'member', 'pending' (they haven't
+     * accepted its rules yet) or 'none', and the name they have there
      */
-    async getMembership(discordId) {
+    async getMember(discordId) {
         try {
             const path = `/guilds/${this.settings.guildId}/members/${encodeURIComponent(discordId)}`;
             const body = await this.request('GET', path, {
                 authorization: `Bot ${this.settings.botToken}`
             });
-            return body?.pending ? 'pending' : 'member';
+            if (!body?.user) {
+                throw new Error('Discord: the answer had no member');
+            }
+
+            return {
+                membership: body.pending ? 'pending' : 'member',
+                name: body.nick || body.user.global_name || body.user.username
+            };
         } catch (err) {
             // Unknown Member; other 404s, such as a wrong server id, say nothing about them
             if (err.discordCode === 10007) {
-                return 'none';
+                return { membership: 'none' };
             }
 
             throw err;
