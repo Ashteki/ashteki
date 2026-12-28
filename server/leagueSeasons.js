@@ -1,4 +1,4 @@
-const { Leagues, sameName, winnerOf } = require('./leagueGames');
+const { Leagues, linkableGames, sameName, winnerOf } = require('./leagueGames');
 const { PlayableRounds } = require('./services/EventService');
 
 /**
@@ -106,6 +106,18 @@ function standingsOf(tag, games) {
     return [...players.values()].sort((a, b) => order(a, b) || a.name.localeCompare(b.name));
 }
 
+// A game as the page has it, from its record
+const pageGame = (record) => ({
+    gameId: record.gameId,
+    startedAt: record.startedAt,
+    finishedAt: record.finishedAt,
+    players: record.players.map(({ name, deck }) => ({ name, phoenixborn: deck })),
+    winner: winnerOf(record),
+    winReason: record.winReason,
+    hasReplay: !!record.saveReplay,
+    hasDecks: !!record.decks?.length
+});
+
 /**
  * @param {string} tag - phx or ffl
  * @param {object[]} allRounds - all the league's rounds, from EventService.getLeagueRounds
@@ -127,10 +139,9 @@ function leaguePage(tag, allRounds, records, period) {
     const gameOf = new Map();
     const games = [];
     for (const record of [...records].sort((a, b) => a.finishedAt - b.finishedAt)) {
-        const winner = winnerOf(record);
         const pairingId = record.pairing?.id;
         const deciding = resultOf.get(pairingId)?.gameId ?? record.gameId;
-        if (!winner || gameOf.has(pairingId) || record.gameId !== deciding) {
+        if (!winnerOf(record) || gameOf.has(pairingId) || record.gameId !== deciding) {
             continue;
         }
 
@@ -142,16 +153,7 @@ function leaguePage(tag, allRounds, records, period) {
             continue;
         }
 
-        const game = {
-            gameId: record.gameId,
-            startedAt: record.startedAt,
-            finishedAt: record.finishedAt,
-            players: record.players.map(({ name, deck }) => ({ name, phoenixborn: deck })),
-            winner,
-            winReason: record.winReason,
-            hasReplay: !!record.saveReplay,
-            hasDecks: !!record.decks?.length
-        };
+        const game = pageGame(record);
         games.push(game);
         if (pairingId) {
             gameOf.set(pairingId, game);
@@ -186,11 +188,15 @@ function leaguePage(tag, allRounds, records, period) {
                 game.round = number;
             }
 
+            // for an organiser to say that one of them was the match's
+            const linkable = game ? [] : linkableGames(pairing, pairedAt(round), records);
+
             return {
                 bye: pairing.bye,
                 players: matchPlayers(pairing, game),
                 ...(pairing.result?.type === 'noresult' && { givenUp: true }),
-                gameId: game?.gameId
+                gameId: game?.gameId,
+                ...(linkable.length && { id: pairing.id, linkable: linkable.map(pageGame) })
             };
         });
         if (

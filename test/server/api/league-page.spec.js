@@ -104,3 +104,78 @@ describe('linking a league name to a user', function () {
         expect(this.events.linkName).toHaveBeenCalledOnceWith('Al', { _id: 1, username: 'Alice' });
     });
 });
+
+describe('linking a game to a league match', function () {
+    beforeEach(function () {
+        const names = ['bob', 'alice'];
+        this.record = {
+            gameId: 'g',
+            startedAt: new Date('2026-09-10'),
+            players: names.map((name) => ({ name })),
+            winner: 'bob'
+        };
+        this.match = {
+            tag: 'phx',
+            pairedAt: new Date('2026-09-07'),
+            pairing: { id: 'p', player1: 'Al', player2: 'Bob', ashtekiP1: 'alice' }
+        };
+        this.games = {
+            findLeagueGames: async () => [this.record],
+            linkPairing: jasmine.createSpy('linkPairing').and.resolveTo(true),
+            findPairingGames: async () => [this.record]
+        };
+        this.recordGame = jasmine.createSpy('recordGame').and.resolveTo();
+        const routes = {};
+        league.init(
+            {
+                get: () => {},
+                post: () => {},
+                put: (path, ...handlers) => (routes[path] = handlers.at(-1))
+            },
+            {
+                eventService: { findMatch: async () => this.match },
+                gameService: this.games,
+                userService: {},
+                lobby: { getLeagueSync: () => ({ recordGame: this.recordGame }) }
+            }
+        );
+        this.link = async (gameId, permissions = { canManageTournaments: true }, tag = 'phx') => {
+            const res = jasmine.createSpyObj('res', ['send', 'status']);
+            res.status.and.returnValue(res);
+            await routes['/api/leagues/:tag/matches/:pairingId/game'](
+                {
+                    user: { username: 'org', permissions },
+                    params: { tag, pairingId: 'p' },
+                    body: { gameId }
+                },
+                res,
+                fail
+            );
+            return res.send.calls.first().args[0];
+        };
+    });
+
+    it("gives the game the match's pairing, and the match its result", async function () {
+        expect(await this.link('g')).toEqual({ success: true });
+        expect(this.games.linkPairing).toHaveBeenCalledOnceWith(
+            'g',
+            jasmine.objectContaining({ id: 'p', ashtekiP1: 'alice', linkedBy: 'org' })
+        );
+        expect(this.recordGame).toHaveBeenCalledOnceWith({ ...this.record, pairingId: 'p' });
+    });
+
+    it('is for tournament organisers', async function () {
+        expect((await this.link('g', {})).message).toBe('Forbidden');
+        expect(this.games.linkPairing).not.toHaveBeenCalled();
+    });
+
+    it("refuses another league's match, one with a result and other games", async function () {
+        expect((await this.link('g', undefined, 'ffl')).success).toBe(false);
+        expect((await this.link('other')).success).toBe(false);
+        expect((await this.link({ $ne: '' })).success).toBe(false);
+        this.match.pairing.result = { type: 'noresult' };
+        expect((await this.link('g')).success).toBe(false);
+        expect(this.games.linkPairing).not.toHaveBeenCalled();
+        expect(this.recordGame).not.toHaveBeenCalled();
+    });
+});

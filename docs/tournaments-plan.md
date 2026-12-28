@@ -81,7 +81,7 @@ Those in a top cut come first, by how far they got.
 - **Rounds** are weekly and paired by the Discord bot, from whoever has the league's role. The lobby copies them from the bot's database every two minutes. A match can be played while its round is one of the league's last two.
 - **PHX** has an event for each calendar year, made by the year's first round. Pairing stops some time in October, with no formal end. Its standings are in order of wins.
 - **FFL** is one event that never ends. Its page shows a period, this month at first, and its standings are in order of games played, as it rewards joining in.
-- **Every game with the league's label and a winner counts**, paired or not. Those from before 2024 have no round, as pairings had no id then.
+- **Every game with the league's label and a winner counts**, paired or not. Those from before 2024 have no round, as pairings had no id then. An organiser can link a game that wasn't started with Play to its match on the league's page, if the same two players started it within two weeks of being paired.
 - **The Collection of Ashes** is an invite-only tournament made from the year's PHX event: the organiser ticks players in its standings.
 - **Who a player is** comes from their linked Discord account where the pairing has Discord ids, or else from the bot's `!link`, an organiser (the Names tab of the league's page) or the games they played.
 

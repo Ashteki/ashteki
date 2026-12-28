@@ -225,6 +225,16 @@ class GameService {
             .toArray();
     }
 
+    // Makes a game that was started without a pairing a match's. False if it has one already.
+    async linkPairing(gameId, pairing) {
+        const { modifiedCount } = await this.games.updateOne(
+            { gameId, 'pairing.id': null },
+            { $set: { pairing } }
+        );
+
+        return modifiedCount > 0;
+    }
+
     // A league's games that someone won, for its page (server/leagueSeasons.js)
     findLeagueGames(label, from, to) {
         this.indexGames();

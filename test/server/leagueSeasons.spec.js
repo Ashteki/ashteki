@@ -131,6 +131,28 @@ describe('league pages', function () {
         );
     });
 
+    it("offers the games that could be a match's, though they weren't started from it", function () {
+        const names = ['bob', 'alice'];
+        const paired = ['p', 'Al', 'Bob', 'alice'];
+        const linkable = (game, result) => {
+            const rounds = [round('2026-09-07', paired)];
+            rounds[0].pairings[0].result = result;
+            const [match] = page('phx', rounds, [game]).rounds[0].matches;
+            return match.linkable?.map((g) => [match.id, g.gameId, g.winner]);
+        };
+        const good = game('g', '2026-09-20', null, names, 'bob');
+
+        expect(linkable(good)).toEqual([['p', 'g', 'bob']]);
+        expect(linkable(good, { type: 'noresult' })).toBeUndefined();
+        expect(linkable({ ...good, pairing: { id: 'other' } })).toBeUndefined();
+        expect(linkable(game('g', '2026-09-06', null, names, 'bob'))).toBeUndefined();
+        expect(linkable(game('g', '2026-09-22', null, names, 'bob'))).toBeUndefined();
+        expect(linkable(game('g', '2026-09-08', null, ['bob', 'cy'], 'bob'))).toBeUndefined();
+        expect(linkable(game('g', '2026-09-08', null, names, undefined))).toBeUndefined();
+        // Al is alice, not the user who is called al
+        expect(linkable(game('g', '2026-09-08', null, ['bob', 'al'], 'bob'))).toBeUndefined();
+    });
+
     it('names the players of a match without a result, and byes', function () {
         const rounds = [round('2026-09-07', ['p', 'Al', 'Bob D', 'alice'], ['q', 'Cy', 'BYE'])];
         const [match, bye] = page('phx', rounds, []).rounds[0].matches;

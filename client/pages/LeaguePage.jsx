@@ -1,16 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { Button } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
 import classNames from 'classnames';
 import dayjs from 'dayjs';
+import { toast } from 'react-toastify';
 
 import AlertPanel from '../Components/Site/AlertPanel';
 import EventSections from '../Components/Events/EventSections';
 import GameLinks from '../Components/Events/GameLinks';
 import LeagueHeader from '../Components/Events/LeagueHeader';
 import LeagueNames from '../Components/Events/LeagueNames';
-import { loadLeaguePage } from '../redux/actions';
+import { useEventChange } from '../Components/Events/useEventChange';
+import { linkLeagueGame, loadLeaguePage } from '../redux/actions';
 import './LeaguePage.scss';
 
 // how many games the list shows to begin with, and adds each time
@@ -39,7 +42,21 @@ const PlayerName = ({ player, isWinner }) => {
     );
 };
 
-const Match = ({ match, game, playable }) => {
+// For organisers: the games that may be a match's, though they weren't started from it
+const LinkableGames = ({ match, busy, onLink }) =>
+    match.linkable.map((game) => (
+        <div key={game.gameId} className='league-linkable'>
+            <div className='league-pb'>
+                {formatTime(game.startedAt)}, {game.winner} won
+            </div>
+            <GameLinks game={game} />
+            <Button size='sm' disabled={busy} onClick={() => onLink(match.id, game.gameId)}>
+                Link this game
+            </Button>
+        </div>
+    ));
+
+const Match = ({ match, game, playable, busy, onLink }) => {
     const [first, second] = match.players;
 
     return (
@@ -66,12 +83,16 @@ const Match = ({ match, game, playable }) => {
                         {match.givenUp ? 'Given up' : playable ? 'To play' : 'No result'}
                     </span>
                 )}
+                {onLink && match.linkable && (
+                    <LinkableGames match={match} busy={busy} onLink={onLink} />
+                )}
             </td>
         </tr>
     );
 };
 
-const Rounds = ({ rounds, games }) => {
+// onLink is only for organisers
+const Rounds = ({ rounds, games, busy, onLink }) => {
     if (!rounds.length) {
         return <div>No rounds in this period.</div>;
     }
@@ -96,6 +117,8 @@ const Rounds = ({ rounds, games }) => {
                             match={match}
                             game={gamesById.get(match.gameId)}
                             playable={round.playable}
+                            busy={busy}
+                            onLink={onLink}
                         />
                     ))}
                 </tbody>
@@ -203,6 +226,8 @@ const LeaguePage = () => {
     const months = searchParams.get('months');
     const [league, setLeague] = useState();
     const [failed, setFailed] = useState(false);
+    const [changes, setChanges] = useState(0); // loads the page again after each one
+    const [busy, change] = useEventChange();
     const canLink = useSelector((state) => !!state.account.user?.permissions?.canManageTournaments);
 
     useEffect(() => {
@@ -221,7 +246,14 @@ const LeaguePage = () => {
         return () => {
             current = false;
         };
-    }, [dispatch, tag, year, months]);
+    }, [dispatch, tag, year, months, changes]);
+
+    const handleLinkGame = async (matchId, gameId) => {
+        if (await change(linkLeagueGame(tag, matchId, gameId))) {
+            toast.success('The game is linked to its match');
+            setChanges((count) => count + 1);
+        }
+    };
 
     const event = league?.event;
     // the league shown until the next one has loaded is not this one
@@ -286,6 +318,8 @@ const LeaguePage = () => {
                                     key={`${tag} ${event.year}`}
                                     rounds={league.rounds}
                                     games={[...league.games, ...league.laterGames]}
+                                    busy={busy}
+                                    onLink={canLink ? handleLinkGame : undefined}
                                 />
                             </TabPanel>
                             <TabPanel>

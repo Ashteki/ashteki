@@ -99,6 +99,38 @@ function winnerOf(game) {
     return player?.name;
 }
 
+// how long after a match was paired a game can have started and still be linked to it
+const LinkableMs = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * The games that could be a match's, though they weren't started from it: its two players', with no
+ * pairing of their own, started in the two weeks after it was paired
+ * @param {object} pairing - from EventService.pairingOf
+ * @param {Date} pairedAt
+ * @param {object[]} records - games with the league's label
+ */
+function linkableGames(pairing, pairedAt, records) {
+    if (pairing.bye || pairing.result) {
+        return [];
+    }
+
+    const first = pairing.ashtekiP1 || pairing.player1;
+    const second = pairing.ashtekiP2 || pairing.player2;
+
+    return records.filter((record) => {
+        const sinceMs = new Date(record.startedAt) - new Date(pairedAt);
+        if (record.pairing?.id || !winnerOf(record) || sinceMs < 0 || sinceMs > LinkableMs) {
+            return false;
+        }
+
+        const [a, b] = record.players.map(({ name }) => name);
+        return (
+            (sameName(a, first) && sameName(b, second)) ||
+            (sameName(a, second) && sameName(b, first))
+        );
+    });
+}
+
 const labelPattern = new RegExp(`^(${Object.keys(Leagues).join('|')})$`, 'i');
 
 /**
@@ -145,12 +177,14 @@ function deckRecords(game) {
 
 module.exports = {
     Leagues,
+    LinkableMs,
     deckList,
     deckRecords,
     isInPairing,
     isLeagueGame,
     leagueGameDetails,
     leagueGameQuery,
+    linkableGames,
     sameName,
     tournamentGameDetails,
     winnerOf

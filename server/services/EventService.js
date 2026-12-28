@@ -383,9 +383,9 @@ class EventService {
     }
 
     /**
-     * @returns {Promise<{ tag?: string, tournament?: object, pairing: object, playable: boolean,
-     * decks: object }>} a match, or null, with its league's tag or its tournament's event. playable is
-     * whether its round still is. decks has those the players submitted, by username.
+     * @returns {Promise<{ tag?: string, tournament?: object, pairedAt?: Date, pairing: object,
+     * playable: boolean, decks: object }>} a match, or null, with its league's tag and when it was
+     * paired, or its tournament's event. playable is whether its round still is. decks has those the players submitted, by username.
      */
     async findMatch(pairingId) {
         const match =
@@ -418,6 +418,7 @@ class EventService {
         const events = await this.findLeagueEvents(tag);
         return {
             tag,
+            pairedAt: match.pairedAt,
             pairing,
             decks: {},
             playable: EventService.latestRounds(events, PlayableRounds).some(

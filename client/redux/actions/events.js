@@ -54,6 +54,14 @@ export function loadLeagueNames(tag) {
 export const linkLeagueName = (tag, discordName, username) =>
     changeEvent(`/api/leagues/${encodeURIComponent(tag)}/names`, 'PUT', { discordName, username });
 
+// Says that a game started without its pairing was a league match's, for an organiser
+export const linkLeagueGame = (tag, matchId, gameId) =>
+    changeEvent(
+        `/api/leagues/${encodeURIComponent(tag)}/matches/${encodeURIComponent(matchId)}/game`,
+        'PUT',
+        { gameId }
+    );
+
 // Whether the user is in a league, and the matches they still have to play
 export function loadLeagueMembership(tag) {
     return {

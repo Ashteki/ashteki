@@ -1,11 +1,12 @@
 const passport = require('passport');
 
+const logger = require('../log');
 const EventService = require('../services/EventService');
 const { wrapAsync } = require('../util');
 const ConfigService = require('../services/ConfigService');
 const GameService = require('../services/AshesGameService');
 const UserService = require('../services/AshesUserService');
-const { Leagues } = require('../leagueGames');
+const { Leagues, LinkableMs, leagueGameDetails, linkableGames } = require('../leagueGames');
 const { choosePeriod, leaguePage } = require('../leagueSeasons');
 const discordLinks = require('../discordLinks');
 const { DiscordLinkError } = require('../services/DiscordLinkService');
@@ -122,6 +123,54 @@ module.exports.init = function (server, options = {}) {
             }
 
             res.send({ success: true, username: user.username });
+        })
+    );
+
+    // Says that a game started without its pairing was a match's, which gives the match its result
+    server.put(
+        '/api/leagues/:tag/matches/:pairingId/game',
+        login,
+        wrapAsync(async function (req, res) {
+            if (!canLink(req, res)) {
+                return;
+            }
+
+            const { tag, pairingId } = req.params;
+            const { gameId } = req.body;
+            const refuse = (message) => res.send({ success: false, message });
+            const match = await eventService.findMatch(pairingId);
+            if (match?.tag !== tag) {
+                return refuse('No such match.');
+            }
+
+            if (match.pairing.result) {
+                return refuse('The match has a result already.');
+            }
+
+            const { pairedAt, pairing } = match;
+            const records = await gameService.findLeagueGames(
+                tag.toUpperCase(),
+                pairedAt,
+                new Date(pairedAt.getTime() + LinkableMs + 1)
+            );
+            const isLinkable = linkableGames(pairing, pairedAt, records).some(
+                (game) => game.gameId === gameId
+            );
+            const linked =
+                isLinkable &&
+                (await gameService.linkPairing(gameId, {
+                    ...leagueGameDetails(tag, pairing).pairing,
+                    linkedBy: req.user.username
+                }));
+            if (!linked) {
+                return refuse("That game can't be linked to this match.");
+            }
+
+            logger.info(`${req.user.username} linked game ${gameId} to ${tag} match ${pairingId}`);
+            // if this fails, LeagueSync's next run finds the game by its pairing
+            const [game] = await gameService.findPairingGames([pairingId]);
+            await options.lobby.getLeagueSync().recordGame({ ...game, pairingId });
+            res.send({ success: true });
         })
     );
 
