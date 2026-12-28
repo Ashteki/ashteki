@@ -53,8 +53,15 @@
         color: #7ddc8f;
     }
 
-    .league-linkable {
+    .league-linkable + .league-linkable {
         margin-top: 6px;
+    }
+
+    .league-possible {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 6px;
     }
 
     .league-pb,

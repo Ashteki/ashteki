@@ -46,10 +46,14 @@ const PlayerName = ({ player, isWinner }) => {
 const LinkableGames = ({ match, busy, onLink }) =>
     match.linkable.map((game) => (
         <div key={game.gameId} className='league-linkable'>
-            <div className='league-pb'>
-                {formatTime(game.startedAt)}, {game.winner} won
+            <div className='league-possible'>
+                <span className='league-none'>Possible match:</span>
+                <GameLinks game={game} />
             </div>
-            <GameLinks game={game} />
+            <div className='league-pb'>
+                {formatTime(game.startedAt)}, {game.players.map(({ name }) => name).join(' vs ')},{' '}
+                {game.winner} won
+            </div>
             <Button size='sm' disabled={busy} onClick={() => onLink(match.id, game.gameId)}>
                 Link this game
             </Button>
@@ -58,6 +62,7 @@ const LinkableGames = ({ match, busy, onLink }) =>
 
 const Match = ({ match, game, playable, busy, onLink }) => {
     const [first, second] = match.players;
+    const showLinkable = onLink && match.linkable;
 
     return (
         <tr>
@@ -78,14 +83,12 @@ const Match = ({ match, game, playable, busy, onLink }) => {
                         <div className='league-pb'>{formatTime(game.startedAt)}</div>
                     </>
                 )}
-                {!game && !match.bye && (
+                {!game && !match.bye && !showLinkable && (
                     <span className='league-none'>
                         {match.givenUp ? 'Given up' : playable ? 'To play' : 'No result'}
                     </span>
                 )}
-                {onLink && match.linkable && (
-                    <LinkableGames match={match} busy={busy} onLink={onLink} />
-                )}
+                {showLinkable && <LinkableGames match={match} busy={busy} onLink={onLink} />}
             </td>
         </tr>
     );
