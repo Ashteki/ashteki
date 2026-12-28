@@ -27,8 +27,8 @@ const playerActions = {
 
 const DeckRules = ['required', 'optional', 'none'];
 const Entries = ['open', 'invite'];
-// when others see the decks: once it has finished, or as they are submitted
-const Reveals = ['end', 'now'];
+// when others see the decks: closed lists once it has finished, open ones from its start
+const Reveals = ['closed', 'open'];
 // the precon groups (PreconDataLoader) that each format's decks can come from
 const PreconGroups = {
     constructed: [1, 2, 6, 8, 11],
@@ -303,7 +303,7 @@ class TournamentService {
                     : { ...readDescription(body), ...readSettings(body) };
             const affectsDecks =
                 settings.game?.gameFormat !== event.game.gameFormat ||
-                (settings.reveal === 'now' && event.reveal !== 'now');
+                (settings.reveal === 'open' && event.reveal !== 'open');
             if (
                 event.status !== Status.running &&
                 affectsDecks &&
@@ -673,7 +673,9 @@ class TournamentService {
         }
 
         const isOrganiser = TournamentService.isOrganiser(event, user);
-        const isRevealed = event.status === Status.finished || event.reveal === 'now';
+        const isRevealed =
+            event.status === Status.finished ||
+            (event.status === Status.running && event.reveal === 'open');
         const records = await this.players
             .find({ eventId: event._id })
             .sort({ registeredAt: 1, _id: 1 })

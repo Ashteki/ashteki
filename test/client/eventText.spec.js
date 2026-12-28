@@ -24,7 +24,7 @@ describe('tournament words and form values', function () {
             league: 'phx-2027',
             maxPlayers: 8,
             decks: 'optional',
-            reveal: 'now',
+            reveal: 'open',
             startsAt: '2027-07-10T12:30:00.000Z',
             registrationCloses: null,
             deckDeadline: '2027-01-09T00:00:00.000Z',

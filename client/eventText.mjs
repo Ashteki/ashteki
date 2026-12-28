@@ -36,8 +36,8 @@ export const decksText = {
 };
 
 export const revealText = {
-    end: 'Shown to everyone when the tournament has finished',
-    now: 'Shown to everyone as they are submitted'
+    closed: 'Closed: Shown when the tournament finishes',
+    open: 'Open: Shown when the tournament starts'
 };
 
 export function gameText(game) {
@@ -95,7 +95,7 @@ const newEvent = {
     league: '',
     maxPlayers: '',
     decks: 'required',
-    reveal: 'end',
+    reveal: 'closed',
     game: { gameFormat: 'constructed', ranked: true, clockType: 'chess', gameTimeLimit: 30 }
 };
 

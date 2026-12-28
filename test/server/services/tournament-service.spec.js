@@ -126,7 +126,7 @@ describe('tournaments', function () {
             description: 'All welcome',
             entry: 'open',
             decks: 'required',
-            reveal: 'end',
+            reveal: 'closed',
             startsAt: day(10).toISOString(),
             registrationCloses: day(8).toISOString(),
             deckDeadline: day(9).toISOString(),
@@ -290,7 +290,7 @@ describe('tournaments', function () {
 
         it("doesn't show decks early that were submitted to stay hidden", async function () {
             const slug = await this.make();
-            const reveal = { ...this.settings, reveal: 'now' };
+            const reveal = { ...this.settings, reveal: 'open' };
             await this.service.register(slug, this.ann);
             await this.service.submitDeck(slug, this.ann, 'ann deck');
             await this.refused(this.service.updateSettings(slug, this.to, reveal), /are fixed/);
@@ -416,6 +416,19 @@ describe('tournaments', function () {
             await this.service.setStatus(this.slug, this.to, 'start');
             expect(await this.deck(this.bob)).toBeUndefined();
             await this.service.setStatus(this.slug, this.to, 'finish');
+            expect(await this.deck()).toBeDefined();
+        });
+
+        it('shows open deck lists from the start, and not before', async function () {
+            this.slug = await this.make({ reveal: 'open' });
+            await this.service.addPlayers(this.slug, this.to, ['ann', 'bob'], false);
+            await this.submit('ann deck');
+            await this.service.submitDeck(this.slug, this.bob, 'bob deck');
+            expect(await this.deck(this.bob)).toBeUndefined();
+            expect(await this.deck()).toBeUndefined();
+
+            await this.service.setStatus(this.slug, this.to, 'start');
+            expect(await this.deck(this.bob)).toBeDefined();
             expect(await this.deck()).toBeDefined();
         });
 

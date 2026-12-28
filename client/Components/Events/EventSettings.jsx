@@ -76,7 +76,7 @@ const EventSettings = ({ event, busy, onSave }) => {
                             open: 'Open: players register themselves',
                             invite: 'Invite only'
                         })}
-                        {field('maxPlayers', 'Most players (empty for no limit)', {
+                        {field('maxPlayers', 'Player limit (empty for no limit)', {
                             type: 'number',
                             min: 2,
                             max: 256

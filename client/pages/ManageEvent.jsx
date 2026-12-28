@@ -35,7 +35,7 @@ const statusButtons = {
         ['cancel', 'Cancel tournament', 'Cancel the tournament? This cannot be undone.']
     ],
     running: [
-        ['finish', 'Finish', 'Finish the tournament? Everyone will see the deck lists.'],
+        ['finish', 'Finish', 'Finish the tournament?'],
         ['cancel', 'Cancel tournament', 'Cancel the tournament? This cannot be undone.']
     ]
 };
@@ -401,6 +401,14 @@ const ManageEvent = () => {
 
     const { event, players } = loaded;
     const isOver = ['finished', 'cancelled'].includes(event.status);
+    // starting or finishing it can show everyone the decks
+    const showsDecks = { start: 'open', finish: 'closed' };
+    const handleStatus = (action, question) => {
+        const isShown = event.decks !== 'none' && showsDecks[action] === event.reveal;
+        if (confirm(question + (isShown ? ' Everyone will then see the deck lists.' : ''))) {
+            run(setEventStatus(slug, action));
+        }
+    };
     const handleSave = async (settings) => {
         if (await run(saveEvent(slug, settings))) {
             toast.success('Saved the settings');
@@ -421,7 +429,7 @@ const ManageEvent = () => {
                             key={action}
                             variant={action === 'cancel' ? 'danger' : 'success'}
                             disabled={busy}
-                            onClick={() => confirm(question) && run(setEventStatus(slug, action))}
+                            onClick={() => handleStatus(action, question)}
                         >
                             {text}
                         </Button>
