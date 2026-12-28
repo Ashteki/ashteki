@@ -23,17 +23,19 @@ import {
     playerStatusText,
     revealText
 } from '../eventText.mjs';
+import { winnerOf } from '../tournamentRounds.mjs';
 import { discordInviteUrl } from '../constants';
 import { registerForEvent, submitEventDeck, withdrawFromEvent } from '../redux/actions';
 import './Events.scss';
 
 const formatTime = (date) => dayjs(date).format('ddd D MMM YYYY, HH:mm');
 
-const Facts = ({ event, players }) => {
+const Facts = ({ event, players, winner }) => {
     const playing = players.map(({ username }) => username);
     const alsoPlaying = event.organisers.filter((username) => playing.includes(username));
     const facts = [
         ['Status', eventStatusText(event)],
+        winner && ['Winner', <strong key='winner'>{winner}</strong>],
         ['Starts', event.startsAt ? formatTime(event.startsAt) : 'Not set yet'],
         event.entry === 'open' &&
             event.registrationCloses && [
@@ -147,7 +149,13 @@ const MyEntry = ({ event, me, reload, onShowDeck, isBack }) => {
                 </div>
             )}
             {membership && <DiscordNeeded membership={membership} />}
-            {isIn && <div className='event-playing'>You are playing in this tournament.</div>}
+            {isIn && event.status !== 'cancelled' && (
+                <div className='event-playing'>
+                    {event.status === 'finished'
+                        ? 'You played in this tournament.'
+                        : 'You are playing in this tournament.'}
+                </div>
+            )}
             {isIn && event.decks !== 'none' && (
                 <div>
                     {me.deck ? (
@@ -249,7 +257,11 @@ const EventPage = () => {
                             {event.description && (
                                 <p className='event-description'>{event.description}</p>
                             )}
-                            <Facts event={event} players={playing} />
+                            <Facts
+                                event={event}
+                                players={playing}
+                                winner={winnerOf(event, standings, cutSize)}
+                            />
                         </div>
                         <div>
                             {(me || event.canRegister || isBack) && (

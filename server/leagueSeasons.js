@@ -196,7 +196,10 @@ function leaguePage(tag, allRounds, records, period) {
                 players: matchPlayers(pairing, game),
                 ...(pairing.result?.type === 'noresult' && { givenUp: true }),
                 gameId: game?.gameId,
-                ...(linkable.length && { id: pairing.id, linkable: linkable.map(pageGame) })
+                ...(linkable.length && {
+                    id: pairing.id,
+                    linkable: linkable.map((record) => ({ ...pageGame(record), name: record.name }))
+                })
             };
         });
         if (

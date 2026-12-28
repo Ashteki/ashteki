@@ -101,6 +101,44 @@ describe('outages', function () {
         });
     });
 
+    describe('a lobby socket event sent before the login is looked up', function () {
+        beforeEach(function () {
+            const handlers = {};
+            this.handlers = handlers;
+            this.socket = new Socket(
+                { request: {}, on: (event, handler) => (handlers[event] = handler) },
+                {}
+            );
+            this.play = jasmine.createSpy('playmatch');
+            this.socket.registerEvent('playmatch', this.play);
+        });
+
+        it('is handled once the user is known', async function () {
+            this.handlers.playmatch('match1');
+            expect(this.play).not.toHaveBeenCalled();
+
+            const lobby = Object.create(Lobby.prototype);
+            lobby.sockets = { [this.socket.id]: this.socket };
+            lobby.doPostAuth = async () => {};
+            this.socket.user = { username: 'alice' };
+            await lobby.logIn(this.socket);
+            await lobby.logIn(this.socket);
+
+            expect(this.play).toHaveBeenCalledOnceWith(this.socket, 'match1');
+        });
+
+        it('is forgotten if the login comes much later', function () {
+            const now = Date.now();
+            const clock = spyOn(Date, 'now').and.returnValue(now);
+            this.handlers.playmatch('match1');
+            clock.and.returnValue(now + 60000);
+            this.socket.user = { username: 'alice' };
+            this.socket.handleWaiting();
+
+            expect(this.play).not.toHaveBeenCalled();
+        });
+    });
+
     describe('the game router', function () {
         function makeRouter() {
             const router = Object.create(GameRouter.prototype);

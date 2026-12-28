@@ -99,6 +99,7 @@ class PendingGame {
 
         return {
             id: this.id,
+            name: this.name,
             gameFormat: this.gameFormat,
             newGameType: this.newGameType,
             gamePrivate: this.gamePrivate,

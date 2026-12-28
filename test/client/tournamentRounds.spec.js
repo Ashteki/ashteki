@@ -10,6 +10,30 @@ describe("a tournament's rounds, for its pages", function () {
         expect(this.rounds.cutSizes(9)).toEqual([4, 8]);
     });
 
+    it('counts the players it began with, as some drop out', function () {
+        const rounds = [
+            { matches: [{ players: ['a', 'b'] }, { players: ['c'] }] },
+            { matches: [{ players: ['a', 'b'] }] }
+        ];
+        expect(this.rounds.startingPlayers([], 5)).toBe(5);
+        expect(this.rounds.startingPlayers(rounds, 2)).toBe(3);
+        expect(this.rounds.startingPlayers(rounds, 4)).toBe(4);
+    });
+
+    it('says who won once it has finished', function () {
+        const { winnerOf } = this.rounds;
+        const swiss = [{ username: 'a', wins: 3 }];
+        const cut = (cutWins) => [{ username: 'b', wins: 2, cutWins }];
+
+        expect(winnerOf({ status: 'running' }, swiss)).toBeUndefined();
+        expect(winnerOf({ status: 'finished' }, swiss)).toBe('a');
+        expect(winnerOf({ status: 'finished' }, [])).toBeUndefined();
+        expect(winnerOf({ status: 'finished' }, [{ username: 'a', wins: 0 }])).toBeUndefined();
+        expect(winnerOf({ status: 'finished' }, cut(2), 4)).toBe('b');
+        // finished without its final
+        expect(winnerOf({ status: 'finished' }, cut(1), 4)).toBeUndefined();
+    });
+
     it('knows what comes next', function () {
         const { nextStep } = this.rounds;
         const round = (stage, closedAt, count) => ({ stage, closedAt, matches: Array(count) });

@@ -64,6 +64,7 @@ const logText = {
     invite: 'invited',
     'add players': 'added',
     drop: 'dropped',
+    'drop out': 'dropped out',
     remove: 'removed',
     restore: 'put back in',
     reopenDeck: 'let another deck be submitted by',

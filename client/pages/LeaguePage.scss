@@ -57,6 +57,11 @@
         margin-top: 6px;
     }
 
+    // players name their games, and can use long words
+    .league-game-name {
+        overflow-wrap: anywhere;
+    }
+
     .league-possible {
         display: flex;
         flex-wrap: wrap;

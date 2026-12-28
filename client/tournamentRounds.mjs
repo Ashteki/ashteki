@@ -9,6 +9,28 @@ export function suggestedRounds(players) {
     return [4, 8, 16, 32].filter((most) => players > most).length + 2;
 }
 
+// How many players a tournament began with, or has now if that is more. Its number of rounds goes by
+// this, so that it stays the same as players drop out.
+export const startingPlayers = (rounds, playing) =>
+    Math.max(
+        playing,
+        rounds.length ? rounds[0].matches.flatMap(({ players }) => players).length : 0
+    );
+
+/**
+ * Who won a finished tournament: the first in its standings, or with a top cut whoever won its final
+ * @returns {string | undefined} none if the final wasn't played, or nothing was
+ */
+export function winnerOf({ status }, standings, cutSize) {
+    const [first] = standings;
+    if (status !== 'finished' || !first) {
+        return undefined;
+    }
+
+    const isWinner = cutSize ? 2 ** first.cutWins === cutSize : first.wins > 0;
+    return isWinner ? first.username : undefined;
+}
+
 // The sizes of top cut that so many players allow
 export const cutSizes = (players) => [4, 8].filter((size) => players >= size);
 

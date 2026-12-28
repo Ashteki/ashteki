@@ -5,6 +5,10 @@ const Sentry = require('@sentry/node');
 
 const User = require('./models/User');
 
+// events sent before the login has been looked up wait for it: how many, and for how long
+const MostWaiting = 20;
+const LongestWaitMs = 10000;
+
 class Socket extends EventEmitter {
     constructor(socket, options = {}) {
         super();
@@ -12,6 +16,7 @@ class Socket extends EventEmitter {
         this.socket = socket;
         this.user = socket.request.user && new User(socket.request.user);
         this.configService = options.configService;
+        this.waiting = [];
 
         socket.on('error', this.onError.bind(this));
         socket.on('authenticate', this.onAuthenticate.bind(this));
@@ -47,6 +52,11 @@ class Socket extends EventEmitter {
     // Events
     onSocketEvent(callback, ...args) {
         if (!this.user) {
+            // a client can send one as soon as it connects
+            if (this.waiting.length < MostWaiting) {
+                this.waiting.push({ callback, args, at: Date.now() });
+            }
+
             return;
         }
 
@@ -63,6 +73,17 @@ class Socket extends EventEmitter {
             }
         } catch (err) {
             report(err);
+        }
+    }
+
+    // Once the user is logged in: handles what they sent meanwhile
+    handleWaiting() {
+        const waiting = this.waiting;
+        this.waiting = [];
+        for (const { callback, args, at } of waiting) {
+            if (Date.now() - at < LongestWaitMs) {
+                this.onSocketEvent(callback, ...args);
+            }
         }
     }
 

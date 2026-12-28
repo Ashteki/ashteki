@@ -619,6 +619,10 @@ class TournamentService {
 
             const status = event.status === Status.running ? 'dropped' : 'declined';
             await this.players.updateOne({ _id: player._id }, { $set: { status } });
+            // the organisers may have a match of theirs to settle
+            if (status === 'dropped') {
+                await this.change(event, user, 'drop out', {});
+            }
         });
     }
 

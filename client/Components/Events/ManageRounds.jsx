@@ -16,6 +16,7 @@ import {
     nextStep,
     resultText,
     roundName,
+    startingPlayers,
     suggestedRounds,
     swapPlayers
 } from '../../tournamentRounds.mjs';
@@ -255,6 +256,7 @@ const ManageRounds = ({ event, players, rounds, busy, run }) => {
         return <div>Rounds are paired once the tournament has started.</div>;
     }
 
+    const started = startingPlayers(rounds, playing);
     const step = event.status === 'running' ? nextStep(rounds) : undefined;
     const pair = async (choice) => {
         const response = await run(draftRound(event.slug, choice));
@@ -275,8 +277,8 @@ const ManageRounds = ({ event, players, rounds, busy, run }) => {
             {!draft && step === 'swiss' && (
                 <>
                     <p>
-                        The organised play rules have {suggestedRounds(playing)} rounds for{' '}
-                        {playing} players{playing > 16 && ', and then a top cut'}.
+                        The organised play rules have {suggestedRounds(started)} rounds for{' '}
+                        {started} players{started > 16 && ', and then a top cut'}.
                     </p>
                     <div className='event-actions'>
                         <Button

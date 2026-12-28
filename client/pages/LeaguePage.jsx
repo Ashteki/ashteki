@@ -50,6 +50,8 @@ const LinkableGames = ({ match, busy, onLink }) =>
                 <span className='league-none'>Possible match:</span>
                 <GameLinks game={game} />
             </div>
+            {/* games from before 28 December 2026 have no name */}
+            {game.name && <div className='league-game-name'>{game.name}</div>}
             <div className='league-pb'>
                 {formatTime(game.startedAt)}, {game.players.map(({ name }) => name).join(' vs ')},{' '}
                 {game.winner} won

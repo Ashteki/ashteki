@@ -252,6 +252,7 @@ class GameService {
                     projection: {
                         _id: 0,
                         gameId: 1,
+                        name: 1,
                         startedAt: 1,
                         finishedAt: 1,
                         'players.name': 1,

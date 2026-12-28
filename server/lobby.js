@@ -211,7 +211,7 @@ class Lobby {
                             this.users[dbUser.username] = socket.user;
                             this.socketsByName[dbUser.username] = socket;
 
-                            this.doPostAuth(socket);
+                            return this.logIn(socket);
                         })
                         .catch((err) => {
                             logger.error(err);
@@ -426,6 +426,13 @@ class Lobby {
         this.rejoinGame(socket);
     }
 
+    async logIn(socket) {
+        await this.doPostAuth(socket);
+        if (this.sockets[socket.id]) {
+            socket.handleWaiting();
+        }
+    }
+
     async doPostAuth(socket) {
         let user = socket.user;
 
@@ -622,7 +629,7 @@ class Lobby {
 
                 socket.user = dbUser;
 
-                this.doPostAuth(socket);
+                return this.logIn(socket);
             })
             .catch((err) => {
                 logger.error(err);

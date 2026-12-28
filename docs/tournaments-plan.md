@@ -13,18 +13,24 @@ Tournaments run on the site: an organiser creates one, players register and subm
 | 3 | Events: the permanent record, with all past league rounds | Released |
 | 4 | Tournaments: create, register, submit decks | Released |
 | 4b | Linking Discord accounts; tournament players must be in the Ashes Discord | Released |
-| 4b | Joining and leaving the leagues on the site | Committed, not pushed. Off until its settings are made |
-| 5 | Tournament rounds, results, standings and a top cut | Committed, not pushed. Works as soon as it is deployed |
+| 4b | Joining and leaving the leagues on the site | Released. Off until its settings are made |
+| 5 | Tournament rounds, results, standings and a top cut | Released |
 | 6 | Extras (below) | Not started |
 
-The Discord bot (`ashes-carousel-bot`, a separate repo) has two changes: saving players' Discord ids with each pairing (pushed; check that it is deployed), and asking the site whether someone is linked before `!phx join` or `!ffl join` (committed, not pushed).
+The Discord bot (`ashes-carousel-bot`, a separate repo) has two changes: saving players' Discord ids with each pairing and asking the site whether someone is linked before `!phx join` or `!ffl join`. Both are pushed: check that they are deployed.
 
 ### Next steps
 
-1. Deploy Ashteki, and the bot, before the first PHX pairings of 2027 on **4 January**, so that the whole season has Discord ids.
+1. Check that the bot's latest version is deployed before the first PHX pairings of 2027 on **4 January**, so that the whole season has Discord ids.
 2. Tell the leagues that players will have to link their Discord account, then turn on joining on the site ("Turning on the leagues' part", below).
-3. Run a small friendly tournament, with a top cut: that has automatic tests but hasn't been tried in a browser.
+3. Run a small friendly tournament with real players, with a top cut.
 4. Be ready for the Collection of Ashes in about October 2027.
+
+### The practice run (28 December 2026)
+
+Two tournaments were played through on a local copy of the site, with a stand-in for Discord: nine players, submitted decks, three Swiss rounds and a top 4 with real games, mostly conceded at once; and eight invited players with no decks, two Swiss rounds and a top 8 with results entered by the organiser. Pairing, byes, drops, forfeits, corrections, standings, the cut, and who sees the decks and games all worked. Still untried: a phone, a whole game played to the end, and real Discord.
+
+It found four small problems, since fixed: a Play sent just as the player connected was ignored; a finished tournament's page didn't say who won, and still said "You are playing"; the log left out players dropping out by themselves; and the number of rounds suggested went down as players dropped out.
 
 Backups matter as much as the code. The production database is one self-hosted MongoDB. The move to Atlas (`docs/atlas-migration.md`) brings backups: check that their retention is long enough, and until then take a regular `mongodump` of the event collections and their games.
 

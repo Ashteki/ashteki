@@ -143,6 +143,12 @@ describe('league pages', function () {
         const good = game('g', '2026-09-20', null, names, 'bob');
 
         expect(linkable(good)).toEqual([['p', 'g', 'bob']]);
+        const [match] = page(
+            'phx',
+            [round('2026-09-07', paired)],
+            [{ ...good, name: "bob's game" }]
+        ).rounds[0].matches;
+        expect(match.linkable[0].name).toBe("bob's game");
         expect(linkable(good, { type: 'noresult' })).toBeUndefined();
         expect(linkable({ ...good, pairing: { id: 'other' } })).toBeUndefined();
         expect(linkable(game('g', '2026-09-06', null, names, 'bob'))).toBeUndefined();

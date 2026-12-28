@@ -398,6 +398,12 @@ describe('tournaments', function () {
                 'bob dropped',
                 'cat registered'
             ]);
+
+            const { log } = (await this.service.view(slug, this.to)).event;
+            expect(log.slice(-2).map(({ by, action }) => `${by} ${action}`)).toEqual([
+                'ann drop out',
+                `${this.to.username} drop`
+            ]);
         });
     });
 
