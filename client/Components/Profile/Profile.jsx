@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Form, Button, Alert, Col, Row, Spinner } from 'react-bootstrap';
 import { Formik } from 'formik';
 import { useSelector } from 'react-redux';
@@ -101,7 +101,6 @@ const Profile = ({ onSubmit, isLoading }) => {
     const [localCardSize, setCardSize] = useState(user?.settings.cardSize);
     const [customBg, setCustomBg] = useState(null);
     const [tabIndex, setTabIndex] = useState(ACCOUNT_TAB);
-    const topRef = useRef(null);
     const [bluffTimer, setBluffTimer] = useState(user?.settings.optionSettings.bluffTimer || 0);
     let defaultAlertTimer = 5;
     if (user?.settings.optionSettings.alertTimer !== null) {
@@ -211,8 +210,6 @@ const Profile = ({ onSubmit, isLoading }) => {
                 submitValues.settings.eloOptOut = eloOptOut;
 
                 onSubmit(submitValues);
-
-                topRef?.current?.scrollIntoView(false);
             }}
             initialValues={initialValues}
         >
@@ -230,7 +227,6 @@ const Profile = ({ onSubmit, isLoading }) => {
                         }
                     }}
                 >
-                    <div ref={topRef} />
                     {/* every tab stays rendered, so unsaved changes survive switching tabs */}
                     <Tabs
                         selectedIndex={tabIndex}
