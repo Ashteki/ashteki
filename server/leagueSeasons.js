@@ -10,7 +10,7 @@ const DayMs = 24 * 60 * 60 * 1000;
 // the periods a league without seasons can be shown for: this calendar month, the last one, or the
 // last so many months (0 is all of it)
 const Periods = ['this', 'last', 3, 12, 0];
-const DefaultPeriod = 3;
+const DefaultPeriod = 'this';
 
 // how long after a year's end games of its last rounds are looked for
 const LateGamesMs = 60 * DayMs;

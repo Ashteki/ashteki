@@ -121,7 +121,7 @@ League rounds aren't closed. A league match without a result can be played while
 ## Leagues
 
 - **A PHX round belongs to the year it was paired in.** The first round of a new year makes that year's event, so standings start again without anyone doing anything. Last year's event is then marked finished. Nothing happens in October.
-- **FFL standings** cover a period, as three years of results in one table say little: this calendar month, the last one, the last 3 months, the last 12 months or everything.
+- **FFL standings** cover a period, as three years of results in one table say little: this calendar month (the default), the last one, the last 3 months, the last 12 months or everything.
 - **The Collection of Ashes** is a tournament made from the year's PHX event. Its organiser opens the standings, ticks the players to invite, and they accept on the event page. The two events link to each other.
 - `getTagReport` in `AshesGameService.js` splits PHX seasons at 23 November 2023. The new pages use calendar years instead, so games from the end of 2023 count towards 2023.
 

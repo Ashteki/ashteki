@@ -54,14 +54,17 @@ describe('league pages', function () {
             expect(choosePeriod('phx', this.rounds, { year: ['x'] }, now).year).toBe(2026);
         });
 
-        it('is the last three months for the first five league, unless asked', function () {
+        it('is this calendar month for the first five league, unless asked', function () {
             const period = choosePeriod('ffl', this.rounds, {}, now);
 
-            expect(period.months).toBe(3);
-            expect(period.from).toEqual(new Date('2026-09-28T12:00:00Z'));
+            expect(period.months).toBe('this');
+            expect(period.from).toEqual(new Date('2026-12-01'));
+            expect(choosePeriod('ffl', this.rounds, { months: '3' }, now).from).toEqual(
+                new Date('2026-09-28T12:00:00Z')
+            );
             expect(choosePeriod('ffl', this.rounds, { months: '12' }, now).months).toBe(12);
             expect(choosePeriod('ffl', this.rounds, { months: '0' }, now).from.getTime()).toBe(0);
-            expect(choosePeriod('ffl', this.rounds, { months: '7' }, now).months).toBe(3);
+            expect(choosePeriod('ffl', this.rounds, { months: '7' }, now).months).toBe('this');
         });
 
         it('can be this calendar month or the last one for the first five league', function () {
