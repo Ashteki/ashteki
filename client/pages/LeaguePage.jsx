@@ -17,7 +17,8 @@ import './LeaguePage.scss';
 const gamesShown = 50;
 
 const formatDate = (date) => dayjs(date).format('D MMM YYYY');
-const periodName = (months) => (months ? `Last ${months} months` : 'All time');
+const periodNames = { this: 'This month', last: 'Last month', 0: 'All time' };
+const periodName = (months) => periodNames[months] || `Last ${months} months`;
 
 const winReasons = {
     damage: 'by damage',
@@ -169,13 +170,15 @@ const Games = ({ games }) => {
                                 {game.round && <div className='league-pb'>Round {game.round}</div>}
                             </td>
                             <td>
-                                {game.players.map((player) => (
-                                    <PlayerName
-                                        key={player.name}
-                                        player={player}
-                                        isWinner={game.winner === player.name}
-                                    />
-                                ))}
+                                <div className='league-players'>
+                                    {game.players.map((player) => (
+                                        <PlayerName
+                                            key={player.name}
+                                            player={player}
+                                            isWinner={game.winner === player.name}
+                                        />
+                                    ))}
+                                </div>
                             </td>
                             <td className='d-none d-sm-table-cell'>
                                 {winReasons[game.winReason] || game.winReason}
@@ -318,7 +321,7 @@ const LeaguePage = () => {
                                 <Rounds
                                     key={`${tag} ${event.year}`}
                                     rounds={league.rounds}
-                                    games={league.games}
+                                    games={[...league.games, ...league.laterGames]}
                                 />
                             </TabPanel>
                             <TabPanel>

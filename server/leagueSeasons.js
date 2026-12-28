@@ -7,8 +7,10 @@ const { PlayableRounds } = require('./services/EventService');
 
 const DayMs = 24 * 60 * 60 * 1000;
 
-// the periods a league without seasons can be shown for, in months (0 is all of it)
-const Periods = [3, 12, 0];
+// the periods a league without seasons can be shown for: this calendar month, the last one, or the
+// last so many months (0 is all of it)
+const Periods = ['this', 'last', 3, 12, 0];
+const DefaultPeriod = 3;
 
 // how long after a year's end games of its last rounds are looked for
 const LateGamesMs = 60 * DayMs;
@@ -20,16 +22,28 @@ const yearOf = (date) => new Date(date).getUTCFullYear();
  * Which part of a league to show, and when the games to look for started
  * @param {string} tag - phx or ffl
  * @param {object[]} rounds - all the league's rounds
- * @param {{ year?: string, months?: string }} query - an unknown choice gives the first one
+ * @param {{ year?: string, months?: string }} query - an unknown choice gives the default one
+ * @returns {object} the choice, with from and to for the games to look for. A period that is over
+ * also has an end: the games after it are only there for the matches of the period's rounds.
  */
 function choosePeriod(tag, rounds, query, now) {
     if (!Leagues[tag].yearly) {
-        const months = query.months === undefined ? NaN : Number(query.months);
-        const chosen = Periods.includes(months) ? months : Periods[0];
+        const chosen = Periods.find((period) => String(period) === query.months) ?? DefaultPeriod;
+        const choice = { months: chosen, periods: Periods, to: now };
+        const startOfMonth = (offset) =>
+            new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
+        if (chosen === 'this') {
+            return { ...choice, from: startOfMonth(0) };
+        }
+
+        if (chosen === 'last') {
+            return { ...choice, from: startOfMonth(-1), end: startOfMonth(0) };
+        }
+
         const from = new Date(chosen ? now : 0);
         from.setUTCMonth(from.getUTCMonth() - chosen);
 
-        return { months: chosen, periods: Periods, from, to: now };
+        return { ...choice, from };
     }
 
     const years = [...new Set(rounds.map((round) => yearOf(pairedAt(round))))].sort(
@@ -159,6 +173,7 @@ function leaguePage(tag, allRounds, records, period) {
         return { round, year, number: counts[year] };
     });
 
+    const isBeforeEnd = (date) => !period.end || date < period.end;
     const rounds = [];
     for (const { round, year, number } of numbered) {
         const matches = round.pairings.map((pairing) => {
@@ -173,7 +188,11 @@ function leaguePage(tag, allRounds, records, period) {
                 gameId: game?.gameId
             };
         });
-        if (period.year ? year === period.year : pairedAt(round) >= period.from) {
+        if (
+            period.year
+                ? year === period.year
+                : pairedAt(round) >= period.from && isBeforeEnd(pairedAt(round))
+        ) {
             rounds.push({
                 number,
                 pairedAt: pairedAt(round),
@@ -185,12 +204,15 @@ function leaguePage(tag, allRounds, records, period) {
 
     const { year, years, months, periods } = period;
     const choice = { year, years, months, periods };
+    const gamesInPeriod = games.filter((game) => isBeforeEnd(game.startedAt));
 
     return {
         event: { kind: 'league', tag, name: Leagues[tag].name, ...choice },
         rounds: rounds.reverse(),
-        games: games.reverse(),
-        standings: standingsOf(games)
+        games: gamesInPeriod.reverse(),
+        // played after the period, for the matches of its rounds
+        laterGames: games.filter((game) => !isBeforeEnd(game.startedAt)),
+        standings: standingsOf(gamesInPeriod)
     };
 }
 

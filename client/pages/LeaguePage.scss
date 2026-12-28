@@ -24,6 +24,15 @@
         opacity: 0.75;
     }
 
+    // a game's players, side by side where there is room
+    .league-players {
+        @media (min-width: 768px) {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 1rem;
+        }
+    }
+
     // a long username has no spaces to wrap at
     .league-player {
         overflow-wrap: anywhere;

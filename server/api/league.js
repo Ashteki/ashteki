@@ -74,8 +74,8 @@ module.exports.init = function (server, options = {}) {
         })
     );
 
-    // A league's rounds, games and standings, for its page: a year of phx (year), or the last
-    // months of ffl (months)
+    // A league's rounds, games and standings, for its page: a year of phx (year), or a
+    // period of ffl (months: this or last for a calendar month, or how many months back)
     server.get(
         '/api/leagues/:tag',
         wrapAsync(async function (req, res) {

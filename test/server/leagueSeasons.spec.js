@@ -64,6 +64,18 @@ describe('league pages', function () {
             expect(choosePeriod('ffl', this.rounds, { months: '7' }, now).months).toBe(3);
         });
 
+        it('can be this calendar month or the last one for the first five league', function () {
+            const thisMonth = choosePeriod('ffl', this.rounds, { months: 'this' }, now);
+            const inJanuary = new Date('2027-01-31T12:00:00Z');
+            const lastMonth = choosePeriod('ffl', this.rounds, { months: 'last' }, inJanuary);
+
+            expect(thisMonth.months).toBe('this');
+            expect(thisMonth.from).toEqual(new Date('2026-12-01'));
+            expect(lastMonth.months).toBe('last');
+            expect(lastMonth.from).toEqual(new Date('2026-12-01'));
+            expect(lastMonth.end).toEqual(new Date('2027-01-01'));
+        });
+
         it('manages a league without rounds', function () {
             expect(page('phx', [], []).rounds).toEqual([]);
             expect(page('phx', [], []).event.year).toBe(2026);
@@ -172,6 +184,29 @@ describe('league pages', function () {
             { name: 'A', played: 2, wins: 2 },
             { name: 'B', played: 1, wins: 0 },
             { name: 'C', played: 1, wins: 0 }
+        ]);
+    });
+
+    it('counts the games played last month, and has the later ones of its rounds', function () {
+        const rounds = [
+            round('2026-10-26', ['oct', 'A', 'B']),
+            round('2026-11-23', ['nov', 'A', 'B']),
+            round('2026-12-07', ['dec', 'A', 'B'])
+        ];
+        const games = [
+            game('g1', '2026-11-02', 'oct', ['A', 'B'], 'A'),
+            game('g2', '2026-12-01', 'nov', ['A', 'B'], 'B'),
+            game('g3', '2026-12-08', 'dec', ['A', 'B'], 'B')
+        ];
+        const result = page('ffl', rounds, games, { months: 'last' });
+
+        expect(result.rounds.map((r) => r.number)).toEqual([2]);
+        expect(result.rounds[0].matches[0].gameId).toBe('g2');
+        expect(result.games.map((g) => g.gameId)).toEqual(['g1']);
+        expect(result.laterGames.map((g) => g.gameId)).toEqual(['g2', 'g3']);
+        expect(result.standings).toEqual([
+            { name: 'A', played: 1, wins: 1 },
+            { name: 'B', played: 1, wins: 0 }
         ]);
     });
 
