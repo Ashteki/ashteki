@@ -19,6 +19,14 @@
         port: 'PORT'
     },
 
+    discord: {
+        clientId: 'DISCORD_CLIENT_ID',
+        clientSecret: 'DISCORD_CLIENT_SECRET',
+        botToken: 'DISCORD_BOT_TOKEN',
+        guildId: 'DISCORD_GUILD_ID',
+        callbackUrl: 'DISCORD_CALLBACK_URL'
+    },
+
     gameNode: {
         name: 'SERVER',
         host: 'HOST',

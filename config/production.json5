@@ -20,6 +20,10 @@
          */
     },
     
+    discord: {
+        callbackUrl: 'https://ashteki.com/discord'
+    },
+
     gameNode: {
         name: 'gamenode1',
         socketioPort: 10000,

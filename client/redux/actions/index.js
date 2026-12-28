@@ -11,3 +11,4 @@ export * from './banlist';
 export * from './api';
 export * from './stats';
 export * from './events';
+export * from './discord';

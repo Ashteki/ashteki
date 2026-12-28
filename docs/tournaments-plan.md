@@ -43,7 +43,7 @@ In the local copy of the bot's database there are 179 PHX rounds and 203 FFL rou
 | **T10** | Who pairs the leagues | **The bot, for now.** The site copies its rounds. Moving pairing to the site is stage 6 |
 | **T11** | How players get into an event | **Open** (they register themselves) or **invite only** (the organiser invites them and they accept). Invite only is for the Collection of Ashes, the tournament for the year's best PHX players that follows the league in October |
 | **T12** | Who can register for a tournament | **Only members of the Ashes Discord server**, checked before they take a slot. Otherwise slots go to people the organiser can't contact |
-| **T13** | How someone who isn't a member gets in | **Automatically**: Discord's approval screen, where they link their account, also asks to add them to the server |
+| **T13** | How someone who isn't a member gets in | **They join it themselves**, by an invite link, then register again. Adding them automatically would save a step, but the bot would need Create Invite and Discord would ask each player to let the site join servers for them |
 | **T14** | Who is in a league | **Whoever has its Discord role**, `phoenix-league` or `first-five-league`, as now. The site's Join and Leave change the role, so there is no second list |
 | **T15** | Leaving a league with a match to play | **The player chooses**: "Leave after this match" or "Leave now" |
 | **T16** | Whether league players must link their Discord account | **Yes**, as tournament players must |
@@ -208,23 +208,23 @@ Each can be released on its own.
 
 ### 4b. Discord membership
 
-A tournament player must be a member of the Ashes Discord server, and a league player must have the league's role. The aim is the fewest steps: someone new to it presses one button, approves it on Discord and comes back signed up.
+A tournament player must be a member of the Ashes Discord server, and a league player must have the league's role. The aim is the fewest steps: a member of the server who is new to this presses one button, approves it on Discord and comes back signed up.
 
-**Linking an account**
+**Linking an account** (built, from the profile only: coming back to finish a Register, Accept or Join comes with those)
 
-- Discord's OAuth2, with the scopes `identify` and `guilds.join`. The lobby stores the Discord user id and name on the user. The id is what counts, as names change. One Discord account links to one Ashteki user, by a unique index.
+- Discord's OAuth2, with the scope `identify`. The lobby stores the Discord user id and name on the user. The id is what counts, as names change. One Discord account links to one Ashteki user, by a unique index.
 - There is no separate step to link first. Register, Accept and Join start it when it is needed, and finish what was asked for on the way back. The profile's Account tab shows the link and can remove it, but not while the user is registered in a tournament that hasn't finished.
 - The way back carries a random `state`, saved with the user and what they asked for, used once and expiring after a few minutes, so that nobody can link their Discord account to someone else's user.
-- On the way back the lobby adds the player to the server with their access token, which is then thrown away. Every later check uses the bot's token and the stored id, so no player's tokens are kept.
+- The player's access token is used once, to ask who they are, and given up. Whether they are a member is asked with the bot's token and the stored id, so no player's tokens are kept.
 
 **Registering for a tournament**
 
 | The player | What happens on Register or Accept |
 | --- | --- |
 | Linked, and a member | Registered at once |
-| Not linked | Approves on Discord, is added to the server if need be, and comes back registered |
-| Linked, but has left the server | The same, as adding them again needs a new approval |
-| Added, but hasn't accepted the server's rules (`pending`, if the server has membership screening) | Not registered, with a link to the server. They accept the rules there and press Register again |
+| Not linked, but a member | Approves on Discord, and comes back registered |
+| Not a member, linked or not (known once linked) | Not registered: "You need to be in the Ashes Discord to play", with the invite link. They join it and press Register again, already linked |
+| Joined, but hasn't accepted the server's rules (`pending`, if the server has membership screening) | The same, told to accept the rules |
 | Any, when Discord can't be reached | Not registered: "try again shortly" |
 
 - The check is in `TournamentService`, before the player is written, so nobody holds a slot while they sort Discord out. The room left and the registration deadline are checked after the trip to Discord, as the last slot may have gone by then.
@@ -242,7 +242,7 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 
 | Wants to | On the site | In Discord |
 | --- | --- | --- |
-| Join, for the first time | Join, approve on Discord, done | `!phx join`; the bot replies with a link that does the same |
+| Join, for the first time | Join, approve on Discord, done (someone not in the server joins it first, as above) | `!phx join`; the bot replies with a link that does the same |
 | Join, once linked | Join | `!phx join` |
 | Leave, with no match to play | Leave, and confirm | `!phx drop` |
 | Leave, with a match to play | "Leave after this match" or "Leave now" | `!phx drop`, which is the first of these |
@@ -260,9 +260,9 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 **What it needs**
 
 - **The bot saves Discord ids in each pairing**, beside the names (built, not deployed). Deployed before the first PHX pairings on 4 January 2027, it covers the whole season. **Deploy Ashteki with stage 3 first**: the version before it sends every field of a pairing to anyone, without a login, so it would publish the ids. They are `player1Id` and `player2Id` on a pairing (none for a bye). `LeagueSync` then finds users by id where there is one. It copies a round only once and leaves the ids out until then, so it must also fetch them from the bot's database for the rounds it has already copied.
-- **The sign-in must belong to the bot's own Discord application**, not a new one: Discord only adds a member with the token of a bot of the same application. It needs a redirect URL for the site, and one for local work.
-- **The bot's permissions** in the server: Create Invite, to add members, and Manage Roles and Send Messages, which it uses already. Its own role must stay above the two league roles.
-- **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings (local work, tests) Discord is replaced by a stand-in.
+- **The sign-in is the bot's own Discord application**, so that there is one to look after. It needs a redirect URL for the site, and one for local work.
+- **The bot's permissions** in the server: Manage Roles and Send Messages, which it uses already. Checking a member needs none. Its own role must stay above the two league roles.
+- **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings linking isn't offered; for local work the API's address is a setting too, so it can be a stand-in.
 - **A way for the bot to ask the lobby** whether a Discord id is linked, with a secret the two share. If the lobby doesn't answer, the bot says to try again shortly.
 - `DiscordService` for the calls, following `PatreonService`, respecting Discord's rate limits.
 

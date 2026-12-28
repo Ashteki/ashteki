@@ -13,6 +13,7 @@ import Login from './pages/LoginContainer';
 import Logout from './pages/Logout';
 import NodesAdmin from './pages/NodesAdmin';
 import NotFound from './pages/NotFound';
+import Discord from './pages/Discord';
 import Patreon from './pages/Patreon';
 import Profile from './pages/profile/Profile';
 import Register from './pages/Register';
@@ -119,6 +120,10 @@ const AppRoutes = ({ currentGame, user }) => {
                 element={requirePermission('isSupporter', <ChimeraPage />)}
             />
 
+            <Route
+                path='/discord'
+                element={<Discord code={getParam('code')} state={getParam('state')} />}
+            />
             <Route path='/events' element={<Events />} />
             <Route
                 path='/events/new'

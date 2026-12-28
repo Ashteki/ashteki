@@ -35,6 +35,21 @@
          */
     },
 
+    // Linking Discord accounts (server/services/DiscordService.js), offered only when all of
+    // these are set. The client and token are the league bot's application, and guildId the Ashes server.
+    // The secret and the token are only ever set in the environment, or config/local.json5:
+    // DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_BOT_TOKEN and DISCORD_GUILD_ID
+    discord: {
+        clientId: '',
+        clientSecret: '',
+        botToken: '',
+        guildId: '',
+        // has to be one of the application's redirect URLs
+        callbackUrl: 'http://localhost:4000/discord',
+        apiUrl: 'https://discord.com/api/v10',
+        authorizeUrl: 'https://discord.com/oauth2/authorize'
+    },
+
     gameNode: {
         name: 'test1',
         host: 'localhost',

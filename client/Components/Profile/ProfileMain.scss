@@ -1,3 +1,28 @@
 .profile-patreon-icon {
     height: 21px;
+    margin-right: 6px;
+}
+
+.profile-discord {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+.profile-discord-name {
+    overflow-wrap: anywhere;
+    font-weight: bold;
+}
+
+.profile-discord-membership {
+    margin-top: 4px;
+
+    .is-member {
+        color: #7ddc8f;
+    }
+
+    .not-member {
+        color: orange;
+    }
 }

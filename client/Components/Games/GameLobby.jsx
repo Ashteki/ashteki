@@ -23,6 +23,7 @@ import TrendingDeck from '../Lobby/TrendingDeck';
 import LeaguePairings from './LeaguePairings';
 import LoadReplay from './LoadReplay';
 import { useNavigate } from 'react-router-dom';
+import { discordInviteUrl } from '../../constants';
 import { gameTypes } from '../../util';
 import { toast } from 'react-toastify';
 import { canPlayBot } from '../../botAccess.mjs';
@@ -289,7 +290,7 @@ const GameLobby = ({ gameId }) => {
                             className='link-box-item lobby-content'
                             target='_blank'
                             rel='noopener noreferrer'
-                            href='https://discord.gg/UU5bduq'
+                            href={discordInviteUrl}
                         >
                             <div>
                                 <h2 className='lobby-header'>

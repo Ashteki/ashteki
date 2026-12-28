@@ -5,6 +5,7 @@ import { useDispatch } from 'react-redux';
 import { PatreonStatus } from '../../types';
 import Panel from '../Site/Panel';
 import Avatar from '../Site/Avatar';
+import DiscordLink from './DiscordLink';
 import { unlinkPatreon } from '../../redux/actions';
 const PatreonImage = new URL('../../assets/img/Patreon_Mark_Coral.jpg', import.meta.url).href;
 import { Link } from 'react-router-dom';
@@ -148,6 +149,7 @@ const ProfileMain = ({ user, formProps, handleEloChange }) => {
                         )}
                     </div>
                 </Form.Group>
+                <DiscordLink />
                 <Form.Group as={Col} md='4'>
                     <Form.Label>Elo Rating</Form.Label>
                     <div>

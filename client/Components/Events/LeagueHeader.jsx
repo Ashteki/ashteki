@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { discordInviteUrl } from '../../constants';
 import PictureButton from '../Lobby/PictureButton';
 import './LeagueHeader.scss';
 
@@ -35,7 +36,7 @@ const LeagueHeader = ({ tag }) => {
                 <p>{league.description}</p>
                 <p>
                     Rounds are paired on the{' '}
-                    <a href='https://discord.gg/UU5bduq' target='_blank' rel='noopener noreferrer'>
+                    <a href={discordInviteUrl} target='_blank' rel='noopener noreferrer'>
                         Ashes Discord
                     </a>
                     , where you can sign up. Play your match from the League button on the home

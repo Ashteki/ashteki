@@ -1,4 +1,6 @@
 import React from 'react';
+
+import { discordInviteUrl } from '../constants';
 import { Col, Row } from 'react-bootstrap';
 import './Home.scss';
 import chainedDeck from '../assets/img/chained-deck.png';
@@ -18,11 +20,7 @@ const FAQ = () => {
                     <div className='faq-entry'>
                         <p>
                             Join the{' '}
-                            <a
-                                target='_blank'
-                                rel='noopener noreferrer'
-                                href='https://discord.gg/UU5bduq'
-                            >
+                            <a target='_blank' rel='noopener noreferrer' href={discordInviteUrl}>
                                 Ashes Community Discord
                             </a>
                             !
@@ -113,7 +111,7 @@ const FAQ = () => {
                                 <a
                                     target='_blank'
                                     rel='noopener noreferrer'
-                                    href='https://discord.gg/UU5bduq'
+                                    href={discordInviteUrl}
                                 >
                                     Ashes Community Discord
                                 </a>
