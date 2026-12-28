@@ -8,6 +8,7 @@ import dayjs from 'dayjs';
 import AlertPanel from '../Components/Site/AlertPanel';
 import DecksModal from '../Components/Events/DecksModal';
 import EventSections from '../Components/Events/EventSections';
+import LeagueHeader from '../Components/Events/LeagueHeader';
 import LeagueNames from '../Components/Events/LeagueNames';
 import { loadGameRecord, loadGameReplay, loadLeaguePage } from '../redux/actions';
 import './LeaguePage.scss';
@@ -263,6 +264,7 @@ const LeaguePage = () => {
         <div className='full-height'>
             <div className='lobby-card league-page'>
                 <EventSections />
+                <LeagueHeader tag={tag} />
                 {failed && <AlertPanel type='danger' message='This league could not be loaded.' />}
                 {!failed && !isLoaded && <div>Loading league...</div>}
                 {!failed && isLoaded && (

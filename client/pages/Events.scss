@@ -7,6 +7,38 @@
         margin: 12px 0;
     }
 
+    // a tournament's details, with the viewer's entry and the players beside them where there's room
+    .event-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px 24px;
+
+        @media screen and (min-width: 992px) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        // the top of the second column, whichever comes first
+        >div> :first-child {
+            margin-top: 0;
+        }
+    }
+
+    .event-details {
+        align-self: start; // only as tall as its content, however many players there are
+        padding: 12px;
+        border-radius: 4px;
+        background-color: rgba(0, 0, 0, 0.4);
+
+        .lobby-header {
+            padding-top: 0;
+            text-align: left;
+        }
+
+        > :last-child {
+            margin-bottom: 0;
+        }
+    }
+
     .event-description {
         white-space: pre-wrap;
         overflow-wrap: anywhere;
@@ -42,8 +74,22 @@
     .event-me {
         padding: 12px;
         margin: 12px 0;
-        border: 1px solid #2a55b7;
         border-radius: 4px;
+        background-color: rgba(0, 0, 0, 0.4);
+    }
+
+    .event-playing {
+        margin-bottom: 6px;
+        font-size: 1.15rem;
+        font-weight: bold;
+        color: #7ddc8f;
+    }
+
+    .event-deck {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
     }
 
     // usernames have no spaces to wrap at
@@ -97,7 +143,7 @@
         .table {
             font-size: 0.85rem;
 
-            > :not(caption) > * > * {
+            > :not(caption)>*>* {
                 padding: 0.3rem;
             }
         }
