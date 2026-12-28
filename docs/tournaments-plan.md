@@ -2,7 +2,7 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
 
-Stages 1 to 4 are built; the rest isn't. The decisions below were settled on 27 December 2026, and T12 to T16 (Discord membership, stage 4b) on 28 December.
+Stages 1 to 4 are built; the rest isn't. The decisions below were settled on 27 December 2026, and T12 to T17 (Discord membership, stage 4b, and the bot) on 28 December.
 
 The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
 
@@ -47,6 +47,7 @@ In the local copy of the bot's database there are 179 PHX rounds and 203 FFL rou
 | **T14** | Who is in a league | **Whoever has its Discord role**, `phoenix-league` or `first-five-league`, as now. The site's Join and Leave change the role, so there is no second list |
 | **T15** | Leaving a league with a match to play | **The player chooses**: "Leave after this match" or "Leave now" |
 | **T16** | Whether league players must link their Discord account | **Yes**, as tournament players must |
+| **T17** | Whether the Discord bot stays separate | **A separate program, but without league data of its own**: the lobby comes to own the players, rounds, pairing and links, and the bot asks it. In steps, below |
 
 ## Data
 
@@ -123,6 +124,18 @@ League rounds aren't closed. A league match without a result can be played while
 - **FFL standings** cover a period, as three years of results in one table say little: the last 3 months, the last 12 months or everything.
 - **The Collection of Ashes** is a tournament made from the year's PHX event. Its organiser opens the standings, ticks the players to invite, and they accept on the event page. The two events link to each other.
 - `getTagReport` in `AshesGameService.js` splits PHX seasons at 23 November 2023. The new pages use calendar years instead, so games from the end of 2023 count towards 2023.
+
+## The Discord bot
+
+The bot stays its own program. It keeps a connection to Discord open, which would drop at each deploy of the lobby; a crash of one leaves the other running; and much of it (card lookups, carousel decks, `!lfg`) has nothing to do with the leagues.
+
+It shouldn't keep league data, though. Today it writes rounds to its own database and the lobby copies them, pairing is in one program and results in the other, and the two are matched by display name. So it becomes a front end: `!phx pair` asks the lobby to pair and posts the answer.
+
+1. **Stage 4b:** the bot saves Discord ids, and first calls the lobby, to ask whether someone is linked.
+2. **After stage 5**, when the site pairs tournaments: the lobby pairs the leagues too, with their own rule (random, avoiding recent opponents), from the members who have the role. `!phx pair`, `latest` and `previous` call it. Not before the season starts on 4 January 2027.
+3. **Then** the bot's database, `LeagueSync`'s copying and `!link` are retired, once its rounds and links have all been copied. `LeagueSync` still looks for missed results.
+
+The cost is that pairing a league needs the lobby to be up. If it isn't, the bot says so, and the pairing is done later.
 
 ## Standings
 
@@ -246,7 +259,7 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 
 **What it needs**
 
-- **The bot saves Discord ids in each pairing**, beside the names. This comes first, on its own: it is a small change, and deployed before the first PHX pairings on 4 January 2027 it covers the whole season. They are `player1Id` and `player2Id` on a pairing (none for a bye). `LeagueSync` then finds users by id where there is one. It copies a round only once and leaves the ids out until then, so it must also fetch them from the bot's database for the rounds it has already copied.
+- **The bot saves Discord ids in each pairing**, beside the names (built, not deployed). Deployed before the first PHX pairings on 4 January 2027, it covers the whole season. **Deploy Ashteki with stage 3 first**: the version before it sends every field of a pairing to anyone, without a login, so it would publish the ids. They are `player1Id` and `player2Id` on a pairing (none for a bye). `LeagueSync` then finds users by id where there is one. It copies a round only once and leaves the ids out until then, so it must also fetch them from the bot's database for the rounds it has already copied.
 - **The sign-in must belong to the bot's own Discord application**, not a new one: Discord only adds a member with the token of a bot of the same application. It needs a redirect URL for the site, and one for local work.
 - **The bot's permissions** in the server: Create Invite, to add members, and Manage Roles and Send Messages, which it uses already. Its own role must stay above the two league roles.
 - **Lobby settings**, as environment variables: the client id and secret, the bot's token, and the ids of the server, the two roles and the leagues' channels. The token can manage roles, so it is never sent to a client or logged. Without the settings (local work, tests) Discord is replaced by a stand-in.
@@ -266,7 +279,7 @@ Try stages 4 and 5 with a small friendly event, well before the 2027 Collection 
 ### 6. Later, if wanted
 
 - New rounds and results posted to Discord through a webhook.
-- League pairing on the site, with the bot's commands calling the site. Joining and leaving, and the bot storing Discord ids, are in stage 4b.
+- League pairing on the site, with the bot's commands calling it ("The Discord bot", above). Joining and leaving, and the bot storing Discord ids, are in stage 4b.
 - Best of three, round robin, agreed match times, reminders by email.
 - Decks hidden from an organiser who is playing.
 
