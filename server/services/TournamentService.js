@@ -1,5 +1,7 @@
 const { Leagues, deckList } = require('../leagueGames');
+const { TournamentError, refuse } = require('../events/TournamentError');
 const PublishedDeckService = require('./PublishedDeckService');
+const TournamentRounds = require('./TournamentRounds');
 const logger = require('../log.js');
 const deckStatus = require('../deckStatus');
 
@@ -28,8 +30,9 @@ const playerActions = {
 
 const DeckRules = ['required', 'optional', 'none'];
 const Entries = ['open', 'invite'];
-// when others see the decks: closed lists once it has finished, open ones from its start
-const Reveals = ['closed', 'open'];
+// when others see the decks and replays: once it has finished, as each round closes (the decks with
+// the first), or from its start. In order, the latest first.
+const Reveals = ['closed', 'round', 'open'];
 // the precon groups (PreconDataLoader) that each format's decks can come from
 const PreconGroups = {
     constructed: [1, 2, 6, 8, 11],
@@ -43,13 +46,6 @@ const Clocks = ['none', 'chess', 'timer'];
 const MemberCheckMs = 15 * 60 * 1000;
 // who the log says made the changes that no one did
 const Site = { username: 'Ashteki' };
-
-// A rule that was broken, with a message for the user
-class TournamentError extends Error {}
-
-const refuse = (message) => {
-    throw new TournamentError(message);
-};
 
 const isBefore = (now, date) => !date || now < date;
 
@@ -184,6 +180,7 @@ class TournamentService {
         this.discordLinks = discordLinks;
         this.now = options.now || (() => new Date());
         this.queues = new Map();
+        this.rounds = new TournamentRounds(this);
     }
 
     get events() {
@@ -313,7 +310,7 @@ class TournamentService {
                     : { ...readDescription(body), ...readSettings(body) };
             const affectsDecks =
                 settings.game?.gameFormat !== event.game.gameFormat ||
-                (settings.reveal === 'open' && event.reveal !== 'open');
+                Reveals.indexOf(settings.reveal) > Reveals.indexOf(event.reveal);
             if (
                 event.status !== Status.running &&
                 affectsDecks &&
@@ -342,6 +339,10 @@ class TournamentService {
             if (action === 'start') {
                 await this.checkMembersAtStart(event);
                 await this.checkStart(event);
+            }
+
+            if (action === 'finish' && event.rounds.some(({ closedAt }) => !closedAt)) {
+                refuse('Close the last round first.');
             }
 
             await this.change(event, user, action, { $set: { status: step.to } });
@@ -839,7 +840,9 @@ class TournamentService {
         const isOrganiser = TournamentService.isOrganiser(event, user);
         const isRevealed =
             event.status === Status.finished ||
-            (event.status === Status.running && event.reveal === 'open');
+            (event.status === Status.running &&
+                (event.reveal === 'open' ||
+                    (event.reveal === 'round' && event.rounds.some(({ closedAt }) => closedAt))));
         const records = await this.players
             .find({ eventId: event._id })
             .sort({ registeredAt: 1, _id: 1 })
@@ -864,7 +867,7 @@ class TournamentService {
         });
         const me = players.find(({ isMe }) => isMe);
         const now = this.now();
-        const { _id, kind, rounds, log, organisers, created, ...settings } = event; // eslint-disable-line no-unused-vars
+        const { _id, kind, rounds, cut, log, organisers, created, ...settings } = event; // eslint-disable-line no-unused-vars
 
         return {
             event: {
@@ -882,6 +885,7 @@ class TournamentService {
                 canSubmitDeck: canSubmitDeck(event, me, now),
                 ...(isOrganiser && { log })
             },
+            ...(await this.rounds.view(event, user, isOrganiser)),
             // others see only who is playing or has
             players: players.filter(
                 ({ status, isMe }) =>

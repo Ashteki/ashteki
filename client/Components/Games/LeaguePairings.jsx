@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import './LeaguePairings.scss';
 import './MyPairings.scss';
 
 import { shallowEqual, useDispatch, useSelector } from 'react-redux';
-import { getAllPairings, sendSocketMessage } from '../../redux/actions';
+import { getAllPairings, loadMyMatches, sendSocketMessage } from '../../redux/actions';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import dayjs from 'dayjs';
@@ -19,8 +19,11 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
         shallowEqual
     );
 
+    const [matches, setMatches] = useState([]);
+
     useEffect(() => {
         dispatch(getAllPairings());
+        dispatch(loadMyMatches()).then((response) => setMatches(response?.matches || []));
     }, [dispatch]);
 
     if (!user) {
@@ -59,7 +62,45 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
     return (
         <div>
             <div>
-                <div className='lobby-header'>My Pairings</div>
+                <div className='lobby-header'>My Matches</div>
+
+                {matches.map((match) => (
+                    <ul className='pairing-list' key={match.id}>
+                        <div className='lobby-header'>
+                            <Link to={`/events/${match.slug}`}>{match.name}</Link>
+                        </div>
+                        <li className='pairing'>
+                            <div>
+                                <div className='pairing-header'>
+                                    {match.bye
+                                        ? `Round ${match.round}: bye`
+                                        : `Round ${match.round} vs ${match.opponent}`}
+                                </div>
+                                {match.opponentDiscord && (
+                                    <div>Discord: {match.opponentDiscord}</div>
+                                )}
+                                {match.deadline && !match.played && (
+                                    <div>
+                                        Play by {dayjs(match.deadline).format('ddd D MMM, HH:mm')}
+                                    </div>
+                                )}
+                            </div>
+                            {!match.bye && !match.played && (
+                                <button
+                                    className='btn btn-success'
+                                    onClick={() => handlePlayClick(match)}
+                                >
+                                    Play
+                                </button>
+                            )}
+                            {!match.bye && match.played && (
+                                <div className='check-holder'>
+                                    <FontAwesomeIcon icon={faCheck} />
+                                </div>
+                            )}
+                        </li>
+                    </ul>
+                ))}
 
                 {allPairings &&
                     leagues.map((l) => {

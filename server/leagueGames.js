@@ -52,6 +52,40 @@ function leagueGameDetails(tag, pairing) {
     };
 }
 
+/**
+ * The settings of a tournament match's game, for a new PendingGame
+ * @param {object} event - the tournament
+ * @param {object} pairing - as leagueGameDetails
+ * @param {string[]} decked - the players who submitted a deck, which they have to play
+ */
+function tournamentGameDetails(event, pairing, decked) {
+    const { id, player1, player2, ashtekiP1, ashtekiP2 } = pairing;
+    const { gameFormat, ranked, clockType, gameTimeLimit } = event.game;
+    const hasClock = clockType !== 'none';
+
+    return {
+        name: `${event.name}: ${player1} vs ${player2}`,
+        label: event.slug,
+        allowSpectators: true,
+        newGameType: 'pvp',
+        gameFormat,
+        ranked,
+        saveReplay: true,
+        useGameTimeLimit: hasClock,
+        ...(hasClock && { gameTimeLimit, clockType }),
+        pairing: {
+            id,
+            player1,
+            player2,
+            ashtekiP1,
+            ashtekiP2,
+            reserved: true,
+            tournament: event.slug,
+            decked
+        }
+    };
+}
+
 // The name of a game's winner, if it has one. Some old games have the winner's Phoenixborn instead.
 function winnerOf(game) {
     if (!game.winner || game.players?.length !== 2) {
@@ -118,5 +152,6 @@ module.exports = {
     leagueGameDetails,
     leagueGameQuery,
     sameName,
+    tournamentGameDetails,
     winnerOf
 };

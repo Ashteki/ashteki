@@ -76,7 +76,21 @@ module.exports.init = function (server, options = {}) {
         tournaments.changePlayer(slug, user, params.username, body.action)
     );
 
+    const { rounds } = tournaments;
+    change('post', '/rounds/draft', (slug, user, body) => rounds.draft(slug, user, body));
+    change('post', '/rounds', (slug, user, body) => rounds.publish(slug, user, body));
+    change('put', '/rounds', (slug, user, body) => rounds.setDeadline(slug, user, body.deadline));
+    change('post', '/rounds/close', (slug, user) => rounds.close(slug, user));
+    change('put', '/matches/:id', (slug, user, body, params) =>
+        rounds.setResult(slug, user, params.id, body)
+    );
+
     // for the players
+    server.get(
+        '/api/account/matches',
+        login,
+        answer(async ({ user }) => ({ matches: await rounds.mine(user) }))
+    );
     change('post', '/register', (slug, user) => tournaments.register(slug, user));
     change('post', '/withdraw', (slug, user) => tournaments.withdraw(slug, user));
     change('put', '/deck', (slug, user, body) =>

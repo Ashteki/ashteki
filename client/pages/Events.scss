@@ -89,6 +89,40 @@
         color: orange;
     }
 
+    .event-rounds {
+        margin-top: 20px;
+    }
+
+    .event-round {
+        margin-bottom: 8px;
+
+        summary {
+            font-size: 1.1rem;
+            padding: 4px 0;
+        }
+
+        .table {
+            table-layout: fixed;
+        }
+    }
+
+    .event-winner {
+        font-weight: bold;
+        color: #7ddc8f;
+    }
+
+    .event-is-me {
+        text-decoration: underline;
+    }
+
+    .event-chosen {
+        outline: 2px solid orange;
+    }
+
+    .event-points {
+        width: 5rem;
+    }
+
     .event-deck {
         display: flex;
         align-items: center;

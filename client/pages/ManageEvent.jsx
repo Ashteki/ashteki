@@ -9,6 +9,8 @@ import dayjs from 'dayjs';
 import AlertPanel from '../Components/Site/AlertPanel';
 import DecksModal from '../Components/Events/DecksModal';
 import EventSettings from '../Components/Events/EventSettings';
+import { EventStandings } from '../Components/Events/EventRounds';
+import ManageRounds from '../Components/Events/ManageRounds';
 import { useEvent } from '../Components/Events/useEvent';
 import { useEventChange } from '../Components/Events/useEventChange';
 import { playerStatusText, statusText, usernamesIn } from '../eventText.mjs';
@@ -65,6 +67,10 @@ const logText = {
     remove: 'removed',
     restore: 'put back in',
     reopenDeck: 'let another deck be submitted by',
+    'publish round': 'published round',
+    'close round': 'closed round',
+    deadline: 'changed the deadline of round',
+    result: 'changed a result:',
     'not in discord': 'took out, as not in the Ashes Discord:'
 };
 
@@ -420,7 +426,7 @@ const ManageEvent = () => {
         return <div>Loading tournament...</div>;
     }
 
-    const { event, players } = loaded;
+    const { event, players, rounds, standings, cutSize } = loaded;
     const isOver = ['finished', 'cancelled'].includes(event.status);
     // starting or finishing it can show everyone the decks
     const showsDecks = { start: 'open', finish: 'closed' };
@@ -456,15 +462,34 @@ const ManageEvent = () => {
                         </Button>
                     ))}
                 </div>
-                <Tabs>
+                {/* the rounds are what there is to do once it runs */}
+                <Tabs key={event.status} defaultIndex={event.status === 'running' ? 1 : 0}>
                     <TabList>
                         <Tab>Players</Tab>
+                        <Tab>Rounds</Tab>
+                        <Tab>Standings</Tab>
                         <Tab>Settings</Tab>
                         <Tab>Organisers</Tab>
                         <Tab>Log</Tab>
                     </TabList>
                     <TabPanel>
                         <Players event={event} players={players} busy={busy} run={run} />
+                    </TabPanel>
+                    <TabPanel>
+                        <ManageRounds
+                            event={event}
+                            players={players}
+                            rounds={rounds}
+                            busy={busy}
+                            run={run}
+                        />
+                    </TabPanel>
+                    <TabPanel>
+                        {standings.length > 0 ? (
+                            <EventStandings standings={standings} cutSize={cutSize} />
+                        ) : (
+                            <div>There are standings once the first round is published.</div>
+                        )}
                     </TabPanel>
                     <TabPanel>
                         {isOver ? (

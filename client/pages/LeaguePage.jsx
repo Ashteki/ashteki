@@ -6,11 +6,11 @@ import classNames from 'classnames';
 import dayjs from 'dayjs';
 
 import AlertPanel from '../Components/Site/AlertPanel';
-import DecksModal from '../Components/Events/DecksModal';
 import EventSections from '../Components/Events/EventSections';
+import GameLinks from '../Components/Events/GameLinks';
 import LeagueHeader from '../Components/Events/LeagueHeader';
 import LeagueNames from '../Components/Events/LeagueNames';
-import { loadGameRecord, loadGameReplay, loadLeaguePage } from '../redux/actions';
+import { loadLeaguePage } from '../redux/actions';
 import './LeaguePage.scss';
 
 // how many games the list shows to begin with, and adds each time
@@ -34,55 +34,6 @@ const PlayerName = ({ player, isWinner }) => {
             <span className={classNames({ 'is-me': player.name === username })}>{player.name}</span>
             {isWinner && <span className='league-won'>won</span>}
             {player.phoenixborn && <div className='league-pb'>{player.phoenixborn}</div>}
-        </div>
-    );
-};
-
-const GameDecks = ({ game }) => {
-    const dispatch = useDispatch();
-    const [shown, setShown] = useState(false);
-    const [decks, setDecks] = useState();
-
-    const handleShow = async () => {
-        setShown(true);
-        const response = await dispatch(loadGameRecord(game.gameId));
-        setDecks(response?.game?.decks || []);
-    };
-
-    return (
-        <>
-            <button type='button' className='league-decks' onClick={handleShow}>
-                Decks
-            </button>
-            {shown && (
-                <DecksModal
-                    title={game.players.map(({ name }) => name).join(' and ')}
-                    decks={decks}
-                    onClose={() => setShown(false)}
-                />
-            )}
-        </>
-    );
-};
-
-const GameLinks = ({ game }) => {
-    const dispatch = useDispatch();
-    const user = useSelector((state) => state.account.user);
-
-    return (
-        <div className='league-links'>
-            {/* the home screen shows the replay once it has loaded, on a board that needs a login */}
-            {user && game.hasReplay && (
-                <Link to='/' onClick={() => dispatch(loadGameReplay(game.gameId))}>
-                    Replay
-                </Link>
-            )}
-            {game.hasReplay ? (
-                <Link to={`/games/report?gameId=${encodeURIComponent(game.gameId)}`}>Report</Link>
-            ) : (
-                <span className='league-none'>No replay</span>
-            )}
-            {game.hasDecks && <GameDecks game={game} />}
         </div>
     );
 };

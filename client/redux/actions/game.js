@@ -386,11 +386,12 @@ export function loadGameReplay(gameId) {
     };
 }
 
-// A game's replay for its report. Unlike loadGameReplay it doesn't start showing the replay
-export function loadReportReplay(gameId) {
+// A game's replay for its report. Unlike loadGameReplay it doesn't start showing the replay. asUser
+// sends the login, as some tournaments' games are only shown to some users.
+export function loadReportReplay(gameId, asUser) {
     return {
         types: ['REQUEST_REPORTREPLAY', 'RECEIVE_REPORTREPLAY'],
-        skipAuth: true,
+        skipAuth: !asUser,
         APIParams: { url: `/api/game/${encodeURIComponent(gameId)}/replay`, cache: true }
     };
 }

@@ -60,20 +60,6 @@
         opacity: 0.75;
     }
 
-    // looks like the links beside it
-    .league-decks {
-        padding: 0;
-        border: 0;
-        background: none;
-        color: skyblue;
-    }
-
-    .league-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 12px;
-    }
-
     @media screen and (max-width: 576px) {
         .table {
             font-size: 0.85rem;

@@ -142,6 +142,7 @@ function GameReport({ gameId }) {
     const [failed, setFailed] = useState(false);
     const [layers, setLayers] = useState(['life', 'advantage']);
     const [selected, setSelected] = useState(null);
+    const hasToken = useSelector((state) => !!state.auth.token);
 
     useEffect(() => {
         if (!gameId) {
@@ -153,7 +154,7 @@ function GameReport({ gameId }) {
         setFailed(false);
         setSelected(null);
         const load = async () => {
-            const response = await dispatch(loadReportReplay(gameId));
+            const response = await dispatch(loadReportReplay(gameId, hasToken));
             if (current) {
                 setReplay(response?.replay);
                 setFailed(!response?.replay);
@@ -164,7 +165,7 @@ function GameReport({ gameId }) {
         return () => {
             current = false;
         };
-    }, [gameId, dispatch]);
+    }, [gameId, hasToken, dispatch]);
 
     const hasCards = Object.keys(cards || {}).length > 0;
     const report = useMemo(

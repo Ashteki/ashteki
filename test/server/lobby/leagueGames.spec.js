@@ -26,7 +26,7 @@ function connect(lobby, name) {
 describe('playing a league match', function () {
     beforeEach(function () {
         const noop = () => {};
-        this.match = { tag: 'phx', pairing: { ...linkedPairing }, playable: true };
+        this.match = { tag: 'phx', pairing: { ...linkedPairing }, playable: true, decks: {} };
         this.eventService = {
             findMatch: jasmine
                 .createSpy('findMatch')
@@ -223,6 +223,86 @@ describe('playing a league match', function () {
         await this.lobby.onJoinGame(connect(this.lobby, 'carol'), game.id);
 
         expect(Object.keys(game.players)).toEqual(['alice', 'carol']);
+    });
+
+    describe('of a tournament', function () {
+        beforeEach(function () {
+            const deck = (name) => ({
+                name,
+                phoenixborn: [{ id: 'pb', count: 1 }],
+                cards: [{ id: 'bolt', count: 30 }],
+                conjurations: [],
+                dicepool: [{ magic: 'natural', count: 10 }]
+            });
+            this.lobby.cards = {
+                pb: { name: 'Aradel', stub: 'pb' },
+                bolt: { name: 'Bolt', stub: 'bolt' }
+            };
+            this.match = {
+                tournament: {
+                    name: 'PHX',
+                    slug: 'tournament-phx',
+                    game: { gameFormat: 'constructed', ranked: false, clockType: 'none' }
+                },
+                pairing: {
+                    id: 'p1',
+                    player1: 'alice',
+                    player2: 'bob',
+                    ashtekiP1: 'alice',
+                    ashtekiP2: 'bob',
+                    reserved: true
+                },
+                playable: true,
+                decks: { alice: deck('of alice'), bob: deck('of bob') }
+            };
+            this.discordLinks.linkOf.and.resolveTo(undefined);
+        });
+
+        it("has its settings and the players' submitted decks", async function () {
+            await this.play(connect(this.lobby, 'alice'));
+            await this.play(connect(this.lobby, 'bob'));
+
+            const [game] = this.games();
+            expect(game.name).toBe('PHX: alice vs bob');
+            expect(game.label).toBe('tournament-phx');
+            expect(game.gameType).toBe('casual');
+            expect(game.useGameTimeLimit).toBe(false);
+            expect(game.saveReplay).toBe(true);
+            for (const name of ['alice', 'bob']) {
+                expect(game.players[name].deck.name).toBe(`of ${name}`);
+                expect(game.players[name].deck.status.legalToPlay).toBe(true);
+                expect(game.players[name].deck.phoenixborn[0].card.name).toBe('Aradel');
+            }
+            // the event's own copy is left alone
+            expect(this.match.decks.alice.phoenixborn[0].card).toBeUndefined();
+        });
+
+        it('keeps to those decks, whoever tries to change them', async function () {
+            const alice = connect(this.lobby, 'alice');
+            await this.play(alice);
+            await this.play(connect(this.lobby, 'bob'));
+            const [game] = this.games();
+            await this.lobby.onSelectDeck(alice, game.id, true, 'other');
+            await this.lobby.onSelectDeck(alice, game.id, false, 'other');
+
+            expect(alice.send.calls.allArgs().filter(([name]) => name === 'gameerror').length).toBe(
+                2
+            );
+            expect(game.players.alice.deck.name).toBe('of alice');
+            expect(game.players.bob.deck.name).toBe('of bob');
+        });
+
+        it('has the submitted deck for someone who joins from the list', async function () {
+            await this.play(connect(this.lobby, 'alice'));
+            const [game] = this.games();
+            await this.lobby.onJoinGame(connect(this.lobby, 'bob'), game.id);
+            expect(game.players.bob.deck.name).toBe('of bob');
+        });
+
+        it('is refused once the round is closed', async function () {
+            this.match.playable = false;
+            await this.expectRefused('alice', 'round is over');
+        });
     });
 
     it('survives a result that could not be recorded', async function () {

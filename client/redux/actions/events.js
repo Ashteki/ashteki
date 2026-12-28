@@ -67,11 +67,31 @@ export const joinLeague = (tag) =>
 export const leaveLeague = (tag, giveUp) =>
     changeEvent(`/api/leagues/${encodeURIComponent(tag)}/leave`, 'POST', { giveUp });
 
-// A game's record, with the decks of a league game that has finished
-export function loadGameRecord(gameId) {
+// A tournament's next round as the server would pair it. choice is { stage: 'swiss' }, or
+// { stage: 'cut', size }
+export const draftRound = (slug, choice) =>
+    changeEvent(eventUrl(slug, '/rounds/draft'), 'POST', choice);
+export const publishRound = (slug, round) => changeEvent(eventUrl(slug, '/rounds'), 'POST', round);
+export const setRoundDeadline = (slug, deadline) =>
+    changeEvent(eventUrl(slug, '/rounds'), 'PUT', { deadline });
+export const closeRound = (slug) => changeEvent(eventUrl(slug, '/rounds/close'), 'POST');
+export const setMatchResult = (slug, matchId, result) =>
+    changeEvent(eventUrl(slug, `/matches/${encodeURIComponent(matchId)}`), 'PUT', result);
+
+// The user's matches in the open rounds of tournaments
+export function loadMyMatches() {
+    return {
+        types: ['REQUEST_MY_MATCHES', 'RECEIVE_MY_MATCHES'],
+        APIParams: { url: '/api/account/matches', cache: false }
+    };
+}
+
+// A game's record, with the decks of a league or tournament game that has finished. Some are only
+// shown to some users: asUser sends the login.
+export function loadGameRecord(gameId, asUser) {
     return {
         types: ['REQUEST_GAME_RECORD', 'RECEIVE_GAME_RECORD'],
-        skipAuth: true,
+        skipAuth: !asUser,
         APIParams: { url: `/api/game/${encodeURIComponent(gameId)}`, cache: false }
     };
 }

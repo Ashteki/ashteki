@@ -2,7 +2,7 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The PHX and FFL leagues get pages listing their rounds, games and replays, and use the same records. Nothing recorded for a tournament or league is ever deleted.
 
-Stages 1 to 4b are built; the rest isn't. The decisions below were settled on 27 December 2026, and T12 to T17 (Discord membership, stage 4b, and the bot) on 28 December.
+Stages 1 to 5 are built; stage 6 isn't. The decisions below were settled on 27 December 2026, and T12 to T17 (Discord membership, stage 4b, and the bot) on 28 December.
 
 The Phoenix League is also called PL, and its code is PHX. FFL is the First Five League.
 
@@ -66,7 +66,8 @@ Three collections in the site's main database, through `EventService`. Stage 3 m
     decks: 'required' | 'optional' | 'none',
     reveal: 'closed' | 'round' | 'open',
     game: { gameFormat, ranked, clockType, gameTimeLimit, allowSpectators, showHand },
-    rounds: [{ id, pairedAt, stage: 'swiss' | 'cut', published, deadline, closedAt }], // numbered in order when shown
+    rounds: [{ id, pairedAt, stage: 'swiss' | 'cut', deadline, closedAt }], // numbered in order when shown
+    cut: { size, seeds }, // the players' ids, the best first, once the top cut is paired
     log: [{ at, by, action, detail }] // what organisers changed
 }
 
@@ -275,8 +276,15 @@ A tournament player must be a member of the Ashes Discord server, and a league p
 
 **Order:** the bot's ids; linking; the tournament check; the leagues' Join and Leave. Tournaments already open when the check arrives need their players to link: ask them, and don't remove anyone for not being linked until the organiser starts it.
 
-### 5. Tournaments: rounds
+### 5. Tournaments: rounds (built)
 
+- `TournamentRounds` (`server/services/TournamentRounds.js`) has the rules; `server/events/standings.js` the standings and the top cut's bracket.
+- A round isn't stored until it is published: the organiser's page has the draft, and the server checks that it still has every player once. A draft is lost if the page is closed.
+- Play makes the match's game with the tournament's settings and the submitted decks, which can't be changed. The home screen's League button lists the player's tournament matches too, with the opponent's Discord name.
+- An organiser can correct any result while the tournament runs, except one that a later round of the top cut was paired by. A top cut has 4 or 8 players, and its matches need a winner.
+- The last tiebreaker is a lot drawn from the player's record id, so it is the same each time and nothing is stored.
+- The game's record, chat and replay (`GET /api/game/:id`) are refused by the reveal setting, except to its players and organisers, and to everyone while it is being played. "By round" shows a round's games as it closes, and the submitted decks as the first round does.
+- A dropped player's open match stays open, for the organiser to give a forfeit.
 - Swiss pairing in a pure module, `server/events/swiss.js`, starting from the bot's `NamePairer` (lowest penalty search) with a penalty for a difference in record. The organiser sees the draft, swaps players if needed, sets the deadline and publishes. Closing a round, early or late.
 - Results, corrections, forfeits, byes and standings; then the top cut bracket (first plays last).
 - The reveal setting.

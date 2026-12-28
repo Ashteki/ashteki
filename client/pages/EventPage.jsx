@@ -4,12 +4,14 @@ import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Tab, TabList, TabPanel, Tabs } from 'react-tabs';
 import { toast } from 'react-toastify';
 import dayjs from 'dayjs';
 
 import AlertPanel from '../Components/Site/AlertPanel';
 import DecksModal from '../Components/Events/DecksModal';
 import DiscordNeeded from '../Components/Events/DiscordNeeded';
+import { EventRounds, EventStandings } from '../Components/Events/EventRounds';
 import EventSections from '../Components/Events/EventSections';
 import SelectDeckModal from '../Components/Games/SelectDeckModal';
 import { useEvent } from '../Components/Events/useEvent';
@@ -220,7 +222,7 @@ const EventPage = () => {
         return <AlertPanel type='danger' message='This tournament was not found.' />;
     }
 
-    const { event, players } = loaded || {};
+    const { event, players, rounds, standings, cutSize } = loaded || {};
     const me = players?.find(({ isMe }) => isMe);
     // an organiser is sent all the players; here they are the ones others see
     const playing = players?.filter(({ status }) => ['registered', 'dropped'].includes(status));
@@ -297,6 +299,20 @@ const EventPage = () => {
                             )}
                         </div>
                     </div>
+                )}
+                {rounds?.length > 0 && (
+                    <Tabs className='event-rounds'>
+                        <TabList>
+                            <Tab>Rounds</Tab>
+                            <Tab>Standings</Tab>
+                        </TabList>
+                        <TabPanel>
+                            <EventRounds rounds={rounds} isRunning={event.status === 'running'} />
+                        </TabPanel>
+                        <TabPanel>
+                            <EventStandings standings={standings} cutSize={cutSize} />
+                        </TabPanel>
+                    </Tabs>
                 )}
                 {shown && (
                     <DecksModal

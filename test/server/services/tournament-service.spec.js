@@ -52,6 +52,11 @@ function fakeCollection() {
         async insertOne(doc) {
             docs.push({ _id: `id${docs.length}`, ...structuredClone(doc) });
         },
+        async insertMany(added) {
+            for (const doc of added) {
+                await this.insertOne(doc);
+            }
+        },
         async updateOne(query, update, options = {}) {
             let [doc] = find(query);
             if (!doc && options.upsert) {
@@ -118,7 +123,8 @@ describe('tournaments', function () {
                 eventService: {
                     index: async () => {},
                     events: this.eventsStore,
-                    players: this.playersStore
+                    players: this.playersStore,
+                    matches: fakeCollection()
                 },
                 userService: {
                     getUserByUsername: async (name) =>
@@ -582,6 +588,23 @@ describe('tournaments', function () {
             expect(await this.deck()).toBeDefined();
         });
 
+        it('shows decks once the first round has closed, if set so', async function () {
+            this.slug = await this.make({ reveal: 'round' });
+            await this.service.addPlayers(this.slug, this.to, ['ann', 'bob'], false);
+            await this.submit('ann deck');
+            await this.service.submitDeck(this.slug, this.bob, 'bob deck');
+            await this.service.setStatus(this.slug, this.to, 'start');
+            const { rounds } = this.service;
+            const draft = await rounds.draft(this.slug, this.to, { stage: 'swiss' });
+            await rounds.publish(this.slug, this.to, draft);
+            expect(await this.deck()).toBeUndefined();
+
+            const [{ id }] = (await this.service.view(this.slug, this.to)).rounds[0].matches;
+            await rounds.setResult(this.slug, this.to, id, { type: 'noresult' });
+            await rounds.close(this.slug, this.to);
+            expect(await this.deck()).toBeDefined();
+        });
+
         it('shows open deck lists from the start, and not before', async function () {
             this.slug = await this.make({ reveal: 'open' });
             await this.service.addPlayers(this.slug, this.to, ['ann', 'bob'], false);
@@ -633,6 +656,278 @@ describe('tournaments', function () {
             await this.service.register(this.slug, this.ann);
             await this.refused(this.submit('ann deck'), /precon/);
             await this.submit('5', true);
+        });
+    });
+
+    describe('its rounds', function () {
+        beforeEach(async function () {
+            this.names = ['ann', 'bob', 'cat', 'henry'];
+            // starts one with the four players
+            this.start = async (changes) => {
+                this.slug = await this.make({ decks: 'none', ...changes });
+                await this.service.addPlayers(this.slug, this.to, this.names, false);
+                await this.service.setStatus(this.slug, this.to, 'start');
+            };
+            this.rounds = this.service.rounds;
+            this.view = (user) => this.service.view(this.slug, user);
+            this.last = async (user = this.to) => (await this.view(user)).rounds.at(-1);
+            this.pair = async (choice = { stage: 'swiss' }) => {
+                const draft = await this.rounds.draft(this.slug, this.to, choice);
+                await this.rounds.publish(this.slug, this.to, draft);
+                return draft;
+            };
+            // the first player of each match wins
+            this.playRound = async () => {
+                for (const match of (await this.last()).matches.filter(({ bye }) => !bye)) {
+                    await this.rounds.setResult(this.slug, this.to, match.id, {
+                        type: 'played',
+                        winner: match.players[0],
+                        loserPoints: 4
+                    });
+                }
+                await this.rounds.close(this.slug, this.to);
+            };
+            await this.start();
+        });
+
+        it('are only shown once published', async function () {
+            const draft = await this.rounds.draft(this.slug, this.to, { stage: 'swiss' });
+            expect(draft.pairs.flat().sort()).toEqual(this.names);
+            expect((await this.view(this.to)).rounds).toEqual([]);
+
+            const deadline = day(17).toISOString();
+            await this.rounds.publish(this.slug, this.to, { ...draft, deadline });
+            const round = await this.last(this.ann);
+            expect(round.deadline).toEqual(day(17));
+            expect(round.matches.map(({ players }) => players)).toEqual(draft.pairs);
+            // only the player's own match can be used
+            expect(round.matches.filter(({ id }) => id).length).toBe(1);
+            expect(round.matches.find(({ id }) => id).players).toContain('ann');
+        });
+
+        it('are for the organisers to change', async function () {
+            await this.pair();
+            const [{ id }] = (await this.last()).matches;
+            for (const attempt of [
+                () => this.rounds.draft(this.slug, this.ann, { stage: 'swiss' }),
+                () => this.rounds.publish(this.slug, this.ann, {}),
+                () => this.rounds.setDeadline(this.slug, this.ann, null),
+                () => this.rounds.close(this.slug, this.ann),
+                () => this.rounds.setResult(this.slug, this.ann, id, { type: 'noresult' })
+            ]) {
+                await this.refused(attempt(), /not an organiser/);
+            }
+        });
+
+        it('can be paired by the organiser as they like, with everyone once', async function () {
+            const publish = (pairs) =>
+                this.rounds.publish(this.slug, this.to, { number: 1, stage: 'swiss', pairs });
+            for (const pairs of [
+                undefined,
+                [['ann', 'bob']],
+                [['ann', 'bob'], ['cat'], ['henry']],
+                [
+                    ['ann', 'bob'],
+                    ['cat', 'cat']
+                ],
+                [
+                    ['ann', 'bob'],
+                    ['cat', 'olga']
+                ],
+                [['ann', 'bob', 'cat', 'henry']]
+            ]) {
+                await this.refused(publish(pairs), /Pair the round again/);
+            }
+
+            const pairs = [
+                ['ann', 'henry'],
+                ['cat', 'bob']
+            ];
+            await publish(pairs);
+            expect((await this.last()).matches.map(({ players }) => players)).toEqual(pairs);
+        });
+
+        it('are published once, however often it is pressed', async function () {
+            const draft = await this.rounds.draft(this.slug, this.to, { stage: 'swiss' });
+            const publish = () => this.rounds.publish(this.slug, this.to, draft);
+            const results = await Promise.allSettled([publish(), publish()]);
+
+            expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected']);
+            expect((await this.view(this.to)).rounds.length).toBe(1);
+        });
+
+        it('are closed once every match has a result, and only then is the next paired', async function () {
+            await this.pair();
+            await this.refused(this.rounds.close(this.slug, this.to), /need a result.* vs /);
+            await this.refused(
+                this.rounds.draft(this.slug, this.to, { stage: 'swiss' }),
+                /Close the last/
+            );
+            await this.refused(
+                this.service.setStatus(this.slug, this.to, 'finish'),
+                /Close the last/
+            );
+
+            await this.playRound();
+            expect((await this.last()).closedAt).toEqual(day(1));
+            await this.pair();
+            const met = (await this.view(this.to)).rounds.flatMap(({ matches }) =>
+                matches.map(({ players }) => [...players].sort().join())
+            );
+            expect(new Set(met).size).toBe(4);
+        });
+
+        it('give a bye, which counts as a win', async function () {
+            await this.service.withdraw(this.slug, { ...this.ann, id: 'u-ann' });
+            const draft = await this.pair();
+            const [bye] = draft.pairs.at(-1);
+            expect(draft.pairs.flat()).not.toContain('ann');
+
+            const { standings } = await this.view(this.to);
+            expect(standings[0]).toEqual(
+                jasmine.objectContaining({ username: bye, wins: 1, bloodPoints: 25 })
+            );
+            expect(standings[0].id).toBeUndefined();
+        });
+
+        it('take results from an organiser, who can correct them', async function () {
+            await this.pair();
+            const [{ id, players }] = (await this.last()).matches;
+            const set = (body) => this.rounds.setResult(this.slug, this.to, id, body);
+            await this.refused(set({ type: 'played', winner: 'olga' }), /who won/);
+            await this.refused(
+                set({ type: 'played', winner: players[0], loserPoints: -1 }),
+                /0 to/
+            );
+            await this.refused(set({ type: 'won' }), /who won/);
+            await this.refused(
+                this.rounds.setResult(this.slug, this.to, 'other', { type: 'noresult' }),
+                /No such match/
+            );
+
+            await set({ type: 'forfeit', winner: players[0] });
+            await set({ type: 'played', winner: players[1], loserPoints: '7' });
+            const { standings, event } = await this.view(this.to);
+            const row = (name) => standings.find(({ username }) => username === name);
+            expect(row(players[1]).wins).toBe(1);
+            expect(row(players[0]).bloodPoints).toBe(7);
+            expect(event.log.at(-1).detail).toContain(
+                `forfeit ${players[0]} to played ${players[1]}`
+            );
+
+            await set({ type: 'open' });
+            expect((await this.last()).matches[0].result).toBeUndefined();
+        });
+
+        it('play a top cut to the end', async function () {
+            await this.refused(
+                this.rounds.draft(this.slug, this.to, { stage: 'cut', size: 8 }),
+                /not enough/
+            );
+            await this.refused(
+                this.rounds.draft(this.slug, this.to, { stage: 'cut', size: 3 }),
+                /4 or 8/
+            );
+            await this.pair();
+            await this.playRound();
+            const seeds = (await this.view()).standings.map(({ username }) => username);
+            const semis = await this.pair({ stage: 'cut', size: 4 });
+            expect(semis.pairs).toEqual([
+                [seeds[0], seeds[3]],
+                [seeds[1], seeds[2]]
+            ]);
+            const [{ id }] = (await this.last()).matches;
+            await this.refused(
+                this.rounds.setResult(this.slug, this.to, id, { type: 'noresult' }),
+                /needs a winner/
+            );
+            await this.playRound();
+            await this.refused(
+                this.rounds.draft(this.slug, this.to, { stage: 'swiss' }),
+                /cut has begun/
+            );
+            const final = await this.pair({ stage: 'cut' });
+            expect(final.pairs).toEqual([[seeds[0], seeds[1]]]);
+            // its players are fixed by the semi-finals
+            await this.refused(
+                this.rounds.setResult(this.slug, this.to, id, {
+                    type: 'forfeit',
+                    winner: seeds[3]
+                }),
+                /fixed/
+            );
+            await this.playRound();
+            await this.refused(this.rounds.draft(this.slug, this.to, { stage: 'cut' }), /final/);
+
+            const { standings } = await this.view();
+            expect(standings.map(({ username }) => username)).toEqual(seeds);
+            await this.service.setStatus(this.slug, this.to, 'finish');
+        });
+
+        it("tell a player their match, with the opponent's Discord name", async function () {
+            expect(await this.rounds.mine(this.ann)).toEqual([]);
+            await this.pair();
+            const [match] = await this.rounds.mine(this.ann);
+            const { id, players } = (await this.last(this.ann)).matches.find(
+                ({ isMine }) => isMine
+            );
+            const opponent = players.find((name) => name !== 'ann');
+            expect(match).toEqual(
+                jasmine.objectContaining({ id, slug: this.slug, round: 1, opponent, played: false })
+            );
+            expect(match.opponentDiscord).toBe(`u-${opponent} on Discord`);
+            expect(await this.rounds.mine(this.to)).toEqual([]);
+        });
+
+        describe('and who sees a game', function () {
+            beforeEach(function () {
+                // whether each may see the game of the first match
+                this.seen = async (changes) => {
+                    const [{ id, players }] = (await this.view(this.to)).rounds[0].matches;
+                    const outsider = { id: 'u-x', username: 'x' };
+                    const game = {
+                        pairing: { id, tournament: this.slug },
+                        finishedAt: day(2),
+                        players: players.map((name) => ({ name })),
+                        ...changes
+                    };
+                    const player = { id: `u-${players[0]}`, username: players[0] };
+                    return Promise.all(
+                        [undefined, outsider, player, this.to].map((user) =>
+                            this.rounds.canSeeGame(game, user)
+                        )
+                    );
+                };
+            });
+
+            it('is its players and organisers until a closed one has finished', async function () {
+                await this.pair();
+                expect(await this.seen()).toEqual([false, false, true, true]);
+                expect(await this.seen({ finishedAt: undefined })).toEqual(Array(4).fill(false));
+                await this.playRound();
+                expect(await this.seen()).toEqual([false, false, true, true]);
+                await this.service.setStatus(this.slug, this.to, 'finish');
+                expect(await this.seen()).toEqual(Array(4).fill(true));
+            });
+
+            it('is everyone once the round is closed, or at once, if set so', async function () {
+                await this.start({ reveal: 'round' });
+                await this.pair();
+                expect(await this.seen()).toEqual([false, false, true, true]);
+                await this.playRound();
+                expect(await this.seen()).toEqual(Array(4).fill(true));
+
+                await this.start({ reveal: 'open' });
+                await this.pair();
+                expect(await this.seen()).toEqual(Array(4).fill(true));
+            });
+
+            it('is everyone for any other game, but not one whose match is lost', async function () {
+                expect(await this.rounds.canSeeGame({})).toBe(true);
+                expect(await this.rounds.canSeeGame({ pairing: { id: 'phx' } })).toBe(true);
+                const lost = { pairing: { id: 'gone', tournament: 'cup' } };
+                expect(await this.rounds.canSeeGame(lost)).toBe(false);
+            });
         });
     });
 

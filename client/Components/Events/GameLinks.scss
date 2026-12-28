@@ -1,0 +1,18 @@
+.game-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+
+    .game-links-none {
+        font-size: 0.85rem;
+        opacity: 0.75;
+    }
+
+    // looks like the links beside it
+    .game-links-decks {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: skyblue;
+    }
+}

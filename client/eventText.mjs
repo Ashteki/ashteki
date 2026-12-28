@@ -37,6 +37,7 @@ export const decksText = {
 
 export const revealText = {
     closed: 'Closed: Shown when the tournament finishes',
+    round: 'By round: Shown once the first round closes',
     open: 'Open: Shown when the tournament starts'
 };
 

@@ -297,6 +297,14 @@ class EventService {
         return modifiedCount > 0;
     }
 
+    // Says which game was played of a match that was given its result without one
+    attachGame(pairingId, gameId) {
+        return this.matches.updateOne(
+            { pairingId, result: { $ne: null }, 'result.gameId': null },
+            { $set: { 'result.gameId': gameId } }
+        );
+    }
+
     // Gives a match its result. One that has a result keeps it.
     setResult(pairingId, result) {
         return this.matches.updateOne({ pairingId, result: null }, { $set: { result } });
@@ -317,14 +325,19 @@ class EventService {
 
         return {
             id: match.pairingId,
-            player1: first?.discordName,
-            player2: match.bye ? Bye : second?.discordName,
+            // a tournament's players have only usernames
+            player1: first?.discordName ?? first?.username,
+            player2: match.bye ? Bye : (second?.discordName ?? second?.username),
             ashtekiP1: first?.username,
             ashtekiP2: second?.username,
             // whether it's certain who both players are, so no one else may take a seat
             reserved:
                 !match.bye &&
-                [first, second].every((player) => CertainLinks.includes(player?.linkedBy)),
+                [first, second].every(
+                    (player) =>
+                        CertainLinks.includes(player?.linkedBy) ||
+                        (!!player?.userId && !player.linkedBy)
+                ),
             bye: match.bye,
             played: !!match.result,
             result: match.result
@@ -370,8 +383,9 @@ class EventService {
     }
 
     /**
-     * @returns {Promise<{ tag: string, pairing: object, playable: boolean }>} a match, or null.
-     * playable is whether its round still is.
+     * @returns {Promise<{ tag?: string, tournament?: object, pairing: object, playable: boolean,
+     * decks: object }>} a match, or null, with its league's tag or its tournament's event. playable is
+     * whether its round still is. decks has those the players submitted, by username.
      */
     async findMatch(pairingId) {
         const match =
@@ -380,18 +394,32 @@ class EventService {
             return null;
         }
 
-        const { tag } = await this.events.findOne({ _id: match.eventId });
-        const [events, players] = await Promise.all([
-            this.findLeagueEvents(tag),
-            this.findPlayersByIds(match.players.map(({ playerId }) => playerId))
-        ]);
+        const event = await this.events.findOne({ _id: match.eventId });
+        const players = await this.findPlayersByIds(match.players.map(({ playerId }) => playerId));
+        const pairing = EventService.pairingOf(
+            match,
+            new Map(players.map((player) => [player._id.toString(), player]))
+        );
+        if (event.kind === 'tournament') {
+            const round = event.rounds.find(({ id }) => id === match.roundId);
+            return {
+                tournament: event,
+                pairing,
+                playable: event.status === 'running' && !!round && !round.closedAt,
+                decks: Object.fromEntries(
+                    players
+                        .filter(({ deck }) => deck && event.decks !== 'none')
+                        .map(({ username, deck }) => [username, deck])
+                )
+            };
+        }
 
+        const { tag } = event;
+        const events = await this.findLeagueEvents(tag);
         return {
             tag,
-            pairing: EventService.pairingOf(
-                match,
-                new Map(players.map((player) => [player._id.toString(), player]))
-            ),
+            pairing,
+            decks: {},
             playable: EventService.latestRounds(events, PlayableRounds).some(
                 (round) => round.id === match.roundId
             )

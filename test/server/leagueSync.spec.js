@@ -23,6 +23,7 @@ function makeEvents(players, matches) {
             .and.callFake(async () => matches.filter((match) => !match.result)),
         findOpenMatch: async (id) =>
             matches.find((match) => match.pairingId === id && !match.result),
+        attachGame: jasmine.createSpy('attachGame').and.resolveTo(),
         setResult: async (id, result) => {
             matches.find((match) => match.pairingId === id).result = result;
         }
@@ -217,6 +218,7 @@ describe('keeping the leagues up to date', function () {
         // the first result stands
         await this.sync.recordGame({ ...game, winner: 'bob' });
         expect(this.matches[0].result.winner).toBe('alice');
+        expect(this.events.attachGame).toHaveBeenCalledOnceWith('ab', 'game-ab');
     });
 
     it('runs one at a time, and again after a failure', async function () {

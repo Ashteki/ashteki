@@ -24,7 +24,7 @@ const DummyUser = require('./models/DummyUser.js');
 const { chooseProfile } = require('./game/solo/BotProfile');
 const { botAccessLevel, canPlayBot } = require('./botAccess');
 const deckStatus = require('./deckStatus');
-const { isInPairing, leagueGameDetails } = require('./leagueGames');
+const { isInPairing, leagueGameDetails, tournamentGameDetails } = require('./leagueGames');
 const makeDiscordLinks = require('./discordLinks');
 
 // how long a player who loses the lobby connection keeps their seat in a game that has not started
@@ -676,8 +676,8 @@ class Lobby {
     }
 
     /**
-     * Plays a match of a league: joins the opponent's game for it if there is one, or else makes one,
-     * with the league's settings
+     * Plays a match of a league or tournament: joins the opponent's game for it if there is one, or
+     * else makes one, with the league's or tournament's settings
      * @param {string} pairingId - the match's
      */
     async onPlayMatch(socket, pairingId) {
@@ -716,7 +716,11 @@ class Lobby {
         // first, and then come back to play
         try {
             const links = this.getDiscordLinks();
-            if (links.isNeededFor(match.tag) && !(await links.linkOf(socket.user.id))) {
+            if (
+                match.tag &&
+                links.isNeededFor(match.tag) &&
+                !(await links.linkOf(socket.user.id))
+            ) {
                 const url = await links.start(socket.user.id, { match: pairingId });
                 return socket.send('linkdiscord', { url });
             }
@@ -742,12 +746,25 @@ class Lobby {
             return this.onJoinGame(socket, underWay.id);
         }
 
-        const game = new PendingGame(socket.user, leagueGameDetails(match.tag, match.pairing));
+        const details = match.tournament
+            ? tournamentGameDetails(match.tournament, match.pairing, Object.keys(match.decks))
+            : leagueGameDetails(match.tag, match.pairing);
+        const game = new PendingGame(socket.user, details);
         game.newGame(socket.id, socket.user, undefined, true);
+        this.selectSubmittedDeck(game, username, match.decks[username]);
         socket.joinChannel(game.id);
         this.sendGameState(game);
         this.games[game.id] = game;
         this.broadcastGameMessage('newgame', game);
+    }
+
+    // A tournament's player plays the deck they submitted. It was checked then.
+    selectSubmittedDeck(game, username, submitted) {
+        if (submitted) {
+            const deck = structuredClone(submitted);
+            deck.status = { ...deckStatus(deck, this.cards), legalToPlay: true };
+            game.selectDeck(username, deck);
+        }
     }
 
     // Records the result of a match's game, from its save state
@@ -836,9 +853,23 @@ class Lobby {
         }
 
         if (game.pairing?.reserved && !isInPairing(game.pairing, socket.user.username)) {
-            socket.send('gameerror', 'That league match is between two other players.');
+            socket.send('gameerror', 'That match is between two other players.');
 
             return;
+        }
+
+        let submitted;
+        if (game.pairing?.decked?.includes(socket.user.username)) {
+            const match = await this.eventService.findMatch(game.pairing.id);
+            submitted = match?.decks[socket.user.username];
+            // they may have left, or joined another game, meanwhile
+            if (
+                !submitted ||
+                !this.sockets[socket.id] ||
+                this.findGameForUser(socket.user.username)
+            ) {
+                return;
+            }
         }
 
         let message = game.join(socket.id, socket.user, password);
@@ -849,6 +880,7 @@ class Lobby {
         }
 
         socket.joinChannel(game.id);
+        this.selectSubmittedDeck(game, socket.user.username, submitted);
         if (game.gameFormat === 'coaloff') {
             // preselect coal deck
             try {
@@ -996,6 +1028,13 @@ class Lobby {
         const username = socket.user.username;
         let game = this.games[gameId];
         if (!game || game.isSpectator(username)) {
+            return;
+        }
+
+        if (
+            game.pairing?.decked?.includes(isForMe ? username : game.getOtherPlayer(username)?.name)
+        ) {
+            socket.send('gameerror', 'The deck submitted for the tournament has to be played.');
             return;
         }
 

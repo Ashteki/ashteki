@@ -1,15 +1,13 @@
 const logger = require('./log');
+const { WinnerBloodPoints } = require('./events/standings');
 const { Leagues, sameName, winnerOf } = require('./leagueGames');
 
 const SyncMs = 2 * 60 * 1000;
 // how old a match can be and still have its game looked for each time
 const RecentMs = 90 * 24 * 60 * 60 * 1000;
 
-// blood points for a win, from the organised play rules (docs/op_rules-version9.pdf)
-const WinnerBloodPoints = 25;
-
 /**
- * Keeps the leagues' events up to date: copies the rounds the Discord bot pairs, with all past ones
+ * Keeps the leagues' events up to date, and records the results of the tournaments' games too: copies the rounds the Discord bot pairs, with all past ones
  * the first time, finds which users their Discord names are, and records the results of their games.
  * Everything can be done again without harm, so whatever is missed while a database is away is
  * put right by the next run.
@@ -190,9 +188,16 @@ class LeagueSync {
      * @param {object} game - the game's save state
      */
     async recordGame(game) {
-        const match = winnerOf(game) && (await this.eventService.findOpenMatch(game.pairingId));
+        if (!winnerOf(game)) {
+            return;
+        }
+
+        const match = await this.eventService.findOpenMatch(game.pairingId);
         if (match) {
             await this.settle([{ match, game }]);
+        } else {
+            // an organiser gave it a result while it was being played
+            await this.eventService.attachGame(game.pairingId, game.gameId);
         }
     }
 
