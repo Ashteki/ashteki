@@ -2,6 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
+const { LegalLocations } = require('../../../server/constants');
 const AshesDeckService = require('../../../server/services/AshesDeckService');
 const { loadCards } = require('../../../server/services/CardDataLoader');
 const { preconFiles } = require('../../../server/services/PreconDataLoader');
@@ -198,6 +199,18 @@ describe('AshesDeckService precons', function () {
                 ];
                 expect(others.filter((c) => !cards.has(c.id))).toEqual([]);
             }
+        });
+
+        // a conjuration in the draw pile can't go to hand, so it stays on top and wastes draws
+        it('has no conjurations or unknown cards in any main deck', async function () {
+            const types = new Map(loadCards().map((card) => [card.stub, card.type]));
+            const wrong = (await this.service.getAllPreconDecks()).flatMap((d) =>
+                d.cards
+                    .filter((c) => !LegalLocations[types.get(c.id)]?.includes('hand'))
+                    .map((c) => `${d.name}: ${c.id}`)
+            );
+
+            expect(wrong).toEqual([]);
         });
 
         it('shows the Kevin deck only from 14 December 2026 to 10 January 2027', async function () {
