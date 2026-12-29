@@ -21,10 +21,8 @@ npm test
 ```
 from the repository root directory in a terminal prompt on your computer, or from inside VScode terminal will perform functional tests. 
 
-If you are running ashteki using a Docker container, stopping and starting Docker will allow you to confirm user functionality further by running a test game. Changes to .js or config files should only require Docker to start and stop. Some changes may require a rebuild from your local repository before the Docker container will update them:
-```
-docker-compose build
-```
+You can also check your change by playing a test game on your computer: the [README](../README.md#run-the-site) explains how to run the site. After a change to the server, the cards or the config files, restart the lobby and the game node.
+
 Card data and precon decks need no import: the lobby reads them from `data/cards/` and `data/decks/` when it starts.
 
 ### Committing Changes and Pull Requests

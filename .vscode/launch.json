@@ -51,22 +51,6 @@
         {
             "type": "node",
             "request": "attach",
-            "port": 9339,
-            "localRoot": "${workspaceFolder}",
-            "name": "Docker: Attach to Game",
-            "remoteRoot": "/usr/src/app"
-        },
-        {
-            "type": "node",
-            "request": "attach",
-            "port": 9229,
-            "localRoot": "${workspaceFolder}",
-            "name": "Docker: Attach to Lobby",
-            "remoteRoot": "/usr/src/app"
-        },
-        {
-            "type": "node",
-            "request": "attach",
             "name": "Attach by Process ID",
             "processId": "${command:PickProcess}"
         },

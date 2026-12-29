@@ -26,88 +26,76 @@ If there's anything you can't do that you need to be able to do, let me know by 
 
 ## Development
 
-This is an overview that *should* work, but get in touch as soon as you run into any hiccups.
+These steps run the databases (MongoDB and Redis) in Docker, and the site itself directly with Node. Get in touch as soon as you run into any hiccups.
 
-### Docker
+### Set up
 
-If you have docker installed, you can use the containerised version of the site.
-Clone the repository, then navigate to the repository and run the following commands:
+You only need to do this once.
 
-```
-npm install
-docker-compose up
-```
+1. Install [Git](https://git-scm.com/), [Node.js](https://nodejs.org/) 22 (22.12 or later) and [Docker Desktop](https://www.docker.com/products/docker-desktop/), and start Docker Desktop.
 
-Card data and precon decks need no import: the lobby reads them from `data/cards/` and `data/decks/` when it starts.
+2. Clone the repository (or your fork of it) and install the packages:
 
-### Non Docker
+    ```
+    git clone https://github.com/danj3000/ashteki.git
+    cd ashteki
+    npm install
+    ```
 
-#### Required Software
+3. Create the file `config/local.json5`, which tells the site where to find the databases:
 
--   Git
--   Node.js 18
--   mongodb
--   Redis
-
-The best way to install node is using nvm (node version manager)
-
-Clone the repository, then run the following commands:
-
-```
-npm install
-mkdir server/logs
-```
-
-Create config/local.json5 and put something like the following in it:
-
-```
-{
-    mongo: 'mongodb://127.0.0.1:27017/ashteki',
-    redisUrl: 'redis://127.0.0.1',
-
-    gameNode: {
-        hostname: 'localhost',
-        origin: '*'
+    ```
+    {
+        mongo: 'mongodb://127.0.0.1:27017/ashteki',
+        redisUrl: 'redis://127.0.0.1'
     }
-}
-```
+    ```
 
-Run the following commands:
+    Any other setting in `config/default.json5` can be overridden here too. Git ignores this file.
 
-```
-node .
-node server/gamenode
-```
+### Run the site
 
-There are two executable components and you'll need to configure/run both to run a local server. First is the lobby server and then there are game nodes. If you need to change any configurations, edit `config/default.json5` or create a `config/local.json5` configuration that overrides any desired settings.
+1. Start the databases:
 
-### Hybrid!
-If the above docker solution works for you then that's great, but I had a few troubles with hot reloading front end changes. I run mongodb and redis as docker containers, and then run the node services (lobby and gamenodes) locally in windows.
+    ```
+    docker compose up -d
+    ```
 
-### Running and Testing
+    They keep running in the background, and start again with Docker. To stop them use `docker compose stop`. Avoid `docker compose down`: the next start would have an empty database.
 
-The game server should be accessible by browsing to localhost:4000.
+2. Start the lobby, which also serves the web pages:
 
-You can register 2 or more users, to play against yourself.
-They can have fake email addresses.
-You can login as both users either from 2 different browsers, or by
-using an incognito window.
+    ```
+    npm start
+    ```
 
-These users will be normal (non-admin) users. To escalate a user to
-the admin role you can run
+3. In a second terminal, start a game node, which runs the games:
+
+    ```
+    npm run game
+    ```
+
+4. Open http://localhost:4000 and register a user. The email address can be a fake one.
+
+5. Play a game. To play against yourself, register a second user and log in as them in a private window or another browser.
+
+The logs have some warnings about settings that aren't configured, and an error, "Could not update the leagues". Both are normal on a local site.
+
+Changes to the client show in the browser straight away. After a change to the server or the cards, restart the lobby and the game node (Ctrl+C, then the same command again).
+
+The card data and precon decks need no import: the lobby reads them from `data/cards/` and `data/decks/` when it starts.
+
+### Make a user an admin
+
+You don't need this to play or test games.
+
 ```
 node server/scripts/user/makeSuperuser <username>
 ```
 
-This is not required for testing in-game functionality.
+### Run the tests
 
-Before you run the unit tests, be sure all the necessary dependencies are installed
-
-```
-npm install
-```
-
-Then, to run the tests:
+The tests don't need the databases or the site to be running.
 
 ```
 npm test
