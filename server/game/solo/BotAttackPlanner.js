@@ -2,6 +2,7 @@ const DefenceRules = require('../DefenceRules');
 const { attacksFirst, damageDealt, fight, remainingLife, unitValue } = require('./BotCombat');
 const BotDeathTriggers = require('./BotDeathTriggers');
 const BotLeavingUnits = require('./BotLeavingUnits');
+const BotTurnCopy = require('./BotTurnCopy');
 const { evaluationScale, lifeValue, Weights } = require('./BotEvaluation');
 
 /**
@@ -55,6 +56,19 @@ class BotAttackPlanner {
         this.rules = new DefenceRules();
         // with the deathTriggers profile setting: what units dying in an attack gives the bot
         this.triggers = BotDeathTriggers.forPlayer(player);
+    }
+
+    // the planner with the weights a bot's profile sets
+    static forProfile(player, profile = player.profile) {
+        return new BotAttackPlanner(player, {
+            pbDamage: profile.pbDamageWeight,
+            pbDamageByLife: profile.pbDamageByLife,
+            blockCost: profile.blockCost,
+            attackerExhaustion: profile.attackerExhaustion,
+            lethalGuard: profile.lethalGuard,
+            groupTactics: profile.groupTactics,
+            unitAbility: profile.unitAbilityValue
+        });
     }
 
     /**
@@ -117,7 +131,7 @@ class BotAttackPlanner {
             return false;
         }
 
-        const ready = this.player.unitsInPlay.filter((u) => !u.exhausted);
+        const ready = this.player.unitsInPlay.filter((u) => !u.exhausted && !this.isCopy(u));
         const left = ready.filter((u) => !option.attackers.includes(u));
         return (
             this.unblockedDamage(threats, left) >= life &&
@@ -170,7 +184,17 @@ class BotAttackPlanner {
         return this.guardLethal(free).sort((a, b) => b.score - a.score)[0] || null;
     }
 
+    // with turnCopies: a copy gone at the end of the turn, which costs nothing to lose or
+    // exhaust, and is not there to block
+    isCopy(unit) {
+        return BotTurnCopy.on(this.player) && BotTurnCopy.isCopy(unit);
+    }
+
     value(unit) {
+        if (this.isCopy(unit)) {
+            return 0;
+        }
+
         return unitValue(unit, this.unitAbilityWeight);
     }
 
@@ -343,7 +367,7 @@ class BotAttackPlanner {
      * @param {Object|null} defender - the unit that fights it and strikes back, if any
      */
     attackerCost(attacker, defender) {
-        if (!this.attackerExhaustion) {
+        if (!this.attackerExhaustion || this.isCopy(attacker)) {
             return 0;
         }
 

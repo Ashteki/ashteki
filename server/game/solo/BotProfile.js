@@ -194,6 +194,10 @@ const Profiles = {
         // as a flat point each. Schmendrix's report (December 2026): Scrawler summoned first,
         // when its Tag 1 could exhaust nothing
         summonedAbilities: true,
+        // a copy destroyed at the end of the turn (Hope Everthorn's Duplicate) is worth only what
+        // it does this turn, and one made for an attack waits for it (BotTurnCopy). From
+        // Schmendrix's game (December 2026): a Scrawler copied to exhaust a Scrawler
+        turnCopies: true,
         // the bot also uses the actions of the alterations it controls on its units and
         // phoenixborn, whoever played them (BotPlayer.alterations), and the action scorer reads
         // an alteration discarding itself as its effects coming off the unit
@@ -365,6 +369,8 @@ const Experiments = {
     entersPlayFlat: { entersPlayAbilities: false },
     // the same for a summoned conjuration's, as before summonedAbilities
     summonedFlat: { summonedAbilities: false },
+    // Duplicate as before turnCopies: a flat 1, less its die
+    copiesFlat: { turnCopies: false },
     // the actions of alterations on the bot's units left unused, as before alterationActions
     alterationsIgnored: { alterationActions: false },
     // discard costs count nothing, as before discardCosts

@@ -437,15 +437,7 @@ class BotTurnPolicy {
     }
 
     attackPlanner(profile) {
-        return new BotAttackPlanner(this.player, {
-            pbDamage: profile.pbDamageWeight,
-            pbDamageByLife: profile.pbDamageByLife,
-            blockCost: profile.blockCost,
-            attackerExhaustion: profile.attackerExhaustion,
-            lethalGuard: profile.lethalGuard,
-            groupTactics: profile.groupTactics,
-            unitAbility: profile.unitAbilityValue
-        });
+        return BotAttackPlanner.forProfile(this.player, profile);
     }
 
     /**

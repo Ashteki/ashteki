@@ -17,6 +17,7 @@ const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
 const BotPairedTargets = require('./BotPairedTargets');
 const BotReroll = require('./BotReroll');
+const BotTurnCopy = require('./BotTurnCopy');
 const Dice = require('../dice');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 const { abilityCount, damageMultiplier, preventsAllDamage } = require('./BotCombat');
@@ -556,6 +557,11 @@ class BotActionScorer {
 
     applyAbility(ability, model, result, context = null, depth = 0) {
         context = context || ability.createContext(this.player);
+        if (BotTurnCopy.on(this.player) && BotTurnCopy.isCopier(ability.card)) {
+            this.applyTurnCopy(ability, context, result);
+            return;
+        }
+
         const then = ability.properties && ability.properties.then;
         const readThen = this.thenSteps() && !!then;
         // with areaEffects, the chain of 'then' steps after an area effect, or holding one, is
@@ -609,6 +615,106 @@ class BotActionScorer {
         }
 
         Object.assign(result, outer);
+    }
+
+    /**
+     * With turnCopies: Hope Everthorn's Duplicate, a copy of one of the bot's conjurations that
+     * is destroyed at the end of the turn, scored by the copy worth most (BotTurnCopy.value).
+     * When what it leaves behind is worth its dice, the bot makes it whatever it does next.
+     * Otherwise it is worth making only for an attack, and is marked for the turn policy to hold
+     * until just before one (lastTurnBoost), as Full Moon is.
+     */
+    applyTurnCopy(ability, context, result) {
+        result.known = true;
+        const cards = (ability.targets || []).flatMap((target) =>
+            target.selector.getAllLegalTargets(context)
+        );
+        const values = cards.map((card) => BotTurnCopy.value(this.player, card));
+        const best = values.sort((a, b) => b.lasting + b.attack - (a.lasting + a.attack))[0];
+        if (!best || best.lasting + best.attack <= 0) {
+            result.wasted = true;
+            return;
+        }
+
+        const forAttack = best.lasting <= abilityDice(ability, context) * this.weights().readyDie;
+        result.extra += best.lasting + (forAttack ? best.attack : 0);
+        this.lastTurnBoost = forAttack && best.attack > 0;
+    }
+
+    /**
+     * What a conjuration that is in play only until the end of the turn does by coming into play
+     * and being destroyed, on the board without it.
+     * @param {Object} card - the conjuration, in archives
+     * @returns {{value: number, exhausted: boolean}} exhausted: whether a target it has to
+     *   choose is left to the bot's own units (Scrawler's Tag 1 with no opposing unit to
+     *   exhaust), so that it exhausts itself
+     */
+    copyEffects(card) {
+        const before = BoardModel.fromPlayer(this.player);
+        const model = before.clone();
+        const result = { extra: 0, flats: [] };
+        let exhausted = false;
+        const useful = (ability) => !this.emptyForCopy(ability, card);
+        for (const ability of entersPlayAbilities(card).filter(useful)) {
+            const read = this.applyTriggered(ability, card, model, result);
+            exhausted =
+                exhausted ||
+                ((ability.targets || []).some(exhaustsOneOfItsChoice) && read.targets.length === 0);
+        }
+
+        for (const ability of destroyedAbilities(card).filter(useful)) {
+            this.applyTriggered(ability, card, model, result);
+        }
+
+        const weights = this.weights();
+        return {
+            value: evaluate(model, weights) - evaluate(before, weights) + result.extra,
+            exhausted
+        };
+    }
+
+    /**
+     * Whether a triggered ability of a copy gone at the end of the turn is known to do nothing
+     * the bot keeps: its condition fails, it only acts on the copy itself, or it has a single
+     * option to choose. Wishing Wing has all three: a status token on itself, only with a time
+     * power die ready, and a draw of up to as many cards as it has tokens.
+     */
+    emptyForCopy(ability, card) {
+        const { condition } = ability.properties;
+        const context = ability.createContext(this.player);
+        try {
+            if (condition && !condition(context)) {
+                return true;
+            }
+
+            const targets = ability.targets || [];
+            if (
+                targets.some(({ properties }) => {
+                    const choices =
+                        typeof properties.choices === 'function'
+                            ? properties.choices(context)
+                            : properties.choices;
+                    return Array.isArray(choices) && choices.length <= 1;
+                })
+            ) {
+                return true;
+            }
+
+            const gameActions = ability.gameAction || [];
+            return (
+                gameActions.length > 0 &&
+                targets.length === 0 &&
+                !ability.properties.then &&
+                gameActions.every((gameAction) => {
+                    readProperties(gameAction, context);
+                    const on = [].concat(gameAction.target || []);
+                    return on.length > 0 && on.every((c) => c === card);
+                })
+            );
+        } catch (error) {
+            // it reads the event that would trigger it: not known to do nothing
+            return false;
+        }
     }
 
     // whether an action attaches a conjured alteration with none left in the conjuration pile (Rin
@@ -951,29 +1057,37 @@ class BotActionScorer {
 
         result.extra += Math.min(kept, MaxAllyAbilities) * AllyAbilityValue;
         for (const ability of entersPlay) {
-            const trial = model.clone();
-            // fixedTargets: an action on the ally itself (Old Salt's damage token) is read
-            const read = { known: false, unknown: false, extra: 0, gaps: [], flats: [] };
-            read.fixedTargets = true;
-            try {
-                this.withUnitCounted(card, () =>
-                    this.applyAbility(ability, trial, read, ability.createContext(this.player))
-                );
-            } catch (error) {
-                read.unknown = true;
-            }
-
-            this.revertSwaps(read);
-            if (read.known && !read.unknown && !read.unreadPayoff) {
-                model.me = trial.me;
-                model.opponent = trial.opponent;
-                result.extra += read.extra;
-                result.flats.push(...read.flats);
-            } else {
-                result.extra += AllyAbilityValue;
-                result.flats.push('enters play ability (flat)');
-            }
+            this.applyTriggered(ability, card, model, result);
         }
+    }
+
+    // an ability that triggers as a unit comes into play or is destroyed, applied to the model if
+    // it can all be read, or else counted as an ability always has (AllyAbilityValue)
+    applyTriggered(ability, card, model, result) {
+        const trial = model.clone();
+        // fixedTargets: an action on the ally itself (Old Salt's damage token) is read
+        const read = { known: false, unknown: false, extra: 0, gaps: [], flats: [], targets: [] };
+        read.fixedTargets = true;
+        try {
+            this.withUnitCounted(card, () =>
+                this.applyAbility(ability, trial, read, ability.createContext(this.player))
+            );
+        } catch (error) {
+            read.unknown = true;
+        }
+
+        this.revertSwaps(read);
+        if (read.known && !read.unknown && !read.unreadPayoff) {
+            model.me = trial.me;
+            model.opponent = trial.opponent;
+            result.extra += read.extra;
+            result.flats.push(...read.flats);
+        } else {
+            result.extra += AllyAbilityValue;
+            result.flats.push('enters play ability (flat)');
+        }
+
+        return read;
     }
 
     // runs read with the player's countUnits counting the unit coming into play, which is only on
@@ -1829,6 +1943,20 @@ function allyAbilityValue(card) {
 function entersPlayAbilities(card) {
     return card.abilities.reactions.filter(
         (ability) => ability.properties && ability.properties.entersPlay
+    );
+}
+
+function destroyedAbilities(card) {
+    return card.abilities.reactions.filter(
+        (ability) => ability.properties && ability.properties.destroyed
+    );
+}
+
+// a target that has to be chosen, for the card chosen to be exhausted
+function exhaustsOneOfItsChoice(target) {
+    return (
+        !target.properties.optional &&
+        [].concat(target.properties.gameAction || []).some((action) => action.name === 'exhaust')
     );
 }
 

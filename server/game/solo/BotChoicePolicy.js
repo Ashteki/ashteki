@@ -6,6 +6,7 @@ const { damageMultiplier, preventsAllDamage, preventsOnce } = require('./BotComb
 const BotControllerHarm = require('./BotControllerHarm');
 const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
+const BotTurnCopy = require('./BotTurnCopy');
 const BotLeavingUnits = require('./BotLeavingUnits');
 const BotPairedTargets = require('./BotPairedTargets');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
@@ -48,6 +49,9 @@ const HelpfulEffects = [
 // what harming a ready opposing unit adds over an exhausted one: less than a point of value,
 // so it only breaks ties
 const ReadyTargetBonus = 0.5;
+// with turnCopies: what harm or help to one of the bot's units gone at the end of the turn is
+// worth, less than to any other unit
+const CopyScore = 0.01;
 // with leavingUnits: harming an exhausted unit that leaves play this round, which does nothing:
 // below any other target, but not refused, as a target may have to be chosen
 const SpentTargetScore = 0.5;
@@ -126,8 +130,19 @@ class BotChoicePolicy {
         // with focusAbilities: Resonance goes on a spell its extra focus does something for
         const focusing =
             this.focusAbilities() && context && BotFocus.focusesAnother(context.source);
+        // with turnCopies: Duplicate copies the unit whose copy does most this turn
+        const copying =
+            BotTurnCopy.on(this.player) &&
+            actions.length === 0 &&
+            context &&
+            BotTurnCopy.isCopier(context.source);
         return cards
             .map((card) => {
+                if (copying) {
+                    const { lasting, attack } = BotTurnCopy.value(this.player, card);
+                    return { card, score: lasting + attack };
+                }
+
                 if (focusing) {
                     return { card, score: BotFocus.hasFocusAbility(card) ? 1 : -1 };
                 }
@@ -153,6 +168,17 @@ class BotChoicePolicy {
                       this.getEffect(actions, this.contextFor(context, targetName, card));
                 if (effect === 'harm' && this.isSpentTarget(card)) {
                     return { card, score: SpentTargetScore };
+                }
+
+                if (
+                    effect &&
+                    card.controller === this.player &&
+                    BotTurnCopy.on(this.player) &&
+                    BotTurnCopy.isCopy(card)
+                ) {
+                    // gone at the end of the turn: the first to take harm that has to go on one
+                    // of the bot's own units (a second Scrawler's Tag 1), the last to be helped
+                    return { card, score: effect === 'harm' ? -CopyScore : CopyScore };
                 }
 
                 let score = this.scoreCard(card, effect, removedTokens);
