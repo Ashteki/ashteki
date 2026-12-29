@@ -1,5 +1,5 @@
 const DefenceRules = require('../DefenceRules');
-const { damageDealt, fight, remainingLife, unitValue } = require('./BotCombat');
+const { attacksFirst, damageDealt, fight, remainingLife, unitValue } = require('./BotCombat');
 const BotDeathTriggers = require('./BotDeathTriggers');
 const BotLeavingUnits = require('./BotLeavingUnits');
 const { evaluationScale, lifeValue, Weights } = require('./BotEvaluation');
@@ -337,7 +337,8 @@ class BotAttackPlanner {
 
     /**
      * With attackerExhaustion: what attacking costs an attacker that survives, in unit value:
-     * the damage the unit fighting it deals back (none if no unit fights it), and the share of
+     * the damage the unit fighting it deals back (none if no unit fights it, or if Quick Strike
+     * destroys that unit first), and the share of
      * the value it has left that an exhausted unit gives up for the round.
      * @param {Object|null} defender - the unit that fights it and strikes back, if any
      */
@@ -346,7 +347,9 @@ class BotAttackPlanner {
             return 0;
         }
 
-        const taken = defender ? damageDealt(defender, attacker) : 0;
+        const struckFirst =
+            defender && attacksFirst(attacker) && fight(attacker, defender).defenderDies;
+        const taken = defender && !struckFirst ? damageDealt(defender, attacker) : 0;
         if (this.attackerExhaustion === 'blocks' && !this.opponentCanAttack()) {
             return taken;
         }

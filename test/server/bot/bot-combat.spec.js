@@ -135,8 +135,20 @@ describe('Bot attacks with the default profile', function () {
             });
         });
 
-        describe('with them', function () {
+        describe('with default, which counts the damage a chump block deals back', function () {
             beforeEach(setup(['mist-spirit'], { inPlay: ['iron-worker'] }));
+
+            it('attacks that unit', function () {
+                this.player1.endTurn();
+                expect(this.ironWorker.isAttacker).toBe(true);
+                expect(this.game.attackState.target).toBe(this.mistSpirit);
+            });
+        });
+
+        describe('with them, and what attacking costs left out (exhaustionFree)', function () {
+            beforeEach(
+                setup(['mist-spirit'], { inPlay: ['iron-worker'], botProfile: 'exhaustionFree' })
+            );
 
             it('attacks the phoenixborn, expecting the chump block', function () {
                 this.player1.endTurn();

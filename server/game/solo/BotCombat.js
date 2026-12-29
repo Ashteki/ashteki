@@ -170,6 +170,7 @@ function blockScore(attacker, defender, strikesBack = true) {
 }
 
 module.exports = {
+    attacksFirst,
     abilityCount,
     remainingLife,
     unitValue,

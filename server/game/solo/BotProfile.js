@@ -106,6 +106,12 @@ const Profiles = {
         // 20% to 35%, overall unchanged at 42%
         pbDamageByLife: true,
         blockCost: true,
+        // count what attacking costs the bot's own surviving units: the damage dealt back to
+        // them, and their exhaustion while the opponent can still attack (they could have
+        // blocked). Schmendrix's report (December 2026): wide swings that were not lethal and
+        // left the bot open. Against off: 52% over the Adventuring Party games and 52% over the
+        // Ascendancy ones; agreement on phoenixborn attacks 35% to 29%; on by the user's choice
+        attackerExhaustion: 'blocks',
         // rule out an attack that exhausts the blockers the bot needs to survive the
         // opponent's next attack, unless it wins the game (BotAttackPlanner.exposesLethal).
         // Durah's game 2: the bot's only unit attacked an exhausted unit, and an unblocked 3
@@ -184,6 +190,10 @@ const Profiles = {
         // report. Against off (December 2026): 49% over 1200 games in the close Adventuring
         // Party matchups and 200 in the close Ascendancy ones; on by the user's choice
         entersPlayAbilities: true,
+        // a summoned conjuration's enters-play abilities are read in the same way, not counted
+        // as a flat point each. Schmendrix's report (December 2026): Scrawler summoned first,
+        // when its Tag 1 could exhaust nothing
+        summonedAbilities: true,
         // the bot also uses the actions of the alterations it controls on its units and
         // phoenixborn, whoever played them (BotPlayer.alterations), and the action scorer reads
         // an alteration discarding itself as its effects coming off the unit
@@ -229,7 +239,11 @@ const Profiles = {
         // keep the deck's marked first five and choose the rest: ready spells first, then
         // units, cheapest first (BotFFStrategy), as players do; before (December 2026) the rest
         // were random, and a deck with no marked first five often opened with one book of four
-        firstFive: 'choose'
+        firstFive: 'choose',
+        // the cards chosen for the first five are those that together use the most of the ten
+        // dice in round 1, not the cheapest (BotFFStrategy.spendingDice). Schmendrix's report
+        // (December 2026): a first five of six dice, with Master Vampire left in the deck
+        firstFiveDice: true
     },
     // experiment: the illusion dice power lowers the opposing dice that switch off the most
     // expected harm from the opponent's reactions (BotDiceLowering), when the die is spare
@@ -349,6 +363,8 @@ const Experiments = {
     // an ally's abilities that trigger as it comes into play count a flat point each, as
     // before entersPlayAbilities
     entersPlayFlat: { entersPlayAbilities: false },
+    // the same for a summoned conjuration's, as before summonedAbilities
+    summonedFlat: { summonedAbilities: false },
     // the actions of alterations on the bot's units left unused, as before alterationActions
     alterationsIgnored: { alterationActions: false },
     // discard costs count nothing, as before discardCosts
@@ -372,6 +388,10 @@ const Experiments = {
     // the bot chooses its whole first five, ignoring the deck's marks (ffOwn), or takes five
     // at random (ffRandom), to measure BotFFStrategy's choice against the decks' and chance
     ffOwn: { firstFive: 'own' },
+    // the first five filled with the cheapest cards, as before firstFiveDice; ffOwnCheapest
+    // against ffOwn measures it on decks that mark all of their first five, as the precons do
+    ffCheapest: { firstFiveDice: false },
+    ffOwnCheapest: { firstFive: 'own', firstFiveDice: false },
     ffRandom: { firstFive: 'random' },
     // ready spells valued as before summonUses: a flat amount, more in round 1
     summonFlat: { summonUses: false },
@@ -403,7 +423,7 @@ const Experiments = {
     // the attack planner as before pbDamageByLife and blockCost: each phoenixborn damage worth
     // 1, and the defender blocking whenever its blocker survives, trades or is worth less than
     // the damage
-    attackFlat: { pbDamageByLife: false, blockCost: false },
+    attackFlat: { pbDamageByLife: false, blockCost: false, attackerExhaustion: false },
     // only one of the two
     pbFlat: { pbDamageByLife: false },
     blocksFree: { blockCost: false },
@@ -412,10 +432,10 @@ const Experiments = {
     // evaluation counts an exhausted unit), and in a unit attack the same cost to a surviving
     // target, so attacks and actions are on one scale
     attackerExhaustion: { attackerExhaustion: true },
-    // attackerExhaustion, with the exhaustion counted only while it costs something this round:
-    // an attacker's while the opponent can still attack (it could have blocked), a target's
-    // while the opponent has not passed its main action
-    exhaustionBlocks: { attackerExhaustion: 'blocks' },
+    // what attacking costs the bot's surviving units left out, as before default counted it
+    // (default counts the exhaustion only while it costs something this round: an attacker's
+    // while the opponent can still attack, a target's while it has not passed its main action)
+    exhaustionFree: { attackerExhaustion: false },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
     areaFlat: { areaEffects: false },
     // 'then' steps read only around an area effect, as before thenSteps

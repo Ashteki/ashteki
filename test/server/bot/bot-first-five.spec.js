@@ -44,6 +44,45 @@ const TestDeck = {
     ]
 };
 
+// the deck of Schmendrix's report (December 2026), with none of its first five marked: the bot
+// took Summon Scrawler, Salamander Monk and Cinder Spirit, Fire Archer and Raptor Herder, whose
+// round 1 takes 6 of its 10 dice, 7 with Hope's ability
+const HopeDeck = {
+    name: 'Hope swarm',
+    phoenixborn: [{ id: 'hope-everthorn', count: 1 }],
+    dicepool: [
+        { magic: 'time', count: 3 },
+        { magic: 'sympathy', count: 4 },
+        { magic: 'ceremonial', count: 3 }
+    ],
+    cards: [
+        { id: 'summon-scrawler', count: 1 },
+        { id: 'summon-salamander-monk', count: 1 },
+        { id: 'summon-cinder-spirit', count: 1 },
+        { id: 'summon-seafoam-snapper', count: 1 },
+        { id: 'summon-vampire-bat-swarm', count: 1 },
+        { id: 'fire-archer', count: 1 },
+        { id: 'raptor-herder', count: 2 },
+        { id: 'master-vampire', count: 1 },
+        { id: 'twilight-alchemist', count: 1 },
+        { id: 'undaunted', count: 2 },
+        { id: 'reverberate', count: 3 },
+        { id: 'summon-radiant-leviathan', count: 2 },
+        { id: 'to-shadows', count: 2 },
+        { id: 'final-cry', count: 2 },
+        { id: 'sympathy-pain', count: 2 },
+        { id: 'void-pulse', count: 2 }
+    ],
+    conjurations: [
+        { id: 'scrawler', count: 4 },
+        { id: 'salamander-monk', count: 2 },
+        { id: 'salamander-monk-spirit', count: 2 },
+        { id: 'cinder-spirit', count: 3 },
+        { id: 'seafoam-snapper', count: 2 },
+        { id: 'vampire-bat-swarm', count: 3 }
+    ]
+};
+
 describe('Bot first five', function () {
     beforeAll(function () {
         this.runner = new BotGameRunner({ cards: loadCards(), maxRounds: 1 });
@@ -69,6 +108,20 @@ describe('Bot first five', function () {
             return this.hands.bot1;
         };
 
+        // the dice round 1 takes: the first five played, its books used once, and the
+        // phoenixborn's ability
+        this.roundOneDice = (hand, phoenixborn) => {
+            const total = (cost) => Object.values(cost || {}).reduce((sum, n) => sum + n, 0);
+            const cards = this.runner.cardsByStub;
+            return hand.reduce(
+                (sum, id) =>
+                    sum +
+                    total(cards[id].magicCost) +
+                    (this.type(id) === 'Ready Spell' ? total(cards[id].effectMagicCost) : 0),
+                total(cards[phoenixborn].effectMagicCost)
+            );
+        };
+
         this.type = (stub) => this.runner.cardsByStub[stub].type;
     });
 
@@ -78,6 +131,49 @@ describe('Bot first five', function () {
         expect(hand.length).toBe(5);
         expect(hand.filter((id) => Books.includes(id)).length).toBe(3);
         expect(hand.filter((id) => this.type(id) === 'Ally').length).toBe(2);
+    });
+
+    it('chooses the cards that use all ten of its dice in round 1', function () {
+        const hand = this.firstFive(HopeDeck, 'default');
+
+        expect(hand).toContain('master-vampire');
+        expect(this.roundOneDice(hand, 'hope-everthorn')).toBe(10);
+        expect(hand.filter((id) => this.type(id) === 'Ready Spell').length).toBe(3);
+        expect(hand.filter((id) => this.type(id) === 'Ally').length).toBe(2);
+
+        const cheapest = this.firstFive(HopeDeck, 'ffCheapest');
+        expect(cheapest).not.toContain('master-vampire');
+        expect(this.roundOneDice(cheapest, 'hope-everthorn')).toBeLessThan(10);
+    });
+
+    it('counts the dice of the marked cards when it chooses the rest', function () {
+        // Scrawler and Cinder Spirit books, Fire Archer and Hope's ability: 5 dice
+        const marked = ['summon-scrawler', 'summon-cinder-spirit', 'fire-archer'];
+        const deck = Object.assign({}, HopeDeck, {
+            cards: HopeDeck.cards.map((c) => Object.assign({}, c, { ff: marked.includes(c.id) }))
+        });
+        const hand = this.firstFive(deck, 'default');
+
+        expect(hand).toEqual(jasmine.arrayContaining(marked));
+        expect(hand).toContain('master-vampire');
+        expect(this.roundOneDice(hand, 'hope-everthorn')).toBe(10);
+    });
+
+    it('does not choose more than its dice of one magic pay for', function () {
+        // Master Vampire, Vampire Bat Swarm and Fire Archer need 3 ceremonial dice, and the
+        // deck has 2
+        const deck = Object.assign({}, HopeDeck, {
+            dicepool: [
+                { magic: 'time', count: 4 },
+                { magic: 'sympathy', count: 4 },
+                { magic: 'ceremonial', count: 2 }
+            ]
+        });
+        const hand = this.firstFive(deck, 'default');
+
+        const ceremonial = ['master-vampire', 'summon-vampire-bat-swarm', 'fire-archer'];
+        expect(hand.filter((id) => ceremonial.includes(id)).length).toBeLessThan(3);
+        expect(this.roundOneDice(hand, 'hope-everthorn')).toBe(10);
     });
 
     it("keeps the deck's marked first five", function () {

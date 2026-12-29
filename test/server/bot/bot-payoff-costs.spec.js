@@ -113,6 +113,8 @@ describe('Bot payoff costs', function () {
 
         it('is worth playing with no target for the wounds', function () {
             expect(this.emberHeart.attack).toBe(0);
+            // no unit that could attack while Ember Heart, freed to attack, is exhausted
+            this.stormwindSniper.exhaust();
             expect(this.scoreOf(this.shatteringFist)).toBeGreaterThan(0);
         });
 

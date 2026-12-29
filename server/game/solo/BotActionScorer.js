@@ -777,7 +777,7 @@ class BotActionScorer {
                 model.me.units.push(newUnit(conjuration, this.harm()));
                 if (this.summonUses()) {
                     // as an ally's abilities count when it is played
-                    result.extra += this.allyAbilityValue(conjuration);
+                    this.applyConjurationAbilities(conjuration, model, result);
                 }
             }
 
@@ -919,12 +919,26 @@ class BotActionScorer {
         return !!(this.player.profile && this.player.profile.entersPlayAbilities);
     }
 
+    summonedAbilities() {
+        return !!(this.player.profile && this.player.profile.summonedAbilities);
+    }
+
+    // what a summoned conjuration's abilities add, as an ally's do when it is played
+    applyConjurationAbilities(conjuration, model, result) {
+        if (this.summonedAbilities()) {
+            this.applyEntersPlay(conjuration, model, result);
+        } else {
+            result.extra += this.allyAbilityValue(conjuration);
+        }
+    }
+
     /**
      * With entersPlayAbilities: an ally's abilities that trigger as it comes into play (Old
      * Salt's and Anchornaut's Throw 1) are read as any ability is, on a copy of the board with
      * the ally in play, so a Throw with nothing worth hitting adds nothing, and Old Salt's
      * damage to itself counts. One the model cannot read counts as an ability always has
      * (AllyAbilityValue). Its abilities in play and its keywords count as allyAbilityValue counts them.
+     * With summonedAbilities the same goes for a conjuration as it is summoned.
      */
     applyEntersPlay(card, model, result) {
         const entersPlay = entersPlayAbilities(card);
@@ -942,7 +956,9 @@ class BotActionScorer {
             const read = { known: false, unknown: false, extra: 0, gaps: [], flats: [] };
             read.fixedTargets = true;
             try {
-                this.applyAbility(ability, trial, read, ability.createContext(this.player));
+                this.withUnitCounted(card, () =>
+                    this.applyAbility(ability, trial, read, ability.createContext(this.player))
+                );
             } catch (error) {
                 read.unknown = true;
             }
@@ -956,6 +972,24 @@ class BotActionScorer {
             } else {
                 result.extra += AllyAbilityValue;
                 result.flats.push('enters play ability (flat)');
+            }
+        }
+    }
+
+    // runs read with the player's countUnits counting the unit coming into play, which is only on
+    // the model's board so far: Scrawler's Tag 1 counts the Scrawlers in play, itself included
+    withUnitCounted(card, read) {
+        const player = this.player;
+        const own = Object.getOwnPropertyDescriptor(player, 'countUnits');
+        const countUnits = player.countUnits;
+        player.countUnits = (stub) => countUnits.call(player, stub) + (stub === card.id ? 1 : 0);
+        try {
+            return read();
+        } finally {
+            if (own) {
+                Object.defineProperty(player, 'countUnits', own);
+            } else {
+                delete player.countUnits;
             }
         }
     }
@@ -1019,7 +1053,7 @@ class BotActionScorer {
         side.units.push(newUnit(conjuration, this.harm()));
         if (!onOpponent && this.summonUses()) {
             // as an ally's abilities count when it is played
-            result.extra += this.allyAbilityValue(conjuration);
+            this.applyConjurationAbilities(conjuration, model, result);
         }
     }
 

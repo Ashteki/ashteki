@@ -37,10 +37,11 @@ describe('Bot attacks with plannedAttack', function () {
             const planner = player.botController.turnPolicy.attackPlanner(player.profile);
             const attack = planner.unitAttacks([this.lightSwordsman])[0];
 
-            // Adaptodon's value (attack 1 + life 2), the attacker unharmed; counted as a trade,
-            // before Quick Strike was read, it scored 1.26
+            // Adaptodon's value (attack 1 + life 2), the attacker unharmed, less a quarter of
+            // the attacker's (2 + 1) for its exhaustion; counted as a trade, before Quick Strike
+            // was read, it scored 1.26 without the exhaustion
             expect(attack.target).toBe(this.adaptodon);
-            expect(attack.score).toBe(3);
+            expect(attack.score).toBeCloseTo(3 - 3 / 4);
         });
     });
 
@@ -507,6 +508,65 @@ describe('BotAttackPlanner with attackerExhaustion', function () {
             expect(
                 this.planner(true).scoreUnitAttack(this.hammerKnight, this.silverSnake)
             ).toBeCloseTo(this.hammerKnight.attack - unitValue(this.hammerKnight) / 4);
+        });
+    });
+});
+
+// Schmendrix's game of 27 December 2026: the bot swung all four of its units at a phoenixborn it
+// could not kill, against two ready units and nine dice, with a Frostback Bear to summon
+describe('Bot with a wide attack that is not lethal', function () {
+    const setup = (botProfile) =>
+        function () {
+            this.setupTest({
+                mode: 'bot',
+                allowSetup: true,
+                player1: {
+                    phoenixborn: 'tash-cantasita',
+                    inPlay: ['cloudburst-gryphon', 'jungle-forager', 'light-swordsman'],
+                    hand: ['crystal-armor', 'pride'],
+                    dicepool: ['natural', 'natural', 'time', 'time', 'divine', 'divine'],
+                    spellboard: []
+                },
+                player2: {
+                    dummy: true,
+                    bot: true,
+                    botProfile,
+                    phoenixborn: 'fiona-mercywind',
+                    inPlay: ['essence-druid', 'mind-fog-owl', 'salamander-monk', 'essence-druid'],
+                    spellboard: ['summon-frostback-bear'],
+                    hand: [],
+                    // enough for the summon after a natural dice power
+                    dicepool: ['natural', 'natural', 'natural', 'charm', 'charm', 'sympathy'],
+                    archives: ['frostback-bear', 'salamander-monk-spirit']
+                }
+            });
+            // the alterations the Forager had in the game
+            this.player1.attachUpgrade(this.crystalArmor, this.jungleForager);
+            this.player1.attachUpgrade(this.pride, this.jungleForager);
+            this.tashCantasita.tokens.damage = 5;
+            this.fionaMercywind.tokens.damage = 7;
+            this.lightSwordsman.exhaust();
+            // the player had just attacked, so ending the turn is not a pass
+            this.player1.player.actions.main = false;
+        };
+
+    describe('with exhaustionFree', function () {
+        beforeEach(setup('exhaustionFree'));
+
+        it('attacks with everything', function () {
+            this.player1.endTurn();
+            expect(this.game.attackState.battles.length).toBe(4);
+        });
+    });
+
+    describe('with default', function () {
+        beforeEach(setup('default'));
+
+        it('builds its board and keeps its units ready', function () {
+            this.player1.endTurn();
+            expect(this.game.attackState).toBeFalsy();
+            expect(this.summonFrostbackBear.exhausted).toBe(true);
+            expect(this.player2.player.unitsInPlay.every((u) => !u.exhausted)).toBe(true);
         });
     });
 });
