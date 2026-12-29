@@ -47,18 +47,18 @@ describe('Bot attacks with plannedAttack', function () {
 
     describe('when its only blocker is all that stops a lethal attack', function () {
         // as in Durah's game 2: the bot has 3 life left, and its Iron Worker is the one unit
-        // that can block the Hammer Knight; the exhausted Anchornaut is a free kill
+        // that can block the Hammer Knight; the exhausted Mist Spirit is a free kill
         const lowLife = function () {
             this.sariaGuideman.tokens.damage = this.sariaGuideman.life - 3;
-            if (this.anchornaut) {
-                this.anchornaut.exhaust();
+            if (this.mistSpirit) {
+                this.mistSpirit.exhaust();
             }
 
             this.aradelSummergaard.usedGuardThisRound = true;
         };
 
         describe('with the default profile', function () {
-            beforeEach(setup(['hammer-knight', 'anchornaut'], ['iron-worker']));
+            beforeEach(setup(['hammer-knight', 'mist-spirit'], ['iron-worker']));
 
             it('does not attack, and keeps its blocker ready', function () {
                 lowLife.call(this);
@@ -69,12 +69,12 @@ describe('Bot attacks with plannedAttack', function () {
         });
 
         describe('with lethalOpen', function () {
-            beforeEach(setup(['hammer-knight', 'anchornaut'], ['iron-worker'], 'lethalOpen'));
+            beforeEach(setup(['hammer-knight', 'mist-spirit'], ['iron-worker'], 'lethalOpen'));
 
             it('takes the free kill', function () {
                 lowLife.call(this);
                 this.player1.endTurn();
-                expect(this.anchornaut.location).toBe('discard');
+                expect(this.mistSpirit.location).toBe('archives');
                 expect(this.ironWorker.exhausted).toBe(true);
             });
         });
@@ -204,8 +204,12 @@ describe('Bot attacks with plannedAttack', function () {
         // Mist Spirit and Frost Frog are both 1/1, and Frost Frog has an ability. Either
         // would chump block the 4-attack Gorrenrock Brawler, so attacking the phoenixborn only
         // kills a blocker. Aradel has guarded this round, so cannot guard the unit attacked
-        describe('with the default profile', function () {
-            beforeEach(setup(['mist-spirit', 'frost-frog'], ['gorrenrock-brawler']));
+        // (exhaustionFree, as neither is worth exhausting the Brawler for while the other could
+        // attack)
+        describe('without unitAbilityValue', function () {
+            beforeEach(
+                setup(['mist-spirit', 'frost-frog'], ['gorrenrock-brawler'], 'exhaustionFree')
+            );
 
             it('sees no difference and attacks the first', function () {
                 this.aradelSummergaard.usedGuardThisRound = true;
@@ -546,14 +550,13 @@ describe('Bot with a wide attack that is not lethal', function () {
             this.tashCantasita.tokens.damage = 5;
             this.fionaMercywind.tokens.damage = 7;
             this.lightSwordsman.exhaust();
-            // the player had just attacked, so ending the turn is not a pass
-            this.player1.player.actions.main = false;
         };
 
     describe('with exhaustionFree', function () {
         beforeEach(setup('exhaustionFree'));
 
         it('attacks with everything', function () {
+            this.player1.player.actions.main = false;
             this.player1.endTurn();
             expect(this.game.attackState.battles.length).toBe(4);
         });
@@ -562,11 +565,23 @@ describe('Bot with a wide attack that is not lethal', function () {
     describe('with default', function () {
         beforeEach(setup('default'));
 
-        it('builds its board and keeps its units ready', function () {
-            this.player1.endTurn();
+        const expectBoardKept = function () {
             expect(this.game.attackState).toBeFalsy();
             expect(this.summonFrostbackBear.exhausted).toBe(true);
             expect(this.player2.player.unitsInPlay.every((u) => !u.exhausted)).toBe(true);
+        };
+
+        it('builds its board and keeps its units ready', function () {
+            // the player had just attacked, so ending the turn is not a pass
+            this.player1.player.actions.main = false;
+            this.player1.endTurn();
+            expectBoardKept.call(this);
+        });
+
+        it('does the same after the player passes, who would have another turn', function () {
+            // passes, with its main action unused
+            this.player1.endTurn();
+            expectBoardKept.call(this);
         });
     });
 });
@@ -604,9 +619,9 @@ describe("BotAttackPlanner with attackerExhaustion 'blocks'", function () {
         expect(this.spent()).toBeCloseTo(unitValue(this.hammerKnight) / 4);
     });
 
-    it('does not count it once the opponent has passed its main action', function () {
+    it('counts it when the opponent has passed, as the attack gives it another turn', function () {
         this.player1.player.passedMain = true;
-        expect(this.spent()).toBe(0);
+        expect(this.spent()).toBeCloseTo(unitValue(this.hammerKnight) / 4);
     });
 
     it('does not count it when the opponent has no unit that could attack', function () {

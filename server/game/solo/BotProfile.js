@@ -433,8 +433,8 @@ const Experiments = {
     // target, so attacks and actions are on one scale
     attackerExhaustion: { attackerExhaustion: true },
     // what attacking costs the bot's surviving units left out, as before default counted it
-    // (default counts the exhaustion only while it costs something this round: an attacker's
-    // while the opponent can still attack, a target's while it has not passed its main action)
+    // (default counts an attacker's exhaustion only while the opponent has a ready unit that
+    // could attack, whether or not it has passed: an attack gives it another turn)
     exhaustionFree: { attackerExhaustion: false },
     // area effects scored as before areaEffects: a flat 1, whatever they would hit
     areaFlat: { areaEffects: false },

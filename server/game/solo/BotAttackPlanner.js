@@ -31,10 +31,10 @@ class BotAttackPlanner {
      *   bot's own units that survive it, as the board evaluation would: the damage a blocker or
      *   the unit attacked deals back, and the share of the rest of its value an exhausted unit
      *   gives up; and in a unit attack, the same cost to a target that survives. With 'blocks',
-     *   the exhaustion counts only while the side that loses the unit's use can still act on
-     *   it this round: an attacker's while the opponent can still attack (so it could have
-     *   blocked), a target's while the opponent has not passed its main action (so it could
-     *   have attacked with it). The damage always counts
+     *   an attacker's exhaustion counts only while the opponent has a ready unit that could
+     *   attack (so it could have blocked), and a target's while the opponent has not passed its
+     *   main action: after a pass the bot can end the round by passing too, so exhausting a
+     *   unit then gains nothing. The damage always counts
      * @param {boolean} [weights.lethalGuard] - rule out an attack that leaves the bot's
      *   phoenixborn open to a lethal attack on the opponent's next turn (exposesLethal), unless
      *   the attack itself wins the game
@@ -358,16 +358,14 @@ class BotAttackPlanner {
     }
 
     /**
-     * Whether the opponent can still attack this round: it has not passed its main action and
-     * has a ready unit that could attack. Its units are the ones an exhausted attacker would
-     * have blocked.
+     * Whether the opponent can still attack this round: it has a ready unit that could attack,
+     * which an exhausted attacker would have blocked. Having passed its main action does not stop
+     * it: the round ends only when both players pass in a row, so after the bot attacks the
+     * opponent has another turn.
      */
     opponentCanAttack() {
-        return (
-            !this.opponent.passedMain &&
-            this.opponent.unitsInPlay.some(
-                (u) => !u.exhausted && (u.attack > 0 || this.groupTactics(u) > 0)
-            )
+        return this.opponent.unitsInPlay.some(
+            (u) => !u.exhausted && (u.attack > 0 || this.groupTactics(u) > 0)
         );
     }
 
