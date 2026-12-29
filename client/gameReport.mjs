@@ -103,6 +103,100 @@ export function messageText(message) {
     return message.argType === 'actions' ? '' : message.name || '';
 }
 
+// The cards named in a game message, each with its id and index as in the game state
+function cardsIn(message) {
+    if (Array.isArray(message)) {
+        return message.flatMap(cardsIn);
+    }
+
+    if (!message || typeof message !== 'object') {
+        return [];
+    }
+
+    return message.argType === 'card' ? [message] : cardsIn(message.message);
+}
+
+// tells a card in a message from others of its name; its index changes when it leaves play
+const cardKey = ({ id, index }) => `${id}#${index}`;
+
+// the cards that can take damage in the fights of an attack: each attacker, and whoever guards
+// or blocks it or else its target
+function fightersIn(attack, players) {
+    const keys = new Map(
+        players
+            .flatMap((p) => [p.phoenixborn, ...(p.cardPiles?.cardsInPlay || [])])
+            .map((card) => [card.uuid, cardKey(card)])
+    );
+    return new Set(
+        (attack?.battles || []).flatMap(({ attacker, guard, target }) => [
+            keys.get(attacker),
+            keys.get(guard || target)
+        ])
+    );
+}
+
+/**
+ * Reads the damage in the log during an attack, to tell what the fights did from what spells and
+ * abilities did meanwhile. A fight's damage has no source in the log, while a card's effect is
+ * announced first ("ann uses Bear to deal 1 damage to Knight").
+ */
+class FightLog {
+    constructor() {
+        this.end();
+    }
+
+    // the attack is over
+    end() {
+        this.lastHits = new Map(); // whether each card's last damage was from a fight, by key
+        this.nextFight();
+    }
+
+    nextFight() {
+        this.fought = new Set(); // a fight damages each card in it once
+        this.announced = null;
+    }
+
+    /**
+     * @param {Object[]} messages - the step's new messages
+     * @param {Set<string>} fighters - the cards in the fights, empty before they begin
+     * @returns {Object} the damage from fights and from effects, by card key
+     */
+    read(messages, fighters) {
+        const damage = { fights: {}, effects: {} };
+        for (const { message } of messages) {
+            const text = messageText(message);
+            if (text.startsWith('> Resolving attack')) {
+                this.nextFight();
+            } else if (/\bdeal\w*\b.*\bdamage\b/.test(text) && message[0]?.argType !== 'player') {
+                // the targets come after the card with the effect, if they are named
+                this.announced = { targets: cardsIn(message).slice(1).map(cardKey), hit: [] };
+            }
+
+            const amount = Number(text.match(/ receives (\d+) damage$/)?.[1]);
+            const [card] = cardsIn(message);
+            if (!amount || !card) {
+                continue;
+            }
+
+            const key = cardKey(card);
+            const { targets, hit } = this.announced || {};
+            const isEffect =
+                targets && !hit.includes(key) && (!targets.length || targets.includes(key));
+            const isFight = !isEffect && fighters.has(key) && !this.fought.has(key);
+            if (isFight) {
+                this.fought.add(key);
+            } else {
+                hit?.push(key);
+            }
+            const from = isFight ? damage.fights : damage.effects;
+            from[key] = (from[key] || 0) + amount;
+            this.lastHits.set(key, isFight);
+        }
+
+        return damage;
+    }
+}
+
 const lifeOf = ({ phoenixborn: pb }) =>
     Math.max(0, (pb.life || 0) - (pb.damage || 0) - (pb.drowningLevel || 0));
 
@@ -117,6 +211,7 @@ function unitsOf(player, values) {
             0
         );
         units.set(unit.uuid, {
+            key: cardKey(unit),
             name: unit.name,
             value: unit.controlled && burdens.includes(unit.id) ? -value : value,
             alterations
@@ -192,6 +287,8 @@ export function gameReport(replay, cards) {
     let phoenixborn;
     let startLife;
     let before; // the players at the step before
+    let fighting = false; // defenders are declared, so the fights have begun
+    const fightLog = new FightLog();
     let current; // the turn being played
     let round = 0;
     let seenMessages = 0;
@@ -250,25 +347,29 @@ export function gameReport(replay, cards) {
         return fatigue;
     };
 
-    const readPlayers = (state, tag, turn, fatigue) => {
+    const readPlayers = (state, tag, turn, fatigue, messages) => {
         const players = names.map((name) => state.players[name]);
+        // as they were before the step, which may have removed some
+        const hits = fightLog.read(messages, fighting ? before.fighters : new Set());
         const units = players.map((player) => unitsOf(player, values));
         const now = {
             life: players.map(lifeOf),
             dice: players.map((p) => (p.dice || []).filter((die) => !die.exhausted).length),
             board: units.map(boardValue),
             units,
-            attacking: !!state.attack
+            fighters: fightersIn(state.attack, players)
         };
 
         if (before) {
-            const byAttack = before.attacking || now.attacking;
             names.forEach((name, i) => {
                 const lost = before.life[i] - now.life[i];
                 if (lost > 0) {
                     turn.damage[1 - i] += lost;
                     totals[1 - i].damage += lost;
-                    totals[1 - i].attackDamage += byAttack ? lost : 0;
+                    const key = cardKey(players[i].phoenixborn);
+                    const fought = hits.fights[key] || 0;
+                    totals[1 - i].attackDamage +=
+                        fought && !hits.effects[key] ? lost : Math.min(lost, fought);
                     totals[i].fatigue += Math.min(lost, fatigue[phoenixborn[i]] || 0);
                 } else if (lost < 0) {
                     turn.healing[i] -= lost;
@@ -285,7 +386,9 @@ export function gameReport(replay, cards) {
                 for (const [uuid, unit] of before.units[i]) {
                     if (!units[0].has(uuid) && !units[1].has(uuid)) {
                         const value = Math.max(0, unit.value + unit.alterations);
-                        totals[i][byAttack ? 'lostToAttacks' : 'lostToEffects'] += value;
+                        totals[i][
+                            fightLog.lastHits.get(unit.key) ? 'lostToAttacks' : 'lostToEffects'
+                        ] += value;
                     }
                 }
             });
@@ -299,6 +402,17 @@ export function gameReport(replay, cards) {
             turn.attacks.push({ player: attacker, units: attackers });
             totals[attacker].attacks++;
             totals[attacker].attackers += attackers.length;
+        }
+
+        if (tag === 'defenders-declared') {
+            fighting = true;
+        }
+        if (tag === 'battle-resolved') {
+            fightLog.nextFight();
+        }
+        if (!state.attack) {
+            fighting = false;
+            fightLog.end();
         }
 
         turn.life = now.life;
@@ -337,6 +451,7 @@ export function gameReport(replay, cards) {
         }
 
         const previous = current;
+        const messages = (state.messages || []).slice(seenMessages);
         const fatigue = readMessages(state.messages || []);
         if (!current) {
             return;
@@ -349,7 +464,7 @@ export function gameReport(replay, cards) {
                 totals[i].carried += boardValue(unitsOf(state.players[name], values));
             });
         }
-        readPlayers(state, tag, turn, fatigue);
+        readPlayers(state, tag, turn, fatigue, messages);
         last = state;
     });
 

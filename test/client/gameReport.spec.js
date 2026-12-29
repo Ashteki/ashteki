@@ -19,13 +19,28 @@ describe('gameReport', function () {
         bear: { stub: 'bear', type: 'Conjuration' }
     };
 
-    const unit = (id, uuid, more = {}) => ({ id, uuid, name: id, upgrades: [], ...more });
+    const unit = (id, uuid, more = {}) => ({
+        id,
+        uuid,
+        index: uuid,
+        name: id,
+        upgrades: [],
+        ...more
+    });
 
     // a player with 10 dice, of which some are ready
     const player = (name, { damage = 0, dice = 10, units = [], active = false } = {}) => ({
         name,
         activePlayer: active,
-        phoenixborn: { name: `${name} PB`, life: 15, damage, drowningLevel: 0 },
+        phoenixborn: {
+            id: `${name}-pb`,
+            uuid: `${name}-pb`,
+            index: 0,
+            name: `${name} PB`,
+            life: 15,
+            damage,
+            drowningLevel: 0
+        },
         dice: Array.from({ length: 10 }, (_, i) => ({ exhausted: i >= dice })),
         cardPiles: { cardsInPlay: units },
         totalDiceSpend: 10 - dice,
@@ -37,6 +52,20 @@ describe('gameReport', function () {
     const round = (n) => alert('startofround', `Round ${n}`);
     const turn = (n, name) => alert('startofturn', `Turn ${n} - ${name}`);
     const line = (text) => ({ message: [text] });
+    const cardArg = ({ id, index, name = id }) => ({ id, index, name, argType: 'card' });
+    const pb = (name) => ({ id: `${name}-pb`, index: 0, name: `${name} PB` });
+    const receives = (card, amount) => ({
+        message: [cardArg(card), ' receives ', amount, ' damage']
+    });
+    const deals = (name, card, amount, ...targets) => ({
+        message: [
+            { name, argType: 'nonAvatarPlayer' },
+            ' uses ',
+            cardArg(card),
+            ' to ',
+            { message: [`deal ${amount} damage to `, { message: targets.map(cardArg) }] }
+        ]
+    });
 
     // Builds a replay of full states; each step's messages are added to those before
     const replayOf = (steps) => {
@@ -59,6 +88,12 @@ describe('gameReport', function () {
 
     const bear = unit('bear', 'b1');
     const knight = unit('knight', 'k1');
+    // of an attack by knights on ann's Phoenixborn, where her bear blocks one
+    // (the other, k2, isn't in bob's units, so it has no name)
+    const battles = [
+        { attacker: 'k1', target: 'ann-pb' },
+        { attacker: 'k2', target: 'ann-pb', guard: 'b1' }
+    ];
     const steps = [
         { tag: 'prepare', currentPhase: 'prepare', bob: { active: true }, log: [round(1)] },
         { tag: 'begin-turn', bob: { active: true }, log: [turn(1, 'bob')] },
@@ -86,13 +121,20 @@ describe('gameReport', function () {
             tag: 'attackers-declared',
             ann: { dice: 8, units: [bear], damage: 1 },
             bob: { active: true, dice: 7, units: [knight] },
-            attack: { battles: [{ attacker: 'k1' }] }
+            attack: { battles }
+        },
+        {
+            tag: 'defenders-declared',
+            ann: { dice: 8, units: [bear], damage: 1 },
+            bob: { active: true, dice: 7, units: [knight] },
+            attack: { battles }
         },
         {
             tag: 'battle-resolved',
             ann: { dice: 8, damage: 4 },
             bob: { active: true, dice: 7, units: [knight] },
-            attack: { battles: [{ attacker: 'k1' }] }
+            attack: { battles },
+            log: [receives(pb('ann'), 3), receives(bear, 2)]
         },
         // the round ends: dice are readied, then fatigue
         {
@@ -181,7 +223,9 @@ describe('gameReport', function () {
 
         it('counts the attacks, and the units played, lost and carried over', function () {
             const [bob, ann] = this.report.players;
-            expect(this.report.turns[1].attacks).toEqual([{ player: 0, units: ['knight'] }]);
+            expect(this.report.turns[1].attacks).toEqual([
+                { player: 0, units: ['knight', 'a unit'] }
+            ]);
             expect(bob.attacks).toBe(1);
             expect(bob.played).toBe(3);
             expect(bob.carried).toBe(3);
@@ -197,6 +241,109 @@ describe('gameReport', function () {
                 'ann uses Summon Bear'
             ]);
             expect(this.report.result).toEqual({ winner: 0, round: 2, turn: 1, conceded: true });
+        });
+    });
+
+    describe('of damage during an attack', function () {
+        // bob's knight attacks; each step is ann's and bob's damage and units, and the log
+        const attackReport = (battle, ...after) => {
+            const attack = { battles: [{ attacker: 'k1', target: 'ann-pb', ...battle }] };
+            const both = { ann: { units: [bear] }, bob: { active: true, units: [knight] } };
+            return gameReport(
+                replayOf([
+                    { tag: 'prepare', ...both, log: [round(1)] },
+                    { tag: 'begin-turn', ...both, log: [turn(1, 'bob')] },
+                    ...after.map(([tag, ann, bob, ...log]) => ({
+                        tag,
+                        attack,
+                        ann: { units: [bear], ...ann },
+                        bob: { active: true, units: [knight], ...bob },
+                        log
+                    }))
+                ]),
+                cards
+            ).players;
+        };
+        const spell = { id: 'spell', index: 0 };
+
+        it('does not count effects before the fights, on either side', function () {
+            const [bob, ann] = attackReport(
+                {},
+                [
+                    'ability',
+                    { damage: 1 },
+                    { damage: 2 },
+                    deals('ann', spell, 2, pb('bob')),
+                    receives(pb('bob'), 2),
+                    // the log doesn't always say what a card's effect does
+                    receives(pb('ann'), 1)
+                ],
+                ['defenders-declared', { damage: 1 }, { damage: 2 }],
+                ['battle-resolved', { damage: 4 }, { damage: 2 }, receives(pb('ann'), 3)]
+            );
+            expect(ann.damage).toBe(2);
+            expect(ann.attackDamage).toBe(0);
+            expect(bob.damage).toBe(4);
+            expect(bob.attackDamage).toBe(3);
+        });
+
+        it('tells a fight from an effect in the same step', function () {
+            const [bob, ann] = attackReport(
+                {},
+                ['defenders-declared', {}, {}],
+                [
+                    'battle-resolved',
+                    { damage: 4 },
+                    { damage: 2 },
+                    deals('bob', spell, 1, pb('ann')),
+                    receives(pb('ann'), 1),
+                    receives(pb('ann'), 3),
+                    deals('ann', spell, 2, pb('bob')),
+                    receives(pb('bob'), 2)
+                ]
+            );
+            expect(bob.damage).toBe(4);
+            expect(bob.attackDamage).toBe(3);
+            expect(ann.damage).toBe(2);
+            expect(ann.attackDamage).toBe(0);
+        });
+
+        it('does not count a Phoenixborn whose unit blocks the attack', function () {
+            const [bob] = attackReport(
+                { guard: 'b1' },
+                ['defenders-declared', {}, {}],
+                ['battle-resolved', { damage: 1 }, {}, receives(bear, 1), receives(pb('ann'), 1)]
+            );
+            expect(bob.damage).toBe(1);
+            expect(bob.attackDamage).toBe(0);
+        });
+
+        it('counts a Phoenixborn that guards a unit', function () {
+            const [bob] = attackReport(
+                { target: 'b1', guard: 'ann-pb' },
+                ['defenders-declared', {}, {}],
+                ['battle-resolved', { damage: 3 }, {}, receives(pb('ann'), 3)]
+            );
+            expect(bob.attackDamage).toBe(3);
+        });
+
+        it('counts a unit destroyed by an effect as lost to effects', function () {
+            const [bob, ann] = attackReport(
+                { target: 'b1' },
+                ['defenders-declared', {}, {}],
+                [
+                    'battle-resolved',
+                    { units: [] },
+                    { units: [] },
+                    receives(bear, 3),
+                    deals('ann', spell, 3, knight),
+                    receives(knight, 3)
+                ]
+            );
+            expect(ann.lostToAttacks).toBe(2);
+            expect(ann.lostToEffects).toBe(0);
+            expect(bob.lostToAttacks).toBe(0);
+            expect(bob.lostToEffects).toBe(3);
         });
     });
 
