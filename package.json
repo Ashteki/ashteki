@@ -18,7 +18,7 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/danj3000/ashteki.git"
+        "url": "git+https://github.com/Ashteki/ashteki.git"
     },
     "keywords": [
         "ashes",
@@ -30,9 +30,9 @@
     "author": "Various",
     "license": "MIT",
     "bugs": {
-        "url": "https://github.com/danj3000/ashteki/issues"
+        "url": "https://github.com/Ashteki/ashteki/issues"
     },
-    "homepage": "https://github.com/danj3000/ashteki#readme",
+    "homepage": "https://github.com/Ashteki/ashteki#readme",
     "dependencies": {
         "@azure/storage-blob": "^12.29.1",
         "@babel/core": "^7.15.8",

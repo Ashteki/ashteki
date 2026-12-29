@@ -37,7 +37,7 @@ You only need to do this once.
 2. Clone the repository (or your fork of it) and install the packages:
 
     ```
-    git clone https://github.com/danj3000/ashteki.git
+    git clone https://github.com/Ashteki/ashteki.git
     cd ashteki
     npm install
     ```
