@@ -2,10 +2,11 @@ const logger = require('../../log');
 const { BattlefieldTypes, Magic } = require('../../constants');
 const Die = require('../Die');
 const SequentialForEachAction = require('../GameActions/SequentialForEachAction');
-const { preventsAllDamage, preventsOnce } = require('./BotCombat');
+const { damageMultiplier, preventsAllDamage, preventsOnce } = require('./BotCombat');
 const BotControllerHarm = require('./BotControllerHarm');
 const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
+const BotPairedTargets = require('./BotPairedTargets');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
@@ -50,12 +51,14 @@ const HarmfulEffects = ['abilityRestrictions', 'blank', 'bound', 'exhausted', 'f
 const ModifyEffects = ['modifyAttack', 'modifyLife', 'modifyRecover'];
 // with attachedEffects: more effects an alteration may give its unit, and how much each counts
 // for or against the unit; a unit kept exhausted outweighs a small help on the same card
-// (Hostage: exhausted, and cannot be attacked)
+// (Hostage: exhausted, and cannot be attacked). preventGuard helps its unit, whose attacks
+// cannot be guarded against, and outweighs cannotBeGuarded on the same card (Pride), as the
+// unit's controller chooses its attacks
 const AttachedEffectWeights = {
     exhausted: -3,
     cannotBeGuarded: -1,
     preventBlock: -1,
-    preventGuard: -1
+    preventGuard: 2
 };
 // with attachedEffects: card text that makes an alteration harm its unit
 const HarmfulAlterationText = [/cannot attack/i, /destroy this unit/i];
@@ -156,6 +159,25 @@ class BotChoicePolicy {
             .sort((a, b) => b.score - a.score);
     }
 
+    /**
+     * Scores cards for either target of a pair that shares one effect (BotPairedTargets), by
+     * what the effect does to each; one it leaves out scores 0.
+     */
+    rankPairTarget(target, cards, context) {
+        return cards
+            .map((card) => {
+                const action = BotPairedTargets.actionOn(
+                    target,
+                    this.contextFor(context, target.name, card),
+                    card
+                );
+                return action
+                    ? this.rankTargets([action], [card], context, target.name)[0]
+                    : { card, score: 0 };
+            })
+            .sort((a, b) => b.score - a.score);
+    }
+
     payoffCosts() {
         return !!(this.player.profile && this.player.profile.payoffCosts);
     }
@@ -229,7 +251,8 @@ class BotChoicePolicy {
      * @param {number} damage - the damage each hit deals
      * @param {Object} stats - the unit's life and damage (the card, or the scorer's model of it)
      * @param {number} [hits] - the hits it can take, armor preventing damage from each, and an
-     *   astral die on the card 1 damage once, and none destroyed if it prevents all damage
+     *   astral die on the card 1 damage once, and none destroyed if it prevents all damage;
+     *   what is left is doubled on a unit with Hunter's Mark
      * @param {Object} [card] - the card, when stats are the model's
      */
     destroys(damage, stats, hits = 1, card = stats) {
@@ -238,7 +261,7 @@ class BotChoicePolicy {
         }
 
         const dealt = Math.max(0, damage - (card.armor || 0)) * hits - preventsOnce(card);
-        return dealt >= stats.life - stats.damage;
+        return dealt * damageMultiplier(card) >= stats.life - stats.damage;
     }
 
     statSwaps() {

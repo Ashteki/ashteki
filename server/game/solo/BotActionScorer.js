@@ -15,10 +15,11 @@ const { BoardModel, evaluate, diceCost, modelUnitValue, Weights } = require('./B
 const BotControllerHarm = require('./BotControllerHarm');
 const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
+const BotPairedTargets = require('./BotPairedTargets');
 const BotReroll = require('./BotReroll');
 const Dice = require('../dice');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
-const { abilityCount, preventsAllDamage } = require('./BotCombat');
+const { abilityCount, damageMultiplier, preventsAllDamage } = require('./BotCombat');
 
 // What an action the bot could take is worth: the change it should make to the board
 // evaluation (BotEvaluation), costs included. The scorer predicts the action's effect from the
@@ -1228,6 +1229,16 @@ class BotActionScorer {
             }
         }
 
+        if (BotPairedTargets.isSecond(target)) {
+            // counted with the first of the pair
+            return;
+        }
+
+        if (BotPairedTargets.secondOf(target)) {
+            this.applyPair(target, context, model, result);
+            return;
+        }
+
         // a target with no card selector chooses a player, a die or an option
         if (gameActions.length === 0 || target.properties.dependsOn || !target.selector) {
             unread(result, targetGap(target, gameActions));
@@ -1301,6 +1312,40 @@ class BotActionScorer {
             } else {
                 this.applyCardAction(gameAction, best.card, targetContext, model, result);
             }
+        }
+    }
+
+    /**
+     * Two targets that share one effect (BotPairedTargets, Fork Lightning): the effect on the
+     * card the policy would choose for each. It needs both, so with one worth choosing it does
+     * nothing.
+     */
+    applyPair(first, context, model, result) {
+        result.known = true;
+        const hits = [];
+        let chosen = context;
+        for (const target of [first, BotPairedTargets.secondOf(first)]) {
+            const best = this.policy.rankPairTarget(
+                target,
+                target.selector.getAllLegalTargets(chosen),
+                chosen
+            )[0];
+            if (!best || best.score <= 0) {
+                result.skipped = true;
+                return;
+            }
+
+            hits.push({ target, card: best.card });
+            chosen = this.policy.contextFor(chosen, target.name, best.card);
+        }
+
+        for (const { target, card } of hits) {
+            if (result.targets) {
+                result.targets.push(card);
+            }
+
+            const gameAction = BotPairedTargets.actionOn(target, chosen, card);
+            this.applyCardAction(gameAction, card, chosen, model, result);
         }
     }
 
@@ -1414,7 +1459,12 @@ class BotActionScorer {
                 name === 'damage' && found.unit && found.unit.card
                     ? preventsAllDamage(found.unit.card)
                     : false;
-            const dealt = prevented ? 0 : Math.max(0, amount - armor);
+            // wounds placed as tokens are not multiplied by Hunter's Mark, damage is
+            const multiplier =
+                name === 'damage' && found.unit && found.unit.card
+                    ? damageMultiplier(found.unit.card)
+                    : 1;
+            const dealt = prevented ? 0 : Math.max(0, amount - armor) * multiplier;
             if (found.unit && result.overkill) {
                 const lifeLeft = found.unit.life - found.unit.damage;
                 if (lifeLeft > 0 && dealt > lifeLeft) {

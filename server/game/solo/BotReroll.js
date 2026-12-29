@@ -1,5 +1,5 @@
 const { Level } = require('../../constants');
-const { preventsAllDamage } = require('./BotCombat');
+const { damageMultiplier, preventsAllDamage } = require('./BotCombat');
 const { modelUnitValue } = require('./BotEvaluation');
 
 // Re-rolling the opponent's dice (Victoria Glassfire's Surprise!, with the opponentRerolls
@@ -57,7 +57,9 @@ function damageWorth(damage, model) {
                 (!unit.card.anyEffect('cannotBeSpellTarget') && !preventsAllDamage(unit.card))
         )
         .map((unit) => {
-            const dealt = Math.max(0, damage - (unit.armor || 0));
+            const dealt =
+                Math.max(0, damage - (unit.armor || 0)) *
+                (unit.card ? damageMultiplier(unit.card) : 1);
             return modelUnitValue(unit) - modelUnitValue({ ...unit, damage: unit.damage + dealt });
         });
     return Math.max(damage, ...losses);

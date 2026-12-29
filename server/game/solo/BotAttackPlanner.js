@@ -163,7 +163,7 @@ class BotAttackPlanner {
                 mode === 'survives' ||
                 target.exhausted ||
                 damageDealt(target, attacker) === 0 ||
-                this.pbGuards(attacker, outcome)
+                this.pbGuards(attacker, target, outcome)
             );
         });
         return this.guardLethal(free).sort((a, b) => b.score - a.score)[0] || null;
@@ -390,7 +390,7 @@ class BotAttackPlanner {
     // the target, if a unit attack is expected to destroy it: not when the phoenixborn guards
     unitAttackKills(attacker, target) {
         const outcome = fight(attacker, target, !target.exhausted);
-        return outcome.defenderDies && !this.pbGuards(attacker, outcome) ? [target] : [];
+        return outcome.defenderDies && !this.pbGuards(attacker, target, outcome) ? [target] : [];
     }
 
     /**
@@ -399,7 +399,7 @@ class BotAttackPlanner {
      */
     scoreUnitAttack(attacker, target) {
         const outcome = fight(attacker, target, !target.exhausted);
-        if (this.pbGuards(attacker, outcome)) {
+        if (this.pbGuards(attacker, target, outcome)) {
             // a phoenixborn deals no damage back
             return this.pbDamageValue(attacker.attack) - this.attackerCost(attacker, null);
         }
@@ -429,13 +429,15 @@ class BotAttackPlanner {
 
     /**
      * Whether the opponent's phoenixborn is expected to guard the unit attacked: as it does for
-     * a unit that would die without killing the attacker, if it can guard and survive.
+     * a unit that would die without killing the attacker, if it can guard and survive. A unit
+     * that cannot be guarded (Hunter's Mark, Pride) is not.
      */
-    pbGuards(attacker, outcome) {
+    pbGuards(attacker, target, outcome) {
         const pb = this.opponent.phoenixborn;
         return (
             outcome.defenderDies &&
             !outcome.attackerDies &&
+            !target.anyEffect('cannotBeGuarded') &&
             pb.canGuard(attacker) &&
             remainingLife(pb) > attacker.attack
         );

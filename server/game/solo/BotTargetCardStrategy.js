@@ -1,6 +1,7 @@
 const _ = require('underscore');
 
 const BotChoicePolicy = require('./BotChoicePolicy');
+const BotPairedTargets = require('./BotPairedTargets');
 
 /**
  * Chooses the cards a bot's ability targets (AbilityTargetCard asks it instead of prompting).
@@ -17,13 +18,18 @@ class BotTargetCardStrategy {
         }
 
         const selector = abilityTarget.selector;
-        const ranked = this.policy.rankTargets(
-            [].concat(abilityTarget.properties.gameAction || []),
-            // shuffled, so cards that score the same are chosen at random
-            _.shuffle(selector.getAllLegalTargets(context)),
-            context,
-            abilityTarget.name
-        );
+        // shuffled, so cards that score the same are chosen at random
+        const legal = _.shuffle(selector.getAllLegalTargets(context));
+        const paired =
+            BotPairedTargets.isSecond(abilityTarget) || BotPairedTargets.secondOf(abilityTarget);
+        const ranked = paired
+            ? this.policy.rankPairTarget(abilityTarget, legal, context)
+            : this.policy.rankTargets(
+                  [].concat(abilityTarget.properties.gameAction || []),
+                  legal,
+                  context,
+                  abilityTarget.name
+              );
 
         // the best cards, while they are worth choosing or the target needs more
         const chosen = [];

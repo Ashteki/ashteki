@@ -103,13 +103,29 @@ function attacksFirst(card) {
 }
 
 // a unit's armor prevents that much of each blow, and an astral die on it the first point of
-// the first blow (one fight is one blow); a unit that prevents all damage takes none
+// the first blow (one fight is one blow); a unit that prevents all damage takes none. What is left
+// is multiplied for a unit that takes more (Hunter's Mark)
 function damageDealt(source, card) {
     if (preventsAllDamage(card)) {
         return 0;
     }
 
-    return Math.max(0, source.attack - (card.armor || 0) - preventsOnce(card));
+    return (
+        Math.max(0, source.attack - (card.armor || 0) - preventsOnce(card)) * damageMultiplier(card)
+    );
+}
+
+/**
+ * How many wounds each damage the card receives places on it: 2 with Hunter's Mark on it, as
+ * DealDamageAction works it out. Wounds placed as tokens are not multiplied. A plain object
+ * standing for a unit can say so with damageMultiplier.
+ */
+function damageMultiplier(card) {
+    if (Array.isArray(card.effects) && typeof card.sumEffects === 'function') {
+        return card.sumEffects('multiplyDamage') || 1;
+    }
+
+    return card.damageMultiplier || 1;
 }
 
 /**
@@ -160,6 +176,7 @@ module.exports = {
     fight,
     blockScore,
     damageDealt,
+    damageMultiplier,
     preventsAllDamage,
     preventsOnce
 };
