@@ -159,6 +159,7 @@ Results are the experiment's wins against the default of the time (Adventuring P
 | 2026-12-23 | turnEffects (nosuchmethod: Full Moon after the main action; paired with an attack)                                   | not benchmarked; `turnEffectsFlat`                               |
 | 2026-12-24 | payoffCosts (nosuchmethod: Shattering Fist discarded Ice Buff with nothing to wound)                                 | not benchmarked; `payoffIgnored`                                 |
 | 2026-12-24 | opponentRerolls and tokenSpells (nosuchmethod: Keepsake never got a token)                                           | not benchmarked; `rerollsFlat`, `tokensIgnored`                  |
+| 2026-12-29 | leavingUnits (nosuchmethod: attacks on exhausted Shade Prowlers)                                                     | not measured: no such units in the short test; `leavingFull`     |
 
 ### Not in default
 

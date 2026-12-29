@@ -172,6 +172,11 @@ const Profiles = {
         // discarded. Against off: 50% over 300 short-test games, 49% over 1200 close Adventuring
         // Party games, 50% over 200 close Ascendancy games; on by the user's choice
         fleetingAlterations: true,
+        // an exhausted unit that leaves play at the end of the round (Shade Prowler's Fade, a
+        // unit with Fade Away on it) is worth nothing, so no attack, damage or removal is spent
+        // on it (BotLeavingUnits). nosuchmethod's report (December 2026): attacks wasted on
+        // exhausted Shade Prowlers
+        leavingUnits: true,
         // an ally's abilities that trigger as it comes into play are read by the action scorer
         // (Old Salt's and Anchornaut's Throw 1: nothing worth hitting, nothing added), not
         // counted as a flat point each (BotActionScorer.applyEntersPlay); an action on the ally
@@ -329,6 +334,8 @@ const Experiments = {
     wastedDamageNow: { wastedDamageLater: false },
     // a fleeting alteration scored as a lasting stat change, as before fleetingAlterations
     fleetingFlat: { fleetingAlterations: false },
+    // a unit that leaves play this round counted in full once exhausted, as before leavingUnits
+    leavingFull: { leavingUnits: false },
     // a swap of a unit's attack and life for the turn (Magnificence, Body Inversion, Umbral
     // Acrobat's Invert) is read: the target policy scores it by what it sets up (an opposing
     // unit destroyed, now or by the ability's later damage; more attack for the bot's own unit

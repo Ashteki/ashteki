@@ -1,6 +1,7 @@
 const DefenceRules = require('../DefenceRules');
 const { damageDealt, fight, remainingLife, unitValue } = require('./BotCombat');
 const BotDeathTriggers = require('./BotDeathTriggers');
+const BotLeavingUnits = require('./BotLeavingUnits');
 const { evaluationScale, lifeValue, Weights } = require('./BotEvaluation');
 
 /**
@@ -399,6 +400,15 @@ class BotAttackPlanner {
      */
     scoreUnitAttack(attacker, target) {
         const outcome = fight(attacker, target, !target.exhausted);
+        if (this.isSpent(target)) {
+            // it leaves play at the end of the round and can do nothing before then: only what
+            // its death triggers counts, and the phoenixborn has no reason to guard it
+            return (
+                this.deathValue(outcome.defenderDies ? [target] : []) -
+                this.attackerCost(attacker, null)
+            );
+        }
+
         if (this.pbGuards(attacker, target, outcome)) {
             // a phoenixborn deals no damage back
             return this.pbDamageValue(attacker.attack) - this.attackerCost(attacker, null);
@@ -425,6 +435,11 @@ class BotAttackPlanner {
         }
 
         return score + this.deathValue(outcome.defenderDies ? [target] : []);
+    }
+
+    // with the leavingUnits profile setting: an exhausted unit that leaves play this round
+    isSpent(target) {
+        return BotLeavingUnits.on(this.player) && BotLeavingUnits.isSpent(target);
     }
 
     /**

@@ -6,6 +6,7 @@ const { damageMultiplier, preventsAllDamage, preventsOnce } = require('./BotComb
 const BotControllerHarm = require('./BotControllerHarm');
 const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
+const BotLeavingUnits = require('./BotLeavingUnits');
 const BotPairedTargets = require('./BotPairedTargets');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 
@@ -47,6 +48,9 @@ const HelpfulEffects = [
 // what harming a ready opposing unit adds over an exhausted one: less than a point of value,
 // so it only breaks ties
 const ReadyTargetBonus = 0.5;
+// with leavingUnits: harming an exhausted unit that leaves play this round, which does nothing:
+// below any other target, but not refused, as a target may have to be chosen
+const SpentTargetScore = 0.5;
 const HarmfulEffects = ['abilityRestrictions', 'blank', 'bound', 'exhausted', 'feeble'];
 const ModifyEffects = ['modifyAttack', 'modifyLife', 'modifyRecover'];
 // with attachedEffects: more effects an alteration may give its unit, and how much each counts
@@ -147,6 +151,10 @@ class BotChoicePolicy {
                     ? 'help'
                     : fixedEffect ||
                       this.getEffect(actions, this.contextFor(context, targetName, card));
+                if (effect === 'harm' && this.isSpentTarget(card)) {
+                    return { card, score: SpentTargetScore };
+                }
+
                 let score = this.scoreCard(card, effect, removedTokens);
                 if (score > 0 && damage && this.destroys(damage, statsOf(card), hits, card)) {
                     // damage that destroys a unit beats more damage on a bigger one, also when
@@ -176,6 +184,16 @@ class BotChoicePolicy {
                     : { card, score: 0 };
             })
             .sort((a, b) => b.score - a.score);
+    }
+
+    // with leavingUnits: an opposing unit that is exhausted and leaves play this round
+    isSpentTarget(card) {
+        return (
+            BotLeavingUnits.on(this.player) &&
+            card.controller !== this.player &&
+            BattlefieldTypes.includes(card.type) &&
+            BotLeavingUnits.isSpent(card)
+        );
     }
 
     payoffCosts() {

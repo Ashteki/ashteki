@@ -1,6 +1,7 @@
 const { abilityCount, remainingLife } = require('./BotCombat');
 const BotDeathTriggers = require('./BotDeathTriggers');
 const BotControllerHarm = require('./BotControllerHarm');
+const BotLeavingUnits = require('./BotLeavingUnits');
 const BotThreat = require('./BotThreat');
 
 // A rough judgement of the board, for scoring the bot's actions: what one side has, minus what
@@ -63,6 +64,11 @@ function lifeValue(life) {
 function modelUnitValue(unit, weights = Weights) {
     const life = Math.max(0, unit.life - unit.damage);
     if (life <= 0) {
+        return 0;
+    }
+
+    if (unit.leaving && unit.exhausted) {
+        // with leavingUnits: gone at the end of the round, with nothing left to do before then
         return 0;
     }
 
@@ -158,10 +164,12 @@ class BoardModel {
     static fromPlayer(player) {
         // with the controllerHarm profile setting, what units cost their controllers
         const harm = BotControllerHarm.on(player);
+        // with the leavingUnits profile setting, which units leave play at the end of the round
+        const leaving = BotLeavingUnits.on(player);
         return new BoardModel({
-            me: BoardModel.side(player, harm),
+            me: BoardModel.side(player, harm, leaving),
             opponent: player.opponent
-                ? BoardModel.side(player.opponent, harm)
+                ? BoardModel.side(player.opponent, harm, leaving)
                 : BoardModel.emptySide(),
             // with the deathTriggers profile setting, what units dying gives `me`
             triggers: BotDeathTriggers.forPlayer(player),
@@ -185,7 +193,7 @@ class BoardModel {
         };
     }
 
-    static side(player, harm = false) {
+    static side(player, harm = false, leaving = false) {
         return {
             pbLife: player.phoenixborn ? remainingLife(player.phoenixborn) : 0,
             pb: player.phoenixborn || null,
@@ -198,7 +206,8 @@ class BoardModel {
                 exhausted: !!card.exhausted,
                 dice: diceCost(card),
                 abilities: abilityCount(card),
-                ...(harm ? BotControllerHarm.unitFields(card) : {})
+                ...(harm ? BotControllerHarm.unitFields(card) : {}),
+                ...(leaving ? { leaving: BotLeavingUnits.leavesAtRoundEnd(card) } : {})
             })),
             hand: player.hand.length,
             dice: player.dice.filter((d) => !d.exhausted).length,
