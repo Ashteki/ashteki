@@ -63,6 +63,37 @@ $swing: rgba(255, 223, 20, 0.16);
         font-size: 0.85rem;
     }
 
+    .report-highlights {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 8px;
+        margin: 12px 0;
+
+        > div {
+            display: flex;
+            flex-wrap: wrap;
+            align-content: space-between;
+            gap: 2px 16px;
+            padding: 8px;
+            background: $surface;
+            border-radius: 0.25rem;
+        }
+
+        dt {
+            flex: 0 0 100%;
+            font-size: 0.8rem;
+            font-weight: normal;
+            color: $muted;
+        }
+
+        dd {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
     .report-main {
         display: flex;
         gap: 10px;
@@ -127,7 +158,7 @@ $swing: rgba(255, 223, 20, 0.16);
         }
 
         .round {
-            fill: rgba(255, 255, 255, 0.035);
+            fill: rgba(255, 255, 255, 0.11);
         }
 
         .swing {
@@ -135,11 +166,11 @@ $swing: rgba(255, 223, 20, 0.16);
         }
 
         .hovered {
-            fill: rgba(255, 255, 255, 0.08);
+            fill: rgba(255, 255, 255, 0.17);
         }
 
         .selected {
-            fill: rgba(255, 255, 255, 0.14);
+            fill: rgba(255, 255, 255, 0.24);
         }
 
         .hit {

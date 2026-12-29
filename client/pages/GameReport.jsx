@@ -64,6 +64,18 @@ const percent = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%`
 const ratio = (part, whole) => (whole ? (part / whole).toFixed(2) : '–');
 
 // each row's figure for a player, given their opponent, and whether it's part of the row above
+// (the efficiency rows are also shown above the charts)
+const efficiency = {
+    title: 'Efficiency',
+    rows: [
+        ['Dice spent', (p) => p.diceSpent],
+        ['Cards played', (p) => p.cardsPlayed],
+        ['Cards and dice meditated', (p) => p.meditated],
+        ['Damage and healing per die', (p) => ratio(p.damage + p.healing, p.diceSpent)],
+        ['Damage and healing per card', (p) => ratio(p.damage + p.healing, p.cardsPlayed)]
+    ]
+};
+
 const summary = [
     {
         title: 'Life',
@@ -85,16 +97,7 @@ const summary = [
             ['Carried between rounds', (p) => formatNumber(p.carried)]
         ]
     },
-    {
-        title: 'Efficiency',
-        rows: [
-            ['Dice spent', (p) => p.diceSpent],
-            ['Cards played', (p) => p.cardsPlayed],
-            ['Cards and dice meditated', (p) => p.meditated],
-            ['Damage and healing per die', (p) => ratio(p.damage + p.healing, p.diceSpent)],
-            ['Damage and healing per card', (p) => ratio(p.damage + p.healing, p.cardsPlayed)]
-        ]
-    },
+    efficiency,
     {
         title: 'Tempo',
         rows: [
@@ -226,6 +229,21 @@ function GameReport({ gameId }) {
                     )}
                 </div>
             </div>
+
+            <dl className='report-highlights'>
+                {efficiency.rows.map(([label, figure]) => (
+                    <div key={label}>
+                        <dt>{label}</dt>
+                        {players.map((player, i) => (
+                            <dd key={player.name} title={player.name}>
+                                <span className={`swatch ${i ? 'second' : 'first'}`} />
+                                <span className='visually-hidden'>{player.name}: </span>
+                                {figure(player, players[1 - i])}
+                            </dd>
+                        ))}
+                    </div>
+                ))}
+            </dl>
 
             <div className='report-layers' role='group' aria-label='Charts to show'>
                 {allLayers.map(({ id, title }) => (
