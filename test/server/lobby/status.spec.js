@@ -2,7 +2,7 @@ const http = require('http');
 
 const Lobby = require('../../../server/lobby');
 const status = require('../../../server/api/status');
-const { assessStatus, fetchStatus } = require('../../../server/scripts/release');
+const { assessStatus, fetchStatus, getPushArgs } = require('../../../server/scripts/release');
 
 function makeLobby() {
     const noop = () => {};
@@ -159,5 +159,29 @@ describe('release status check', function () {
             expect(result.ask).toBe(true);
             expect(result.message).toContain('HTTP 502');
         });
+    });
+});
+
+describe('release branches', function () {
+    it('pushes master to every deploy branch', function () {
+        expect(getPushArgs()).toEqual([
+            'push',
+            '--atomic',
+            'origin',
+            'master',
+            'master:gamenode1',
+            'master:gamenode_2',
+            'master:lobby_prod'
+        ]);
+    });
+
+    it('leaves out the game nodes for a lobby release', function () {
+        expect(getPushArgs(true)).toEqual([
+            'push',
+            '--atomic',
+            'origin',
+            'master',
+            'master:lobby_prod'
+        ]);
     });
 });

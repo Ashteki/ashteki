@@ -14,7 +14,7 @@ npm run lint:js:fix           # autofix (Prettier runs through ESLint)
 npm start                     # lobby server (node .), port 4000; serves the client through Vite middleware unless NODE_ENV=production
 npm run game                  # a game node (node server/gamenode); needed to actually play games locally
 npm run build                 # vite build -> dist/
-npm run release               # deploy: server/scripts/release.js checks https://ashteki.com/api/status and asks first if games are running or waiting (or the check fails), then pushes master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing). Deploying ends games in progress. `npm run release -- --yes` skips the question
+npm run release               # deploy: server/scripts/release.js checks https://ashteki.com/api/status and asks first if games are running or waiting (or the check fails), then pushes master to master, gamenode1, gamenode_2 and lobby_prod (fast-forward only, all or nothing). Deploying ends games in progress. `npm run release -- --yes` skips the question; `-- --lobby` pushes only to master and lobby_prod, without asking, as the game nodes and their games keep running (for changes the nodes don't need: client, API, lobby, precon decks)
 node server/scripts/user/makeSuperuser <username>
 # bot benchmarks (botGames.js) and the replay tools (downloadBotReplays, gamePace, botAgreement, replayPlayouts, winPlans, swingCount): see docs/bot.md
 ```
