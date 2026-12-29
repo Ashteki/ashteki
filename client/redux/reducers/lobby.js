@@ -89,6 +89,14 @@ export default function (state = defaultState, action) {
             newState.gameError = undefined;
 
             break;
+        case 'DISCORD_LINK_NEEDED':
+            newState.discordLinkUrl = action.url;
+
+            break;
+        case 'CLEAR_DISCORD_LINK_NEEDED':
+            newState.discordLinkUrl = undefined;
+
+            break;
         case 'START_NEWGAME':
             newState.newGame = true;
             newState.newGameType = action.gameType;

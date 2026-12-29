@@ -21,6 +21,7 @@ import { useRef } from 'react';
 import PictureButton from '../Lobby/PictureButton';
 import TrendingDeck from '../Lobby/TrendingDeck';
 import LeaguePairings from './LeaguePairings';
+import LinkDiscordModal from './LinkDiscordModal';
 import LoadReplay from './LoadReplay';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { discordInviteUrl } from '../../constants';
@@ -55,6 +56,7 @@ const GameLobby = ({ gameId }) => {
     const user = useSelector((state) => state.account.user);
     const botAccess = useSelector((state) => state.lobby.botAccess);
     const gameError = useSelector((state) => state.lobby.gameError);
+    const discordLinkUrl = useSelector((state) => state.lobby.discordLinkUrl);
     const showBot = canPlayBot(user, botAccess);
     const [currentFilter, setCurrentFilter] = useState(filterDefaults);
     const [showPairings, setShowPairings] = useState(false);
@@ -171,6 +173,12 @@ const GameLobby = ({ gameId }) => {
     const homeDisplay = !newGame && !replayLoad && !showPairings && currentGame?.started !== false;
     return (
         <div className='container'>
+            {discordLinkUrl && (
+                <LinkDiscordModal
+                    url={discordLinkUrl}
+                    onClose={() => dispatch({ type: 'CLEAR_DISCORD_LINK_NEEDED' })}
+                />
+            )}
             <Row>
                 <Col md='6'>
                     <div className={homeDisplay ? undefined : 'lobby-card'}>

@@ -206,12 +206,7 @@ export function connectLobby() {
         // the answer to playmatch for a league player who hasn't linked their Discord account. They
         // come back to the match (Discord.jsx).
         socket.on('linkdiscord', ({ url }) => {
-            const question =
-                'League players have to link their Discord account to Ashteki. ' +
-                'Go to Discord now to approve it, then come back to your match?';
-            if (confirm(question)) {
-                window.location.assign(url);
-            }
+            dispatch({ type: 'DISCORD_LINK_NEEDED', url });
         });
 
         socket.on('nodestatus', (status) => {
