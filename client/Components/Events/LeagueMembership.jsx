@@ -99,6 +99,25 @@ const LeagueMembership = ({ tag, name }) => {
     }
 
     const { isIn, matches } = me;
+    // The league's role is on their Discord account, so without a link they may be in it already.
+    // Joining links the account first, and changes nothing for someone who has the role.
+    if (me.membership === 'unlinked') {
+        return (
+            <div className='league-membership'>
+                {matches.length > 0 && (
+                    <p>You have a match to play against {matches.map(matchText).join(', ')}.</p>
+                )}
+                <p>
+                    Your Discord account isn&apos;t linked to Ashteki, so we can&apos;t tell whether
+                    you are in the league. Link it to join, or to carry on if you are in it already.
+                </p>
+                <Button variant='success' disabled={busy} onClick={handleJoin}>
+                    Link Discord and join
+                </Button>
+            </div>
+        );
+    }
+
     if (!isIn) {
         return (
             <div className='league-membership'>
