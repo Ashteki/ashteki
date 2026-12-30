@@ -133,7 +133,7 @@ function parseCardLine(rawLine, cardPool) {
     const rest = match[2].trim();
     let name = rest;
     let ff = false;
-    if (name.endsWith(' ff')) {
+    if (name.toLowerCase().endsWith(' ff')) {
         ff = true;
         name = name.slice(0, -3).trim();
     }
@@ -148,9 +148,9 @@ function parseCardLine(rawLine, cardPool) {
 
 /**
  * Reads a card list such as "3 Molten Gold\n1 Hammer Knight ff" into stored card entries.
- * A name followed by " ff" is in the first five. Unknown names, and cards that don't go in the
- * main list, are left out: this runs on every keystroke, so a part-typed name can match the
- * wrong card for a moment.
+ * A name followed by " ff" (in any case) is in the first five. Unknown names, and cards that
+ * don't go in the main list, are left out: this runs on every keystroke, so a part-typed name
+ * can match the wrong card for a moment.
  * @param {string} text
  * @param {object[]} cardPool the cards a name can match
  * @returns {{ id: string, count: number, ff: boolean }[]}

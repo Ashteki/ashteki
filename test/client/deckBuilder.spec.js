@@ -74,6 +74,13 @@ describe('deckBuilder', function () {
             ]);
         });
 
+        it('reads the first five mark in any case', function () {
+            expect(db.parseCardList('3 Molten Gold FF\n1 Summon Mist Spirit Ff', pool)).toEqual([
+                { id: 'molten-gold', count: 3, ff: true },
+                { id: 'summon-mist-spirit', count: 1, ff: true }
+            ]);
+        });
+
         it('adds up repeated cards', function () {
             expect(db.parseCardList('1 Molten Gold\n2 Molten Gold ff', pool)).toEqual([
                 { id: 'molten-gold', count: 3, ff: true }
