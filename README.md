@@ -1,34 +1,12 @@
 # Ashteki
 
-A web based implementation of the Ashes Ascendancy card game
-
-## FAQ
-
-### What is it?
-
-This is the respository for the code that runs ashteki.com, which allows people to play Ashes Ascendancy in their browser
-
-### Doesn't this look a lot like The Crucible Online and other sites like it?
-
-Yep. This is a fork of the Keyteki source, with some retrofitting from ringteki.
-
-### Can I contribute?
-
-Sure! The code is written in node.js(server) and react.js(client). Feel free to make suggestions, implement new cards, refactor bits of the code, raise pull requests or submit bug reports. If you are going to contribute code, try and follow the style of the existing code as much as possible and talk to dijon before engaging in any big refactors. Also bear in mind there is an eslint.config.js file in the project so try to follow those rules.
-
-[Contributing a change](#contributing-a-change) has the steps, and [docs/implementing-cards.md](docs/implementing-cards.md) shows how to write a card.
-
-If you're not coding inclined, then just playing games on the site, and reporting bugs and issues that you find is a big help
-
-### X Y Z doesn't work
-
-If there's anything you can't do that you need to be able to do, let me know by raising an issue. Likewise if there's a bug, a crash, or anything amiss then let me know by raising an issue on github or visiting the Ashes discord server.
+A web based implementation of the Ashes Ascendancy card game. This is the respository for the code that runs ashteki.com, which allows people to play Ashes Ascendancy in their browser. it was a fork of the Keyteki source, with some retrofitting from ringteki.
 
 ## Development
+The code is written in node.js(server) and react.js(client). There is documentation in the docs folder. 
+Get in touch with dijon in the Ashes community discord if you have any questions.
 
-These steps run the databases (MongoDB and Redis) in Docker, and the site itself directly with Node. Get in touch as soon as you run into any hiccups.
-
-### Set up
+### Setting up
 
 You only need to do this once.
 
