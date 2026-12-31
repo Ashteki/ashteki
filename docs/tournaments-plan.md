@@ -13,7 +13,7 @@ Tournaments run on the site: an organiser creates one, players register and subm
 | 3 | Events: the permanent record, with all past league rounds | Released |
 | 4 | Tournaments: create, register, submit decks | Released |
 | 4b | Linking Discord accounts; tournament players must be in the Ashes Discord | Released |
-| 4b | Joining and leaving the leagues on the site | Released. Off until its settings are made |
+| 4b | Joining and leaving the leagues on the site | Released. On for FFL; PHX waits for its role id |
 | 5 | Tournament rounds, results, standings and a top cut | Released |
 | 6 | Extras (below) | Not started |
 
@@ -22,7 +22,7 @@ The Discord bot (`ashes-carousel-bot`, a separate repo) has two changes: saving 
 ### Next steps
 
 1. Check that the bot's latest version is deployed before the first PHX pairings of 2027 on **4 January**, so that the whole season has Discord ids.
-2. Tell the leagues that players will have to link their Discord account, then turn on joining on the site ("Turning on the leagues' part", below).
+2. Turn on joining the Phoenix League on the site: tell its players that they will have to link their Discord account, then set `DISCORD_PHX_ROLE_ID` on the lobby. Everything else is set up.
 3. Run a small friendly tournament with real players, with a top cut.
 4. Be ready for the Collection of Ashes in about October 2027.
 
@@ -99,18 +99,6 @@ Being in a league is having its Discord role, so the site keeps no list and its 
 - **Leave now**: the match is closed as given up, and the opponent told in the league's channel. It doesn't change the standings. It is refused while they are in a game for the match.
 
 Players who already have the role keep it. Play asks those not linked to approve it on Discord, then goes on to their match.
-
-### Turning on the leagues' part
-
-1. Set on the lobby `DISCORD_PHX_CHANNEL_ID` and `DISCORD_FFL_CHANNEL_ID`, where opponents are told, and `DISCORD_LOBBY_SECRET`, any long random text.  
-DISCORD_FFL_CHANNEL_ID = 930544374721429514  
-DISCORD_PHX_CHANNEL_ID = 1053344821919621230
-2. Once the leagues have been told, set `DISCORD_PHX_ROLE_ID` and `DISCORD_FFL_ROLE_ID`. **These turn it on**: without a league's role id its page only points to Discord, and Play doesn't ask for a link.  
-DISCORD_PHX_ROLE_ID = 1110722675447439470  
-DISCORD_FFL_ROLE_ID = 931233292890537995
-3. Set `ASHTEKI_SECRET` on the bot to the same secret, and `ASHTEKI_URL` if the site isn't https://ashteki.com. Without the secret `!phx join` doesn't remind anyone to link.
-
-The bot needs the Manage Roles and Send Messages permissions, and its own role must be above the two league roles. For local work, use a stand-in for Discord (`apiUrl` and `authorizeUrl` in the config), not the real server.
 
 ## Decisions
 
