@@ -43,7 +43,7 @@ CI (`.github/workflows/node.js.yml`) runs on Node 22: `npm ci`, `npm run build`,
 
 - Card data is in `data/cards/*.json`, keyed by `stub`. Precon decks are in `data/decks/`.
 - Implementations go in `server/game/cards/<Set>/<PascalName>.js`. Each one extends `Card` (`../../Card.js`) and overrides `setupCardAbilities(ability)`, calling `this.play`, `this.action`, `this.reaction`, `this.persistentEffect` and so on. Set `X.id = '<stub>'`. `cards/index.js` loads every subfolder automatically.
-- Copy patterns from existing cards with similar abilities. `docs/implementing-cards.md` and `docs/card_tutorial.md` are left over from Ringteki/Keyteki, so use them only for general concepts.
+- Copy patterns from existing cards with similar abilities. `docs/implementing-cards.md` is a guide with a worked example.
 
 ## Tests
 

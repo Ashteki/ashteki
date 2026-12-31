@@ -1,14 +1,13 @@
-Events during damage resolution are nested like the following.
+# Damage events
 
-Starts in DamageDealtAction.getEvent()
+The order of the events when damage is dealt, starting in `DealDamageAction.getEvent()`. Each level is nested in the one above.
 
--- Passive prevention reduces amount and may avoid onDamageDealt 
--- Armor reduces amount
+```
 onDamageDealt
--- !ForcedInterrupt: onDamageApplied, cards like embrace
+-- !ForcedInterrupt: onDamageApplied: armor, "prevent all damage" effects, cards like Embrace
+-- -- onDamagePrevented, which lowers the amount
 -- !Interrupt: onDamageApplied, optional cards like Barrier & Particle Shield
--- onDamageApplied
--- onDamagePreventedByArmor
+-- onDamageApplied (only if there is damage left)
 -- -- onAddToken
 -- -- killerEvent (new window)
 -- -- -- !Interrupt: onCardDestroyed, "when this unit is destroyed" e.g. Gilder
@@ -17,6 +16,6 @@ onDamageDealt
 -- -- -- -- -- !ForcedInterrupt: onCardLeavesPlay, Overkill ability
 -- -- -- -- -- onCardLeavesPlay
 -- -- -- !Reaction: onCardDestroyed, "after a unit is destroyed", e.g. Chant of Revenge
+```
 
-
-note, that reaction handlers happen after all subEvents resolve (not just after the event opens)
+Reaction handlers happen after all the sub-events resolve, not just after the event opens.

@@ -16,7 +16,7 @@ Yep. This is a fork of the Keyteki source, with some retrofitting from ringteki.
 
 Sure! The code is written in node.js(server) and react.js(client). Feel free to make suggestions, implement new cards, refactor bits of the code, raise pull requests or submit bug reports. If you are going to contribute code, try and follow the style of the existing code as much as possible and talk to dijon before engaging in any big refactors. Also bear in mind there is an eslint.config.js file in the project so try to follow those rules.
 
-There's some info that may help getting started in the /docs folder.
+[Contributing a change](#contributing-a-change) has the steps, and [docs/implementing-cards.md](docs/implementing-cards.md) shows how to write a card.
 
 If you're not coding inclined, then just playing games on the site, and reporting bugs and issues that you find is a big help
 
@@ -100,6 +100,14 @@ The tests don't need the databases or the site to be running.
 ```
 npm test
 ```
+
+### Contributing a change
+
+1. Fork the repository on GitHub, clone your fork, and make a branch for your change, so that your `master` can keep up with ours.
+2. Make the change, with a test. [docs/implementing-cards.md](docs/implementing-cards.md) shows how for a card. In VS Code you can set breakpoints and look at the data there, which helps when a card misbehaves.
+3. Run the tests and the lint (below), and try it in a game.
+4. Commit and push it to your fork, and open a pull request to this repository. If it fixes an issue, put "fixes #123" in the commit message and GitHub closes the issue when it is merged.
+5. Keep other work off that branch until it is merged, as anything you push to it joins the pull request.
 
 ### Coding Guidelines
 
