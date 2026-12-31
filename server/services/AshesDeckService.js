@@ -311,6 +311,12 @@ class AshesDeckService {
     }
 
     async import(user, deck, resync = false) {
+        // an update names the deck to overwrite, which has to be the user's own
+        const existing = resync ? await this.getById(deck.id) : null;
+        if (resync && (!existing || existing.username !== user.username)) {
+            throw new Error('No such deck');
+        }
+
         let deckResponse = await this.getAshesLiveDeck(deck, resync);
 
         let newDeck = this.parseAshesLiveDeckResponse(user, deckResponse);
@@ -321,9 +327,8 @@ class AshesDeckService {
         let response;
         if (resync) {
             // update the deck data
-            response = await this.getById(deck.id);
-            newDeck.cards = this.keepFirstFive(response.cards, newDeck.cards);
-            response = Object.assign(response, newDeck);
+            newDeck.cards = this.keepFirstFive(existing.cards, newDeck.cards);
+            response = Object.assign(existing, newDeck);
             // save the deck
             await this.update(response);
         } else {

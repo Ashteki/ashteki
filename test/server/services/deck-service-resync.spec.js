@@ -65,6 +65,23 @@ describe('AshesDeckService update from ashes.live', function () {
         expect(deck.cards.some((c) => c.ff)).toBe(false);
     });
 
+    it("refuses to update someone else's deck", async function () {
+        this.stored.username = 'other';
+
+        await expectAsync(this.import(true)).toBeRejectedWithError('No such deck');
+
+        expect(this.service.getAshesLiveDeck).not.toHaveBeenCalled();
+        expect(this.collection.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('refuses to update a deck that does not exist', async function () {
+        this.collection.findOne.and.resolveTo(null);
+
+        await expectAsync(this.import(true)).toBeRejectedWithError('No such deck');
+
+        expect(this.collection.updateOne).not.toHaveBeenCalled();
+    });
+
     it('marks no first five on a new import', async function () {
         const deck = await this.import(false);
 

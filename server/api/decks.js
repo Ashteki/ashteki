@@ -887,7 +887,8 @@ module.exports.init = function (server, options = {}) {
                 return res.status(401).send({ message: 'Unauthorized' });
             }
 
-            let data = Object.assign({ id: req.params.id }, req.body);
+            // the id checked above, whatever id the body has
+            let data = Object.assign({}, req.body, { id: req.params.id });
 
             await deckService.update(data);
 
@@ -1018,7 +1019,8 @@ module.exports.init = function (server, options = {}) {
                 return res.status(401).send({ message: 'Unauthorized' });
             }
 
-            let data = Object.assign({ id: req.params.id }, req.body);
+            // the id checked above, whatever id the body has
+            let data = Object.assign({}, req.body, { id: req.params.id });
 
             await deckService.update(data);
             const saved = await deckService.getById(req.params.id);
