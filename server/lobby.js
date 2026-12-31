@@ -708,7 +708,7 @@ class Lobby {
         }
 
         if (match.pairing.result?.type === 'noresult') {
-            return refuse('That match was given up.');
+            return refuse('That match was dropped.');
         }
 
         if (match.pairing.played) {

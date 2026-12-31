@@ -139,7 +139,7 @@ describe('playing a league match', function () {
 
     it('is refused once it has been given up', async function () {
         Object.assign(this.match.pairing, { played: true, result: { type: 'noresult' } });
-        await this.expectRefused('alice', 'given up');
+        await this.expectRefused('alice', 'dropped');
     });
 
     it('sends a player who has not linked their Discord account to do that first', async function () {

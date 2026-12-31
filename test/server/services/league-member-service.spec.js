@@ -106,7 +106,7 @@ describe('LeagueMemberService', function () {
         expect(this.events.giveUpMatch).toHaveBeenCalledOnceWith('p1', 'alice_b');
         expect(this.discord.sendMessage).toHaveBeenCalledOnceWith(
             'channel',
-            "alice\\_b has left the Phoenix League and given up their match with <@2>, so it won't be played.",
+            "alice\\_b has left the Phoenix League and has dropped from their game with <@2>, so it won't be played.",
             ['2']
         );
     });
@@ -116,7 +116,7 @@ describe('LeagueMemberService', function () {
         await this.service.leave('phx', alice, true);
 
         const [, text, mentions] = this.discord.sendMessage.calls.mostRecent().args;
-        expect(text).toContain('match with \\@Bob\\*,');
+        expect(text).toContain('game with \\@Bob\\*,');
         expect(mentions).toEqual([]);
     });
 

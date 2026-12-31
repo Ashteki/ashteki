@@ -156,7 +156,7 @@ const LeaguePairings = ({ onCancelClick, onPlayClick }) => {
                                                                     !i.bye &&
                                                                     (i.result?.type ===
                                                                     'noresult' ? (
-                                                                        <div>Given up</div>
+                                                                        <div>Dropped</div>
                                                                     ) : (
                                                                         <div className='check-holder'>
                                                                             <FontAwesomeIcon

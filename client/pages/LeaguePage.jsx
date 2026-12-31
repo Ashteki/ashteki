@@ -87,7 +87,7 @@ const Match = ({ match, game, playable, busy, onLink }) => {
                 )}
                 {!game && !match.bye && !showLinkable && (
                     <span className='league-none'>
-                        {match.givenUp ? 'Given up' : playable ? 'To play' : 'No result'}
+                        {match.givenUp ? 'Dropped' : playable ? 'To play' : 'No result'}
                     </span>
                 )}
                 {showLinkable && <LinkableGames match={match} busy={busy} onLink={onLink} />}

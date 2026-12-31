@@ -142,8 +142,8 @@ class LeagueMemberService {
 
         const opponent = discordId ? `<@${discordId}>` : plain(discordName);
         const text =
-            `${plain(user.username)} has left the ${Leagues[tag].name} and given up their match ` +
-            `with ${opponent}, so it won't be played.`;
+            `${plain(user.username)} has left the ${Leagues[tag].name} and has dropped ` +
+            `from their game with ${opponent}, so it won't be played.`;
         try {
             await this.discord.sendMessage(channelId, text, discordId ? [discordId] : []);
         } catch (err) {
