@@ -322,14 +322,22 @@ class AshesDeckService {
         if (resync) {
             // update the deck data
             response = await this.getById(deck.id);
+            newDeck.cards = this.keepFirstFive(response.cards, newDeck.cards);
             response = Object.assign(response, newDeck);
             // save the deck
-            this.update(response);
+            await this.update(response);
         } else {
             response = await this.create(newDeck);
         }
 
         return this.getById(response._id);
+    }
+
+    // The first five is chosen here, not on ashes.live, so an update from there keeps the marks of
+    // the cards that are still in the deck
+    keepFirstFive(oldCards, newCards) {
+        const firstFive = new Set((oldCards || []).filter((c) => c.ff).map((c) => c.id));
+        return newCards.map((c) => (firstFive.has(c.id) ? { ...c, ff: true } : c));
     }
 
     async link(user, data) {
