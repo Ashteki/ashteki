@@ -1,16 +1,9 @@
-# Published decks: design
+# Published decks: rules
 
-Lets players publish decks, see which ones are popular, play them without copying them, and like
-them. It builds on deck sharing (`SharedDeckService`, collection `sharedDecks`), where a share is a
+How players publish decks, see which ones are popular, play them without copying them, and like
+them. Publishing builds on deck sharing (`SharedDeckService`, collection `sharedDecks`), where a share is a
 snapshot of a deck's list and description (stored as `notes`) that later edits don't change. Snapshots
 made before descriptions were shared have none; sharing or publishing the deck again adds it.
-
-| Step | What                                                | Status |
-| ---- | --------------------------------------------------- | ------ |
-| 1    | Record where a copied deck came from (`copiedFrom`) | Built  |
-| 2    | Publishing, withdrawing and a public decks page     | Built  |
-| 3    | Playing a published deck from the deck picker       | Built  |
-| 4    | Likes, with a "Liked" section in the deck picker    | Built  |
 
 ## 1. Where a copy came from
 
@@ -28,7 +21,7 @@ copiedFrom: {
   the snapshot.
 - If the snapshot was deleted while the viewer had it open, the copy is saved without a record.
 - The original's `deckId` is stored but not sent to clients, because a deck id is enough to play the
-  deck (see step 3).
+  deck (see section 3).
 - Copies made before this was built have no record. Duplicating your own copy doesn't carry the
   record over.
 - The server doesn't check that the saved list matches the snapshot, so a user could fake one copy
@@ -141,7 +134,7 @@ case. What the owner's delete does depends on the snapshot:
   are counted. A game that is abandoned doesn't count.
 - After the game, a player who used a published deck gets a "Copy Deck" button on the game over
   screen (`WinLoseSplash.jsx`).
-- The lobby only lets players choose stored decks that are their own. Before this step, anyone with
+- The lobby only lets players choose stored decks that are their own. Before this was built, anyone with
   a private deck's id could play it.
 - "Play this deck", in the list and on a published deck's page, takes the player to the lobby and
   keeps the deck (`playDeck` in the lobby state) until they are in a game that hasn't started, one
