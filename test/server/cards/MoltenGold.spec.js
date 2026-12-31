@@ -22,6 +22,8 @@ describe('Molten Gold Action Spell', function () {
 
     it('two class cost to place wounds on target unit only', function () {
         this.player1.play(this.moltenGold);
+        expect(this.player1.currentPrompt().promptTitle).toBe('Molten Gold');
+        expect(this.player1.currentPrompt().menuTitle).toBe('Choose a unit to receive 3 wounds');
         expect(this.player1).not.toBeAbleToSelect(this.coalRoarkwin);
         expect(this.player1).not.toBeAbleToSelect(this.aradelSummergaard);
         expect(this.player1).not.toBeAbleToSelect(this.mistSpirit);

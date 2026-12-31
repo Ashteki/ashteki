@@ -20,7 +20,7 @@ describe('Stormwind Sniper', function () {
         it('is concealed from spell targetting', function () {
             this.player1.clickCard(this.moltenGold); // play seal
             this.player1.clickPrompt('Play this action');
-            expect(this.player1).toHavePrompt('Choose a card');
+            expect(this.player1).toHavePrompt('Choose a unit to receive 3 wounds');
             // concealed!
             expect(this.player1).toBeAbleToSelect(this.ironWorker);
             expect(this.player1).not.toBeAbleToSelect(this.stormwindSniper);
@@ -31,7 +31,7 @@ describe('Stormwind Sniper', function () {
 
             this.player1.clickCard(this.moltenGold); // play seal
             this.player1.clickPrompt('Play this action');
-            expect(this.player1).toHavePrompt('Choose a card');
+            expect(this.player1).toHavePrompt('Choose a unit to receive 3 wounds');
             // concealed!
             expect(this.player1).toBeAbleToSelect(this.ironWorker);
             expect(this.player1).toBeAbleToSelect(this.stormwindSniper);

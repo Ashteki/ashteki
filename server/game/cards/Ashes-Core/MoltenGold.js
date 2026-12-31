@@ -6,7 +6,7 @@ class MoltenGold extends Card {
         this.play({
             title: 'Molten Gold',
             target: {
-                promptTitle: 'Choose a unit to receive 3 wounds',
+                activePromptTitle: 'Choose a unit to receive 3 wounds',
                 controller: 'opponent',
                 cardType: BattlefieldTypes,
                 gameAction: ability.actions.addDamageToken({ amount: 3 })

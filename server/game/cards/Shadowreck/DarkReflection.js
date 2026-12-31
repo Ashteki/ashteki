@@ -7,7 +7,7 @@ class DarkReflection extends Card {
             title: 'Slay 2',
             cost: [ability.costs.sideAction(), ability.costs.exhaust()],
             target: {
-                promptTitle: 'Choose a target unit to deal damage to',
+                activePromptTitle: 'Choose a target unit to deal damage to',
                 cardType: BattlefieldTypes,
                 gameAction: ability.actions.dealDamage(() => ({
                     amount: this.getAbilityNumeric(2)

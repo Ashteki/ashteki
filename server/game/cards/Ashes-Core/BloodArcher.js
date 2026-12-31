@@ -11,8 +11,8 @@ class BloodArcher extends Card {
             })),
             then: {
                 target: {
-                    promptTitle: 'Choose a target unit to receive one damage',
-                    activePromptTitle: 'Blood Shot',
+                    activePromptTitle: 'Choose a target unit to receive one damage',
+                    promptTitle: 'Blood Shot',
                     cardType: BattlefieldTypes,
                     gameAction: ability.actions.dealDamage((context) => ({
                         // set damageSource so that the damage triggers even if archer is in discard

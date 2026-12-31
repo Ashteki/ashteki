@@ -147,7 +147,7 @@ gameAction: ability.actions.dealDamage((context) => ({
 
 `context.source` is the card with the ability, `context.player` the player using it, `context.target` what they chose and, in a triggered ability, `context.event` what triggered it.
 
-A target takes `cardType`, `controller` (`'self'` or `'opponent'`, or either player's if left out), `cardCondition: (card, context) => ...`, `optional: true` when the player may choose none, `autoTarget` when there is no choice, and `activePromptTitle` for the prompt. `promptTitle` is still in some older cards but does nothing.
+A target takes `cardType`, `controller` (`'self'` or `'opponent'`, or either player's if left out), `cardCondition: (card, context) => ...`, `optional: true` when the player may choose none, `autoTarget` when there is no choice, and `activePromptTitle` for what the prompt asks. The heading above it is the card's name, unless you give a `promptTitle`.
 
 **Wounds aren't damage.** Use `addDamageToken` where a card places or moves wounds, and `dealDamage` where it deals damage, which armour and other cards can prevent.
 

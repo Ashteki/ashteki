@@ -15,6 +15,10 @@ describe('Blood Archer', function () {
     it('use blood shot', function () {
         this.player1.clickCard(this.bloodArcher);
         this.player1.clickPrompt('Blood Shot');
+        expect(this.player1.currentPrompt().promptTitle).toBe('Blood Shot');
+        expect(this.player1.currentPrompt().menuTitle).toBe(
+            'Choose a target unit to receive one damage'
+        );
         this.player1.clickCard(this.fluteMage);
 
         expect(this.bloodArcher.damage).toBe(1);

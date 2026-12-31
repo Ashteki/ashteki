@@ -20,6 +20,18 @@ describe('DarkReflection', function () {
             });
         });
 
+        it('slay asks for a unit to damage', function () {
+            this.player1.endTurn();
+            this.player2.clickCard(this.darkReflection);
+            this.player2.clickPrompt('Slay 2');
+            expect(this.player2.currentPrompt().menuTitle).toBe(
+                'Choose a target unit to deal damage to'
+            );
+            this.player2.clickCard(this.ironWorker);
+
+            expect(this.ironWorker.location).toBe('discard');
+        });
+
         it('war within exhausts die', function () {
             expect(this.player2.dicepool[0].exhausted).toBe(false);
             this.player1.play(this.moltenGold);
