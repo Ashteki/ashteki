@@ -59,6 +59,13 @@ describe('deckBuilder', function () {
     };
     const pool = Object.values(cardsById);
 
+    it('tells which cards a kind of deck can use', function () {
+        const kinds = [{}, { deckType: 'chimera' }, { deckType: 'dragonborn' }];
+
+        expect(kinds.map((card) => db.isForDeckKind(card, false))).toEqual([true, false, false]);
+        expect(kinds.map((card) => db.isForDeckKind(card, true))).toEqual([false, true, false]);
+    });
+
     describe('parseCardList', function () {
         it('reads counts, names and first five markers', function () {
             expect(db.parseCardList('3 Molten Gold ff\n2x summon blue jaguar\n', pool)).toEqual([
@@ -410,6 +417,7 @@ describe('deckBuilder', function () {
                 uniques: true,
                 tenDice: true,
                 aspectCheck: true,
+                playerCards: true,
                 firstFiveCount: 1,
                 firstFive: true
             });
@@ -455,6 +463,22 @@ describe('deckBuilder', function () {
             expect(status.basicRules).toBe(false);
             expect(status.tenDice).toBe(false);
         });
+
+        for (const deckType of ['chimera', 'dragonborn']) {
+            it(`fails a player deck with a ${deckType} card`, function () {
+                const cards = {
+                    ...cardsById,
+                    aspect: { stub: 'aspect', name: 'Aspect', type: 'Aspect', deckType }
+                };
+                const deck = fullDeck();
+                deck.cards[0] = { id: 'aspect', count: 3 };
+                const status = db.hydrateDeck(deck, cards).status;
+
+                expect(status.basicRules).toBe(true);
+                expect(status.playerCards).toBe(false);
+                expect(status.legalToPlay).toBe(false);
+            });
+        }
 
         it('copes with a deck with no phoenixborn', function () {
             const deck = fullDeck();

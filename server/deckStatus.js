@@ -35,6 +35,13 @@ function deckStatus(deck, cards) {
     const bloodCount = (blood) => sumCounts(deck.cards.filter((c) => c.card.blood === blood));
     const aspectCheck = !isChimera || (bloodCount(1) === 9 && bloodCount(2) === 9);
 
+    // no chimera or Dragonborn cards in a player's deck
+    const playerCards =
+        ['chimera', 'dragonborn'].includes(deck.mode) ||
+        [...deck.cards, ...deck.phoenixborn, ...(deck.conjurations || [])].every(
+            (c) => (c.card?.deckType || 'player') === 'player'
+        );
+
     return {
         basicRules: hasPhoenixborn && cardCount === legalCardCount,
         cardCount,
@@ -48,11 +55,13 @@ function deckStatus(deck, cards) {
             hasConjurations &&
             tenDice &&
             uniques &&
-            aspectCheck,
+            aspectCheck &&
+            playerCards,
         hasConjurations,
         tenDice,
         uniques,
-        aspectCheck
+        aspectCheck,
+        playerCards
     };
 }
 

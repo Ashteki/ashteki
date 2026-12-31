@@ -26,6 +26,9 @@ const DeckStatusSummary = ({ status, showBloodCount }) => {
         { title: 'Dice count', value: tenDice },
         { title: 'Phoenixborn unique cards', value: uniques }
     ];
+    if (status.playerCards === false) {
+        items.push({ title: 'No Chimera or Dragonborn cards', value: false });
+    }
     if (showBloodCount) {
         items.push({ title: 'Aspect card blood count', value: status.aspectCheck });
     }

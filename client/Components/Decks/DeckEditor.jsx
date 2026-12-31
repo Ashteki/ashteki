@@ -18,6 +18,7 @@ import {
     formatDiceList,
     hydrateDeck,
     isDeckCard,
+    isForDeckKind,
     parseCardList,
     parseDiceList,
     setFirstFive
@@ -108,7 +109,7 @@ function DeckEditor({ deck, isChimera, saving, onSave, onCancel }) {
             Object.values(cardsById).filter(
                 (card) =>
                     (!card.restricted || user?.permissions?.playtester) &&
-                    (card.deckType === 'chimera') === !!isChimera
+                    isForDeckKind(card, isChimera)
             ),
         [cardsById, user, isChimera]
     );

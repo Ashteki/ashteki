@@ -71,6 +71,14 @@ export function newDeck(isChimera) {
     };
 }
 
+/**
+ * Whether a card is of the kind a deck uses: chimera cards for a chimera deck, and for a player's
+ * deck neither chimera nor Dragonborn cards. Player cards have no deckType.
+ */
+export function isForDeckKind(card, isChimera) {
+    return (card.deckType || 'player') === (isChimera ? 'chimera' : 'player');
+}
+
 /** Whether a card goes in the main card list (not a Phoenixborn, conjuration and so on). */
 export function isDeckCard(card) {
     return (
@@ -540,6 +548,12 @@ export function validateDeck(deck) {
     }
 
     const conjurationsOk = hasConjurations(deck);
+    // no chimera or Dragonborn cards in a player's deck
+    const playerCards =
+        ['chimera', 'dragonborn'].includes(deck.mode) ||
+        [...deck.cards, ...deck.phoenixborn, ...(deck.conjurations || [])].every((c) =>
+            isForDeckKind(c.card, false)
+        );
     // a warning, not a rule: the game uses the first five marked
     const firstFiveCount = deck.cards.filter((c) => c.ff).length;
 
@@ -558,10 +572,12 @@ export function validateDeck(deck) {
             maxThree &&
             aspectCheck &&
             tenDice &&
-            uniques,
+            uniques &&
+            playerCards,
         hasConjurations: conjurationsOk,
         uniques,
         tenDice,
-        aspectCheck
+        aspectCheck,
+        playerCards
     };
 }
