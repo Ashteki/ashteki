@@ -1,6 +1,6 @@
 /**
  * The leagues, and which games belong to them. A league game's record, decks and replay are
- * kept for good (docs/tournaments-plan.md).
+ * kept for good (docs/tournaments.md).
  */
 const Leagues = {
     phx: {

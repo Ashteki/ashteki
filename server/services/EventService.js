@@ -12,7 +12,7 @@ const FirmLinks = ['discord', 'link'];
 const PlayableRounds = 2;
 
 /**
- * Events: the leagues' seasons and the tournaments (docs/tournaments-plan.md). They are
+ * Events: the leagues' seasons and the tournaments (docs/tournaments.md). They are
  * the permanent record, so nothing here deletes.
  *
  * - events: { slug, kind: 'league', tag, year, name, status, rounds: [{ id, pairedAt, withIds }] }, or

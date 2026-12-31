@@ -2,37 +2,33 @@
 
 Tournaments run on the site: an organiser creates one, players register and submit decks, the organiser pairs each round, and the games played record their own results. The Phoenix League (PHX, also PL) and the First Five League (FFL) use the same records, and have pages with their rounds, games, replays and standings. Nothing recorded for a tournament or league is ever deleted.
 
-`CLAUDE.md` says where the code is. This document has the current position, how things work, why, and what is left.
+`CLAUDE.md` says where the code is. This document has what is left to do, how things work, and why.
 
-## Where it stands (28 December 2026)
+## What is left
 
-| Stage | What | State |
-| --- | --- | --- |
-| 1 | League games keep their decks and replays; pairings are checked | Released |
-| 2 | League pages | Released |
-| 3 | Events: the permanent record, with all past league rounds | Released |
-| 4 | Tournaments: create, register, submit decks | Released |
-| 4b | Linking Discord accounts; tournament players must be in the Ashes Discord | Released |
-| 4b | Joining and leaving the leagues on the site | Released. On for FFL; PHX waits for its role id |
-| 5 | Tournament rounds, results, standings and a top cut | Released |
-| 6 | Extras (below) | Not started |
+Tournaments and the leagues' part of the site are built and released (December 2026). In order:
 
-The Discord bot (`ashes-carousel-bot`, a separate repo) has two changes: saving players' Discord ids with each pairing and asking the site whether someone who uses `!phx join` or `!ffl join` is linked. They join either way, and those not linked are reminded to link before their first match.
+1. **Before the first PHX pairings of 2027, on 4 January:** check that the latest version of the Discord bot (`ashes-carousel-bot`, a separate repo) is deployed, so that the whole season has players' Discord ids.
+2. **Turn on joining the Phoenix League on the site:** tell its players that they will have to link their Discord account, then set `DISCORD_PHX_ROLE_ID` on the lobby. Everything else is set up, and FFL is on.
+3. **Run a small friendly tournament** with real players and a top cut. Practice tournaments on a local copy worked, but these are untried: a phone, a whole game played to the end, and real Discord.
+4. **Be ready for the Collection of Ashes**, in about October 2027.
 
-### Next steps
+**Backups** matter as much as the code. The production database is one self-hosted MongoDB. The move to Atlas (`docs/atlas-migration.md`) brings backups: check that their retention is long enough, and until then take a regular `mongodump` of the event collections and their games.
 
-1. Check that the bot's latest version is deployed before the first PHX pairings of 2027 on **4 January**, so that the whole season has Discord ids.
-2. Turn on joining the Phoenix League on the site: tell its players that they will have to link their Discord account, then set `DISCORD_PHX_ROLE_ID` on the lobby. Everything else is set up.
-3. Run a small friendly tournament with real players, with a top cut.
-4. Be ready for the Collection of Ashes in about October 2027.
+### The bot becomes a front end
 
-### The practice run (28 December 2026)
+The bot is to have no league data of its own. It stays a separate program, as it keeps a connection to Discord open that each deploy of the lobby would drop, and much of it has nothing to do with the leagues.
 
-Two tournaments were played through on a local copy of the site, with a stand-in for Discord: nine players, submitted decks, three Swiss rounds and a top 4 with real games, mostly conceded at once; and eight invited players with no decks, two Swiss rounds and a top 8 with results entered by the organiser. Pairing, byes, drops, forfeits, corrections, standings, the cut, and who sees the decks and games all worked. Still untried: a phone, a whole game played to the end, and real Discord.
+1. The lobby pairs the leagues, with their own rule (random, avoiding recent opponents), from the members who have the role. `!phx pair`, `latest` and `previous` ask the lobby. Not before the season has started on 4 January.
+2. The bot's database, the copying of its rounds and `!link` are then retired, once all its rounds and links have been copied.
 
-It found four small problems, since fixed: a Play sent just as the player connected was ignored; a finished tournament's page didn't say who won, and still said "You are playing"; the log left out players dropping out by themselves; and the number of rounds suggested went down as players dropped out.
+The cost is that pairing a league needs the lobby to be up.
 
-Backups matter as much as the code. The production database is one self-hosted MongoDB. The move to Atlas (`docs/atlas-migration.md`) brings backups: check that their retention is long enough, and until then take a regular `mongodump` of the event collections and their games.
+### If wanted
+
+- New rounds and results posted to Discord.
+- Best of three, round robin, agreed match times, reminders by email.
+- Decks hidden from an organiser who is playing.
 
 ## Tournaments
 
@@ -88,6 +84,7 @@ Those in a top cut come first, by how far they got.
 - **PHX** has an event for each calendar year, made by the year's first round. Pairing stops some time in October, with no formal end. Its standings are in order of wins.
 - **FFL** is one event that never ends. Its page shows a period, this month at first, and its standings are in order of games played, as it rewards joining in.
 - **Every game with the league's label and a winner counts**, paired or not. Those from before 2024 have no round, as pairings had no id then. An organiser can link a game that wasn't started with Play to its match on the league's page, if the same two players started it within two weeks of being paired.
+- **Decks** aren't collected: a game's decks are recorded as it starts.
 - **The Collection of Ashes** is an invite-only tournament made from the year's PHX event: the organiser ticks players in its standings.
 - **Who a player is** comes from their linked Discord account where the pairing has Discord ids, or else from the bot's `!link`, an organiser (the Names tab of the league's page) or the games they played.
 
@@ -96,31 +93,19 @@ Those in a top cut come first, by how far they got.
 Being in a league is having its Discord role, so the site keeps no list and its buttons do the same as the bot's commands. Joining on the site needs a linked Discord account and membership of the server; the bot's commands don't need the link, only remind people of it. Someone who has a match to play chooses:
 
 - **Leave after this match**: they aren't paired again, and the match stays open. `!phx drop` does this.
-- **Leave now**: the match is closed as given up, and the opponent told in the league's channel. It doesn't change the standings. It is refused while they are in a game for the match.
+- **Leave now**: the match is closed, shown as "Dropped", and the opponent told in the league's channel. It doesn't change the standings. It is refused while they are in a game for the match.
 
 Players who already have the role keep it. Play asks those not linked to approve it on Discord, then goes on to their match.
 
 ## Decisions
 
-| # | Decision |
-| --- | --- |
-| **T1** | Leagues and tournaments share one model, the *event*. They differ in how players join and are paired |
-| **T2** | `canManageTournaments` also lets its holder give players alt arts. That is intended: organisers are trusted |
-| **T3** | Swiss pairing by the organised play rules, which the organiser can change, then an optional top cut |
-| **T4** | Rounds have a deadline, not a time for each match, and it is only a guide |
-| **T5** | Leagues don't collect decks: a game's decks are recorded as it starts |
-| **T6** | A replay shows both hands and decks, so it follows the same setting as the decks |
-| **T7** | Organisers may play, and still see every deck. The tournament's page says that they are playing |
-| **T8** | A match is one game |
-| **T9** | PHX starts again each year; FFL never ends |
-| **T10** | The bot pairs the leagues, for now |
-| **T11** | Entry is open or by invitation |
-| **T12** | Tournament players must be in the Ashes Discord, so that places only go to people the organiser can reach |
-| **T13** | Players join the server themselves. Adding them would need more permissions, from them and for the bot |
-| **T14** | The Discord role is what says who is in a league |
-| **T15** | Someone leaving a league chooses what happens to their match |
-| **T16** | League players must link their Discord account too |
-| **T17** | The bot stays a separate program, but is to have no league data of its own |
+- **Leagues and tournaments share one model, the *event*.** They differ in how players join and are paired.
+- **`canManageTournaments` also lets its holder give players alt arts.** That is intended: organisers are trusted.
+- **Organisers may play, and still see every deck.** The tournament's page says that they are playing.
+- **A replay shows both hands and decks**, so it follows the same setting as the decks.
+- **A match is one game.**
+- **Tournament players must be in the Ashes Discord**, so that places only go to people the organiser can reach.
+- **Players join the server themselves.** Adding them would need more permissions, from them and for the bot.
 
 ## Data
 
@@ -133,22 +118,7 @@ Three collections in the site's main database, through `EventService`:
 How the records are kept:
 
 - No code deletes them. A tournament is cancelled, a player dropped or removed, and a result corrected, with the one before in the log.
-- `deleteOldReplays.js` and `deleteGame.js` leave league and tournament games alone, and `renameuser.js` updates the event records too. **Don't run copies of these scripts from before stage 1.**
+- `deleteOldReplays.js` and `deleteGame.js` leave league and tournament games alone, and `renameuser.js` updates the event records too.
 - Someone who asks for their account to be erased has the name replaced in the records, and the results stay.
 - If the lobby or database is down as a game ends, the lobby finds its result later: it looks every two minutes.
 - Discord ids of league players are never sent to clients.
-
-## What is left
-
-**The bot becomes a front end** (T17). It is still its own program, as it keeps a connection to Discord open that each deploy of the lobby would drop, and much of it has nothing to do with the leagues.
-
-1. The lobby pairs the leagues, with their own rule (random, avoiding recent opponents), from the members who have the role. `!phx pair`, `latest` and `previous` ask the lobby. Not before the season has started on 4 January.
-2. The bot's database, the copying of its rounds and `!link` are then retired, once all its rounds and links have been copied.
-
-The cost is that pairing a league needs the lobby to be up.
-
-**Stage 6, if wanted:**
-
-- New rounds and results posted to Discord.
-- Best of three, round robin, agreed match times, reminders by email.
-- Decks hidden from an organiser who is playing.
