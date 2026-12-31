@@ -17,7 +17,7 @@ Tournaments run on the site: an organiser creates one, players register and subm
 | 5 | Tournament rounds, results, standings and a top cut | Released |
 | 6 | Extras (below) | Not started |
 
-The Discord bot (`ashes-carousel-bot`, a separate repo) has two changes: saving players' Discord ids with each pairing and asking the site whether someone is linked before `!phx join` or `!ffl join`. Both are pushed: check that they are deployed.
+The Discord bot (`ashes-carousel-bot`, a separate repo) has two changes: saving players' Discord ids with each pairing and asking the site whether someone who uses `!phx join` or `!ffl join` is linked. They join either way, and those not linked are reminded to link before their first match.
 
 ### Next steps
 
@@ -93,7 +93,7 @@ Those in a top cut come first, by how far they got.
 
 ### Joining and leaving
 
-Being in a league is having its Discord role, so the site keeps no list and its buttons do the same as the bot's commands. Joining needs a linked Discord account and membership of the server. Someone who has a match to play chooses:
+Being in a league is having its Discord role, so the site keeps no list and its buttons do the same as the bot's commands. Joining on the site needs a linked Discord account and membership of the server; the bot's commands don't need the link, only remind people of it. Someone who has a match to play chooses:
 
 - **Leave after this match**: they aren't paired again, and the match stays open. `!phx drop` does this.
 - **Leave now**: the match is closed as given up, and the opponent told in the league's channel. It doesn't change the standings. It is refused while they are in a game for the match.
@@ -102,9 +102,13 @@ Players who already have the role keep it. Play asks those not linked to approve
 
 ### Turning on the leagues' part
 
-1. Set on the lobby `DISCORD_PHX_CHANNEL_ID` and `DISCORD_FFL_CHANNEL_ID`, where opponents are told, and `DISCORD_LOBBY_SECRET`, any long random text.
-2. Once the leagues have been told, set `DISCORD_PHX_ROLE_ID` and `DISCORD_FFL_ROLE_ID`. **These turn it on**: without a league's role id its page only points to Discord, and Play doesn't ask for a link.
-3. Set `ASHTEKI_SECRET` on the bot to the same secret, and `ASHTEKI_URL` if the site isn't https://ashteki.com. Without the secret `!phx join` works as before.
+1. Set on the lobby `DISCORD_PHX_CHANNEL_ID` and `DISCORD_FFL_CHANNEL_ID`, where opponents are told, and `DISCORD_LOBBY_SECRET`, any long random text.  
+DISCORD_FFL_CHANNEL_ID = 930544374721429514  
+DISCORD_PHX_CHANNEL_ID = 1053344821919621230
+2. Once the leagues have been told, set `DISCORD_PHX_ROLE_ID` and `DISCORD_FFL_ROLE_ID`. **These turn it on**: without a league's role id its page only points to Discord, and Play doesn't ask for a link.  
+DISCORD_PHX_ROLE_ID = 1110722675447439470  
+DISCORD_FFL_ROLE_ID = 931233292890537995
+3. Set `ASHTEKI_SECRET` on the bot to the same secret, and `ASHTEKI_URL` if the site isn't https://ashteki.com. Without the secret `!phx join` doesn't remind anyone to link.
 
 The bot needs the Manage Roles and Send Messages permissions, and its own role must be above the two league roles. For local work, use a stand-in for Discord (`apiUrl` and `authorizeUrl` in the config), not the real server.
 
