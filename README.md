@@ -1,6 +1,6 @@
 # Ashteki
 
-A web based implementation of the Ashes Ascendancy card game. This is the respository for the code that runs ashteki.com, which allows people to play Ashes Ascendancy in their browser. it was a fork of the Keyteki source, with some retrofitting from ringteki.
+A web based implementation of the Ashes Ascendancy card game. This is the repository for the code that runs ashteki.com, which allows people to play Ashes Ascendancy in their browser. It was a fork of the Keyteki source, with some retrofitting from ringteki.
 
 ## Development
 The code is written in node.js(server) and react.js(client). There is documentation in the docs folder. 
