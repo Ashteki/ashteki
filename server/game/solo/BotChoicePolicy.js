@@ -169,10 +169,17 @@ class BotChoicePolicy {
                     return { card, score: this.scoreSwap(card, context, statsOf(card)) };
                 }
 
-                const effect = returnsFromPile(actions, card, context)
+                const cardContext = this.contextFor(context, targetName, card);
+                const recalled = recalledCards(actions, card, cardContext);
+                if (recalled) {
+                    // Recollect: the spell with the most copies to take back, none without any
+                    const mine = recalled.filter((c) => c.owner === this.player).length;
+                    return { card, score: mine > 0 ? 10 + mine : -1 };
+                }
+
+                const effect = returnsFromPile(actions, card, cardContext)
                     ? 'help'
-                    : fixedEffect ||
-                      this.getEffect(actions, this.contextFor(context, targetName, card));
+                    : fixedEffect || this.getEffect(actions, cardContext);
                 if (effect === 'harm' && this.isSpentTarget(card)) {
                     return { card, score: SpentTargetScore };
                 }
@@ -769,6 +776,36 @@ function swappedStats(card, stats) {
 }
 
 BotChoicePolicy.swappedStats = swappedStats;
+BotChoicePolicy.recalledCards = recalledCards;
+
+// a move's properties for the context; none when they need more than it holds (a target not
+// chosen yet)
+function moveProperties(action, context) {
+    try {
+        return (context && action.propertyFactory(context)) || {};
+    } catch (error) {
+        return {};
+    }
+}
+
+/**
+ * The cards a move to hand takes when the card chosen only names them (Recollect: a ready spell
+ * in play, for its copies in the discard pile).
+ * @param {Object[]} actions
+ * @param {Object} card - the card chosen
+ * @param {Object} context - with that card as the target
+ * @returns {Object[]|null} null when the actions are no such move
+ */
+function recalledCards(actions, card, context) {
+    if (actions.length !== 1 || actions[0].name !== 'move') {
+        return null;
+    }
+
+    const { target, destination } = moveProperties(actions[0], context);
+    return destination === 'hand' && Array.isArray(target) && !target.includes(card)
+        ? target
+        : null;
+}
 
 // whether the actions only return the card to its owner's hand from a pile (the discard pile,
 // or the deck), not from play: a card gained (Moon's Blessing's ready spell, Glory Aspirant's
@@ -782,7 +819,7 @@ function returnsFromPile(actions, card, context) {
         actions.every(
             (a) =>
                 a.name === 'returnToHand' ||
-                (a.name === 'move' && context && a.propertyFactory(context).destination === 'hand')
+                (a.name === 'move' && moveProperties(a, context).destination === 'hand')
         ) &&
         !['play area', 'spellboard'].includes(card.location)
     );

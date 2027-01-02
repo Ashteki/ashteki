@@ -1608,6 +1608,14 @@ class BotActionScorer {
             return;
         }
 
+        const recalled = BotChoicePolicy.recalledCards([gameAction], card, context);
+        if (recalled) {
+            // Recollect: cards chosen for their name, not drawn, so each a card in hand
+            model.me.hand += recalled.length;
+            result.known = true;
+            return;
+        }
+
         const found = model.find(card);
         if (!found) {
             unread(result, `${actionName(gameAction)} on a card not on the board`);
