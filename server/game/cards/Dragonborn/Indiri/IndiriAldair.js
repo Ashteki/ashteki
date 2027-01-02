@@ -12,7 +12,7 @@ class IndiriAldair extends DragonbornCard {
             gameAction: ability.actions.conditional({
                 condition: (context) => context.player.archives.some((c) => c.id.includes('arrow')),
                 trueGameAction: ability.actions.summon((context) => ({
-                    conjuration: context.player.getRandomArrow(context)
+                    conjuration: context.player.getRandomArrow()
                 }))
             })
         });
