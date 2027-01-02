@@ -1,19 +1,9 @@
-const crypto = require('crypto');
 const passport = require('passport');
 
 const discordLinks = require('../discordLinks');
 const { DiscordLinkError } = require('../services/DiscordLinkService');
+const { hasSecret } = require('../sharedSecret');
 const { wrapAsync } = require('../util.js');
-
-// Whether a request has the secret shared with the bot, compared without giving away how much of it is
-// right. Without one set there is no bot.
-function isBot(req, secret) {
-    const digest = (text) => crypto.createHash('sha256').update(text).digest();
-    return (
-        !!secret &&
-        crypto.timingSafeEqual(digest(req.get('Authorization') || ''), digest(`Bearer ${secret}`))
-    );
-}
 
 // The user's own Discord account. options.discordLinks is for tests.
 module.exports.init = function (server, options = {}) {
@@ -41,7 +31,7 @@ module.exports.init = function (server, options = {}) {
     server.get(
         '/api/discord/accounts/:discordId',
         wrapAsync(async function (req, res) {
-            if (!isBot(req, links.discord.settings.lobbySecret)) {
+            if (!hasSecret(req, links.discord.settings.lobbySecret)) {
                 return res.status(403).send({ message: 'Forbidden' });
             }
 

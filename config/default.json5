@@ -14,6 +14,10 @@
     // playtesters) or 'everyone' (server/botAccess.js). Set in production with the BOT_ACCESS
     // environment variable
     botAccess: 'playtesters',
+    // Lets scripts read GET /api/bot/games without a login (server/scripts/downloadBotReplays.js),
+    // and nothing else. Set in production with the BOT_GAMES_KEY environment variable, and the same
+    // key in config/local.json5 where the script is run. Without one only site admins can
+    botGamesKey: '',
     /*
      * Other global configurations used, but not specified, include:
      *  - sentryDsn (for production only) - DON'T USE THIS, use process.env.SENTRY_DSN

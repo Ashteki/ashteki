@@ -3,15 +3,17 @@
  * Matches page saves them: a .ashteki zip holding <gameId>.replay, named
  * "<gameId> - <player>.ashteki". Replays already there are skipped.
  *
- *   node server/scripts/downloadBotReplays.js --token <jwt> [--date YYYY-MM-DD] [--days N]
- *       [--out data/replays] [--host https://ashteki.com]
+ *   node server/scripts/downloadBotReplays.js [--date YYYY-MM-DD] [--days N]
+ *       [--out data/replays] [--host https://ashteki.com] [--token <jwt>]
  *
- * --token is a site admin's login token (GET /api/bot/games needs isAdmin); it lasts only a few
- * minutes, so take a fresh one. --date is the last day to fetch (default today, UTC) and --days
- * how many days up to it (default 1). The token can also be given as ASHTEKI_TOKEN.
+ * The list of games (GET /api/bot/games) needs the host's botGamesKey: config/local.json5 or
+ * BOT_GAMES_KEY here, and the same BOT_GAMES_KEY on the lobby. A site admin's login token does
+ * too (--token or ASHTEKI_TOKEN), but lasts only a few minutes. --date is the last day to fetch
+ * (default today, UTC) and --days how many days up to it (default 1).
  */
 const fs = require('fs');
 const path = require('path');
+const config = require('config');
 const JSZip = require('jszip');
 
 function parseArgs(argv) {
@@ -28,14 +30,14 @@ function parseArgs(argv) {
 
 async function main() {
     const args = parseArgs(process.argv.slice(2));
-    const token = args.token || process.env.ASHTEKI_TOKEN;
+    const token = args.token || process.env.ASHTEKI_TOKEN || config.botGamesKey;
     const host = (args.host || 'https://ashteki.com').replace(/\/$/, '');
     const outDir = path.resolve(args.out || path.join(__dirname, '../../data/replays'));
     const lastDay = args.date || new Date().toISOString().slice(0, 10);
     const days = Number(args.days) > 0 ? Number(args.days) : 1;
 
     if (!token) {
-        console.error('Give a login token with --token or ASHTEKI_TOKEN');
+        console.error('Set botGamesKey in config/local.json5, or give a login token with --token');
         process.exit(1);
     }
 

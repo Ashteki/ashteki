@@ -9,6 +9,7 @@
         __format: 'json'
     },
     botAccess: 'BOT_ACCESS',
+    botGamesKey: 'BOT_GAMES_KEY',
 
     storage: {
         connectionString: 'AZURE_STORAGE_CONNECTION_STRING',

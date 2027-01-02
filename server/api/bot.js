@@ -4,21 +4,27 @@ const dayjs = require('dayjs');
 const GameService = require('../services/AshesGameService.js');
 const ConfigService = require('../services/ConfigService.js');
 const { BotUsername, botGameRow, summarise } = require('../game/solo/BotLiveResults');
+const { hasSecret } = require('../sharedSecret');
 const { wrapAsync } = require('../util.js');
 
-const gameService = new GameService(new ConfigService());
+// options.configService and options.gameService are for tests
+module.exports.init = function (server, options = {}) {
+    const configService = options.configService || new ConfigService();
+    const gameService = options.gameService || new GameService(configService);
+    const login = passport.authenticate('jwt', { session: false });
+    const hasKey = (req) => hasSecret(req, configService.getValue('botGamesKey'));
 
-module.exports.init = function (server) {
     /**
      * The games people played against the lobby bot in the last `months` (default 3), with the
      * bot's results by profile, version, player and deck (server/game/solo/BotLiveResults.js),
-     * so profiles chosen by config botProfiles can be compared against people.
+     * so profiles chosen by config botProfiles can be compared against people. For site admins,
+     * and for scripts that send config botGamesKey as the bearer token (downloadBotReplays.js).
      */
     server.get(
         '/api/bot/games',
-        passport.authenticate('jwt', { session: false }),
+        (req, res, next) => (hasKey(req) ? next() : login(req, res, next)),
         wrapAsync(async (req, res) => {
-            if (!req.user.permissions?.isAdmin) {
+            if (!hasKey(req) && !req.user?.permissions?.isAdmin) {
                 return res.status(403).send({ success: false, message: 'Forbidden' });
             }
 
