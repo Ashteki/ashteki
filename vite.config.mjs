@@ -18,6 +18,8 @@ export default defineConfig(({ mode }) => ({
             org: 'ashteki',
             project: 'ashteki',
             authToken: process.env.SENTRY_AUTH_TOKEN,
+            // the name the client and servers report errors under, not the full commit hash
+            release: { name: VERSION || undefined },
             telemetry: false
         })
     ],
