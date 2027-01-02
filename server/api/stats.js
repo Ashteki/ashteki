@@ -7,10 +7,15 @@ const UserService = require('../services/AshesUserService');
 const extractCardName = require('../services/CardNameExtractor.js');
 
 const configService = new ConfigService();
-const gameService = new GameService(configService);
 const userService = new UserService(new ConfigService());
 
-module.exports.init = function (server) {
+// what the card counts read of a game. Its chat is large, so they take the games one at a time
+const forCardStats = { projection: { players: 1, winner: 1, winReason: 1, solo: 1, chat: 1 } };
+
+module.exports.init = function (server, options = {}) {
+    // options has services for the tests
+    const gameService = options.gameService || new GameService(configService);
+
     server.get(
         '/api/stats',
         passport.authenticate('jwt', { session: false }),
@@ -82,7 +87,7 @@ module.exports.init = function (server) {
                 findSpec.gameType = 'competitive';
             }
 
-            let games = await gameService.games.find(findSpec);
+            const games = gameService.games.find(findSpec, forCardStats);
 
             let totalGames = 0;
             let winnerPlays = 0;
@@ -91,7 +96,7 @@ module.exports.init = function (server) {
             let otherPlays = 0;
             let otherChatMessages = [];
 
-            for (let game of games) {
+            for await (const game of games) {
                 let players = game.players.map((p) => p.name);
                 let winner = game.winner;
                 let loser = players.find((p) => p !== winner);
@@ -166,24 +171,25 @@ module.exports.init = function (server) {
                 findSpec.finishedAt.$lt = end;
             }
 
-            let games = await gameService.games.find(findSpec);
-            const totalGameCount = games.length;
+            const games = gameService.games.find(findSpec, forCardStats);
+            let totalGameCount = 0;
             let cardStats = {};
 
-            games.forEach((game) => {
+            for await (const game of games) {
+                totalGameCount++;
                 if (
                     !game.winner ||
                     game.winReason === 'Agreement' ||
                     !game.chat ||
                     game.chat === ''
                 ) {
-                    return;
+                    continue;
                 }
 
                 let players = game.players.map((p) => p.name);
                 let isSolo = game.solo || players.length !== 2;
                 if (!includeSolo && isSolo) {
-                    return;
+                    continue;
                 }
 
                 let winner = game.winner;
@@ -247,7 +253,7 @@ module.exports.init = function (server) {
                         cardStats[cardName].players.add(playerName)
                     );
                 });
-            });
+            }
 
             let csv = `Game Count: ${totalGameCount}\nCard Name,Total Games,Winner Plays,Loser Plays,Total Plays,Other Plays,Other Chat Messages,Win %,Unique Players\n`;
             Object.keys(cardStats).forEach((cardName) => {
@@ -302,61 +308,57 @@ module.exports.init = function (server) {
                 findSpec.finishedAt.$lt = end;
             }
 
-            gameService.games
-                .find(findSpec)
-                .then((games) => {
-                    const totalGameCount = games.length;
-                    console.info('Total games returned from query:', totalGameCount);
+            const games = await gameService.games
+                .find(findSpec, { projection: { players: 1, winner: 1, winReason: 1, solo: 1 } })
+                .toArray();
+            const totalGameCount = games.length;
+            console.info('Total games returned from query:', totalGameCount);
 
-                    const pbUseStats = {};
+            const pbUseStats = {};
 
-                    games.forEach((game) => {
-                        let players = game.players.map((p) => p.name);
-                        if (![players[0], players[1]].includes(game.winner)) {
-                            console.log(
-                                'Error record - no winner match:',
-                                game.winner,
-                                'Players:',
-                                players,
-                                game.winReason
-                            );
-                            return;
-                        }
-                        let isSolo = game.solo || players.length !== 2;
-                        if (!includeSolo && isSolo) {
-                            return; // Skip solo games if not including
-                        }
+            games.forEach((game) => {
+                let players = game.players.map((p) => p.name);
+                if (![players[0], players[1]].includes(game.winner)) {
+                    console.log(
+                        'Error record - no winner match:',
+                        game.winner,
+                        'Players:',
+                        players,
+                        game.winReason
+                    );
+                    return;
+                }
+                let isSolo = game.solo || players.length !== 2;
+                if (!includeSolo && isSolo) {
+                    return; // Skip solo games if not including
+                }
 
-                        game.players.forEach((player) => {
-                            if (!pbUseStats[player.deck]) {
-                                pbUseStats[player.deck] = { name: player.deck, wins: 0, losses: 0 };
-                            }
+                game.players.forEach((player) => {
+                    if (!pbUseStats[player.deck]) {
+                        pbUseStats[player.deck] = { name: player.deck, wins: 0, losses: 0 };
+                    }
 
-                            var stat = pbUseStats[player.deck];
+                    var stat = pbUseStats[player.deck];
 
-                            if (player.name === game.winner) {
-                                stat.wins++;
-                            } else {
-                                stat.losses++;
-                            }
-                        });
-                    });
-
-                    // Generate CSV
-                    let csv = `Game Count: ${totalGameCount}\nPhoenixborn,Total Games,Wins,Losses\n`;
-                    Object.entries(pbUseStats).forEach(([deckName, stats]) => {
-                        csv += `"${deckName.replace(',', '')}",${stats.wins + stats.losses},${
-                            stats.wins
-                        },${stats.losses}\n`;
-                    });
-
-                    res.setHeader('Content-Type', 'text/csv');
-                    res.setHeader('Content-Disposition', 'attachment; filename="pbUseStats.csv"');
-                    res.send(csv);
-                })
-                .catch((error) => {
-                    console.error('Error generating stats:', error);
+                    if (player.name === game.winner) {
+                        stat.wins++;
+                    } else {
+                        stat.losses++;
+                    }
                 });
+            });
+
+            // Generate CSV
+            let csv = `Game Count: ${totalGameCount}\nPhoenixborn,Total Games,Wins,Losses\n`;
+            Object.entries(pbUseStats).forEach(([deckName, stats]) => {
+                csv += `"${deckName.replace(',', '')}",${stats.wins + stats.losses},${
+                    stats.wins
+                },${stats.losses}\n`;
+            });
+
+            res.setHeader('Content-Type', 'text/csv');
+            res.setHeader('Content-Disposition', 'attachment; filename="pbUseStats.csv"');
+            res.send(csv);
         })
     );
 };

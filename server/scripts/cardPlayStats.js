@@ -2,9 +2,11 @@ const fs = require('fs');
 const _ = require('underscore');
 const GameService = require('../services/AshesGameService.js');
 const ConfigService = require('../services/ConfigService.js');
+const { mainDb } = require('../services/db.js');
 const extractCardName = require('../services/CardNameExtractor.js');
 
-let gameService = new GameService(new ConfigService());
+const configService = new ConfigService();
+let gameService = new GameService(configService);
 
 let args = process.argv.slice(2);
 let start = null;
@@ -75,7 +77,8 @@ console.info(
 );
 
 gameService.games
-    .find(findSpec)
+    .find(findSpec, { projection: { players: 1, winner: 1, winReason: 1, solo: 1, chat: 1 } })
+    .toArray()
     .then((games) => {
         const totalGameCount = _.size(games);
         console.info('Total games returned from query:', totalGameCount);
@@ -175,4 +178,7 @@ gameService.games
     })
     .catch((error) => {
         console.error('Error generating stats:', error);
-    });
+        process.exitCode = 1;
+    })
+    // or else the connection keeps the script running
+    .finally(() => mainDb(configService).client.close());

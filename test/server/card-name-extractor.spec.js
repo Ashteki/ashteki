@@ -6,6 +6,10 @@ describe('CardNameExtractor', function () {
         expect(extractCardName('Return to Soil')).toBe('Return to Soil');
     });
 
+    it('knows the cards of every pack', function () {
+        expect(extractCardName('Affront to the Phoenix')).toBe('Affront to the Phoenix');
+    });
+
     it('preserves card names containing "and"', function () {
         expect(extractCardName('Give and Take')).toBe('Give and Take');
     });

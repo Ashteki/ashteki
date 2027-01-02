@@ -1,6 +1,6 @@
-const cardData = require('../../data/cards/all-cards.json');
+const { loadCards } = require('./CardDataLoader.js');
 
-const cardNames = [...new Set(cardData.results.map((card) => card.name))].sort(
+const cardNames = [...new Set(loadCards().map((card) => card.name))].sort(
     (a, b) => b.length - a.length
 );
 
