@@ -20,8 +20,8 @@ const CommunityTopCount = 10;
 const BestMinGames = 5;
 // games in which a card was played before it can be the player's signature card
 const SignatureMinGames = 5;
-// losses to (or wins against) an opponent before they're a nemesis (or the reverse)
-const NemesisMinGames = 3;
+// losses to (or wins against) an opponent before they can be the toughest (or the most beaten)
+const OpponentMinGames = 3;
 // a game that took longer was left open: its time isn't counted
 const MaxMinutes = 4 * 60;
 
@@ -113,6 +113,8 @@ function gameFacts(game, findCard) {
         ranked: game.gameType === 'competitive',
         league: Object.hasOwn(Leagues, label) ? label : undefined,
         tournament: game.pairing?.tournament,
+        // can't be won: how much damage was done is the score
+        survival: game.gameFormat === 'survival',
         players: game.players.map((player, i) => ({
             name: player.name,
             dummy: isDummy(player),
@@ -120,6 +122,10 @@ function gameFacts(game, findCard) {
             deckid: player.deckid && String(player.deckid),
             deckName: player.deckName,
             wounds: player.wounds,
+            // a Chimera's level (S or H) and stage, and a Dragonborn's added threat
+            level: player.level,
+            stage: Number(player.stage) || undefined,
+            threat: Number(player.addedThreat) || 0,
             dice: player.totalDiceSpend || 0,
             meditated: player.medCount || 0,
             ...chatFacts(game.chat, player, game.players[1 - i], findCard)
@@ -225,27 +231,44 @@ const gameSummary = ({ game, me, opponent, won }) => ({
     won
 });
 
-// A player's games against the computer
-function soloReview(entries) {
-    return { ...record(entries), opponents: tally(entries, (entry) => entry.opponent.name) };
+/**
+ * The opponents to name, each a different one: the one played most, then the one who won the
+ * largest share of their games, then the one beaten most.
+ */
+function opponentsReview(entries) {
+    const opponents = tally(entries, (entry) => entry.opponent.name);
+    const [rival, ...others] = opponents;
+    const toughest = best(others, ({ games, wins }) =>
+        games - wins >= OpponentMinGames ? (games - wins) / games : undefined
+    );
+    const mostBeaten = best(others, (opponent) =>
+        opponent !== toughest && opponent.wins >= OpponentMinGames ? opponent.wins : undefined
+    );
+
+    return { different: opponents.length, rival, toughest, mostBeaten };
 }
 
 /**
- * @param {object[]} all - a player's games, oldest first: { game, me, opponent, won }
+ * The figures that games against people and against the computer both have
+ * @param {object[]} entries - a player's games, oldest first: { game, me, opponent, won }
  * @param {Map} lives - Phoenixborn's life by name
  */
-function playerReview(all, lives) {
-    const entries = all.filter((entry) => !entry.game.solo);
+function playReview(entries, lives) {
     const games = entries.map((entry) => entry.game);
-    const { wins } = record(entries);
+    const winnable = entries.filter(({ game }) => !game.survival);
+    const { wins } = record(winnable);
     const phoenixborn = tally(entries, (entry) => entry.me.phoenixborn);
-    const opponents = tally(entries, (entry) => entry.opponent.name);
     const cards = tallyCards(entries);
 
-    // by id, as decks can have the same name, and a deck's name can change
-    const deckNames = new Map(entries.map(({ me }) => [me.deckid, me.deckName]));
-    const decks = tally(entries, (entry) => entry.me.deckid).map(({ name, ...counts }) => ({
-        name: deckNames.get(name),
+    // by id, as decks can have the same name, and a deck's name can change. One saved without a
+    // name has only its Phoenixborn
+    const deckDetails = new Map();
+    for (const { me } of entries) {
+        const name = me.deckName || deckDetails.get(me.deckid)?.name;
+        deckDetails.set(me.deckid, { name, phoenixborn: me.phoenixborn });
+    }
+    const decks = tally(entries, (entry) => entry.me.deckid).map(({ name: id, ...counts }) => ({
+        ...deckDetails.get(id),
         ...counts
     }));
 
@@ -258,24 +281,15 @@ function playerReview(all, lives) {
     const fastest = best(damageWins, ({ game }) => game.minutes && -game.minutes);
     const closest = best(damageWins, (entry) => lifeLeft(entry) && -lifeLeft(entry));
     const longest = best(entries, ({ game }) => game.minutes);
-    const losses = ({ games, wins }) => games - wins;
 
     return {
         games: entries.length,
         wins,
-        losses: entries.length - wins,
-        winRate: rate(wins, entries.length),
-        ranked: record(entries.filter(({ game }) => game.ranked)),
-        leagues: Object.fromEntries(
-            Object.keys(Leagues).map((tag) => [
-                tag,
-                record(entries.filter(({ game }) => game.league === tag))
-            ])
-        ),
-        tournaments: record(entries.filter(({ game }) => game.tournament)),
+        losses: winnable.length - wins,
+        winRate: rate(wins, winnable.length),
         ...calendar(games),
         minutes: Math.round(sum(games, (game) => game.minutes)),
-        longestStreak: longestStreak(entries),
+        longestStreak: longestStreak(winnable),
         longestGame: longest && gameSummary(longest),
         fastestWin: fastest && gameSummary(fastest),
         closestWin: closest && { ...gameSummary(closest), lifeLeft: lifeLeft(closest) },
@@ -287,14 +301,6 @@ function playerReview(all, lives) {
             )
         },
         decks: { different: decks.length, top: decks.slice(0, TopCount) },
-        opponents: {
-            different: opponents.length,
-            rival: opponents[0],
-            nemesis: best(opponents, (opponent) =>
-                losses(opponent) >= NemesisMinGames ? losses(opponent) : undefined
-            ),
-            mostBeaten: best(opponents, ({ wins }) => (wins >= NemesisMinGames ? wins : undefined))
-        },
         cards: {
             played: sum(cards, (card) => card.plays),
             different: cards.length,
@@ -303,8 +309,74 @@ function playerReview(all, lives) {
         diceSpent: sum(entries, ({ me }) => me.dice),
         meditated: sum(entries, ({ me }) => me.meditated),
         attacks: sum(entries, ({ me }) => me.attacks),
-        phoenixbornAttacks: sum(entries, ({ me }) => me.faceAttacks),
-        solo: soloReview(all.filter((entry) => entry.game.solo))
+        phoenixbornAttacks: sum(entries, ({ me }) => me.faceAttacks)
+    };
+}
+
+// A player's games against people
+function peopleReview(entries, lives) {
+    return {
+        ...playReview(entries, lives),
+        ranked: record(entries.filter(({ game }) => game.ranked)),
+        leagues: Object.fromEntries(
+            Object.keys(Leagues).map((tag) => [
+                tag,
+                record(entries.filter(({ game }) => game.league === tag))
+            ])
+        ),
+        tournaments: record(entries.filter(({ game }) => game.tournament)),
+        opponents: opponentsReview(entries)
+    };
+}
+
+// A player's games against the computer
+function soloReview(entries, lives) {
+    const against = (name) => entries.filter(({ opponent }) => opponent.name === name);
+    const chimeras = against(DummyUser.CHIMERA_USERNAME);
+    const survival = chimeras.filter(({ game }) => game.survival);
+    const standard = chimeras.filter(({ game }) => !game.survival);
+    const dragonborn = against(DummyUser.DRAGONBORN_USERNAME);
+
+    // any stage of Heroic above any of Standard
+    const difficulty = ({ opponent }) => (opponent.level === 'H' ? 10 : 0) + (opponent.stage || 1);
+    const hardestChimera = best(standard, (entry) => (entry.won ? difficulty(entry) : undefined));
+    const hardestDragonborn = best(dragonborn, ({ won, opponent }) =>
+        won ? opponent.threat : undefined
+    );
+    // as My Results has it: a concession has no score
+    const bestSurvival = best(survival, ({ game, opponent }) =>
+        game.winReason === 'concede' ? undefined : opponent.wounds
+    );
+    const foeTally = (list) => tally(list, ({ opponent }) => opponent.phoenixborn);
+
+    return {
+        ...playReview(entries, lives),
+        chimeras: {
+            ...record(standard),
+            top: foeTally(standard),
+            hardestWin: hardestChimera && {
+                name: hardestChimera.opponent.phoenixborn,
+                level: hardestChimera.opponent.level,
+                stage: hardestChimera.opponent.stage
+            }
+        },
+        survival: {
+            games: survival.length,
+            best: bestSurvival && {
+                name: bestSurvival.opponent.phoenixborn,
+                score: bestSurvival.opponent.wounds,
+                phoenixborn: bestSurvival.me.phoenixborn
+            }
+        },
+        dragonborn: {
+            ...record(dragonborn),
+            top: foeTally(dragonborn),
+            hardestWin: hardestDragonborn && {
+                name: hardestDragonborn.opponent.phoenixborn,
+                threat: hardestDragonborn.opponent.threat
+            }
+        },
+        bot: record(against(DummyUser.BOT_USERNAME))
     };
 }
 
@@ -342,26 +414,30 @@ function ranks(counts) {
     );
 }
 
+const countPlayers = (entries) => new Set(entries.map(({ me }) => me.name)).size;
+
 // The whole site's year, without the players' names
 function communityReview(facts, entries, cards) {
     const games = facts.filter((game) => !game.solo);
     const people = entries.filter((entry) => !entry.game.solo);
+    const solo = entries.filter((entry) => entry.game.solo);
     const longest = best(games, (game) => game.minutes);
     const cardTally = tallyCards(people);
     const names = new Set(cards.map((card) => card.name));
+    // only those in the card data given, which leaves out unreleased ones
+    const topKnown = (list, nameOf) =>
+        tally(list, (entry) => names.has(nameOf(entry)) && nameOf(entry)).slice(
+            0,
+            CommunityTopCount
+        );
 
     return {
         games: games.length,
-        soloGames: facts.length - games.length,
-        players: new Set(entries.map(({ me }) => me.name)).size,
+        players: countPlayers(entries),
         ...calendar(games),
         minutes: Math.round(sum(games, (game) => game.minutes)),
         longestGame: longest && { minutes: Math.round(longest.minutes), rounds: longest.round },
-        // only those in the card data given, which leaves out unreleased ones
-        phoenixborn: tally(people, ({ me }) => names.has(me.phoenixborn) && me.phoenixborn).slice(
-            0,
-            CommunityTopCount
-        ),
+        phoenixborn: topKnown(people, ({ me }) => me.phoenixborn),
         cards: {
             played: sum(cardTally, (card) => card.plays),
             top: cardTally.slice(0, CommunityTopCount)
@@ -369,12 +445,78 @@ function communityReview(facts, entries, cards) {
         diceSpent: sum(people, ({ me }) => me.dice),
         meditated: sum(people, ({ me }) => me.meditated),
         attacks: sum(people, ({ me }) => me.attacks),
-        phoenixbornAttacks: sum(people, ({ me }) => me.faceAttacks)
+        phoenixbornAttacks: sum(people, ({ me }) => me.faceAttacks),
+        solo: {
+            games: solo.length,
+            wins: record(solo).wins,
+            players: countPlayers(solo),
+            minutes: Math.round(sum(solo, ({ game }) => game.minutes)),
+            phoenixborn: topKnown(solo, ({ me }) => me.phoenixborn),
+            opponents: tally(solo, ({ opponent }) => opponent.name),
+            // the Chimeras and Dragonborn
+            foes: topKnown(
+                solo.filter(({ opponent }) => opponent.name !== DummyUser.BOT_USERNAME),
+                ({ opponent }) => opponent.phoenixborn
+            )
+        }
     };
 }
 
 /**
- * Everyone's year, from its games. Figures are of games between people, but for `solo`.
+ * Each player's review of some of the games (those against people, or the others), by name, with
+ * how it compares with the others'
+ * @param {object[]} entries - the players' games, oldest first
+ * @param {function} reviewOf - a player's review, from their games: peopleReview or soloReview
+ */
+function comparedReviews(entries, reviewOf) {
+    const everyone = new Map(tallyCards(entries).map(({ name, games }) => [name, games]));
+    const gamesOf = (list) =>
+        ranks(new Map(tally(list, ({ me }) => me.name).map(({ name, games }) => [name, games])));
+    const gameRanks = gamesOf(entries);
+    const phoenixbornRanks = new Map(
+        [...groupBy(entries, ({ me }) => me.phoenixborn)].map(([name, list]) => [
+            name,
+            gamesOf(list)
+        ])
+    );
+
+    const reviews = new Map();
+    for (const [name, mine] of groupBy(entries, ({ me }) => me.name)) {
+        const review = reviewOf(mine);
+        review.cards.signature = signatureCard(
+            tallyCards(mine),
+            mine.length,
+            everyone,
+            entries.length
+        );
+        // among all players by games played, and for each top Phoenixborn among those who played it
+        review.gamesRank = gameRanks.get(name);
+        review.phoenixborn.top = review.phoenixborn.top.map((phoenixborn) => ({
+            ...phoenixborn,
+            rank: phoenixbornRanks.get(phoenixborn.name).get(name)
+        }));
+        reviews.set(name, review);
+    }
+
+    return reviews;
+}
+
+function groupBy(list, keyOf) {
+    const groups = new Map();
+    for (const item of list) {
+        const key = keyOf(item);
+        if (!groups.has(key)) {
+            groups.set(key, []);
+        }
+        groups.get(key).push(item);
+    }
+
+    return groups;
+}
+
+/**
+ * Everyone's year, from its games. A player's has the games against people, and those against the
+ * computer as `solo`; a player with none of one kind has zeros and no comparisons for it.
  * @param {object[]} facts - from gameFacts
  * @param {object[]} cards - card data
  * @returns {{ players: Map<string, object>, community: object }} players by name
@@ -391,45 +533,27 @@ function yearReviews(facts, cards) {
             }))
             .filter(({ me }) => !me.dummy)
     );
-    const byPlayer = new Map();
-    for (const entry of entries) {
-        const { name } = entry.me;
-        if (!byPlayer.has(name)) {
-            byPlayer.set(name, []);
-        }
-        byPlayer.get(name).push(entry);
-    }
-
-    const people = entries.filter((entry) => !entry.game.solo);
-    const everyone = new Map(tallyCards(people).map(({ name, games }) => [name, games]));
     const lives = new Map(
         cards.filter(({ type }) => type === 'Phoenixborn').map(({ name, life }) => [name, life])
     );
 
-    const gameRanks = ranks(
-        new Map(tally(people, ({ me }) => me.name).map((p) => [p.name, p.games]))
+    const ofPeople = comparedReviews(
+        entries.filter(({ game }) => !game.solo),
+        (mine) => peopleReview(mine, lives)
     );
-    const phoenixbornRanks = new Map(
-        tally(people, ({ me }) => me.phoenixborn).map(({ name }) => {
-            const theirs = people.filter(({ me }) => me.phoenixborn === name);
-            const counts = tally(theirs, ({ me }) => me.name).map((p) => [p.name, p.games]);
-            return [name, ranks(new Map(counts))];
-        })
+    const ofSolo = comparedReviews(
+        entries.filter(({ game }) => game.solo),
+        (mine) => soloReview(mine, lives)
     );
-
-    const players = new Map();
-    for (const [name, all] of byPlayer) {
-        const review = playerReview(all, lives);
-        const mine = tallyCards(all.filter((entry) => !entry.game.solo));
-        review.cards.signature = signatureCard(mine, review.games, everyone, people.length);
-        // among all players by games played, and for each top Phoenixborn among those who played it
-        review.gamesRank = gameRanks.get(name);
-        review.phoenixborn.top = review.phoenixborn.top.map((phoenixborn) => ({
-            ...phoenixborn,
-            rank: phoenixbornRanks.get(phoenixborn.name).get(name)
-        }));
-        players.set(name, review);
-    }
+    const players = new Map(
+        [...new Set(entries.map(({ me }) => me.name))].map((name) => [
+            name,
+            {
+                ...(ofPeople.get(name) || peopleReview([], lives)),
+                solo: ofSolo.get(name) || soloReview([], lives)
+            }
+        ])
+    );
 
     return { players, community: communityReview(sorted, entries, cards) };
 }

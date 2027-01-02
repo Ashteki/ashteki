@@ -1,3 +1,4 @@
+const { ObjectId } = require('mongodb');
 const { cardFinder, gameFacts, yearReviews } = require('../../server/yearReview');
 const { makeReviews, parseArgs, saveReviews } = require('../../server/scripts/game/yearReviews');
 
@@ -159,7 +160,8 @@ describe('year in review', function () {
         expect(result.solo.games).toBe(2);
         expect(result.solo.wins).toBe(2);
         expect(community.games).toBe(1);
-        expect(community.soloGames).toBe(2);
+        expect(community.solo.games).toBe(2);
+        expect(community.solo.players).toBe(1);
     });
 
     it('has figures for a player with only games against the computer', function () {
@@ -191,21 +193,32 @@ describe('year in review', function () {
         expect(result.minutes).toBe(123);
     });
 
-    it('finds the rival, the nemesis and the most beaten', function () {
+    it('names a different rival, toughest opponent and most beaten one', function () {
         const against = (name, games, wins) =>
             Array.from({ length: games }, (_, i) =>
                 makeGame({ them: { name }, winner: i < wins ? 'me' : name })
             );
         const { opponents } = mine([
             ...against('rival', 6, 4),
-            ...against('nemesis', 5, 1),
+            ...against('tough', 5, 1),
+            ...against('beaten', 4, 4),
             ...against('once', 1, 0)
         ]);
 
-        expect(opponents.different).toBe(3);
+        expect(opponents.different).toBe(4);
         expect(opponents.rival).toEqual({ name: 'rival', games: 6, wins: 4 });
-        expect(opponents.nemesis.name).toBe('nemesis');
-        expect(opponents.mostBeaten.name).toBe('rival');
+        expect(opponents.toughest.name).toBe('tough');
+        expect(opponents.mostBeaten.name).toBe('beaten');
+    });
+
+    it('names an only opponent as the rival alone', function () {
+        const { opponents } = mine(
+            Array.from({ length: 8 }, (_, i) => makeGame({ winner: i % 2 ? 'me' : 'them' }))
+        );
+
+        expect(opponents.rival.name).toBe('them');
+        expect(opponents.toughest).toBeUndefined();
+        expect(opponents.mostBeaten).toBeUndefined();
     });
 
     it('wants enough games for the best Phoenixborn', function () {
@@ -228,7 +241,107 @@ describe('year in review', function () {
         ]);
 
         expect(decks.different).toBe(2);
-        expect(decks.top[0]).toEqual({ name: 'New name', games: 2, wins: 2 });
+        expect(decks.top[0]).toEqual({
+            name: 'New name',
+            phoenixborn: 'Jessa Na Ni',
+            games: 2,
+            wins: 2
+        });
+    });
+
+    it('gives the Phoenixborn of a deck without a name, and a name it had before', function () {
+        const { decks } = mine([
+            makeGame({ me: { deckid: 'a', deckName: null } }),
+            makeGame({ me: { deckid: 'a', deckName: null } }),
+            makeGame({ startedAt: day(1), me: { deckid: 'b', deckName: 'Named' } }),
+            makeGame({ startedAt: day(2), me: { deckid: 'b', deckName: null } }),
+            makeGame({ startedAt: day(3), me: { deckid: 'b', deckName: null } })
+        ]);
+
+        expect(decks.top.map(({ name }) => name)).toEqual(['Named', undefined]);
+        expect(decks.top[1].phoenixborn).toBe('Jessa Na Ni');
+    });
+
+    describe('against the computer', function () {
+        const chimera = (them = {}, changes = {}) =>
+            makeGame({
+                solo: true,
+                them: {
+                    name: 'Chimera',
+                    deck: 'The Corpse of Viros',
+                    level: 'S',
+                    stage: '1',
+                    ...them
+                },
+                ...changes
+            });
+        const lost = { winner: 'Chimera' };
+
+        it('finds the hardest Chimera beaten', function () {
+            const { chimeras } = mine([
+                chimera({ stage: '3' }),
+                chimera({ level: 'H', stage: 2, deck: 'The Blight of Neverset' }),
+                chimera({ level: 'H', stage: '3' }, lost)
+            ]).solo;
+
+            expect(chimeras.games).toBe(3);
+            expect(chimeras.wins).toBe(2);
+            expect(chimeras.top[0].name).toBe('The Corpse of Viros');
+            expect(chimeras.hardestWin).toEqual({
+                name: 'The Blight of Neverset',
+                level: 'H',
+                stage: 2
+            });
+        });
+
+        it('keeps survival, which has a score, out of the wins and losses', function () {
+            const survival = { ...lost, gameFormat: 'survival' };
+            const { solo } = mine([
+                chimera(),
+                chimera({ wounds: 40 }, survival),
+                chimera({ wounds: 25 }, survival),
+                chimera({ wounds: 90 }, { ...survival, winReason: 'concede' }),
+                chimera()
+            ]);
+
+            expect(solo.games).toBe(5);
+            expect(solo.winRate).toBe(100);
+            expect(solo.longestStreak).toBe(2);
+            expect(solo.chimeras.games).toBe(2);
+            expect(solo.survival.games).toBe(3);
+            expect(solo.survival.best.score).toBe(40);
+        });
+
+        it('has the most threat a Dragonborn was beaten with, and the bot', function () {
+            const dragonborn = (addedThreat, winner = 'me') =>
+                makeGame({
+                    solo: true,
+                    winner,
+                    them: { name: 'Dragonborn', deck: 'Scatha Kalani', addedThreat }
+                });
+            const { solo } = mine([
+                dragonborn('0'),
+                dragonborn('2'),
+                dragonborn('4', 'Dragonborn'),
+                makeGame({ solo: true, them: { name: 'Bound Soul', botProfile: 'default' } })
+            ]);
+
+            expect(solo.dragonborn.hardestWin).toEqual({ name: 'Scatha Kalani', threat: 2 });
+            expect(solo.bot).toEqual({ games: 1, wins: 1 });
+        });
+
+        it('has the cards, Phoenixborn and rank of solo games only', function () {
+            const chat = 'me plays Blood Chains';
+            const result = mine([
+                ...Array.from({ length: 5 }, () => chimera({}, { chat })),
+                makeGame({ chat: 'me plays Return to Soil' })
+            ]);
+
+            expect(result.solo.cards.top).toEqual([{ name: 'Blood Chains', plays: 5, games: 5 }]);
+            expect(result.solo.phoenixborn.top[0].rank).toEqual({ rank: 1, of: 1 });
+            expect(result.solo.gamesRank).toEqual({ rank: 1, of: 1 });
+            expect(result.cards.top[0].name).toBe('Return to Soil');
+        });
     });
 
     it('picks as signature the card others play less, not the one played most', function () {
@@ -278,13 +391,45 @@ describe('year in review', function () {
 
         it("reads the year's games", async function () {
             const find = jasmine.createSpy('find').and.returnValue([makeGame()]);
-            const { players } = await makeReviews({ collection: () => ({ find }) }, 2026, cards);
+            const decks = { find: () => ({ toArray: async () => [] }) };
+            const { players } = await makeReviews(
+                { collection: (name) => (name === 'decks' ? decks : { find }) },
+                2026,
+                cards
+            );
 
             expect(find.calls.mostRecent().args[0].startedAt).toEqual({
                 $gte: new Date('2026-01-01T00:00:00Z'),
                 $lt: new Date('2027-01-01T00:00:00Z')
             });
             expect(players.size).toBe(2);
+        });
+
+        it('names the decks of records from before they had names', async function () {
+            const id = '0123456789abcdef01234567';
+            const games = [
+                makeGame({ me: { deckid: id, deckName: undefined } }),
+                makeGame({ me: { deckid: '1', deckName: undefined } }),
+                makeGame({ me: { deckid: 'gone', deckName: undefined } }),
+                makeGame({ me: { deckid: 'd1', deckName: 'Recorded' } })
+            ];
+            const find = jasmine.createSpy('find').and.returnValue({
+                toArray: async () => [{ _id: new ObjectId(id), name: 'From the decks' }]
+            });
+            const db = {
+                collection: (name) => (name === 'decks' ? { find } : { find: () => games })
+            };
+            const { decks } = (await makeReviews(db, 2026, cards)).players.get('me');
+
+            expect(find.calls.mostRecent().args[0]._id.$in).toContain(new ObjectId(id));
+            expect(decks.top.map(({ name }) => name)).toEqual(
+                jasmine.arrayWithExactContents([
+                    'From the decks',
+                    'The Iron Men',
+                    undefined,
+                    'Recorded'
+                ])
+            );
         });
 
         it("saves a document a player and the site's, and removes older ones", async function () {

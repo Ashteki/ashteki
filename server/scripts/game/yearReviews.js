@@ -14,6 +14,8 @@
 const { MongoClient } = require('mongodb');
 const hideCredentials = require('../hideCredentials.js');
 const { loadCards } = require('../../services/CardDataLoader');
+const { loadPrecons } = require('../../services/PreconDataLoader');
+const { toObjectId } = require('../../services/db');
 const { isRestricted } = require('../../services/ReleaseDates');
 const { cardFinder, gameFacts, yearReviews } = require('../../yearReview');
 
@@ -26,6 +28,27 @@ function yearQuery(year) {
         winReason: { $ne: 'Agreement' },
         gameType: { $ne: 'beginner' }
     };
+}
+
+// Records have had their decks' names since 4 May 2026: before that, those the decks have now.
+// A deck deleted since stays without one.
+async function addDeckNames(db, facts) {
+    const nameless = facts
+        .flatMap(({ players }) => players)
+        .filter(({ deckid, deckName }) => deckid && !deckName);
+    const ids = [...new Set(nameless.map(({ deckid }) => deckid))];
+    const names = new Map(loadPrecons().map((deck) => [String(deck.precon_id), deck.name]));
+    const decks = await db
+        .collection('decks')
+        .find({ _id: { $in: ids.map(toObjectId) } }, { projection: { name: 1 } })
+        .toArray();
+    for (const { _id, name } of decks) {
+        names.set(String(_id), name);
+    }
+
+    for (const player of nameless) {
+        player.deckName = names.get(player.deckid);
+    }
 }
 
 async function makeReviews(db, year, cards) {
@@ -42,6 +65,7 @@ async function makeReviews(db, year, cards) {
         }
     }
 
+    await addDeckNames(db, facts);
     return yearReviews(facts, cards);
 }
 
@@ -106,13 +130,16 @@ async function main() {
     try {
         const db = client.db();
         const reviews = await makeReviews(db, year, cards);
-        const played = [...reviews.players.values()].map(({ games }) => games);
         console.log(`the site's ${year}:`);
         print(reviews.community);
-        const counts = [1, 5, 10, 25, 50, 100].map(
-            (least) => `${least}+: ${played.filter((games) => games >= least).length}`
-        );
-        console.log(`players by games against people: ${counts.join(', ')}`);
+        const countPlayers = (gamesOf) => {
+            const played = [...reviews.players.values()].map(gamesOf);
+            return [1, 5, 10, 25, 50, 100]
+                .map((least) => `${least}+: ${played.filter((games) => games >= least).length}`)
+                .join(', ');
+        };
+        console.log(`players by games against people: ${countPlayers(({ games }) => games)}`);
+        console.log(`players by solo games: ${countPlayers(({ solo }) => solo.games)}`);
 
         if (player) {
             const name = [...reviews.players.keys()].find(
