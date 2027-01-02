@@ -1,0 +1,69 @@
+.year-banner {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    // as wide as a row of three of the buttons below it, here and at their other sizes
+    max-width: 470px;
+    margin: 4px auto 10px;
+    padding: 12px 16px;
+    color: #f8f4ec;
+    text-decoration: none;
+    background:
+        linear-gradient(90deg, #101b27 41%, rgba(16, 27, 39, 0.3)),
+        url('../../assets/img/bgs/lobby_screen_ascendancy.jpg') right 22% / 440px auto no-repeat
+            #101b27;
+    border: 1px solid #8db4cc;
+    border-radius: 8px;
+    box-shadow: 0 0 18px -2px #8db4cc;
+    transition: box-shadow 0.2s;
+
+    &:hover,
+    &:focus-visible {
+        color: #fff;
+        box-shadow: 0 0 26px 2px #8db4cc;
+    }
+
+    .year-banner-year {
+        color: #d5e5ee;
+        font-size: 46px;
+        font-weight: 900;
+        line-height: 1;
+        text-shadow: 0 0 16px rgba(141, 180, 204, 0.65);
+    }
+
+    .year-banner-text {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        font-size: 14px;
+
+        strong {
+            font-size: 20px;
+            line-height: 1.2;
+        }
+    }
+
+    .year-banner-go {
+        font-size: 40px;
+        line-height: 1;
+        text-shadow: 0 0 8px #101b27;
+    }
+
+    @media (max-width: 1280px) {
+        max-width: 410px;
+    }
+
+    @media (max-width: 992px) {
+        max-width: 320px;
+        gap: 12px;
+        padding: 10px 14px;
+
+        .year-banner-year {
+            font-size: 36px;
+        }
+
+        .year-banner-text strong {
+            font-size: 18px;
+        }
+    }
+}

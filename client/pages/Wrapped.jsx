@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import classNames from 'classnames';
 
 import DieIcon from '../Components/GameBoard/DieIcon';
@@ -67,7 +67,7 @@ const Line = ({ text }) => (
     <p>{text.split(numbers).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}</p>
 );
 
-const Slide = ({ slide, cardOf }) => {
+const Slide = ({ slide, cardOf, onClick }) => {
     const artOf = (name) => {
         const card = cardOf(name);
         return card && imageUrl(card.imageStub || card.stub);
@@ -80,6 +80,7 @@ const Slide = ({ slide, cardOf }) => {
         <section
             className={`wrapped-slide wrapped-${slide.id} colour-${colour}`}
             aria-live='polite'
+            onClick={onClick}
         >
             {backdrop && (
                 <div
@@ -135,6 +136,7 @@ const Slide = ({ slide, cardOf }) => {
 const Wrapped = () => {
     const { year } = useParams();
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const cards = useSelector((state) => state.cards.cards);
     const username = useSelector((state) => state.account.user?.username);
     // on a page load, Application restores the login after this page's effects have run
@@ -209,6 +211,15 @@ const Wrapped = () => {
         return <AlertPanel type='info' message={`There is no year in review for ${year}.`} />;
     }
 
+    // the last slide leads to the home page
+    const next = () => (index < last ? move(1) : navigate('/'));
+    const onSlideClick = () => {
+        // not at the end of selecting some text
+        if (!window.getSelection()?.toString()) {
+            next();
+        }
+    };
+
     return (
         <div className='wrapped'>
             <div className='wrapped-progress'>
@@ -224,20 +235,19 @@ const Wrapped = () => {
                 ))}
             </div>
             {/* a new element for each, so that each one appears */}
-            <Slide key={slides[index].id} slide={slides[index]} cardOf={cardOf} />
+            <Slide
+                key={slides[index].id}
+                slide={slides[index]}
+                cardOf={cardOf}
+                onClick={onSlideClick}
+            />
             <div className='wrapped-buttons'>
                 <Button variant='dark' disabled={index === 0} onClick={() => move(-1)}>
                     Back
                 </Button>
-                {index < last ? (
-                    <Button variant='primary' onClick={() => move(1)}>
-                        {index ? 'Next' : 'Start'}
-                    </Button>
-                ) : (
-                    <Button variant='primary' onClick={() => setIndex(0)}>
-                        See it again
-                    </Button>
-                )}
+                <Button variant='primary' onClick={next}>
+                    {index === last ? 'Home' : index ? 'Next' : 'Start'}
+                </Button>
             </div>
         </div>
     );

@@ -20,6 +20,7 @@ import {
 import { useRef } from 'react';
 import PictureButton from '../Lobby/PictureButton';
 import TrendingDeck from '../Lobby/TrendingDeck';
+import YearBanner from '../Lobby/YearBanner';
 import LeaguePairings from './LeaguePairings';
 import LinkDiscordModal from './LinkDiscordModal';
 import LoadReplay from './LoadReplay';
@@ -208,6 +209,7 @@ const GameLobby = ({ gameId }) => {
                         )}
                         {homeDisplay && (
                             <>
+                                {user && <YearBanner />}
                                 <div className='game-buttons'>
                                     <div className='game-button-group'>
                                         <PictureButton
