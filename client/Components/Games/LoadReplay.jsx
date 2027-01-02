@@ -3,6 +3,7 @@ import PictureButton from '../Lobby/PictureButton';
 import { Button, Col, Form } from 'react-bootstrap';
 import { useDispatch, useSelector } from 'react-redux';
 import { loadGameReplay, loadReplays, startGameReplay } from '../../redux/actions';
+import { winnerName } from '../../gameWinner.mjs';
 import JSZip from 'jszip';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
@@ -51,24 +52,6 @@ const LoadReplay = ({ onCancel }) => {
     useEffect(() => {
         dispatch(loadReplays());
     }, [dispatch]);
-
-    const computeWinner = (game) => {
-        if (
-            !game.winner ||
-            game.winner === game.players[0].name ||
-            game.winner === game.players[1].name
-        ) {
-            return game.winner;
-        }
-
-        if (game.winner === game.players[0].deck) {
-            return game.players[0].name;
-        }
-
-        if (game.winner === game.players[1].deck) {
-            return game.players[1].name;
-        }
-    };
 
     return (
         <div className='replays'>
@@ -132,14 +115,14 @@ const LoadReplay = ({ onCancel }) => {
                                             <br />
                                             <b>{game.label}</b>
                                         </td>
-                                        <td>{game.players[0].deck}</td>
+                                        <td>{game.players[0]?.deck}</td>
                                         <td style={{ whiteSpace: 'nowrap' }}>
                                             {game.players[1]?.name} {soloLevel}
                                             <br />
                                             {game.players[1]?.deck}
                                         </td>
                                         <td>
-                                            {computeWinner(game)}
+                                            {winnerName(game)}
                                             <br />({game.winReason})
                                         </td>
                                         <td style={{ whiteSpace: 'nowrap' }}>

@@ -405,6 +405,20 @@ describe('deckBuilder', function () {
             expect(db.hydrateDeck(fullDeck(), {}).status).toEqual({});
         });
 
+        it('gives each entry an empty card without card data, and the real one when it arrives', function () {
+            // the deck lists read entry.card of decks that arrive before the card data
+            for (const noCards of [{}, undefined]) {
+                const early = db.hydrateDeck(fullDeck(), noCards);
+
+                expect(early.cards.every((c) => c.card)).toBe(true);
+                expect(early.phoenixborn[0].card).toEqual({});
+                expect(early.conjurations[0].card).toEqual({});
+                expect(db.hydrateDeck(early, cardsById)).toEqual(
+                    db.hydrateDeck(fullDeck(), cardsById)
+                );
+            }
+        });
+
         it('passes a legal deck', function () {
             expect(db.hydrateDeck(fullDeck(), cardsById).status).toEqual({
                 basicRules: true,

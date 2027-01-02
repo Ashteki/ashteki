@@ -470,22 +470,20 @@ export function buildDeck(base, draft, cardsById) {
 
 function hydrateEntries(entries, cardsById, extra = () => ({})) {
     return entries?.map((entry) => {
-        const card = Object.assign({}, cardsById[entry.id]);
+        const card = Object.assign({}, cardsById?.[entry.id]);
         return { count: entry.count, card, id: entry.id, ...extra(entry, card) };
     });
 }
 
 /**
  * Returns the deck with each entry's card data added, and its status. Works on a deck that is
- * already hydrated too. Without card data the status is empty.
+ * already hydrated too. An entry with no card data, or every entry when the decks arrive before
+ * the card data, gets an empty `card`, as the lists show decks without waiting for it. Without any
+ * card data the status is empty.
  * @param {object} deck
  * @param {Object<string, object>} cardsById
  */
 export function hydrateDeck(deck, cardsById) {
-    if (!cardsById || Object.keys(cardsById).length === 0) {
-        return { ...deck, status: {} };
-    }
-
     const hydrated = {
         ...deck,
         phoenixborn: hydrateEntries(deck.phoenixborn, cardsById, (e) => ({
@@ -506,7 +504,8 @@ export function hydrateDeck(deck, cardsById) {
         })),
         conjurations: hydrateEntries(deck.conjurations, cardsById)
     };
-    hydrated.status = validateDeck(hydrated);
+    const hasCards = Object.keys(cardsById || {}).length > 0;
+    hydrated.status = hasCards ? validateDeck(hydrated) : {};
 
     return hydrated;
 }

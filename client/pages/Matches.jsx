@@ -7,6 +7,7 @@ import JSZipUtils from 'jszip-utils';
 import saveAs from 'file-saver';
 
 import { loadGameReplay, loadUserGames } from '../redux/actions';
+import { winnerIndex as findWinnerIndex, winnerName } from '../gameWinner.mjs';
 import { Link, useNavigate } from 'react-router-dom';
 dayjs.extend(duration);
 
@@ -44,29 +45,7 @@ const Matches = () => {
         event.stopPropagation();
     };
 
-    const computeWinner = (game) => {
-        if (
-            !game.winner ||
-            game.winner === game.players[0].name ||
-            game.winner === game.players[1].name
-        ) {
-            return game.winner;
-        }
-
-        if (game.winner === game.players[0].deck) {
-            return game.players[0].name;
-        }
-
-        if (game.winner === game.players[1].deck) {
-            return game.players[1].name;
-        }
-    };
-
     const gameApiRoot = `${window.location.protocol}//${window.location.host}/api/game/`;
-    const computeWinnerIndex = (game) => {
-        return game.winner === game.players[0].name ? 0 : 1;
-    };
-
     const downloadFile = (game) => {
         const replayUrl = gameApiRoot + game.gameId + '/replay/';
         var zip = new JSZip();
@@ -136,7 +115,7 @@ const Matches = () => {
                                     const startedAt = dayjs(game.startedAt);
                                     const finishedAt = dayjs(game.finishedAt);
                                     const duration = dayjs.duration(finishedAt.diff(startedAt));
-                                    const winnerIndex = game.winner ? computeWinnerIndex(game) : -1;
+                                    const winnerIndex = findWinnerIndex(game);
                                     let soloLevel = '';
                                     if (game.solo && game.players[1]?.level) {
                                         soloLevel =
@@ -156,14 +135,14 @@ const Matches = () => {
                                                     <div className='d-sm-none'>Ranked</div>
                                                 )}
                                             </td>
-                                            <td>{game.players[0].deck}</td>
+                                            <td>{game.players[0]?.deck}</td>
                                             <td className='nowrap-sm'>
                                                 {game.players[1]?.name} {soloLevel}
                                                 <br />
                                                 {game.players[1]?.deck}
                                             </td>
                                             <td>
-                                                {computeWinner(game)}
+                                                {winnerName(game)}
                                                 <br />({game.winReason})
                                                 {winnerIndex >= 0 && (
                                                     <div className='d-sm-none'>
