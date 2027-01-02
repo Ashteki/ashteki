@@ -13,7 +13,7 @@ const JwtStrategy = passportJwt.Strategy;
 const ExtractJwt = passportJwt.ExtractJwt;
 
 const UserService = require('./services/AshesUserService.js');
-const { version } = require('./version');
+const sentryOptions = require('./sentryOptions');
 
 // The last middleware: logs a request's error, reports it to Sentry and answers an API call
 function handleError(err, req, res, next) {
@@ -47,10 +47,7 @@ class LobbyServer {
         const app = this.app;
 
         if (!this.isDeveloping) {
-            Sentry.init({
-                dsn: process.env.SENTRY_DSN || this.configService.getValue('sentryDsn'),
-                release: version || 'Local build'
-            });
+            Sentry.init(sentryOptions(this.configService, 'lobby', 'lobby'));
         }
 
         var opts = {};

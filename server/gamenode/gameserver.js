@@ -14,10 +14,11 @@ const ConfigService = require('../services/ConfigService');
 const version = require('../version').version || 'Local build';
 const DummyUser = require('../models/DummyUser');
 const GameStateWriter = require('./GameStateWriter');
-const PlayerStateWriter = require('./PlayerStateWriter');
 const StateDiffer = require('./StateDiffer');
 const ReplayRecorder = require('./ReplayRecorder');
 const NodeMonitor = require('./NodeMonitor');
+const errorSummary = require('./errorSummary');
+const sentryOptions = require('../sentryOptions');
 const { UPDATE } = require('../replayFormat');
 
 // how long a player who connects before their game has arrived is kept waiting for it
@@ -29,10 +30,14 @@ class GameServer {
     constructor() {
         this.configService = new ConfigService();
 
-        const sentryDsn = process.env.SENTRY_DSN || this.configService.getValue('sentryDsn');
+        const sentry = sentryOptions(
+            this.configService,
+            'gamenode',
+            process.env.SERVER || this.configService.getValueForSection('gameNode', 'name')
+        );
 
-        if (sentryDsn) {
-            Sentry.init({ dsn: sentryDsn, release: version });
+        if (sentry.dsn) {
+            Sentry.init(sentry);
         }
 
         this.games = {};
@@ -43,7 +48,7 @@ class GameServer {
         // Set LOG_STATE_SIZE to log how big each game state update is
         this.logStateSize = !!process.env.LOG_STATE_SIZE;
 
-        this.monitor = new NodeMonitor(() => Object.values(this.games));
+        this.monitor = new NodeMonitor(() => Object.values(this.games), { sentry });
         this.monitor.start();
 
         this.protocol = 'https';
@@ -185,7 +190,7 @@ class GameServer {
             logger.error(`Could not write the state of game ${game.id}`, err);
         }
 
-        Sentry.captureException(e, { extra: { extra: debugData } });
+        Sentry.captureException(e, { extra: debugData });
         if (game) {
             game.addMessage(
                 'A Server error has occured processing your game state, apologies.  Your game may now be in an inconsistent state, or you may be able to continue.  The error has been logged.'
@@ -194,24 +199,18 @@ class GameServer {
     }
 
     getDebugData(game, e) {
-        const gameState = new GameStateWriter(game).getState();
-        const debugData = {};
+        const debugData = errorSummary(game);
 
-        if (e.message.includes('Maximum call stack')) {
-            debugData.badSerializaton = detectBinary(gameState);
-        } else {
-            debugData.game = gameState;
-            debugData.game.players = undefined;
-
-            debugData.messages = game.getPlainTextLog();
-            debugData.game.messages = undefined;
-
-            for (const player of game.getPlayers()) {
-                debugData[player.name] = new PlayerStateWriter(
-                    player,
-                    game.cardVisibility,
-                    game.solo
-                ).getState(player, game.activePlayer);
+        // most often from a state that refers to itself: find where
+        if (e.message?.includes('Maximum call stack')) {
+            try {
+                debugData.badSerialization = Object.values(
+                    detectBinary(new GameStateWriter(game).getState())
+                )
+                    .map(({ path, type }) => `${path}: ${type}`)
+                    .join('\n');
+            } catch (err) {
+                debugData.badSerialization = `could not write the state: ${err.message}`;
             }
         }
 
