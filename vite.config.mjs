@@ -2,13 +2,25 @@ import path from 'path';
 import { createRequire } from 'module';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { sentryVitePlugin } from '@sentry/bundler-plugins/vite';
 
 // The git commit hash (or VERSION env var). The client sends it to the lobby, which shows an
 // "out of date" banner when it differs from the lobby's own version.
 const VERSION = createRequire(import.meta.url)('./server/version.js').version;
 
 export default defineConfig(({ mode }) => ({
-    plugins: [react()],
+    plugins: [
+        react(),
+        // Last, as it needs the others' output. Uploads the source maps to Sentry, so that client
+        // errors show our code, and leaves them out of dist. Without the token (set on the lobby's
+        // Render service) it makes and uploads none.
+        sentryVitePlugin({
+            org: 'ashteki',
+            project: 'ashteki',
+            authToken: process.env.SENTRY_AUTH_TOKEN,
+            telemetry: false
+        })
+    ],
     resolve: {
         mainFields: ['browser', 'module', 'main'],
         alias: [
