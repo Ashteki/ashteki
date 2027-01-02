@@ -24,6 +24,12 @@ class TimeLimit {
     stopTimer() {
         this.started = false;
         this.startedAt = new Date();
+        this.clearTimer();
+    }
+
+    // a timer left running would keep the game in memory for good
+    clearTimer() {
+        clearInterval(this.timer);
         this.timer = null;
     }
 
@@ -37,11 +43,11 @@ class TimeLimit {
                 //     'Time up!  The game will enter SUDDEN DEATH mode at the beginning of the next first player turn'
                 this.isTimeLimitReached = true;
                 this.started = false;
+                this.clearTimer();
                 this.game.timeExpired();
             }
-        } else if (this.isTimeLimitReached && this.timer) {
-            clearInterval(this.timer);
-            this.timer = undefined;
+        } else if (this.isTimeLimitReached) {
+            this.clearTimer();
         }
     }
 }

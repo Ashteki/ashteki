@@ -17,6 +17,7 @@ const GameStateWriter = require('./GameStateWriter');
 const PlayerStateWriter = require('./PlayerStateWriter');
 const StateDiffer = require('./StateDiffer');
 const ReplayRecorder = require('./ReplayRecorder');
+const NodeMonitor = require('./NodeMonitor');
 const { UPDATE } = require('../replayFormat');
 
 // how long a player who connects before their game has arrived is kept waiting for it
@@ -42,6 +43,9 @@ class GameServer {
         // Set LOG_STATE_SIZE to log how big each game state update is
         this.logStateSize = !!process.env.LOG_STATE_SIZE;
 
+        this.monitor = new NodeMonitor(() => Object.values(this.games));
+        this.monitor.start();
+
         this.protocol = 'https';
 
         try {
@@ -59,12 +63,12 @@ class GameServer {
             process.env.GAMENODE_HOST || this.configService.getValueForSection('gameNode', 'host');
 
         this.gameSocket = new GameSocket(this.configService, this.host, this.protocol, version);
-        this.gameSocket.on('onStartGame', this.onStartGame.bind(this));
-        this.gameSocket.on('onSpectator', this.onSpectator.bind(this));
-        this.gameSocket.on('onGameSync', this.onGameSync.bind(this));
-        this.gameSocket.on('onFailedConnect', this.onFailedConnect.bind(this));
-        this.gameSocket.on('onCloseGame', this.onCloseGame.bind(this));
-        this.gameSocket.on('onCardData', this.onCardData.bind(this));
+        this.gameSocket.on('onStartGame', this.guarded('onStartGame'));
+        this.gameSocket.on('onSpectator', this.guarded('onSpectator'));
+        this.gameSocket.on('onGameSync', this.guarded('onGameSync'));
+        this.gameSocket.on('onFailedConnect', this.guarded('onFailedConnect'));
+        this.gameSocket.on('onCloseGame', this.guarded('onCloseGame'));
+        this.gameSocket.on('onCardData', this.guarded('onCardData'));
 
         var server = undefined;
 
@@ -106,9 +110,37 @@ class GameServer {
         this.io = new socketio.Server(server, options);
         this.io.use(this.handshake.bind(this));
 
-        this.io.on('connection', this.onConnection.bind(this));
+        this.io.on('connection', this.guarded('onConnection'));
 
-        setInterval(() => this.clearStaleAndFinishedGames(), 30 * 1000);
+        setInterval(this.guarded('clearStaleAndFinishedGames'), 30 * 1000);
+    }
+
+    /**
+     * Runs func, which is not a player's move (runAndCatchErrors has those). Nothing above it would
+     * catch an error, which would end the node and every game on it.
+     * @param {string} activity - what it is, for the log
+     * @param {() => void} func
+     */
+    guard(activity, func) {
+        try {
+            this.watch(activity, func);
+        } catch (err) {
+            logger.error(`Error in ${activity}`, err);
+            Sentry.captureException(err, { extra: { activity } });
+        }
+    }
+
+    // Runs func with the monitor knowing what the node is doing (tests have no monitor)
+    watch(activity, func) {
+        return this.monitor ? this.monitor.run(activity, func) : func();
+    }
+
+    /**
+     * @param {string} method - the name of one of this class's methods
+     * @returns {Function} the method as an event handler that can't throw
+     */
+    guarded(method) {
+        return (...args) => this.guard(method, () => this[method](...args));
     }
 
     debugDump() {
@@ -143,11 +175,27 @@ class GameServer {
      * @param {Error} e
      */
     handleError(game, e) {
-        logger.error(e);
-
-        let gameState = new GameStateWriter(game).getState();
+        logger.error(`Error in game ${game.id}`, e);
 
         let debugData = {};
+        try {
+            debugData = this.getDebugData(game, e);
+        } catch (err) {
+            // the error itself is still reported
+            logger.error(`Could not write the state of game ${game.id}`, err);
+        }
+
+        Sentry.captureException(e, { extra: { extra: debugData } });
+        if (game) {
+            game.addMessage(
+                'A Server error has occured processing your game state, apologies.  Your game may now be in an inconsistent state, or you may be able to continue.  The error has been logged.'
+            );
+        }
+    }
+
+    getDebugData(game, e) {
+        const gameState = new GameStateWriter(game).getState();
+        const debugData = {};
 
         if (e.message.includes('Maximum call stack')) {
             debugData.badSerializaton = detectBinary(gameState);
@@ -167,12 +215,7 @@ class GameServer {
             }
         }
 
-        Sentry.captureException(e, { extra: { extra: debugData } });
-        if (game) {
-            game.addMessage(
-                'A Server error has occured processing your game state, apologies.  Your game may now be in an inconsistent state, or you may be able to continue.  The error has been logged.'
-            );
-        }
+        return debugData;
     }
 
     /**
@@ -197,17 +240,22 @@ class GameServer {
             (game) => game.isEmpty() && game.finishedAt && Date.now() - game.finishedAt > timeout
         );
         for (const game of staleGames) {
-            logger.info(`closed finished game ${game.id} due to inactivity`);
-            logger.info(JSON.stringify(game.getSaveState()));
-            this.closeGame(game);
+            this.closeInactiveGame(game, `closed finished game ${game.id} due to inactivity`);
         }
 
         const emptyGames = Object.values(this.games).filter((game) => game.isEmpty());
         for (const game of emptyGames) {
-            logger.info(`closed empty game ${game.id}`);
-            logger.info(JSON.stringify(game.getSaveState()));
-            this.closeGame(game);
+            this.closeInactiveGame(game, `closed empty game ${game.id}`);
         }
+    }
+
+    // Each step on its own, so that a broken game is still closed, and the others after it
+    closeInactiveGame(game, message) {
+        logger.info(message);
+        this.guard(`logging closed game ${game.id}`, () =>
+            logger.info(JSON.stringify(game.getSaveState()))
+        );
+        this.guard(`closing game ${game.id}`, () => this.closeGame(game));
     }
 
     /**
@@ -424,8 +472,9 @@ class GameServer {
     }
 
     removeGame(game) {
-        this.sendReplay(game);
         delete this.games[game.id];
+        game.stopTimer();
+        this.guard(`sending the replay of game ${game.id}`, () => this.sendReplay(game));
     }
 
     /**
@@ -451,10 +500,24 @@ class GameServer {
      * @param {import("../pendinggame")} pendingGame
      */
     onStartGame(pendingGame) {
+        try {
+            this.startGame(pendingGame);
+        } catch (err) {
+            // the lobby and its players would wait for a game that can't be played
+            this.games[pendingGame.id]?.stopTimer();
+            delete this.games[pendingGame.id];
+            this.gameSocket.send('GAMECLOSED', { game: pendingGame.id });
+            throw err;
+        }
+
+        this.connectWaitingSockets();
+    }
+
+    startGame(pendingGame) {
         let game = new Game(pendingGame, { router: this, cardData: this.cardData });
 
         game.on('onTimeExpired', () => {
-            this.sendGameState(game);
+            this.guard(`time expired in game ${game.id}`, () => this.sendGameState(game));
         });
         this.games[pendingGame.id] = game;
 
@@ -481,8 +544,6 @@ class GameServer {
         if (pendingGame.rematch) {
             game.addAlert('info', 'The rematch is ready');
         }
-
-        this.connectWaitingSockets();
     }
 
     /**
@@ -502,13 +563,16 @@ class GameServer {
     }
 
     onGameSync(callback) {
-        const gameSummaries = Object.values(this.games).map((game) => {
-            var retGame = game.getSummary(undefined, { fullData: true });
-            retGame.password = game.password;
-            retGame.pairing = game.pairing;
-
-            return retGame;
-        });
+        const gameSummaries = [];
+        for (const game of Object.values(this.games)) {
+            // a broken game must not keep the others, or the node itself, from the lobby
+            this.guard(`syncing game ${game.id}`, () => {
+                const summary = game.getSummary(undefined, { fullData: true });
+                summary.password = game.password;
+                summary.pairing = game.pairing;
+                gameSummaries.push(summary);
+            });
+        }
 
         logger.info(`syncing ${gameSummaries.length} games`);
 
@@ -610,7 +674,7 @@ class GameServer {
         socket.registerEvent('game', this.onGameMessage.bind(this));
         socket.registerEvent('playerTyping', this.onPlayerTyping.bind(this));
         socket.registerEvent('requestgamestate', this.onRequestGameState.bind(this));
-        socket.on('disconnect', this.onSocketDisconnected.bind(this));
+        socket.on('disconnect', this.guarded('onSocketDisconnected'));
     }
 
     /**
@@ -641,7 +705,7 @@ class GameServer {
             if (this.findGameForUser(ioSocket.request.user.username)) {
                 clearTimeout(timer);
                 this.waitingSockets.delete(ioSocket);
-                this.onConnection(ioSocket);
+                this.guard('onConnection', () => this.onConnection(ioSocket));
             }
         }
     }
@@ -743,15 +807,17 @@ class GameServer {
             return;
         }
 
-        this.runAndCatchErrors(game, () => {
-            game.stopClocks();
+        this.watch(`${command} by ${socket.user.username} in game ${game.id}`, () =>
+            this.runAndCatchErrors(game, () => {
+                game.stopClocks();
 
-            game[command](socket.user.username, ...args);
+                game[command](socket.user.username, ...args);
 
-            game.continue();
+                game.continue();
 
-            this.sendGameState(game);
-        });
+                this.sendGameState(game);
+            })
+        );
     }
 
     onPlayerTyping(socket, isTyping) {

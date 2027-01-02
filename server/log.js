@@ -19,7 +19,10 @@ const prettyJson = format.printf((info) => {
         info.message = JSON.stringify(info.message, null, 4);
     }
 
-    return `${info.timestamp} ${info.level}: ${info.message}`;
+    // from an error logged on its own or after a message
+    const stack = info.stack ? `\n${info.stack}` : '';
+
+    return `${info.timestamp} ${info.level}: ${info.message}${stack}`;
 });
 
 const logger = createLogger({
