@@ -237,7 +237,7 @@ describe('year in review', function () {
         const { decks } = mine([
             makeGame({ startedAt: day(2), me: { deckName: 'New name' } }),
             makeGame({ startedAt: day(1), me: { deckName: 'Old name' } }),
-            makeGame({ me: { deckid: 'd3', deckName: 'New name' } })
+            makeGame({ me: { deckid: 'd3', deckName: 'Old name' } })
         ]);
 
         expect(decks.different).toBe(2);
@@ -247,6 +247,16 @@ describe('year in review', function () {
             games: 2,
             wins: 2
         });
+    });
+
+    it('counts copies of a deck, with its name and Phoenixborn, as one', function () {
+        const { decks } = mine([
+            makeGame({ me: { deckid: 'a' } }),
+            makeGame({ me: { deckid: 'b' } }),
+            makeGame({ me: { deckid: 'c', deck: 'Aradel Summergaard' } })
+        ]);
+
+        expect(decks.top.map(({ games }) => games)).toEqual([2, 1]);
     });
 
     it('gives the Phoenixborn of a deck without a name, and a name it had before', function () {
@@ -260,6 +270,33 @@ describe('year in review', function () {
 
         expect(decks.top.map(({ name }) => name)).toEqual(['Named', undefined]);
         expect(decks.top[1].phoenixborn).toBe('Jessa Na Ni');
+    });
+
+    it('counts the games each type of dice was in the deck for', function () {
+        const pool = (...types) => types.map(([magic, count]) => ({ magic, count }));
+        const withDice = (dicepool) => ({
+            decks: [
+                { player: 'them', dicepool: pool(['time', 10]) },
+                { player: 'me', dicepool }
+            ]
+        });
+        const games = [
+            makeGame(withDice(pool(['charm', 7], ['natural', 3]))),
+            makeGame(withDice(pool(['charm', 2], ['natural', 8]))),
+            makeGame(withDice(pool(['divine', 10], ['charm', 0]))),
+            makeGame()
+        ];
+        const { players, community } = review(games);
+
+        expect(players.get('me').dice).toEqual({
+            games: 3,
+            top: [
+                { magic: 'natural', games: 2, dice: 11 },
+                { magic: 'charm', games: 2, dice: 9 },
+                { magic: 'divine', games: 1, dice: 10 }
+            ]
+        });
+        expect(community.dice.top[0]).toEqual({ magic: 'time', games: 3, dice: 30 });
     });
 
     describe('against the computer', function () {
@@ -414,14 +451,23 @@ describe('year in review', function () {
                 makeGame({ me: { deckid: 'd1', deckName: 'Recorded' } })
             ];
             const find = jasmine.createSpy('find').and.returnValue({
-                toArray: async () => [{ _id: new ObjectId(id), name: 'From the decks' }]
+                toArray: async () => [
+                    {
+                        _id: new ObjectId(id),
+                        name: 'From the decks',
+                        dicepool: [{ magic: 'charm', count: 10 }]
+                    }
+                ]
             });
             const db = {
                 collection: (name) => (name === 'decks' ? { find } : { find: () => games })
             };
-            const { decks } = (await makeReviews(db, 2026, cards)).players.get('me');
+            const { decks, dice } = (await makeReviews(db, 2026, cards)).players.get('me');
 
             expect(find.calls.mostRecent().args[0]._id.$in).toContain(new ObjectId(id));
+            // the looked up deck's, and the precon's
+            expect(dice.games).toBe(2);
+            expect(dice.top.map(({ magic }) => magic)).toContain('charm');
             expect(decks.top.map(({ name }) => name)).toEqual(
                 jasmine.arrayWithExactContents([
                     'From the decks',

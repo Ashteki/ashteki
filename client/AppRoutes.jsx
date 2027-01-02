@@ -41,6 +41,7 @@ import SharedDeck from './pages/SharedDeck';
 import MyDecks from './pages/MyDecks';
 import PreconDecks from './pages/PreconDecks';
 import PublishedDecks from './pages/PublishedDecks';
+import Wrapped from './pages/Wrapped';
 
 const AppRoutes = ({ currentGame, user }) => {
     const [searchParams] = useSearchParams();
@@ -160,6 +161,7 @@ const AppRoutes = ({ currentGame, user }) => {
             />
             <Route path='/cardstats' element={requirePermission('isAdmin', <CardStatsAdmin />)} />
 
+            <Route path='/wrapped/:year' element={<Wrapped />} />
             <Route path='*' element={<NotFound />} />
         </Routes>
     );

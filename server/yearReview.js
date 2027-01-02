@@ -121,6 +121,8 @@ function gameFacts(game, findCard) {
             phoenixborn: player.deck,
             deckid: player.deckid && String(player.deckid),
             deckName: player.deckName,
+            // league games keep their decks; the script looks up the others'
+            dicepool: game.decks?.find((deck) => deck.player === player.name)?.dicepool,
             wounds: player.wounds,
             // a Chimera's level (S or H) and stage, and a Dragonborn's added threat
             level: player.level,
@@ -184,6 +186,32 @@ function tallyCards(entries) {
     return [...counts.values()].sort(
         (a, b) => b.plays - a.plays || b.games - a.games || (a.name < b.name ? -1 : 1)
     );
+}
+
+/**
+ * How often each type of dice was in the deck played: { games, top: [{ magic, games, dice }] }, the
+ * type in most games first. games is how many had a deck whose dice are known.
+ */
+function tallyDice(entries) {
+    const known = entries.filter(({ me }) => me.dicepool?.length);
+    const counts = new Map();
+    for (const { me } of known) {
+        for (const { magic, count } of me.dicepool) {
+            if (count > 0) {
+                const type = counts.get(magic) || { magic, games: 0, dice: 0 };
+                type.games++;
+                type.dice += count;
+                counts.set(magic, type);
+            }
+        }
+    }
+
+    return {
+        games: known.length,
+        top: [...counts.values()].sort(
+            (a, b) => b.games - a.games || b.dice - a.dice || (a.magic < b.magic ? -1 : 1)
+        )
+    };
 }
 
 function calendar(games) {
@@ -267,8 +295,14 @@ function playReview(entries, lives) {
         const name = me.deckName || deckDetails.get(me.deckid)?.name;
         deckDetails.set(me.deckid, { name, phoenixborn: me.phoenixborn });
     }
-    const decks = tally(entries, (entry) => entry.me.deckid).map(({ name: id, ...counts }) => ({
-        ...deckDetails.get(id),
+    // copies of a deck, with its name and Phoenixborn, count as the same one
+    const deckKey = ({ me }) => {
+        const { name, phoenixborn } = deckDetails.get(me.deckid);
+        return me.deckid && (name ? `${name}\n${phoenixborn}` : me.deckid);
+    };
+    const byKey = new Map(entries.map((entry) => [deckKey(entry), entry.me.deckid]));
+    const decks = tally(entries, deckKey).map(({ name: key, ...counts }) => ({
+        ...deckDetails.get(byKey.get(key)),
         ...counts
     }));
 
@@ -301,6 +335,7 @@ function playReview(entries, lives) {
             )
         },
         decks: { different: decks.length, top: decks.slice(0, TopCount) },
+        dice: tallyDice(entries),
         cards: {
             played: sum(cards, (card) => card.plays),
             different: cards.length,
@@ -434,6 +469,8 @@ function communityReview(facts, entries, cards) {
     return {
         games: games.length,
         players: countPlayers(entries),
+        // in all games
+        dice: tallyDice(entries),
         ...calendar(games),
         minutes: Math.round(sum(games, (game) => game.minutes)),
         longestGame: longest && { minutes: Math.round(longest.minutes), rounds: longest.round },

@@ -18,6 +18,14 @@ export function loadLeaguePage(tag, choice) {
     };
 }
 
+// The user's year in review, and the site's, for the page at /wrapped
+export function loadYearReview(year) {
+    return {
+        types: ['REQUEST_YEARREVIEW', 'RECEIVE_YEARREVIEW'],
+        APIParams: { url: `/api/wrapped/${encodeURIComponent(year)}`, cache: false }
+    };
+}
+
 export function replayStepForward() {
     return {
         type: 'REPLAY_FORWARD'

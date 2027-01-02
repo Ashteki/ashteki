@@ -30,24 +30,29 @@ function yearQuery(year) {
     };
 }
 
-// Records have had their decks' names since 4 May 2026: before that, those the decks have now.
-// A deck deleted since stays without one.
-async function addDeckNames(db, facts) {
-    const nameless = facts
-        .flatMap(({ players }) => players)
-        .filter(({ deckid, deckName }) => deckid && !deckName);
-    const ids = [...new Set(nameless.map(({ deckid }) => deckid))];
-    const names = new Map(loadPrecons().map((deck) => [String(deck.precon_id), deck.name]));
+/**
+ * Adds what the records don't have of the decks: their names, in records since 4 May 2026, and
+ * their dice, in league games' since 27 December 2026. They are those the decks have now, and a
+ * deck deleted since has neither.
+ */
+async function addDeckDetails(db, facts) {
+    const players = facts
+        .flatMap((game) => game.players)
+        .filter(({ deckid, deckName, dicepool }) => deckid && !(deckName && dicepool));
+    const ids = [...new Set(players.map(({ deckid }) => deckid))];
+    const found = new Map(loadPrecons().map((deck) => [String(deck.precon_id), deck]));
     const decks = await db
         .collection('decks')
-        .find({ _id: { $in: ids.map(toObjectId) } }, { projection: { name: 1 } })
+        .find({ _id: { $in: ids.map(toObjectId) } }, { projection: { name: 1, dicepool: 1 } })
         .toArray();
-    for (const { _id, name } of decks) {
-        names.set(String(_id), name);
+    for (const deck of decks) {
+        found.set(String(deck._id), deck);
     }
 
-    for (const player of nameless) {
-        player.deckName = names.get(player.deckid);
+    for (const player of players) {
+        const deck = found.get(player.deckid);
+        player.deckName = player.deckName || deck?.name;
+        player.dicepool = player.dicepool || deck?.dicepool;
     }
 }
 
@@ -55,9 +60,13 @@ async function makeReviews(db, year, cards) {
     const findCard = cardFinder(cards);
     const facts = [];
     // one at a time, as the chats are large
-    const games = db
-        .collection('games')
-        .find(yearQuery(year), { projection: { decks: 0, auditReport: 0 }, batchSize: 100 });
+    const projection = {
+        auditReport: 0,
+        'decks.phoenixborn': 0,
+        'decks.cards': 0,
+        'decks.conjurations': 0
+    };
+    const games = db.collection('games').find(yearQuery(year), { projection, batchSize: 100 });
     for await (const game of games) {
         const fact = gameFacts(game, findCard);
         if (fact) {
@@ -65,7 +74,7 @@ async function makeReviews(db, year, cards) {
         }
     }
 
-    await addDeckNames(db, facts);
+    await addDeckDetails(db, facts);
     return yearReviews(facts, cards);
 }
 

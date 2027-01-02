@@ -1,0 +1,537 @@
+$surface: #0f0c14;
+$ink: #f8f4ec;
+$muted: #c3bdcb;
+
+// Each slide's two colours: the dice's, brighter where they have to be read on a dark background
+$colours: (
+    // the cover's art
+    ascendancy #f3f8fb #8db4cc,
+    ember #ffe08a #ff6a2b,
+    ceremonial #ffb199 #ff4a55,
+    charm #ffe3a3 #ff5fa6,
+    illusion #a5dcff #ab78f0,
+    natural #eef76a #6cc644,
+    divine #fff3cf #e8b443,
+    sympathy #d4fbe9 #1fcfae,
+    time #ffe6e3 #f0626c,
+    artifice #e0f8ff #4fc1e0,
+    astral #fcf7cb #a396f5
+);
+
+// the number, or else the name, is what shines
+@mixin shining {
+    color: var(--deep);
+    // from the lighter colour only part of the way to the other, so it reads as one
+    background: linear-gradient(
+        170deg,
+        var(--light),
+        color-mix(in srgb, var(--light) 45%, var(--deep))
+    );
+    background-clip: text;
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--deep) 65%, transparent));
+    -webkit-text-fill-color: transparent;
+}
+
+.wrapped {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 8px 0 16px;
+}
+
+.wrapped-progress {
+    display: flex;
+    gap: 4px;
+
+    button {
+        flex: 1;
+        // easier to hit than the line it shows
+        height: 20px;
+        padding: 8px 0;
+        background: rgba(0, 0, 0, 0.35);
+        background-clip: content-box;
+        border: 0;
+
+        &.seen {
+            background-color: #f0b94a;
+        }
+    }
+}
+
+@each $name, $light, $deep in $colours {
+    .colour-#{$name} {
+        --light: #{$light};
+        --deep: #{$deep};
+    }
+}
+
+.wrapped-slide {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 56px;
+    min-height: min(600px, calc(100vh - 200px));
+    padding: 40px;
+    overflow: hidden;
+    color: $ink;
+    background: $surface;
+    border-radius: 12px;
+    box-shadow: 0 0 36px -6px var(--deep);
+
+    // light from the slide's colour, over the backdrop
+    &::after {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        content: '';
+        background:
+            radial-gradient(circle at 12% 8%, var(--deep), transparent 45%),
+            radial-gradient(circle at 95% 100%, var(--deep), transparent 50%);
+        opacity: 0.32;
+    }
+
+    @media (max-width: 767px) {
+        flex-direction: column;
+        gap: 24px;
+        min-height: min(600px, calc(100vh - 230px));
+        padding: 24px 20px;
+    }
+}
+
+// the slide's card, out of focus
+.wrapped-backdrop {
+    position: absolute;
+    inset: -40px;
+    background-position: center 20%;
+    background-size: cover;
+    filter: blur(28px) brightness(0.32) saturate(1.5);
+
+    // the art itself, without the card's name and text, as there is no card beside it
+    &.alone {
+        inset: -8px;
+        background-position: center 27%;
+        background-size: 125%;
+        filter: blur(3px) brightness(0.36) saturate(1.2);
+
+        @media (max-width: 767px) {
+            background-position: center 24%;
+            background-size: auto 250%;
+        }
+    }
+}
+
+.wrapped-art {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+
+    // the glow behind the card
+    &::before {
+        position: absolute;
+        inset: -18%;
+        content: '';
+        background: radial-gradient(closest-side, var(--light), var(--deep) 45%, transparent);
+        filter: blur(18px);
+        opacity: 0.6;
+    }
+
+    img {
+        position: relative;
+        display: block;
+        width: 280px;
+        border-radius: 14px;
+        box-shadow:
+            0 0 0 2px var(--light),
+            0 0 22px 2px var(--deep),
+            0 16px 40px rgba(0, 0, 0, 0.6);
+        transform: rotate(-3deg);
+    }
+
+    &.several {
+        display: flex;
+
+        img {
+            width: 170px;
+        }
+
+        img + img {
+            margin-left: -60px;
+        }
+
+        img:nth-child(1) {
+            transform: rotate(-9deg) translateY(10px);
+        }
+
+        img:nth-child(2) {
+            transform: none;
+        }
+
+        img:nth-child(3) {
+            transform: rotate(9deg) translateY(10px);
+        }
+    }
+
+    @media (max-width: 767px) {
+        img {
+            width: 150px;
+        }
+
+        // to fit a phone's screen, for a picture of it
+        .wrapped-summary & img {
+            width: 120px;
+        }
+
+        &.several img {
+            width: 130px;
+        }
+    }
+}
+
+.wrapped-text {
+    position: relative;
+    z-index: 1;
+    flex: 0 1 460px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    @media (max-width: 767px) {
+        flex: none;
+        width: 100%;
+    }
+
+    h1 {
+        margin: 0 0 18px;
+        font-weight: 800;
+        line-height: 1.05;
+    }
+
+    p {
+        margin: 0 0 10px;
+        font-size: 1.15rem;
+        text-wrap: pretty;
+    }
+
+    p strong {
+        font-size: 1.3em;
+        line-height: 1;
+        color: var(--light);
+    }
+
+    dl {
+        margin: 0;
+
+        > div {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0 24px;
+            padding: 7px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    }
+
+    dt {
+        font-weight: normal;
+        color: $muted;
+    }
+
+    dd {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--light);
+    }
+}
+
+.wrapped-kicker {
+    margin-bottom: 8px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--light);
+}
+
+.wrapped-big {
+    @include shining;
+    display: block;
+    font-size: clamp(5rem, 17vw, 8.5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wrapped-title {
+    display: inline-block;
+    font-size: clamp(1.7rem, 4.5vw, 2.4rem);
+
+    // names and headings that stand alone are larger
+    .wrapped-phoenixborn &,
+    .wrapped-card &,
+    .wrapped-dice &,
+    .wrapped-opponents &,
+    .wrapped-bot &,
+    .wrapped-moments &,
+    .wrapped-numbers &,
+    .wrapped-leagues &,
+    .wrapped-favourites & {
+        @include shining;
+        // room for the letters that hang below the line
+        padding-bottom: 0.12em;
+        font-size: clamp(2.5rem, 7.5vw, 4rem);
+    }
+
+    // a deck's name can be long
+    .wrapped-deck &,
+    .wrapped-summary & {
+        @include shining;
+        padding-bottom: 0.12em;
+        font-size: clamp(2rem, 5.5vw, 3rem);
+    }
+}
+
+.wrapped-numbers dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 28px;
+
+    > div {
+        flex-direction: column-reverse;
+        flex-wrap: nowrap;
+        align-items: flex-start;
+        justify-content: flex-end;
+        padding: 0;
+        border: 0;
+    }
+
+    dd {
+        font-size: clamp(2.2rem, 8vw, 3.2rem);
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.wrapped-cover {
+    flex-direction: column;
+    // below the art's dragon and its ASHES
+    justify-content: flex-end;
+    gap: 0;
+    padding-bottom: 24px;
+    text-align: center;
+    background:
+        linear-gradient(transparent 54%, rgba(16, 27, 39, 0.9) 74%, #101b27 88%),
+        url('../assets/img/bgs/lobby_screen_ascendancy.jpg') center -34px / 102% auto no-repeat
+            #101b27;
+
+    // it has its own light
+    &::after {
+        display: none;
+    }
+
+    @media (max-width: 767px) {
+        background:
+            linear-gradient(transparent 170px, #101b27 285px),
+            url('../assets/img/bgs/lobby_screen_ascendancy.jpg') center top / auto 290px no-repeat
+                #101b27;
+    }
+
+    .wrapped-text {
+        flex: none;
+        width: 100%;
+    }
+
+    h1 {
+        margin: 0;
+    }
+
+    .wrapped-big {
+        font-size: clamp(7.5rem, 26vw, 13rem);
+        line-height: 0.95;
+    }
+}
+
+.wrapped-logo {
+    position: absolute;
+    top: 20px;
+    left: 24px;
+    z-index: 1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #14202c;
+
+    img {
+        width: 72px;
+        filter: drop-shadow(0 0 8px #fff) drop-shadow(0 2px 6px rgba(20, 32, 44, 0.7));
+    }
+
+    // between the art and the year
+    @media (max-width: 767px) {
+        position: relative;
+        top: auto;
+        left: auto;
+        flex-direction: column;
+        gap: 0;
+        margin-bottom: 16px;
+        color: $ink;
+
+        img {
+            width: 104px;
+            filter: drop-shadow(0 0 18px var(--deep));
+        }
+    }
+}
+
+.wrapped-die .die {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 210px;
+    height: 210px;
+    margin: 0 20px;
+    font-size: 130px;
+    border-radius: 30px;
+    box-shadow:
+        0 0 0 3px var(--light),
+        0 0 30px 4px var(--deep),
+        0 16px 40px rgba(0, 0, 0, 0.6);
+    transform: rotate(-8deg);
+
+    @media (max-width: 767px) {
+        width: 130px;
+        height: 130px;
+        font-size: 80px;
+        border-radius: 20px;
+    }
+}
+
+.wrapped-dice-shares {
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-weight: 600;
+    }
+
+    .wrapped-dice-name {
+        width: 105px;
+        text-transform: capitalize;
+    }
+
+    .wrapped-dice-bar {
+        flex: 1;
+        height: 10px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.14);
+        border-radius: 5px;
+
+        span {
+            display: block;
+            height: 100%;
+            background: var(--deep);
+            border-radius: 5px;
+        }
+    }
+
+    > li > span:last-child {
+        min-width: 44px;
+        text-align: right;
+    }
+}
+
+.wrapped-months {
+    display: flex;
+    gap: 6px;
+    height: 110px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: flex-end;
+        font-size: 0.8rem;
+        text-align: center;
+        color: $muted;
+    }
+
+    .wrapped-bar {
+        // the letter below takes the rest
+        flex: 0 1 auto;
+        min-height: 2px;
+        background: linear-gradient(var(--light), var(--deep));
+        border-radius: 3px 3px 0 0;
+        transform-origin: bottom;
+    }
+}
+
+.wrapped-buttons {
+    display: flex;
+    justify-content: space-between;
+
+    .btn {
+        min-width: 120px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .wrapped-logo,
+    .wrapped-art,
+    .wrapped-text > * {
+        animation: wrapped-in 0.5s ease-out both;
+    }
+
+    .wrapped-text > * {
+        @for $i from 1 through 8 {
+            &:nth-child(#{$i}) {
+                animation-delay: #{$i * 0.07}s;
+            }
+        }
+    }
+
+    .wrapped-art::before {
+        animation: wrapped-glow 3.5s ease-in-out infinite alternate;
+    }
+
+    .wrapped-bar {
+        animation: wrapped-grow 0.7s 0.4s ease-out both;
+    }
+}
+
+@keyframes wrapped-in {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+}
+
+@keyframes wrapped-glow {
+    from {
+        opacity: 0.45;
+    }
+
+    to {
+        opacity: 0.8;
+    }
+}
+
+@keyframes wrapped-grow {
+    from {
+        transform: scaleY(0);
+    }
+}
