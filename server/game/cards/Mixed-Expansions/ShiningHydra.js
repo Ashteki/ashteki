@@ -4,6 +4,7 @@ class ShiningHydra extends Card {
     setupCardAbilities(ability) {
         this.action({
             title: 'Regenerate Heads',
+            condition: (context) => context.source.damage > 0,
             cost: [ability.costs.sideAction()],
             gameAction: [
                 ability.actions.removeDamage((context) => ({
