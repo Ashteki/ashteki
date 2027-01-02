@@ -225,6 +225,11 @@ const Profiles = {
         // out before it re-rolls (BotReroll). nosuchmethod's report (December 2026): Keepsake was
         // set out after Surprise! and never got a token
         tokenSpells: true,
+        // a status token the bot places (Koji Wolfcub's Accelerate Growth, Empower, Invigorate)
+        // goes on the card that gains most by it (BotStatusTokens), not the one with the most
+        // attack and life, and the ability is kept while no card has a use for a token.
+        // Brancus's report (January 2027): Koji put every token on himself
+        statusTokens: true,
         // score each action by its predicted change to the board evaluation (BotActionScorer),
         // take the best first, and skip those not worth their costs
         scoredActions: true,
@@ -382,6 +387,8 @@ const Experiments = {
     rerollsFlat: { opponentRerolls: false },
     // Keepsake a ready spell like any other, as before tokenSpells
     tokensIgnored: { tokenSpells: false },
+    // status tokens on the biggest card, as before statusTokens
+    tokensAnywhere: { statusTokens: false },
     // attacks may leave the phoenixborn open to a lethal attack, as before lethalGuard
     lethalOpen: { lethalGuard: false },
     // units with no attack never attack, Group Tactics or not, as before groupTactics

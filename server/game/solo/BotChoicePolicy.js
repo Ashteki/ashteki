@@ -9,6 +9,7 @@ const BotFocus = require('./BotFocus');
 const BotTurnCopy = require('./BotTurnCopy');
 const BotLeavingUnits = require('./BotLeavingUnits');
 const BotPairedTargets = require('./BotPairedTargets');
+const BotStatusTokens = require('./BotStatusTokens');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
 
 // Decides between the options a prompt offers the bot. The controller (BotController) works
@@ -136,8 +137,14 @@ class BotChoicePolicy {
             actions.length === 0 &&
             context &&
             BotTurnCopy.isCopier(context.source);
+        // with statusTokens: a status token goes where it does something, not on the biggest card
+        const placing = BotStatusTokens.on(this.player) && BotStatusTokens.places(actions);
         return cards
             .map((card) => {
+                if (placing) {
+                    return { card, score: BotStatusTokens.score(this.player, card) };
+                }
+
                 if (copying) {
                     const { lasting, attack } = BotTurnCopy.value(this.player, card);
                     return { card, score: lasting + attack };

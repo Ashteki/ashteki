@@ -17,6 +17,7 @@ const BotAlterationLoss = require('./BotAlterationLoss');
 const BotFocus = require('./BotFocus');
 const BotPairedTargets = require('./BotPairedTargets');
 const BotReroll = require('./BotReroll');
+const BotStatusTokens = require('./BotStatusTokens');
 const BotTurnCopy = require('./BotTurnCopy');
 const Dice = require('../dice');
 const { attackGain, turnAttackBoost } = require('./BotAttackGain');
@@ -1589,6 +1590,21 @@ class BotActionScorer {
 
         if (this.policy.discardsAlteration([gameAction], card)) {
             this.applyAlterationDiscard(card, model, result);
+            return;
+        }
+
+        if (
+            BotStatusTokens.on(this.player) &&
+            BotStatusTokens.places([gameAction]) &&
+            ['play area', 'spellboard'].includes(card.location)
+        ) {
+            // with statusTokens: what the token does there; nothing, when no card has a use for
+            // it, so the ability is kept for later in the round
+            const value = BotStatusTokens.value(this.player, card) * (gameAction.amount || 1);
+            result.extra += value;
+            result.flats.push('status token');
+            result.wasted = result.wasted || value === 0;
+            result.known = true;
             return;
         }
 
